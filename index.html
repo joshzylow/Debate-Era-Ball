@@ -31,7 +31,7 @@ header.nav{background:var(--nav);color:var(--ink);padding:16px 0 14px;border-bot
 .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 #tour{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:0 36px 0 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--pri);cursor:pointer}
 header.nav h1{font-size:clamp(28px,5vw,38px);font-weight:800;display:flex;align-items:center;gap:12px}
-header.nav h1::before{content:"";width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none}
+header.nav h1 .eye{content:"";display:block;cursor:pointer;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none}
 header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .moderow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px}
 .modes{display:inline-flex;gap:4px}
@@ -291,7 +291,7 @@ dialog#sgd .sx{background:none;border:0;color:var(--soft);font-size:20px;line-he
 </head>
 <body>
 <header class="nav"><div class="wrap">
-<div class="ttl"><h1><span id="tname">WUDC</span> Era Ball</h1><select id="tour" aria-label="Tournament"><option value="WUDC">WUDC</option><option value="ABP">ABP</option><option value="EUDC">EUDC</option><option value="SG">SG</option><option value="ALL">Majors</option><option value="ATM">All-time</option></select></div>
+<div class="ttl"><h1><a class="eye" href="online.html" title="Play Era Ball Online" aria-label="Play Era Ball Online"></a><span id="tname">WUDC</span> Era Ball</h1><select id="tour" aria-label="Tournament"><option value="WUDC">WUDC</option><option value="ABP">ABP</option><option value="EUDC">EUDC</option><option value="SG">SG</option><option value="ALL">Majors</option><option value="ATM">All-time</option></select></div>
 <p id="intro"></p>
 <div class="moderow"><nav class="modes" aria-label="Game mode"><button id="m-classic" aria-pressed="true">Classic mode</button><button id="m-career" aria-pressed="false">Career mode</button></nav><button id="setb" class="setb" aria-haspopup="dialog">⚙ Settings</button><span id="setsum" class="setsum"></span></div>
 </div></header>
