@@ -854,7 +854,7 @@ function buildField(mine,opt){
   const NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>(opt.tours||TL()).includes(q.tour)));let pi=0;
   const draw=()=>{while(pi<pool.length){const p=pool[pi++],ts=tokset(p.name);if(used.some(u=>samePerson(u,ts)))continue;used.push(ts);return Object.assign({},p,{yrs:1,iid:newIid()});}return null;};
   const C=CAREER()?TS().career:null;
-  if(C&&G.mem&&C.field&&["WUDC","ABP","EUDC"].includes(fkB)){ /* simulation memory: carry the bot field forward */
+  if(C&&G.mem&&C.field&&!(typeof ON!=="undefined"&&ON.R)&&["WUDC","ABP","EUDC"].includes(fkB)) /* online: local career field differs per client, would desync sim */{ /* simulation memory: carry the bot field forward */
     for(const ft of C.field){
       if(T.length>=NN)break;
       let changed=false;
@@ -1100,7 +1100,7 @@ function runSim(mine,sd,opt){
   opt=opt||{};const fk=opt.fk||fkey(),Fm=FMT[fk];
   const T=buildField(mine,opt);
   T.forEach(t=>t.key=tkey(t));
-  const riv=CAREER()&&G.mem?(TS().career.h2h=TS().career.h2h||{}):{};
+  const riv=CAREER()&&G.mem&&!(typeof ON!=="undefined"&&ON.R)?(TS().career.h2h=TS().career.h2h||{}):{}; /* online: local h2h history would desync */
   const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{}};
   T.filter(t=>t.mine).forEach(t=>sim.strat[t.id]="na");
   simPlay(sim);
@@ -1462,7 +1462,8 @@ const pres=patch=>ON.R?ON.R.presence(patch).catch(e=>{ON.err=e&&e.message?String
 const randCode=()=>Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
 function myReady(){const r=(PMAP()[ON.me]||{}).r;return ON.g&&r&&r.gid===ON.g.gid&&r.s===ON.g.season?Number(r.st):-1;}
 function pubStrat(){const g=ON.g;if(!g||!ON.myStrat)return;pres({sg:{gid:g.gid,s:g.season,st:g.stage+1,v:ON.myStrat.v}});}
-function readyUp(st){if(!ON.g)return;if(G.strat&&ON.g.phase==="sim")pubStrat();pres({r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st}});setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
+function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.tot])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.tot]))]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
+function readyUp(st){if(!ON.g)return;if(G.strat&&ON.g.phase==="sim")pubStrat();pres({r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st,h:simHash()}});setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
 const presetOf=tl=>tl.length===4?"atm":(tl.length===3&&MAJ.every(t=>tl.includes(t)))?"maj":"single";
 const tourLabel=tl=>({atm:"All-time",maj:"Majors"})[presetOf(tl)]||tl.join(", ");
 function extListS(S){const m={oxf:S.extOxf,pri:S.extPri,cam:S.extCam,eudc:S.extEudc,abp:S.extAbp&&!S.extEudc,wudc:S.extWudc,hws:S.extHws};const l=extListFrom(k=>m[k]);return l.length?l:[EXT_DEFS.find(d=>d.k==="wudc")];}
@@ -1500,7 +1501,7 @@ async function enter(code){
     }
     ON.peers=ch.peers;const me=ch.peers.find(p=>p.isMe&&p.sameTab);if(me)ON.me=me.peer;sync();},e=>{ON.err="The room connection ended.";renderLobby();});
   try{localStorage.setItem("erb-nick",ON.nick);}catch(e){}
-  pres({nick:ON.nick});
+  pres({nick:ON.nick,build:BUILD});
   return true;
 }
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
@@ -1540,7 +1541,7 @@ function hostTick(){
   if(g.phase==="results"&&!(g.settings.career&&g.season<5)){setG({...g,phase:"end",dl:0});return;}
   const rd=act.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;});
   const go=()=>{
-    if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};for(const pp of act){const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(["risk","safe","na","knife","closing","tophalf","longx","shortx","runup"].includes(q.v[k]))m[k]=q.v[k];}
+    if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};for(const pp of act){const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(Object.keys(SGL).includes(q.v[k]))m[k]=q.v[k];}
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m}});}else setG({...g,phase:"results",dl:0});}
     else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
   };
@@ -1779,7 +1780,9 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v38 · 15 Dec";
+const BUILD="v39 · 15 Dec";
+const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
+const buildMismatch=()=>{const g=ON.g;if(!g)return[];return g.players.filter(pp=>{const b=buildOf(pp);return b&&b!==BUILD;});};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
 
 const PRESETS={casual:{show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
@@ -1787,7 +1790,7 @@ default:{show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,b
 advanced:{show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
 function presetOfS(S){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="var"?+S[k]===P[k]:!!S[k]===P[k]))return n;}return "custom";}
 function renderLobby(){
-  {const vl=$("verline");if(vl)vl.textContent=`Game version ${BUILD}${ON.R?` · room ${ON.code} · ${ON.peers.filter(p=>p.kind==="viewer").length} connected`:""}. Everyone needs the same version number to see each other.`;}
+  {const vl=$("verline");if(vl){const myH=simHash(),div=ON.g&&ON.g.phase==="sim"?ON.g.players.filter(pp=>pp!==ON.me&&(()=>{const r=(PMAP()[pp]||{}).r;return r&&r.gid===ON.g.gid&&r.s===ON.g.season&&r.h&&myH&&r.h!==myH;})()):[];vl.textContent=(div.length?`⚠ Results have diverged from ${div.map(pp=>nickOf(pp)).join(", ")} — likely a version mismatch; everyone refresh to ${BUILD} and restart the room. `:"")+`Game version ${BUILD}${ON.R?` · room ${ON.code} · ${ON.peers.filter(p=>p.kind==="viewer").length} connected`:""}. Everyone needs the same version number to see each other.`;}}
   const el=$("lob");if(!el)return;
   const g=ON.g;
   const gw=$("gamewrap");if(gw)gw.hidden=!onGame();
@@ -1832,14 +1835,14 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 <div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
-    setH($("lobctl"),`<div class="lrow">${host?`<button class="btn-p" id="start">Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
+    setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
     setH($("plistw"),roomHTML());
     return;
   }
   if(g.phase==="end")sbRecord();
   const ph={draft:`Drafting${g.settings.career?` · season ${g.season} of 5`:""}`,sim:`Simulation${g.settings.career?` · season ${g.season}`:""}`,results:`Results · season ${g.season}`,end:"Game over"}[g.phase]||"";
   setH(el,`<div class="lrow" style="margin-top:0;justify-content:space-between"><div id="lobhead"></div><div id="lobctl"></div></div><div id="plistw"></div><div id="boardw"></div>`);
-  setH($("lobhead"),`<h2 style="margin:0">${esc(ph)}</h2><p>Room ${esc(ON.code)} · ${esc(tourLabel(tl))} · ${g.settings.career?`Career${g.settings.bridge?" · bridging gap years":""}`:"Classic"}${g.settings.era?" · era-adjusted":""}${g.players.includes(ON.me)?"":" · you're watching"}</p>`);
+  setH($("lobhead"),`<h2 style="margin:0">${esc(ph)}</h2><p>Room ${esc(ON.code)} · ${esc(tourLabel(tl))} · ${g.settings.career?`Career${g.settings.bridge?" · bridging gap years":""}`:"Classic"}${g.settings.era?" · era-adjusted":""}${g.players.includes(ON.me)?"":" · you're watching"}${buildMismatch().length?` · <b style="color:var(--bad,#c0392b)">⚠ version mismatch (${buildMismatch().map(pp=>esc(nickOf(pp))).join(", ")} on a different build) — results may differ; everyone refresh to ${BUILD}</b>`:""}</p>`);
   setH($("lobctl"),`<div class="lrow" style="margin-top:0">${host&&g.phase==="end"?`<button class="btn-p" id="again2">New game</button>`:""}<button class="btn-s" id="leave">Leave</button></div>${err}`);
   setH($("plistw"),roomHTML());
   setH($("boardw"),(g.phase==="results"||g.phase==="end"||ON.board.length)?boardHTML():"");
@@ -1851,7 +1854,7 @@ $("lob").addEventListener("click",e=>{
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
   else if(b.id==="leave")leaveRoom();
-  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
+  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,grpLock:null});
 });
 $("lob").addEventListener("change",e=>{
