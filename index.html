@@ -395,6 +395,10 @@ const FMT={
  WUDC:{title:"Worlds",champ:"World Champions",N:100,R:9,brk:48,bye:16,partial:"Partial double-octofinals",outs:[O("Partial double-octofinals","PDO",5,"PDOs","Partial double-octos"),O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
  ABP:{title:"ABP",champ:"ABP Champions",N:100,R:8,brk:32,bye:0,partial:"",outs:[O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
  SG:{title:"SG BP",champ:"Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ OXF:{title:"Oxford IV",champ:"Oxford IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ PRI:{title:"Princeton IV",champ:"Princeton IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ CAM:{title:"Cambridge IV",champ:"Cambridge IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ HWS:{title:"HWS Round Robin",champ:"HWS Champions",N:32,R:5,brk:4,bye:0,partial:"",outs:[O("Grand final","GF",1,"final","HWS finalists")]},
  EUDC:{title:"Euros",champ:"European Champions",N:100,R:9,brk:24,bye:8,partial:"Partial octofinals",outs:[O("Partial octofinals","P-Octos",5,"partial octos","Partial octofinalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]}};
 const TL=()=>G.t==="ALL"?(G.tours||MAJ):G.t==="ATM"?TOURS:[G.t];
 const MULTI=()=>TL().length>1;
@@ -444,7 +448,7 @@ const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
 function start(saved){
   G=(saved&&saved.v===4)?saved:{v:4,t:"WUDC",mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),SG:freshT(),ALL:freshT(),ATM:freshT()}};
-  const D0={adv:true,bridge:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,cap:true,mem:true,diff:false,fast:false,show:false,riv:false,strat:false,theme:"system"};for(const k in D0)if(G[k]==null)G[k]=D0[k];
+  const D0={ext:false,extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true,adv:true,bridge:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,cap:true,mem:true,diff:false,fast:false,show:false,riv:false,strat:false,theme:"system"};for(const k in D0)if(G[k]==null)G[k]=D0[k];
   if(G.dv!==2&&G.dv!==3){G.bridge=true;G.cap=true;G.mem=true;G.era=true;G.yt=YMAX;}if(G.dv!==3){G.yf=2009;G.dv=3;}
   window.claude?.hot?.snapshot?.(()=>G);
   if(!window.claude?.hot){try{localStorage.setItem('wudc-era-ball-save',JSON.stringify(G));}catch(e){}}
@@ -744,10 +748,64 @@ const LPTS=[10,7,5,3,2,1],spPts=r=>r===1?5:r<=3?3:r<=10?1:0;
 function seasonPts(teams){const team=teams.reduce((a,t)=>a+(t.ti<=5?LPTS[t.ti]:0),0),spk=teams.flatMap(t=>t.sp).reduce((a,p)=>a+spPts(p.rank||999),0);
   return {team,spk,base:team+spk,title:teams.some(t=>t.ti===0),obs:teams.some(t=>t.sp.some(p=>p.rank===1))};}
 function legacy(log){
-  let ts=0,os=0,total=0,bonus=0;const per=log.map(e=>{const p=seasonPts(e.teams);ts=p.title?ts+1:0;os=p.obs?os+1:0;
+  let ts=0,os=0,total=0,bonus=0;const per=log.map(e=>{const p=e.extPts!=null?{team:e.extTeam||0,spk:e.extSpk||0,base:e.extPts,title:!!e.extTitle,obs:!!e.extObs}:seasonPts(e.teams);ts=p.title?ts+1:0;os=p.obs?os+1:0;
     const b=(ts>=2?5*(ts-1):0)+(os>=2?3*(os-1):0),notes=[];if(ts>=2)notes.push(ts===2?"back-to-back titles":`${ts} titles in a row`);if(os>=2)notes.push(os===2?"back-to-back top speaker":`top speaker ${os} seasons running`);
     total+=p.base+b;bonus+=b;return Object.assign(p,{bonus:b,notes,pts:p.base+b});});
   return {pts:total,bonus,per};
+}
+
+
+/* ---------- extended season ---------- */
+const EXT_DEFS=[
+ {k:"oxf",fk:"OXF",label:"Oxford IV",kind:"prep",tours:["WUDC","ABP","EUDC"]},
+ {k:"pri",fk:"PRI",label:"Princeton IV",kind:"prep",tours:["WUDC","ABP","EUDC"]},
+ {k:"cam",fk:"CAM",label:"Cambridge IV",kind:"prep",tours:["WUDC","ABP","EUDC"]},
+ {k:"eudc",fk:"EUDC",label:"EUDC",kind:"major",tours:["EUDC"]},
+ {k:"abp",fk:"ABP",label:"ABP",kind:"major",tours:["ABP"]},
+ {k:"wudc",fk:"WUDC",label:"WUDC",kind:"worlds",tours:["WUDC"]},
+ {k:"hws",fk:"HWS",label:"HWS Round Robin",kind:"hws",tours:["WUDC","ABP","EUDC"]}];
+const EXT_PTS={worlds:{team:[10,7,5,3,2,1],sp:[5,3,1]},major:{team:[7,5,3.5,2,1.5,0.5],sp:[3.5,2,0.5]},hws:{team:[8,5,0,0,0,0],sp:[4,2,1]},prep:{team:[4,2.5,1.5,1,0.5,0.25],sp:[2,1,0.5]}};
+const extSpPts=(kind,r)=>r===1?EXT_PTS[kind].sp[0]:r<=3?EXT_PTS[kind].sp[1]:r<=10?EXT_PTS[kind].sp[2]:0;
+function extListFrom(on){return EXT_DEFS.filter(d=>on(d.k));}
+function extSummary(sim){
+  const d=sim.extDef,F=FMT[sim.fk];
+  const mine=sim.T.filter(t=>t.mine||t.pl!=null);
+  const per={};
+  for(const t of mine){const key=t.pl!=null?t.pl:"me";const f=finOf(t,F);
+    const tp=f.ti<=5?EXT_PTS[d.kind].team[f.ti]:0;
+    const sp=t.sp.reduce((a,p)=>a+extSpPts(d.kind,p.sr||999),0);
+    const e=per[key]=per[key]||{team:0,spk:0,pts:0,title:false,obs:false,fins:[],acc:0};
+    e.team+=tp;e.spk+=sp;e.pts+=tp+sp;e.title=e.title||f.ti===0;e.obs=e.obs||t.sp.some(p=>p.sr===1);
+    e.acc+=(f.ti<=5?1:0)+t.sp.filter(p=>(p.sr||999)<=10).length;
+    e.fins.push(f.res+(tp?` (+${tp})`:""));}
+  const champ=sim.T.find(t=>t.fin===0);
+  return {k:d.k,label:d.label,kind:d.kind,per,champ:champ?champ.name:"",field:sim.T.length};
+}
+function extCalHTML(list,idx,results){
+  if(!list||!list.length)return"";
+  return `<div class="chips" style="margin:8px 0">${list.map((d,i)=>{
+    const r=results&&results[i];
+    const tail=r?`${r.champ?esc(r.champ)+" won · ":""}${(r.per.me?r.per.me.pts:Object.values(r.per).reduce((a,e)=>a+e.pts,0))} legacy pts`:i===idx?"now":i<idx?"done":"upcoming";
+    return `<div class="chip">${esc(d.label)}<b>${tail}</b></div>`;}).join("")}</div>`;
+}
+/* HWS field: top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (cap 32) */
+function hwsField(sims,mineTeams){
+  const seen=new Map();const keyOf=t=>t.sp.map(p=>norm(p.name)).sort().join("|");
+  const add=(t,why)=>{const k=keyOf(t);if(!seen.has(k))seen.set(k,Object.assign({},t,{qual:why}));};
+  const wudc=sims.find(s=>s.extDef&&s.extDef.k==="wudc");
+  if(wudc)[...wudc.T].sort((a,b)=>(a.rank||999)-(b.rank||999)).slice(0,16).forEach(t=>add(t,"Top 16 at Worlds"));
+  for(const s of sims){if(!s.extDef||s.extDef.k==="wudc"||s.extDef.k==="hws")continue;
+    s.T.filter(t=>t.fin<=1).forEach(t=>add(t,`Finalist, ${s.extDef.label}`));}
+  /* invited: best remaining by Worlds tab rank, then team strength; player teams eligible on merit */
+  const cand=[];
+  if(wudc)cand.push(...[...wudc.T].sort((a,b)=>(a.rank||999)-(b.rank||999)));
+  for(const s of sims)if(s!==wudc)cand.push(...[...s.T].sort((a,b)=>(a.rank||999)-(b.rank||999)));
+  let target=Math.max(16,Math.ceil(seen.size/4)*4);target=Math.min(32,target);
+  for(const t of cand){if(seen.size>=target)break;add(t,"Invited");}
+  while(seen.size%4!==0&&seen.size<32){const t=cand.find(x=>!seen.has(keyOf(x)));if(!t)break;add(t,"Invited");}
+  const T=[...seen.values()].slice(0,32);
+  /* if no earlier tournaments ran, fill from mine + strongest pool teams handled by caller */
+  return T;
 }
 
 /* ---------- simulation ---------- */
@@ -770,14 +828,17 @@ const OUTN=["Partial double-octofinals","Octofinals","Quarterfinals","Semifinals
 const FIN=["World Champions","Grand finalists","Semi-finalists","Quarter-finalists","Octo-finalists","Partial double-octos"];
 function newIid(){const C=CAREER()?TS().career:null;if(!C)return 0;C.iid=(C.iid||0)+1;return C.iid;}
 function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].inst?sp[0].inst:`${sp[0].inst} / ${sp[1].inst}`},extra||{});return t;}
-function buildField(mine){
+function buildField(mine,opt){
+  opt=opt||{};const fkB=opt.fk||fkey();
+  if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
+    T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   const T=mine.map((t,i)=>({id:i,name:`Team ${t.t}`,mine:1,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
-  const NN=FMT[fkey()].N,pool=shuffle(POOL.filter(q=>TL().includes(q.tour)));let pi=0;
+  const NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>(opt.tours||TL()).includes(q.tour)));let pi=0;
   const draw=()=>{while(pi<pool.length){const p=pool[pi++],ts=tokset(p.name);if(used.some(u=>samePerson(u,ts)))continue;used.push(ts);return Object.assign({},p,{yrs:1,iid:newIid()});}return null;};
   const C=CAREER()?TS().career:null;
-  if(C&&G.mem&&C.field){ /* simulation memory: carry the bot field forward */
+  if(C&&G.mem&&C.field&&["WUDC","ABP","EUDC"].includes(fkB)){ /* simulation memory: carry the bot field forward */
     for(const ft of C.field){
       if(T.length>=NN)break;
       let changed=false;
@@ -792,7 +853,7 @@ function buildField(mine){
   while(T.length<NN){const a=draw(),b=draw();if(!a||!b)break;T.push(Object.assign(botTeam([a,b]),{id:T.length,tog:0}));}
   if(T.length<NN){
     const mineSets=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
-    const pool2=POOL.filter(q=>TL().includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
+    const pool2=POOL.filter(q=>(opt.tours||TL()).includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
     let guard=0;
     while(T.length<NN&&pool2.length>1&&guard++<5000){
       const a=rnd(pool2),b=rnd(pool2);
@@ -945,7 +1006,8 @@ function elimDefs(fk){
   const I=n=>[...Array(n).keys()];
   if(fk==="WUDC")return [[(sd,o)=>I(8).map(i=>[17+i,32-i,33+i,48-i].map(sd)),5],[(sd,o,adv)=>I(8).map(i=>[sd(1+i),sd(16-i),...adv(o[0][i])]),4],[(sd,o,adv)=>I(4).map(j=>[...adv(o[1][j]),...adv(o[1][7-j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[2][j]),...adv(o[2][3-j])]),2],[(sd,o,adv)=>[[...adv(o[3][0]),...adv(o[3][1])]],1]];
   if(fk==="ABP")return [[(sd)=>I(8).map(i=>[1+i,16-i,17+i,32-i].map(sd)),4],[(sd,o,adv)=>I(4).map(j=>[...adv(o[0][j]),...adv(o[0][7-j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[1][j]),...adv(o[1][3-j])]),2],[(sd,o,adv)=>[[...adv(o[2][0]),...adv(o[2][1])]],1]];
-  if(fk==="SG")return [[(sd)=>I(4).map(i=>[1+i,8-i,9+i,16-i].map(sd)),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[0][j]),...adv(o[0][3-j])]),2],[(sd,o,adv)=>[[...adv(o[1][0]),...adv(o[1][1])]],1]];
+  if(fk==="HWS")return [[(sd)=>[[sd(1),sd(2),sd(3),sd(4)]],1]];
+  if(fk==="SG"||fk==="OXF"||fk==="PRI"||fk==="CAM")return [[(sd)=>I(4).map(i=>[1+i,8-i,9+i,16-i].map(sd)),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[0][j]),...adv(o[0][3-j])]),2],[(sd,o,adv)=>[[...adv(o[1][0]),...adv(o[1][1])]],1]];
   return [[(sd)=>I(4).map(i=>[9+i,16-i,17+i,24-i].map(sd)),5],[(sd,o,adv)=>I(4).map(j=>[sd(1+j),sd(8-j),...adv(o[0][j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[1][j]),...adv(o[1][3-j])]),2],[(sd,o,adv)=>[[...adv(o[2][0]),...adv(o[2][1])]],1]];
 }
 const advOf=rm=>rm.t.filter((_,pi)=>rm.r[pi]<2);
@@ -961,9 +1023,9 @@ function simPlay(sim){
     for(const seat of sim.pend.rooms){
       const str=seat.map(id=>tStr(T[id]));
       const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2})));
-      const rm=playRoom(T,seat,sg);rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
+      const rm=playRoom(T,seat,sg);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"));rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
     }
-    for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
+    for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
     rooms.sort((a,b)=>b.b-a.b);
     sim.rounds.push(rooms);
   }else if(st===R){
@@ -991,17 +1053,26 @@ function simDraw(sim){
   if(st>=sim.n||st===R){sim.pend=null;return;}
   if(st<R){const key=T.map(()=>Math.random());
     const order=T.map(t=>t.id).sort((a,b)=>st?(T[b].pts-T[a].pts||key[a]-key[b]):key[a]-key[b]);
-    const rooms=[];for(let i=0;i<order.length;i+=4)rooms.push(seatRoom(T,order.slice(i,i+4)));
+    let rooms=[];
+    if(sim.fk==="HWS"){ /* round-robin pre-pairing: greedily avoid repeat opponents */
+      const met={};sim.rounds.forEach(rd=>rd.forEach(rm=>rm.t.forEach(a=>rm.t.forEach(b=>{if(a!==b)(met[a]=met[a]||new Set()).add(b);}))));
+      const left=order.slice();
+      while(left.length){const room=[left.shift()];
+        while(room.length<4&&left.length){let bi=0,bs=1e9;
+          left.forEach((id,i)=>{const rep2=room.filter(x=>met[id]&&met[id].has(x)).length;const sc=rep2*100+Math.abs(T[id].pts-T[room[0]].pts);if(sc<bs){bs=sc;bi=i;}});
+          room.push(left.splice(bi,1)[0]);}
+        rooms.push(seatRoom(T,room));}
+    }else for(let i=0;i<order.length;i+=4)rooms.push(seatRoom(T,order.slice(i,i+4)));
     sim.pend={st,rooms};}
   else{const e=st-R-1,defs=elimDefs(sim.fk),[gf]=defs[e],sd=n=>sim.tab_[n-1];
     sim.pend={st,rooms:gf(sd,sim.out,advOf).map(ids=>shuffle(ids)),final:e===defs.length-1};}
 }
-function runSim(mine){
-  const fk=fkey(),Fm=FMT[fk];
-  const T=buildField(mine);
+function runSim(mine,opt){
+  opt=opt||{};const fk=opt.fk||fkey(),Fm=FMT[fk];
+  const T=buildField(mine,opt);
   T.forEach(t=>t.key=tkey(t));
   const riv=CAREER()&&G.mem?(TS().career.h2h=TS().career.h2h||{}):{};
-  const sim={T,rounds:[],out:[],fk,n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{}};
+  const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{}};
   T.filter(t=>t.mine).forEach(t=>sim.strat[t.id]="na");
   simPlay(sim);
   return sim;
@@ -1022,7 +1093,7 @@ function teamsSim(slots,sim){
 }
 function standings(sim,upto){
   const T=sim.T,acc=T.map(t=>({id:t.id,pts:0,spk:0,res:[]}));
-  for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r])rm.t.forEach((id,pi)=>{const a=acc[id];a.pts+=3-rm.r[pi];a.spk=Math.round((a.spk+rm.tot[pi])*10)/10;a.res.push([rm.r[pi],pi]);});
+  for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r])rm.t.forEach((id,pi)=>{const a=acc[id];a.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];a.spk=Math.round((a.spk+rm.tot[pi])*10)/10;a.res.push([rm.r[pi],pi]);});
   return acc.sort((a,b)=>b.pts-a.pts||b.spk-a.spk||T[b.id].coin-T[a.id].coin);
 }
 function spkStand(sim,upto){
@@ -1053,11 +1124,11 @@ function renderSim(){
   const T=sim.T,st=sim.st,isIn=st<R;
   $("stitle").textContent=`${arch?`Season ${TS().career.view+1} tabs · `:""}${Fm.title} simulation · ${st<R?"Round "+(st+1):st===R?"The break":Fm.outs[st-R-1].n}`;
   const desc=`${Fm.N} teams, ${R} rounds, ${Fm.brk}-team break`;
-  $("ssub").textContent=CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc;
+  $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(A().ext&&sim.extDef?extCalHTML(A().ext.list,A().ext.idx,A().ext.results):"");
   $("snext").hidden=sim.shown>=sim.n;$("sskip").hidden=sim.shown>=sim.n;
   $("snext").textContent=sim.shown<R?`Next round (R${sim.shown+1})`:sim.shown===R?"Next: The break":`Next: ${(Fm.outs[sim.shown-R-1]||{n:""}).n}`;
   $("sdone").hidden=sim.shown<sim.n;
-  $("sdone").textContent=arch?"Close season tabs":sim.seen?"Back to results":"Continue to results";
+  $("sdone").textContent=arch?"Close season tabs":(A().ext&&sim.extDef&&A().ext.idx<A().ext.list.length-1)?`Next tournament: ${A().ext.list[A().ext.idx+1].label}`:sim.seen?"Back to results":"Continue to results";
   const upto=Math.min(sim.shown-1,R-1);
   const S=standings(sim,upto),pos=new Map(S.map((a,i)=>[a.id,i+1]));
   $("schips").innerHTML=T.filter(t=>t.mine).map(t=>{const a=S.find(x=>x.id===t.id);
@@ -1108,10 +1179,48 @@ function renderSim(){
   }
   $("sbody").innerHTML=h;
 }
-function openSim(){const s=A();if(CAREER())TS().career.view=null;s.sim=runSim(teamsOf(s.slots));s.simOn=true;renderAll(false);$("sim").scrollIntoView({behavior:"smooth"});}
+function extOn(){return !!G.ext;}
+function extList(){const m={oxf:G.extOxf,pri:G.extPri,cam:G.extCam,eudc:G.extEudc,abp:G.extAbp,wudc:G.extWudc,hws:G.extHws};const l=extListFrom(k=>m[k]);return l.length?l:[EXT_DEFS.find(d=>d.k==="wudc")];}
+function startExtSim(){
+  const s=A(),ex=s.ext,d=ex.list[ex.idx];
+  let opt={fk:d.fk,tours:d.tours,extDef:d};
+  if(d.k==="hws"){let T=hwsField(ex.sims);
+    if(T.length<16){const mine=teamsOf(s.slots).map((t,i)=>({name:`Team ${t.t}`,mine:1,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp,qual:"Invited"}));
+      const bots=buildField(teamsOf(s.slots),{fk:"WUDC",tours:d.tours}).filter(t=>!t.mine).sort((a,b)=>tStr(b)-tStr(a));
+      const seen=new Set(T.map(t=>t.sp.map(p=>norm(p.name)).sort().join("|")));
+      for(const t of [...mine,...bots]){if(T.length>=16)break;const k=t.sp.map(p=>norm(p.name)).sort().join("|");if(!seen.has(k)){seen.add(k);T.push(Object.assign({},t,{qual:t.qual||"Invited"}));}}}
+    opt.teams=T;}
+  s.sim=runSim(teamsOf(s.slots),opt);s.simOn=true;
+}
+function openSim(){const s=A();if(CAREER())TS().career.view=null;
+  if(extOn()){s.ext={list:extList(),idx:0,sims:[],results:[]};startExtSim();}
+  else{s.ext=null;s.sim=runSim(teamsOf(s.slots));s.simOn=true;}
+  renderAll(false);$("sim").scrollIntoView({behavior:"smooth"});}
 function simDone(){
   if(CAREER()&&TS().career.view!=null&&!A().simOn){TS().career.view=null;renderAll(false);return;}
-  const s=A(),sim=s.sim;s.simOn=false;
+  const s=A(),sim=s.sim;
+  if(s.ext&&sim.extDef&&!sim.seen){
+    sim.seen=true;s.ext.sims.push(sim);s.ext.results.push(extSummary(sim));
+    if(s.ext.idx<s.ext.list.length-1){s.ext.idx++;startExtSim();renderAll(false);$("sim").scrollIntoView({behavior:"smooth"});return;}
+    /* final tournament: aggregate */
+    const ex=s.ext,me=ex.results.map(r=>r.per.me||{team:0,spk:0,pts:0,title:false,obs:false});
+    ex.total={team:me.reduce((a,e)=>a+e.team,0),spk:me.reduce((a,e)=>a+e.spk,0),pts:me.reduce((a,e)=>a+e.pts,0),
+      title:me.some(e=>e.title),obs:me.some(e=>e.obs)};
+    s.simOn=false;
+    if(CAREER()){const C=TS().career;
+      const mainIdx=Math.max(0,ex.list.findIndex(d=>d.k==="wudc"));
+      const mainSim=ex.sims[mainIdx]||sim;
+      const teams=mainSim.T.some(t=>t.mine)?teamsSim(C.slots,mainSim):teamsOf(C.slots);
+      C.log.push({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1,
+        extPts:ex.total.pts,extTeam:ex.total.team,extSpk:ex.total.spk,extTitle:ex.total.title,extObs:ex.total.obs,
+        ext:ex.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per.me||{}).pts||0}))});
+      C.phase="season";noteTogether(C.slots);(C.sims=C.sims||[])[C.si]=mainSim;
+      const wsim=ex.sims.find(x=>x.extDef.k==="wudc")||mainSim;
+      C.field=wsim.T.filter(t=>!t.mine).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
+    else s.done=true;
+    renderAll(false);$("results").scrollIntoView({behavior:"smooth"});return;
+  }
+  s.simOn=false;
   if(!sim.seen){
     sim.seen=true;
     if(CAREER()){const C=TS().career;const teams=teamsSim(C.slots,sim);C.log.push({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1});C.phase="season";
@@ -1135,10 +1244,10 @@ function renderResults(){
     const sim=TS().classic.sim&&TS().classic.sim.seen?TS().classic.sim:null;
     const teams=sim?teamsSim(TS().classic.slots,sim):teamsOf(TS().classic.slots),cav=TS().classic.slots.reduce((s,p)=>s+eff(p),0)/6;
     const best=teams.reduce((b,t)=>(t.ti<b.ti||(t.ti===b.ti&&t.avg>b.avg))?t:b);
-    const lp=seasonPts(teams);
+    const lp=TS().classic.ext&&TS().classic.ext.total?{base:TS().classic.ext.total.pts,team:TS().classic.ext.total.team,spk:TS().classic.ext.total.spk}:seasonPts(teams);
     $("rtitle").textContent=`Best finish: Team ${best.t}, ${best.res}`;
     $("cavg").innerHTML=`${cav.toFixed(2)}<small>Contingent average speaks</small>`;
-    $("rbody").innerHTML=`<div class="lpts"><b>${lp.base}</b> legacy points <span>${lp.team} from team finishes · ${lp.spk} from speaker awards</span></div>`;
+    $("rbody").innerHTML=`<div class="lpts"><b>${lp.base}</b> legacy points <span>${lp.team} from team finishes · ${lp.spk} from speaker awards</span></div>`+(TS().classic.ext?extCalHTML(TS().classic.ext.list,99,TS().classic.ext.results):"");
     $("rgrid").innerHTML=rcards(teams,!!sim);
     showShare(()=>drawClassic(teams,cav,best,lp));
   }else if(C.phase==="season"){
@@ -1146,7 +1255,7 @@ function renderResults(){
     const ac=e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
     $("rtitle").textContent=`Season ${C.si+1}: ${ac} accolade${ac===1?"":"s"}`;
     $("cavg").innerHTML=`${e.c.toFixed(2)}<small>Contingent average speaks</small>`;
-    {const L=legacy(C.log),p=L.per[L.per.length-1];$("rbody").innerHTML=`<div class="lpts"><b>${p.pts}</b> legacy points this season <span>${p.team} team · ${p.spk} speaker${p.bonus?` · +${p.bonus} streak bonus (${p.notes.join(", ")})`:""} · ${L.pts} across the career so far</span></div>`;}
+    {const L=legacy(C.log),p=L.per[L.per.length-1];$("rbody").innerHTML=(e.ext?`<div class="chips" style="margin:8px 0">${e.ext.map(r=>`<div class="chip">${esc(r.label)}<b>${r.champ?esc(r.champ)+" won · ":""}${r.pts} legacy pts</b></div>`).join("")}</div>`:"")+`<div class="lpts"><b>${p.pts}</b> legacy points this season <span>${p.team} team · ${p.spk} speaker${p.bonus?` · +${p.bonus} streak bonus (${p.notes.join(", ")})`:""} · ${L.pts} across the career so far</span></div>`;}
     $("rgrid").innerHTML=rcards(e.teams,true);
     $("nextw").hidden=false;
     $("next").textContent=C.si<4?`Advance to season ${C.si+2}`:"Finish career";
@@ -1170,7 +1279,7 @@ function showShare(draw){$("sharew").hidden=false;$("againw").hidden=false;$("sm
 
 function playSeason(){
   const C=TS().career;if(C.phase!=="draft"||!full()||busy)return;
-  if(G.adv){C.phase="sim";C.cur=null;C.sw=null;C.arm=null;return openSim();}
+  if(G.adv||extOn()){C.phase="sim";C.cur=null;C.sw=null;C.arm=null;return openSim();}
   const slots=C.slots.map(p=>Object.assign({},p,{rank:(RANK[p.y]&&RANK[p.y].get(norm(p.name)))||999}));
   const teams=teamsOf(slots);
   C.log.push({y:`Season ${C.si+1}`,teams,c:slots.reduce((s,p)=>s+eff(p),0)/6});
@@ -1309,7 +1418,7 @@ $("ri-b").onclick=respinInst;
 $("names").onclick=e=>{const b=e.target.closest("button[data-i]");if(b&&!b.disabled&&!busy)draft(+b.dataset.i);};
 $("teams").onclick=e=>{const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const s=A();if(s.sw!=null||(CAREER()&&TS().career.arm!=null)){s.sw=null;if(CAREER())TS().career.arm=null;renderTeams();}}});
-$("go").onclick=()=>{if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv)return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
+$("go").onclick=()=>{if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv||extOn())return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
 $("next").onclick=advance;
 $("track").onclick=e=>{const b=e.target.closest("button[data-season]");if(!b||busy||A().simOn)return;const C=TS().career,i=+b.dataset.season;C.view=C.view===i?null:i;if(C.view!=null){const sm=C.sims[i];sm.shown=sm.n;}renderAll(false);if(C.view!=null)$("sim").scrollIntoView({behavior:"smooth"});};
 function eraLocked(){const c=TS().career,k=TS().classic;return CAREER()?(c.si>0||c.phase!=="draft"||!!c.sim):(!!k.sim||!!k.done);}
@@ -1336,6 +1445,10 @@ function renderSettings(){
 <div class="sgrp"><h3>Draft</h3>
 ${cb("fast","Faster spins","Speeds the reels up to about a third of their normal time. Independent of the preset — toggle it in any preset.",false)}
 ${cb("show","Show scores","Shows each speaker's base score next to their name before you pick.",false)}
+</div>
+<div class="sgrp"><h3>Extended season</h3>
+${cb("ext","Extended season mode","One season runs a calendar of tournaments with the same three teams: prep IVs, then EUDC/ABP, then WUDC, then the HWS Round Robin. Draft once per season; Reveal speaks stays 1 per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4 (speaker awards scaled likewise). Extended seasons always use the advanced simulation.",simOpen)}
+${G.ext?cb("extOxf","Oxford IV","Prep tournament, SG format: 52 teams, 5 rounds, 16-team break. Bot field drawn from the majors pool (no IV tab data).",simOpen)+cb("extPri","Princeton IV","Prep tournament, SG format: 52 teams, 5 rounds, 16-team break.",simOpen)+cb("extCam","Cambridge IV","Prep tournament, SG format: 52 teams, 5 rounds, 16-team break.",simOpen)+cb("extEudc","EUDC","Regional major, full Euros format. Tick ABP as well to run both.",simOpen)+cb("extAbp","ABP","Regional major, full ABP format. Tick EUDC as well to run both.",simOpen)+cb("extWudc","WUDC","Worlds, full format, full legacy points.",simOpen)+cb("extHws","HWS Round Robin","Invitational: top 16 teams at Worlds + finalists of the prep tournaments and majors + invited best teams to a multiple of 4 (max 32). 5 round-robin rounds, dual judging panels (max 6 pts/round), top 4 to the final. Your teams must qualify or be invited on merit.",simOpen):""}
 </div>
 <div class="sgrp"><h3>Simulation</h3>
 ${cb("adv","Advanced simulation","Play out every round and the break instead of reading results straight off team averages.",simOpen)}
