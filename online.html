@@ -1422,10 +1422,10 @@ function renderLobby(){
   if(ON.room===null){setH(el,`<h2>Online play isn't available here</h2><p>Online rooms aren't configured on this copy yet. The host needs to add the Firebase config (see FIREBASE_CONFIG in the page source).</p>`);return;}
   const err=ON.err?`<p class="lerr">${esc(ON.err)}</p>`:"";
   if(!ON.R){
-    if(el._state!=="out"||el._err!==err){el._state="out";el._err=err;
+    const sbN=SB?SB.length+":"+SB.reduce((a,r)=>a+r.pts,0):"";if(el._state!=="out"||el._err!==err||el._sb!==sbN){el._state="out";el._err=err;el._sb=sbN;
       setH(el,`<h2>Play with friends</h2><p>One person hosts and shares the room code. Everyone drafts three teams, then all of them play in the same simulated tournament.</p>
 <div class="lrow"><input type="text" id="nick" maxlength="24" placeholder="Your name" aria-label="Your name"></div>
-<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}`);
+<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}${sbHTML()}`);
       $("nick").value=ON.nick;}
     return;
   }
@@ -1459,6 +1459,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
     setH($("plistw"),roomHTML());
     return;
   }
+  if(g.phase==="end")sbRecord();
   const ph={draft:`Drafting${g.settings.career?` · season ${g.season} of 5`:""}`,sim:`Simulation${g.settings.career?` · season ${g.season}`:""}`,results:`Results · season ${g.season}`,end:"Game over"}[g.phase]||"";
   setH(el,`<div class="lrow" style="margin-top:0;justify-content:space-between"><div id="lobhead"></div><div id="lobctl"></div></div><div id="plistw"></div><div id="boardw"></div>`);
   setH($("lobhead"),`<h2 style="margin:0">${esc(ph)}</h2><p>Room ${esc(ON.code)} · ${esc(tourLabel(tl))} · ${g.settings.career?`Career${g.settings.bridge?" · bridging gap years":""}`:"Classic"}${g.settings.era?" · era-adjusted":""}${g.players.includes(ON.me)?"":" · you're watching"}</p>`);
@@ -1539,7 +1540,41 @@ function firebaseRoom(){
     });
   }};
 }
-(async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();})();
+
+/* ---- all-time legacy scoreboard (Firebase) ---- */
+let SB=null;
+function sbKey(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"player";}
+function sbLoad(){
+  try{
+    if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE"))return;
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    firebase.database().ref("scoreboard").orderByChild("pts").limitToLast(20).on("value",snap=>{
+      const v=snap.val()||{};SB=Object.values(v).sort((a,b)=>b.pts-a.pts);renderLobby();
+    },()=>{});
+  }catch(e){}
+}
+function sbRecord(){
+  try{
+    const g=ON.g;if(!g||g.phase!=="end"||!ON.board.length)return;
+    if(!actingHost())return;
+    const guard="erb-sb-"+g.gid;if(localStorage.getItem(guard))return;
+    if(!window.firebase)return;
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    const db=firebase.database();const {players}=finalSummary();
+    let done=0;
+    players.forEach(q=>{
+      const ref=db.ref("scoreboard/"+sbKey(q.n));
+      ref.transaction(cur=>({n:q.n,pts:(cur&&cur.pts||0)+q.pts,games:(cur&&cur.games||0)+1,titles:(cur&&cur.titles||0)+(q.tit||0),updated:Date.now()}),
+        (err,committed)=>{if(committed&&++done===players.length)localStorage.setItem(guard,"1");});
+    });
+  }catch(e){}
+}
+function sbHTML(){
+  if(!SB||!SB.length)return "";
+  return `<h2 style="margin-top:18px">All-time legacy scoreboard</h2><div class="plist">`+
+    SB.slice(0,10).map((r,i)=>`<div class="pl"><b>${i+1}. ${esc(r.n)}</b><small>${r.pts} legacy pts · ${r.games} game${r.games===1?"":"s"}${r.titles?` · ${r.titles} title${r.titles===1?"":"s"}`:""}</small></div>`).join("")+`</div>`;
+}
+(async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
 
 start({});
