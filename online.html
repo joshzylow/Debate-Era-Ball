@@ -134,6 +134,18 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-size:13px;color:var(--soft)}
 .chip b{display:block;color:var(--ink);font-size:16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:12px}
+.pblock{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--card)}
+.pblock.me{border-color:var(--pri)}
+.pblock h4{margin:0 0 8px;font-size:15px}
+.tcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tcard{background:var(--fill);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-size:12px;color:var(--soft);min-width:0}
+.tcard b{display:block;color:var(--pri);font-size:12px}
+.tcard .inst{display:block;color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .seed{display:block;color:var(--ok);font-weight:800;font-size:12px;margin-top:2px}
+.legstrip{grid-column:1/-1;margin-top:10px;border:1px solid var(--pri);border-radius:8px;padding:10px 12px;background:var(--prib);font-size:14px}
+.legstrip b{color:var(--pri)}
+@media(max-width:700px){.pgrid{grid-template-columns:1fr}.pblock{display:flex;gap:10px;align-items:center}.pblock h4{flex:0 0 86px;margin:0}.tcards{flex:1}}
 .sbtns{display:flex;flex-wrap:wrap;gap:8px}
 .sbtns button{padding:0 16px;background:var(--card);color:var(--soft);border-color:var(--line)}
 .sbtns button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -830,10 +842,34 @@ function extSummary(sim){
 }
 function extCalHTML(list,idx,results){
   if(!list||!list.length)return"";
+  const k=ON.g&&ON.g.teams?ON.g.teams.findIndex(e=>e.p===ON.me):-1;
   return `<div class="chips" style="margin:8px 0">${list.map((d,i)=>{
     const r=results&&results[i];
-    const tail=r?`${r.champ?esc(r.champ)+" won · ":""}${(r.per.me?r.per.me.pts:Object.values(r.per).reduce((a,e)=>a+e.pts,0))} legacy pts`:i===idx?"now":i<idx?"done":"upcoming";
+    const mine=r?(r.per.me||r.per[k]||{pts:0}).pts:null;
+    const tail=r?`${r.champ?esc(r.champ)+" won · ":""}you: ${mine} legacy pts (this tournament)`:i===idx?"now":i<idx?"done":"upcoming";
     return `<div class="chip">${esc(d.label)}<b>${tail}</b></div>`;}).join("")}</div>`;
+}
+/* legacy indicator at tournament end: same maths as recordBoard/boardTotals */
+function legacyStripHTML(sim){
+  if(!sim||sim.shown<sim.n||!ON.g||!ON.g.teams)return"";
+  const g=ON.g,prior={};for(const b of ON.board)if(b.season!==g.season)for(const r of b.rows)prior[r.p]=(prior[r.p]||0)+r.pts+(r.bonus||0);
+  const streak={};for(const b of ON.board)if(b.season!==g.season)for(const r of b.rows){const S=streak[r.p]=streak[r.p]||{t:0,o:0};S.t=r.title?S.t+1:0;S.o=r.obs?S.o+1:0;}
+  let rows,last=true,label="this tournament";
+  if(g.settings.ext&&ON.ext){
+    const results=ON.ext.results.length>ON.ext.idx?ON.ext.results:ON.ext.results.concat([extSummary(sim)]);
+    last=ON.ext.idx>=ON.ext.list.length-1;label=ON.ext.list[ON.ext.idx].label;
+    rows=g.teams.map((e,k)=>{const per=results.map(r=>r.per[k]||{pts:0,title:false,obs:false});
+      return {p:e.p,n:e.n,pts:per[per.length-1].pts,season:per.reduce((a,x)=>a+x.pts,0),title:per.some(x=>x.title),obs:per.some(x=>x.obs)};});
+  }else{
+    const F=FMT[sim.fk];
+    rows=g.teams.map((e,k)=>{const ts=[0,1,2].map(j=>sim.T[3*k+j]),fins=ts.map(t=>finOf(t,F)),sps=ts.flatMap(t=>t.sp);
+      const pts=ptsOf(fins,sps);return {p:e.p,n:e.n,pts,season:pts,title:fins.some(f=>f.ti===0),obs:sps.some(p=>p.sr===1)};});
+  }
+  const items=rows.map(r=>{const S=streak[r.p]||{t:0,o:0},ts=r.title?S.t+1:0,os=r.obs?S.o+1:0;
+    const bonus=last?(ts>=2?5*(ts-1):0)+(os>=2?3*(os-1):0):0;
+    const total=(prior[r.p]||0)+r.season+bonus;
+    return `${esc(r.n)}${r.p===ON.me?" (you)":""}: <b>${r.pts}</b> legacy pts (${label}) · ${last?`season total <b>${total}</b>${bonus?` incl. +${bonus} streak`:""}`:`season so far <b>${(prior[r.p]||0)+r.season}</b> (streak bonus at season end)`}`;});
+  return `<div class="legstrip">🏆 Legacy — ${items.join(" &nbsp;·&nbsp; ")}</div>`;
 }
 /* HWS field: top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (cap 32) */
 function hwsField(sims,mineTeams){
@@ -1187,14 +1223,21 @@ function renderSim(){
   $("sdone").textContent=sim.seen?"Back to results":"Continue to results";
   const upto=Math.min(sim.shown-1,R-1);
   const S=standings(sim,upto),pos=new Map(S.map((a,i)=>[a.id,i+1]));
-  $("schips").innerHTML=T.filter(t=>t.mine||t.pl!=null).map(t=>{const a=S.find(x=>x.id===t.id);
-    let tail=`${ordn(pos.get(t.id))} · ${a.pts} pts`;
-    if(sim.shown>R){const rev=sim.shown-R-1;
-      if(t.rank>Fm.brk)tail=`Missed break · ${ordn(t.rank)}`;
-      else{let stt=null;for(let i=0;i<rev&&!stt;i++){const rm=(sim.out[i]||[]).find(x=>x.t.includes(t.id));if(!rm)continue;const pi=rm.t.indexOf(t.id),last=i===NO-1;
-          if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
-        tail=stt||(rev===0?`Broke · seed ${t.rank}`:`Alive · seed ${t.rank}`);}}
-    return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
+  {const byPl=new Map();
+    for(const t of T.filter(t=>t.mine||t.pl!=null)){const k=t.pl!=null?t.pl:"me";if(!byPl.has(k))byPl.set(k,[]);byPl.get(k).push(t);}
+    const tailOf=t=>{const a=S.find(x=>x.id===t.id);
+      let tail=`Seed #${pos.get(t.id)} · ${a.pts} pts`;
+      if(sim.shown>R){const rev=sim.shown-R-1;
+        if(t.rank>Fm.brk)tail=`Missed break · seed ${t.rank} · ${a.pts} pts`;
+        else{let stt=null;for(let i=0;i<rev&&!stt;i++){const rm=(sim.out[i]||[]).find(x=>x.t.includes(t.id));if(!rm)continue;const pi=rm.t.indexOf(t.id),last=i===NO-1;
+            if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
+          tail=(stt||(rev===0?"Broke":"Alive"))+` · seed ${t.rank} · ${a.pts} pts`;}}
+      return tail;};
+    $("schips").className="pgrid";
+    $("schips").innerHTML=[...byPl.entries()].map(([k,ts])=>{
+      const e=ON.g&&ON.g.teams?ON.g.teams[k]:null,pp=e?e.p:null;
+      const name=e?e.n:"You";
+      return `<div class="pblock ${pp===ON.me||k==="me"?"me":""}"><h4>${esc(name)}${pp===ON.me?" (you)":""}${pp?grpBadge(pp):""}</h4><div class="tcards">${ts.map((t,j)=>`<div class="tcard"><b>Team ${"ABC"[j]}</b><span class="inst" title="${esc(t.sp.map(p=>p.name).join(" & "))}">${esc(t.sp[0].inst)} ${esc(dy(t.sp[0].y))}</span><span class="seed">${esc(tailOf(t))}</span></div>`).join("")}</div></div>`;}).join("")+legacyStripHTML(sim);}
   {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&(G.stratIn||ns>R)&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
     ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1)?ON.myStrat:{k:g?g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1):"",v:{}};
     nx.forEach(t=>{if(!availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,ns<R).includes(ON.myStrat.v[t.id]||"na"))ON.myStrat.v[t.id]="na";});
@@ -1828,7 +1871,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v43 · 16 Dec";
+const BUILD="v44 · 16 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
