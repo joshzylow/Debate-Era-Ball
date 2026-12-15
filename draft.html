@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball (draft v9)</title>
+<title>WUDC Era Ball (draft v10)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -265,7 +265,7 @@ button{touch-action:manipulation}
   #tour{flex:1}
   .modes button{padding:0 12px}
 }
-.qbtn{min-height:34px;width:34px;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-weight:800;padding:0}
+.qbtn{min-height:22px;width:22px;font-size:13px;vertical-align:middle;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-weight:800;padding:0}
 </style>
 </head>
 <body>
@@ -1310,6 +1310,6 @@ else{
 setInterval(()=>{const el=document.getElementById("dbcount");if(!el||typeof A!=="function")return;try{const s=A();const n=(s.slots||[]).filter(Boolean).length;el.textContent=n+"/6 drafted";}catch(e){}},500);
 
 </script>
-<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v9</span></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v10</span></div>
 </body>
 </html>
