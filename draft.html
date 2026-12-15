@@ -244,7 +244,7 @@ button{touch-action:manipulation}
   header.nav p{display:none}
   header.nav h1{font-size:24px}
   .moderow{gap:6px}
-  .reel{height:112px}
+  .reel{height:156px}
   .game{gap:12px;padding:12px 0 84px}
   dialog#setd{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0}
   dialog#spd{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0}
@@ -1284,8 +1284,10 @@ else{
 
 /* mobile draft bar */
 setInterval(()=>{const el=document.getElementById("dbcount");if(!el||typeof A!=="function")return;try{const s=A();const n=(s.slots||[]).filter(Boolean).length;el.textContent=n+"/6 drafted";}catch(e){}},500);
+addEventListener("DOMContentLoaded",()=>{
 document.getElementById("dbspin").onclick=()=>{const b=document.getElementById("spin");if(b&&!b.disabled)b.click();window.scrollTo({top:0,behavior:"smooth"});};
-document.getElementById("dbteams").onclick=()=>{const t=document.getElementById("teams");if(t)t.scrollIntoView({behavior:"smooth"});};
+document.getElementById("dbteams").onclick=()=>{const t=document.querySelector(".roster");if(t)t.scrollIntoView({behavior:"smooth"});};
+});
 </script>
 <div id="draftbar"><span id="dbcount"></span><button type="button" class="btn-o" id="dbteams">Teams</button><button type="button" class="btn-p" id="dbspin">Spin</button></div>
 </body>
