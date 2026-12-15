@@ -236,6 +236,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .credit{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:20;background:var(--pri);color:#fff;font-size:13px;font-weight:700;padding:5px 10px;border-radius:4px;pointer-events:none}
 .qbtn{min-height:22px;width:22px;font-size:13px;vertical-align:middle;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-weight:800;padding:0}
 
+dialog#spd{border:1px solid var(--line);border-radius:8px;padding:0;max-width:680px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}dialog#spd::backdrop{background:rgba(0,0,0,.45)}#spf{padding:14px 18px 18px}.spl{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.sdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sx{background:none;border:none;color:var(--soft);font-size:20px;min-height:36px;padding:0 6px}
 dialog#sgd{border:1px solid var(--line);border-radius:10px;padding:0;max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
 dialog#sgd::backdrop{background:rgba(0,0,0,.45)}
 #sgbody{padding:6px 18px 18px;max-height:72dvh;overflow:auto}
@@ -462,7 +463,7 @@ const nextYear=y=>{const k=`${tourOf(y)} ${+yrOf(y)+1}`;return DATA[k]?k:undefin
 const yy=y=>(G.t==="ALL"&&TL().length>1?tourOf(y)+" ":"")+"’"+yrOf(y).slice(2);
 
 function start(saved){
-  G={v:3,t:"ALL",tours:["WUDC"],mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),ALL:freshT()}};
+  G={v:3,t:"ALL",tours:["WUDC"],mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),ALL:freshT()}};try{G.theme=localStorage.getItem("erb-theme")||"system";}catch(e){G.theme="system";}
   renderAll(true);
 }
 
@@ -565,7 +566,7 @@ function updScout(){
   b.hidden=!!G.show;if(G.show)return;
   const left=scoutLeft(s),on=scoutOn(s);
   b.disabled=busy||!s.cur||locked()||s.lock||on||left<1||(typeof serpOn==="function"&&serpOn()&&!serpMyTurn());
-  b.textContent=on?"👁 Speaks revealed":left>0?`🔭 Reveal speaks (${left}) — reveal speaks`:"👁 Reveal speaks used this season";
+  b.textContent=on?"👁 Speaks revealed":left>0?`👁 Reveal speaks (${left})`:"👁 Reveal speaks used";
 }
 function useScout(){
   const s=A();
@@ -607,7 +608,7 @@ function renderTeams(){
       }else if(ix===s.sel&&!p){cls+=" sel";tag="Next pick";}
       let who="<b>Open slot</b>";
       if(p){
-        who=`<b>${esc(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>`;
+        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>`;
         if(p.ret)who+=`<small>Retained from ${esc(dy(p.prevY))}${p.prevInst!==p.inst?` (${esc(p.prevInst)})`:""}: averaged ${p.prevAvg.toFixed(1)}</small>`;
         if(p.bridge)who+=`<small>Gap year: not on this tab, so scored on the average of their ${p.bridge} other tournament${p.bridge===1?"":"s"} that year</small>`;
       }
@@ -673,7 +674,9 @@ async function spin(){
 async function respinYear(){
   const s=A(),c=s.cur;if(busy||!c||s.usedY)return;
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn())return;
-  const opts=yearsFor(c.inst).filter(y=>y!==c.y);if(!opts.length)return;
+  let opts=yearsFor(c.inst).filter(y=>y!==c.y);
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=opts.filter(y=>{const inst=POOL[y].find(i=>i[0]===c.inst);return inst&&inst[2].some(p=>!tk.has(p[0]));});if(ok.length)opts=ok;}
+  if(!opts.length)return;
   s.usedY=true;setBusy(true);msg("Respinning the year…");
   const y=rnd(opts);
   if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"spin",kind:"ry",y,inst:c.inst,dur:SPD(1400)});
@@ -754,20 +757,39 @@ function teamsOf(slots){
     return {t,sp,avg,ti,res:TIERS[ti][1],chem,chemN,sh};
   });
 }
-function noteTogether(slots){ /* career: record seasons played together for chemistry */
+function recordHist(teams,sim){
+  const C=TS().career;C.hist=C.hist||{};const S=C.si+1,add=(n,e)=>(C.hist[n]=C.hist[n]||[]).push(e);
+  teams.forEach(t=>t.sp.forEach(p=>add(p.name,{iid:p.iid||0,s:S,y:p.y,inst:p.inst,team:`Team ${t.t}`,mine:1,res:t.res,ti:t.ti,sr:p.rank||999,avg:p.simAvg??p.avg,sim:!!sim})));
+  if(sim&&G.mem&&false) /* online: field records would differ per client */{const F=FMT[sim.fk];sim.T.filter(t=>!t.mine).forEach(t=>{const f=finOf(t,F);t.sp.forEach(p=>add(p.name,{iid:p.iid||0,s:S,y:p.y,inst:p.inst,team:t.name,res:f.res,ti:f.ti,sr:p.sr||999,avg:(p.st||0)/F.R,sim:true}));});}
+}
+const spN=n=>{const C=CAREER()&&TS().career;return C&&(C.hist&&C.hist[n])?`<span class="spl" data-sp="${esc(n)}" title="Career record">${esc(n)}</span>`:esc(n);};
+function showSp(n){
+  const C=TS().career,h0=(C.hist||{})[n];let h=h0;
+  if(h0&&h0.length){const last=h0[h0.length-1].iid;h=h0.filter(e=>e.iid===last);}
+  if(!h){$("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2><p class="slock">No record yet this run. A season's results are added once its grand final is reached.</p>`;$("spd").showModal();return;}
+  const brk=h.filter(e=>e.ti<=5).length,tit=h.filter(e=>e.ti===0).length,fin=h.filter(e=>e.ti<=1).length,t10=h.filter(e=>e.sr<=10).length,bestSr=Math.min(...h.map(e=>e.sr)),pts=h.reduce((a,e)=>a+(e.ti<=5?LPTS[e.ti]:0)+spPts(e.sr),0);
+  const best=h.reduce((b,e)=>e.ti<b.ti?e:b);
+  $("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2><p class="slock" style="margin:0 0 10px">${h.length} season${h.length===1?"":"s"} this run · best finish: ${esc(best.res)} · best speaker rank: ${bestSr<999?"#"+bestSr:"—"} · ${pts} legacy pts</p>
+<div class="cab" style="margin-bottom:10px">${[["Titles",tit],["Finals",fin],["Breaks",brk],["Top-10 speaker",t10]].map(([a,v])=>`<div class="${v?"":"z"}"><b>${v}</b><span>${a}</span></div>`).join("")}</div>
+<div class="tabw"><table><thead><tr><th>Season</th><th>Year</th><th>Team</th><th>Result</th><th>Spk rank</th><th>Avg</th></tr></thead><tbody>${h.map(e=>`<tr><td>S${e.s}</td><td>${esc(dy(e.y))}<span class="rp"> ${esc(e.inst)}</span></td><td>${esc(e.team)}</td><td class="${e.ti<=5?"w":""}">${esc(e.res)}</td><td class="n">${e.sr<999?"#"+e.sr:"—"}</td><td class="n">${(+e.avg).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>
+<p class="slock">Records are kept for speakers on your own teams. This season's result is added once it's played.</p>`;
+  $("spd").showModal();
+}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-sp]");if(!el)return;e.stopPropagation();e.preventDefault();showSp(el.dataset.sp);},true);
+function noteTogether(slots){ /* career: record seasons played together for chemistry */ /* career: record seasons played together for chemistry */
   const C=TS().career;C.form=C.form||{};C.tog=C.tog||{};
   for(let i=0;i<3;i++){const a=slots[i*2],b=slots[i*2+1],k=pkey(a.name,b.name);if(C.form[k]==null)C.form[k]=Math.min(+yrOf(a.y),+yrOf(b.y));C.tog[k]=(C.tog[k]||0)+1;}
 }
 function tally(log){
   const tiers=[0,0,0,0,0,0];let top10=0,top1=0,best=null,sum=0,n=0,extAcc=null;
   for(const e of log){
-    if(e.extAcc!=null)extAcc=(extAcc||0)+e.extAcc;
-    for(const t of e.teams){if(t.ti<=5)tiers[t.ti]++;
-      for(const p of t.sp){if(p.rank<=10)top10++;if(p.rank===1)top1++;sum+=p.avg;n++;
-        if(!best||p.avg>best.avg)best={name:p.name,y:p.y,inst:p.inst,avg:p.avg};}}
+    if(e.extTiers){e.extTiers.forEach((v,i)=>tiers[i]+=v);top10+=e.extTop10||0;top1+=e.extTop1||0;extAcc=(extAcc||0)+(e.extAcc||0);}
+    else for(const t of e.teams){if(t.ti<=5)tiers[t.ti]++;}
+    for(const t of e.teams)for(const p of t.sp){if(!e.extTiers){if(p.rank<=10)top10++;if(p.rank===1)top1++;}sum+=p.avg;n++;
+      if(!best||p.avg>best.avg)best={name:p.name,y:p.y,inst:p.inst,avg:p.avg};}
   }
   const breaks=tiers.reduce((a,b)=>a+b,0);
-  return Object.assign({tiers,breaks,top10,top1,total:extAcc!=null?extAcc:breaks+top10,best,avg:n?sum/n:0},legacy(log));
+  return Object.assign({tiers,breaks,top10,top1,total:extAcc!=null?extAcc+(log.some(e=>!e.extTiers)?log.filter(e=>!e.extTiers).reduce((a,e)=>a+e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length,0):0):breaks+top10,best,avg:n?sum/n:0},legacy(log));
 }
 const LPTS=[10,7,5,3,2,1],spPts=r=>r===1?5:r<=3?3:r<=10?1:0;
 function seasonPts(teams){const team=teams.reduce((a,t)=>a+(t.ti<=5?LPTS[t.ti]:0),0),spk=teams.flatMap(t=>t.sp).reduce((a,p)=>a+spPts(p.rank||999),0);
@@ -887,7 +909,7 @@ function buildField(mine,opt){
       T.push(Object.assign(botTeam([Object.assign({},a,{yrs:1,iid:newIid()}),Object.assign({},b,{yrs:1,iid:newIid()})]),{id:T.length,tog:0}));
     }
   }
-  for(const t of T){if(t.mine)continue;const[a,b]=t.sp;const n=G.chem?realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0):0;t.chem=Math.min(0.6,Math.round(n*0.2*100)/100);t.sh=diffShift(a.avg,b.avg);}
+  for(const t of T){if(t.mine)continue;const[a,b]=t.sp;if(t.pl==null){const n=G.chem?realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0):0;t.chem=Math.min(0.6,Math.round(n*0.2*100)/100);}t.sh=diffShift(a.avg,b.avg);} /* player teams keep published chem (career seasons together) */
   const seen={};
   for(const t of T){if(t.mine)continue;seen[t.name]=(seen[t.name]||0)+1;if(seen[t.name]>1)t.name+=" "+String.fromCharCode(64+seen[t.name]);}
   T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});
@@ -939,7 +961,7 @@ const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:
   allin:"Strategy: All-in. +0.3 speaks each this round, −0.5 each next round. Not available in the final.",
   seppuku:"Strategy: Seppuku. Neither of your speakers can score higher than any opposing speaker, but the whole room's scoring variance rises by 2 speaks in both directions."};
 
-const SGGUIDE="STRATEGIES — pick one per team before the round; it locks in when you press Next round.\n\n"+
+const SGGUIDE="STRATEGIES — pick one per team before the round (if Strategies in inrounds is off, strategies apply in elimination rounds only); it locks in when you press Ready.\n\n"+
 "• N/A — no strategy.\n"+
 "• 1st or 4th — +0.3 scoring variance for both speakers. Boom or bust: good when you need a 1st and a 4th costs you little.\n"+
 "• Safe 2nd — −0.3 variance. Steadier speaks: good when protecting a break position. Not in the final.\n"+
@@ -974,7 +996,7 @@ const SGROWS=[
 function showSgGuide(sel){
   const d=document.getElementById("sgd"),b=document.getElementById("sgbody");if(!d||!b)return;
   const cur=SGL[sel]||"N/A";
-  b.innerHTML=`<div class="sel">Selected: <b>${esc(cur)}</b> — pick one strategy per team before the round; it locks in when you press Next round.</div>`+
+  b.innerHTML=`<div class="sel">Selected: <b>${esc(cur)}</b> — pick one strategy per team before the round; it locks in when you press Ready.</div>`+
     SGROWS.map(r=>`<div class="sgrow ${r[0]===cur?"cur":""}"><b>${r[0]}</b><span>${r[1]}</span></div>`).join("")+
     `<p class="note">Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p>`;
   if(!d.open)d.showModal();
@@ -1174,7 +1196,7 @@ function renderSim(){
         tail=stt||(rev===0?`Broke · seed ${t.rank}`:`Alive · seed ${t.rank}`);}}
     return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
   {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&(G.stratIn||ns>R)&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
-    ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season?ON.myStrat:{k:g?g.gid+":"+g.season:"",v:{}};
+    ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1)?ON.myStrat:{k:g?g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1):"",v:{}};
     nx.forEach(t=>{if(!availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,ns<R).includes(ON.myStrat.v[t.id]||"na"))ON.myStrat.v[t.id]="na";});
     $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${ns<R?"R"+(ns+1):Fm.outs[ns-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,ns<R).map(k=>`<option value="${k}" ${(ON.myStrat.v[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${ON.myStrat.v[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<small style="color:var(--soft)">Locked in when you press Ready. Tap the highlighted stage to see the draw.</small>`:"";
     $("sstrat").hidden=!nx.length;}
@@ -1206,7 +1228,7 @@ function renderSim(){
     h=`<div class="tabw"><table><thead><tr><th>Room</th>${POS.map(p=>`<th>${p}</th>`).join("")}</tr></thead><tbody>${rooms.map((rm,ri)=>`<tr class="${rm.t.some(id=>T[id].mine)?"me":""}"><td>${rname(rooms,ri)}</td>${rm.t.map((id,pi)=>`<td>${arr(rm.r[pi])} <span class="tm tpl ${rm.r[pi]===0?"w":""}" data-tid="${id}">${esc(T[id].name)}</span> <span class="rp">${rm.tot[pi].toFixed(1)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }else if(sim.tab==="teams"){
     const SS=standings(sim,r);
-    h=`<div class="tabw"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>${r===8?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under 48th marks the break.</p>`:""}`;
+    h=`<div class="tabw"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record.</p>${r===R-1?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under ${Fm.brk}${Fm.brk===1?"st":Fm.brk===2?"nd":Fm.brk===3?"rd":"th"} marks the break.</p>`:""}`;
   }else{
     const L=spkStand(sim,r);
     h=`<div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th>Team</th><th>Total</th><th>Avg</th></tr></thead><tbody>${L.map((x,i)=>`<tr class="${x.t.mine?"me":""}"><td class="n">${i+1}</td><td>${esc(x.p.name)} <span class="rp">${esc(dy(x.p.y))}</span></td><td><span class="tpl" data-tid="${x.t.id}">${esc(x.t.name)}</span></td><td class="n w">${x.tot.toFixed(1)}</td><td class="n">${(x.tot/(r+1)).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -1242,7 +1264,7 @@ function simDone(){
 /* ---------- results ---------- */
 function rcards(teams,showRank){
   return teams.map(t=>`<div class="rcard"><h3>Team ${t.t}</h3><div class="res ${t.ti>5?"nb":""}">${esc(t.res)}</div><div class="avg">Team average ${t.avg.toFixed(2)}${G.era?" (era-adjusted)":""}${t.line?`<br>${esc(t.line)}`:""}</div><div class="meter"><i style="width:${pct(t.avg)}%"></i></div>`+
-    t.sp.map(p=>`<div class="sp"><span><b>${esc(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
+    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
 }
 function renderResults(){
   const sec=$("results"),c=CAREER(),C=TS().career;
@@ -1441,7 +1463,7 @@ function teamRecord(sim,id){const Fm=FMT[sim.fk],R=Fm.R,out=[];
   return out.length?`<ul class="trec">${out.join("")}</ul>`:"<p>No rounds yet.</p>";}
 function showTeamPop(el,id){
   const sim=A().sim;if(!sim||!sim.T[id])return;const t=sim.T[id],p=$("tpop"),r=el.getBoundingClientRect();
-  p.innerHTML=`<div class="tph"><span>${esc(t.name.toUpperCase())}</span><button class="tpx" aria-label="Close">\u2715</button></div>${t.sp.map(q=>`<div class="tpb">${esc(q.name)}<small>${esc(dy(q.y))} \u00b7 ${esc(q.inst)}</small></div>`).join("")}${t.chem&&G.chem?`<div class="tpb"><small style="margin:0">Chemistry +${t.chem.toFixed(1)}</small></div>`:""}<div class="tpb"><a href="#" class="tprec">Record \u25be</a><div class="tprd" hidden>${teamRecord(sim,id)}</div></div>`;
+  p.innerHTML=`<div class="tph"><span>${esc(t.name.toUpperCase())}</span><button class="tpx" aria-label="Close">\u2715</button></div>${t.sp.map(q=>`<div class="tpb">${spN(q.name)}<small>${esc(dy(q.y))} \u00b7 ${esc(q.inst)}</small></div>`).join("")}${t.chem&&G.chem?`<div class="tpb"><small style="margin:0">Chemistry +${t.chem.toFixed(1)}</small></div>`:""}<div class="tpb"><a href="#" class="tprec">Record \u25be</a><div class="tprd" hidden>${teamRecord(sim,id)}</div></div>`;
   p.hidden=false;const w=Math.min(420,window.innerWidth-24);p.style.width=w+"px";
   p.style.left=Math.max(12,Math.min(window.scrollX+r.left-20,window.scrollX+window.innerWidth-w-12))+"px";p.style.top=(window.scrollY+r.bottom+6)+"px";
 }
@@ -1475,7 +1497,7 @@ function myReady(){const r=(PMAP()[ON.me]||{}).r;return ON.g&&r&&r.gid===ON.g.gi
 function pubStrat(){const g=ON.g;if(!g||!ON.myStrat)return;pres({sg:{gid:g.gid,s:g.season,st:g.stage+1,v:ON.myStrat.v}});}
 function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([ON.ext?ON.ext.idx:-1,ON.board,ON.ext?ON.ext.results.map(r=>[r.label,r.champ,r.per]):null,sim.T.map(t=>[t.name,t.sp.map(p=>p.name)]),sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),(sim.tab_||[]),sim.T.map(t=>[t.fin,t.rank,t.sp.map(p=>p.sr||0)])]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
 function readyUp(st){if(!ON.g)return;const patch={r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st,h:simHash()}};if(G.strat&&ON.g.phase==="sim"&&ON.myStrat)patch.sg={gid:ON.g.gid,s:ON.g.season,st:ON.g.stage+1,v:ON.myStrat.v};pres(patch);setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
-const presetOf=tl=>tl.length===4?"atm":(tl.length===3&&MAJ.every(t=>tl.includes(t)))?"maj":"single";
+const presetOf=tl=>tl.length===TOURS.length?"atm":(tl.length===3&&MAJ.every(t=>tl.includes(t)))?"maj":"single";
 const tourLabel=tl=>({atm:"All-time",maj:"Majors"})[presetOf(tl)]||tl.join(", ");
 function extListS(S){const m={oxf:S.extOxf,pri:S.extPri,cam:S.extCam,eudc:S.extEudc,abp:S.extAbp&&!S.extEudc,wudc:S.extWudc,hws:S.extHws};const l=extListFrom(k=>m[k]);return l.length?l:[EXT_DEFS.find(d=>d.k==="wudc")];}
 function nStages(g){if(g.settings.ext)return extListS(Object.assign(SDEF(),g.settings)).reduce((a,d)=>{const f=FMT[d.fk];return a+f.R+1+f.outs.length;},0);
@@ -1553,7 +1575,8 @@ function hostTick(){
   if(g.phase==="results"&&!(g.settings.career&&g.season<5)){setG({...g,phase:"end",dl:0});return;}
   const rd=act.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;});
   const go=()=>{
-    if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};act.forEach((pp,ki)=>{const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(Object.keys(SGL).includes(q.v[k])&&(g.settings.ext||[3*ki,3*ki+1,3*ki+2].includes(+k)))m[k]=q.v[k];});
+    if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};const extHwsStage=(()=>{if(!g.settings.ext)return false;let acc=0;for(const d of extListS(Object.assign(SDEF(),g.settings))){const f=FMT[d.fk],n=f.R+1+f.outs.length;if(ns<acc+n)return d.k==="hws";acc+=n;}return false;})();
+      act.forEach((pp,ki)=>{const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(Object.keys(SGL).includes(q.v[k])&&(extHwsStage||[3*ki,3*ki+1,3*ki+2].includes(+k)))m[k]=q.v[k];});
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m}});}else setG({...g,phase:"results",dl:0});}
     else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
   };
@@ -1629,15 +1652,17 @@ function finishSim(quiet){
   s.simOn=false;
   if(!sim.seen){sim.seen=true;
     if(CAREER()){const C=TS().career;
-      const mainSim=ON.ext&&ON.ext.sims.length?(ON.ext.sims.find(x=>x.extDef.k==="wudc")||sim):sim;
+      const mainSim=ON.ext&&ON.ext.sims.length?(ON.ext.sims.find(x=>x.extDef.k==="wudc")||ON.ext.sims[0]):sim;
       const teams=mainSim.T.some(t=>t.mine)?teamsSim(C.slots,mainSim):teamsOf(C.slots);
       const k=g=>g.teams.findIndex(e=>e.p===ON.me);
       const me=ON.ext?ON.ext.results.map(r=>r.per[ON.g?k(ON.g):0]||{team:0,spk:0,pts:0,title:false,obs:false}):null;
       C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1},
         me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),
             extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),extAcc:me.reduce((a,e)=>a+(e.acc||0),0),
+            ...(()=>{const extTiers=[0,0,0,0,0,0];let extTop10=0,extTop1=0;ON.ext.sims.forEach(sm=>{const F=FMT[sm.fk];sm.T.filter(t=>t.mine).forEach(t=>{const f=finOf(t,F);if(f.ti<=5)extTiers[f.ti]++;t.sp.forEach(p=>{if((p.sr||999)<=10)extTop10++;if(p.sr===1)extTop1++;});});});return{extTiers,extTop10,extTop1};})(),
             ext:ON.ext.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per[k(ON.g)]||{}).pts||0}))}:{}));
       C.phase="season";
+      if(!mainSim.hrec){mainSim.hrec=1;recordHist(teams,mainSim);}
       noteTogether(C.slots);
       if(G.mem)C.field=mainSim.T.filter(t=>!t.mine&&t.pl==null).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
     else s.done=true;}
@@ -1803,7 +1828,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v42 · 16 Dec";
+const BUILD="v43 · 16 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
@@ -1854,7 +1879,7 @@ ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be 
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
 ${cb("chem","Chemistry bonus","Real partners get +0.2 each per year they debated together, capped at +0.6; in Career, every season kept together adds a year.")}
 ${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak (more lift than drop).")}</div>
-${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced.")}</div>`:""}`;})()}
+${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced. No effect in online rooms — the bot field is drawn from the shared seed so everyone sees the same results.")}</div>`:""}`;})()}
 <div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
@@ -1881,7 +1906,7 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,grpLock:null});
 });
 $("lob").addEventListener("change",e=>{
-  if(e.target.id==="mytheme"){G.theme=e.target.value;applyTheme();return;}
+  if(e.target.id==="mytheme"){G.theme=e.target.value;try{localStorage.setItem("erb-theme",G.theme);}catch(x){}applyTheme();return;}
   if(!ON.g||!actingHost()||ON.g.phase!=="lobby")return;
   if(e.target.dataset&&e.target.dataset.grp){const grp={...(ON.g.grp||{})};if(e.target.value)grp[e.target.dataset.grp]=e.target.value;else delete grp[e.target.dataset.grp];setG({...ON.g,grp});return;}
   let tl=[...document.querySelectorAll("#lob [data-tour]")].filter(x=>x.checked).map(x=>x.dataset.tour);
@@ -2217,5 +2242,6 @@ start({});
 renderLobby();
 }
 </script>
+<dialog id="spd" aria-label="Speaker record"><form method="dialog" id="spf"><div class="sdh"><span></span><button value="close" class="sx" aria-label="Close">✕</button></div><div id="spbody"></div></form></dialog>
 </body>
 </html>
