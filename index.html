@@ -733,14 +733,15 @@ function noteTogether(slots){ /* career: record seasons played together for chem
   for(let i=0;i<3;i++){const a=slots[i*2],b=slots[i*2+1],k=pkey(a.name,b.name);if(C.form[k]==null)C.form[k]=Math.min(+yrOf(a.y),+yrOf(b.y));C.tog[k]=(C.tog[k]||0)+1;}
 }
 function tally(log){
-  const tiers=[0,0,0,0,0,0];let top10=0,top1=0,best=null,sum=0,n=0;
+  const tiers=[0,0,0,0,0,0];let top10=0,top1=0,best=null,sum=0,n=0,extAcc=null;
   for(const e of log){
-    for(const t of e.teams){if(t.ti<=5)tiers[t.ti]++;
-      for(const p of t.sp){if(p.rank<=10)top10++;if(p.rank===1)top1++;sum+=p.avg;n++;
-        if(!best||p.avg>best.avg)best={name:p.name,y:p.y,inst:p.inst,avg:p.avg};}}
+    if(e.extTiers){e.extTiers.forEach((v,i)=>tiers[i]+=v);top10+=e.extTop10||0;top1+=e.extTop1||0;extAcc=(extAcc||0)+(e.extAcc||0);}
+    else for(const t of e.teams){if(t.ti<=5)tiers[t.ti]++;}
+    for(const t of e.teams)for(const p of t.sp){if(!e.extTiers){if(p.rank<=10)top10++;if(p.rank===1)top1++;}sum+=p.avg;n++;
+      if(!best||p.avg>best.avg)best={name:p.name,y:p.y,inst:p.inst,avg:p.avg};}
   }
   const breaks=tiers.reduce((a,b)=>a+b,0);
-  return Object.assign({tiers,breaks,top10,top1,total:breaks+top10,best,avg:n?sum/n:0},legacy(log));
+  return Object.assign({tiers,breaks,top10,top1,total:extAcc!=null?extAcc+(log.some(e=>!e.extTiers)?log.filter(e=>!e.extTiers).reduce((a,e)=>a+e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length,0):0):breaks+top10,best,avg:n?sum/n:0},legacy(log));
 }
 /* legacy points: Champions 10 · GF 7 · Semis 5 · QF 3 · Octos 2 · PDOs/partial octos 1 · top speaker 5 · 2nd–3rd 3 · 4th–10th 1
    streaks: back-to-back titles +5 per consecutive season (+5, +10, …); back-to-back top speaker (OBS) +3 per consecutive season */
@@ -1216,15 +1217,19 @@ function simDone(){
     /* final tournament: aggregate */
     const ex=s.ext,me=ex.results.map(r=>r.per.me||{team:0,spk:0,pts:0,title:false,obs:false});
     ex.total={team:me.reduce((a,e)=>a+e.team,0),spk:me.reduce((a,e)=>a+e.spk,0),pts:me.reduce((a,e)=>a+e.pts,0),
-      title:me.some(e=>e.title),obs:me.some(e=>e.obs)};
+      acc:me.reduce((a,e)=>a+(e.acc||0),0),title:me.some(e=>e.title),obs:me.some(e=>e.obs)};
     s.simOn=false;
     if(CAREER()){const C=TS().career;
       const mainIdx=Math.max(0,ex.list.findIndex(d=>d.k==="wudc"));
       const mainSim=ex.sims[mainIdx]||sim;
       const teams=mainSim.T.some(t=>t.mine)?teamsSim(C.slots,mainSim):teamsOf(C.slots);
+      const extTiers=[0,0,0,0,0,0];let extTop10=0,extTop1=0;
+      ex.sims.forEach(sim=>{const F=FMT[sim.fk];sim.T.filter(t=>t.mine).forEach(t=>{const f=finOf(t,F);if(f.ti<=5)extTiers[f.ti]++;
+        t.sp.forEach(p=>{if((p.sr||999)<=10)extTop10++;if(p.sr===1)extTop1++;});});});
       C.log.push({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1,
         extPts:ex.total.pts,extTeam:ex.total.team,extSpk:ex.total.spk,extTitle:ex.total.title,extObs:ex.total.obs,
-        ext:ex.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per.me||{}).pts||0}))});
+        extAcc:ex.total.acc,extTiers,extTop10,extTop1,
+        ext:ex.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per.me||{}).pts||0,acc:(r.per.me||{}).acc||0}))});
       C.phase="season";noteTogether(C.slots);(C.sims=C.sims||[])[C.si]=mainSim;
       const wsim=ex.sims.find(x=>x.extDef.k==="wudc")||mainSim;
       C.field=wsim.T.filter(t=>!t.mine).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
@@ -1255,7 +1260,7 @@ function renderResults(){
     const sim=TS().classic.sim&&TS().classic.sim.seen?TS().classic.sim:null;
     const teams=sim?teamsSim(TS().classic.slots,sim):teamsOf(TS().classic.slots),cav=TS().classic.slots.reduce((s,p)=>s+eff(p),0)/6;
     const best=teams.reduce((b,t)=>(t.ti<b.ti||(t.ti===b.ti&&t.avg>b.avg))?t:b);
-    const lp=TS().classic.ext&&TS().classic.ext.total?{base:TS().classic.ext.total.pts,team:TS().classic.ext.total.team,spk:TS().classic.ext.total.spk}:seasonPts(teams);
+    const lp=TS().classic.ext&&TS().classic.ext.total?{base:TS().classic.ext.total.pts,team:TS().classic.ext.total.team,spk:TS().classic.ext.total.spk,acc:TS().classic.ext.total.acc}:Object.assign(seasonPts(teams),{acc:teams.filter(t=>t.ti<=5).length+teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length});
     $("rtitle").textContent=`Best finish: Team ${best.t}, ${best.res}`;
     $("cavg").innerHTML=`${cav.toFixed(2)}<small>Contingent average speaks</small>`;
     $("rbody").innerHTML=`<div class="lpts"><b>${lp.base}</b> legacy points <span>${lp.team} from team finishes · ${lp.spk} from speaker awards</span></div>`+(TS().classic.ext?extCalHTML(TS().classic.ext.list,99,TS().classic.ext.results):"");
@@ -1263,7 +1268,7 @@ function renderResults(){
     showShare(()=>drawClassic(teams,cav,best,lp));
   }else if(C.phase==="season"){
     const e=C.log[C.log.length-1];
-    const ac=e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
+    const ac=e.extAcc!=null?e.extAcc:e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
     $("rtitle").textContent=`Season ${C.si+1}: ${ac} accolade${ac===1?"":"s"}`;
     $("cavg").innerHTML=`${e.c.toFixed(2)}<small>Contingent average speaks</small>`;
     {const L=legacy(C.log),p=L.per[L.per.length-1];$("rbody").innerHTML=(e.ext?`<div class="chips" style="margin:8px 0">${e.ext.map(r=>`<div class="chip">${esc(r.label)}<b>${r.champ?esc(r.champ)+" won · ":""}${r.pts} legacy pts</b></div>`).join("")}</div>`:"")+`<div class="lpts"><b>${p.pts}</b> legacy points this season <span>${p.team} team · ${p.spk} speaker${p.bonus?` · +${p.bonus} streak bonus (${p.notes.join(", ")})`:""} · ${L.pts} across the career so far</span></div>`;}
@@ -1345,7 +1350,7 @@ async function drawClassic(teams,c,best,lp){
   x.fillStyle="#5f2f9e";x.font=`900 92px ${BS}`;{const L=`${TNAME[G.t].toUpperCase()} ERA BALL`;let fs=92;do{x.font=`900 ${fs}px ${BS}`;}while(x.measureText(L).width>960&&--fs>40);x.fillText(L,60,130);}
   x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(TS().classic.sim&&TS().classic.sim.seen?`Classic mode · simulated ${FMT[fkey()].title}${G.era?" · era-adjusted":""}`:`Classic mode · contingent average speaks${G.era?" · era-adjusted":""}`,60,190);
   x.fillStyle="#212529";x.font=`900 130px ${BS}`;x.fillText(c.toFixed(2),56,342);
-  x.fillStyle="#5f2f9e";x.fillText(fit(`Best: Team ${best.t}, ${best.res}${lp?` · ${lp.base} legacy pts`:""}`,960,`700 32px ${WS}`),60,398);
+  x.fillStyle="#5f2f9e";x.fillText(fit(`Best: Team ${best.t}, ${best.res}${lp?` · ${lp.base} legacy pts · ${lp.acc} accolades`:""}`,960,`700 32px ${WS}`),60,398);
   teams.forEach((t,i)=>{
     const y0=430+i*275,h=255;
     x.fillStyle="#ffffff";rr(x,60,y0,W-120,h,26);x.fill();
