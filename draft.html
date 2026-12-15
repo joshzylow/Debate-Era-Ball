@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball (draft v6)</title>
+<title>WUDC Era Ball (draft v7)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -767,10 +767,14 @@ function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const sp1=(a,shift,xv)=>{const z=Math.max(-3,Math.min(3,gauss()));return Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10;};
 let RIV=null;const tkey=t=>t.sp.map(p=>p.name).sort().join("&");
 const rivOn=(a,b)=>{const h=RIV&&RIV[[a,b].sort().join("||")];return !!h&&h.length>=2&&h[h.length-1]===h[h.length-2];};
-function playRoom(T,seat,sgs){
+function playRoom(T,seat,sgs,final){
   const rv=seat.map((id,pi)=>G.riv&&RIV?seat.some((id2,pj)=>pj!==pi&&rivOn(T[id].key,T[id2].key)):false);
-  const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,false).includes(k)||k==="risk"||k==="safe"?k:"na");
-  const s=seat.map((id,pi)=>{const t=T[id];return t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi],(rv[pi]?0.3:0)+(SG[sg[pi]]||0)));});
+  const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final).includes(k)||availFor(pi,false).includes(k)?k:"na");
+  const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
+    let shift=carry,xv=0;
+    if(sg[pi]==="rest"){shift+=-0.5;t.carry=0.3;}
+    if(sg[pi]==="allin"){if(final){shift+=0.4;xv=0.8;}else{shift+=0.5;t.carry=-0.3;}}
+    return t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift,(rv[pi]?0.3:0)+(SG[sg[pi]]||0)+xv));});
   const ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||Math.random()-0.5),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
   const trig=sg.map((k,pi)=>trigOf(k,pi,pr));
   trig.forEach((t,pi)=>{if(t!=null)s[pi]=s[pi].map(v=>Math.round((v+(t?0.4:-0.2))*10)/10);});
@@ -794,21 +798,27 @@ const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:
   tophalf:"Strategy: Top half (closing). +0.4 speaks each if the opposite opening team beats both closing teams; −0.2 each if not.",
   longx:"Strategy: Long cross (OG/CO). +0.4 speaks each if OG beats OO, or CO beats CG; −0.2 each if not.",
   shortx:"Strategy: Short cross (OO/CG). +0.4 speaks each if OO beats OG, or CG beats CO; −0.2 each if not.",
-  runup:"Strategy: Run score up. +0.3 speaks to each speaker if the team takes a 1st."};
-const SGI={risk:["sgu","▲"],safe:["sgd","▼"],knife:["sgx","🔪"],closing:["sgx","⤓"],tophalf:["sgx","⤒"],longx:["sgx","⤡"],shortx:["sgx","⤢"],runup:["sgx","⏫"]};
+  runup:"Strategy: Run score up. +0.3 speaks to each speaker if the team takes a 1st.",
+  govbench:"Strategy: Gov bench. Bet on your bench-mate: +0.4 speaks each if the other government team beats both opposition teams; −0.2 each if not.",
+  oppbench:"Strategy: Opp bench. Bet on your bench-mate: +0.4 speaks each if the other opposition team beats both government teams; −0.2 each if not.",
+  rest:"Strategy: Rest. −0.5 speaks each this round, +0.3 each next round.",
+  allin:"Strategy: All-in. +0.5 speaks each this round, −0.3 each next round. In elimination rounds: +0.4 each and +0.8 variance instead."};
+const SGI={risk:["sgu","▲"],safe:["sgd","▼"],knife:["sgx","🔪"],closing:["sgx","⤓"],tophalf:["sgx","⤒"],longx:["sgx","⤡"],shortx:["sgx","⤢"],runup:["sgx","⏫"],govbench:["sgx","🏛"],oppbench:["sgx","⚔"],rest:["sgd","💤"],allin:["sgu","🎲"]};
 const rivIco=()=>`<span class="ico rvi" data-tip="${RIVTIP}" title="Rivalry" role="button" tabindex="0">🔥</span>`;
 const sgIco=(k,trig)=>SGI[k]?`<span class="ico ${SGI[k][0]} ${trig===false?"off":""}" data-tip="${SGTIP[k]}${trig==null?"":trig?" Triggered this round.":" Not triggered this round."}" title="${SGL[k]}" role="button" tabindex="0">${SGI[k][1]}</span>`:"";
 function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClientRect();p.textContent=el.dataset.tip;p.hidden=false;const w=Math.min(280,window.innerWidth-24);p.style.width=w+"px";p.style.left=Math.max(12,Math.min(window.scrollX+r.left-10,window.scrollX+window.innerWidth-w-12))+"px";p.style.top=(window.scrollY+r.bottom+6)+"px";}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
-const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up"};
+const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in"};
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
-const availFor=(pi,final)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing","tophalf"]:[],pi===0||pi===3?["longx"]:["shortx"],["runup"]);
+const availFor=(pi,final)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing","tophalf"]:[],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final?[]:["rest"],["allin","runup"]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="knife"&&pi>=2){const same=pi===2?0:1,oth=1-same;return pr[same]>pr[oth];}
   if(k==="closing"&&pi>=2){const o=pi===2?3:2;return pr[o]<pr[0]&&pr[o]<pr[1];}
   if(k==="tophalf"&&pi>=2){const o=pi===2?1:0;return pr[o]<pr[2]&&pr[o]<pr[3];}
   if(k==="longx"&&(pi===0||pi===3))return pi===0?pr[0]<pr[1]:pr[3]<pr[2];
   if(k==="shortx"&&(pi===1||pi===2))return pi===1?pr[1]<pr[0]:pr[2]<pr[3];
+  if(k==="govbench"&&pi%2===0){const m=pi===0?2:0;return pr[m]<pr[1]&&pr[m]<pr[3];}
+  if(k==="oppbench"&&pi%2===1){const m=pi===1?3:1;return pr[m]<pr[0]&&pr[m]<pr[2];}
   return null;}
 const UPV={knife:0.3,closing:0.4,tophalf:0.4,longx:0.3,shortx:0.3};
 function botPos(pi,base,final){const x=Math.random();if(base!=="na")return base;
@@ -863,7 +873,7 @@ function simPlay(sim){
     const rooms=sim.pend.rooms.map(seat=>{seat.forEach(id=>T[id].fin=f);
       const byStr=seat.slice().sort((a,b)=>tStr(T[b])-tStr(T[a]));
       const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botElim(byStr.indexOf(id),final),final)));
-      return playRoom(T,seat,sg);});
+      return playRoom(T,seat,sg,!!sim.pend.final);});
     sim.out.push(rooms);
     if(final)T[rooms[0].t[rooms[0].r.indexOf(0)]].fin=0;
   }
@@ -1307,6 +1317,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qstrat]");
   p.style.left=Math.max(12,Math.min(window.scrollX+r.left-10,window.scrollX+window.innerWidth-w-12))+"px";
   p.style.top=(window.scrollY+r.bottom+6)+"px";},true);
 </script>
-<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v6</span></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v7</span></div>
 </body>
 </html>
