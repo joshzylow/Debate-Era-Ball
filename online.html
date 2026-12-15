@@ -402,13 +402,17 @@ const FMT={
  WUDC:{title:"Worlds",champ:"World Champions",N:100,R:9,brk:48,bye:16,partial:"Partial double-octofinals",outs:[O("Partial double-octofinals","PDO",5,"PDOs","Partial double-octos"),O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
  ABP:{title:"ABP",champ:"ABP Champions",N:100,R:8,brk:32,bye:0,partial:"",outs:[O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
  SG:{title:"SG BP",champ:"Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ OXF:{title:"Oxford IV",champ:"Oxford IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ PRI:{title:"Princeton IV",champ:"Princeton IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ CAM:{title:"Cambridge IV",champ:"Cambridge IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
+ HWS:{title:"HWS Round Robin",champ:"HWS Champions",N:32,R:5,brk:4,bye:0,partial:"",outs:[O("Grand final","GF",1,"final","HWS finalists")]},
  EUDC:{title:"Euros",champ:"European Champions",N:100,R:9,brk:24,bye:8,partial:"Partial octofinals",outs:[O("Partial octofinals","P-Octos",5,"partial octos","Partial octofinalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]}};
 const TL=()=>G.tours||TOURS;
 const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,show:false,serp:false,groups:false,fast:false});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,show:false,serp:false,groups:false,fast:false,ext:false,extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",ALL:"WUDC, ABP and EUDC tabs"};
@@ -758,6 +762,60 @@ function tally(log){
   return {tiers,breaks,top10,top1,total:breaks+top10,best,avg:n?sum/n:0};
 }
 
+
+/* ---------- extended season ---------- */
+const EXT_DEFS=[
+ {k:"oxf",fk:"OXF",label:"Oxford IV",kind:"prep",tours:["WUDC","ABP","EUDC"]},
+ {k:"pri",fk:"PRI",label:"Princeton IV",kind:"prep",tours:["WUDC","ABP","EUDC"]},
+ {k:"cam",fk:"CAM",label:"Cambridge IV",kind:"prep",tours:["WUDC","ABP","EUDC"]},
+ {k:"eudc",fk:"EUDC",label:"EUDC",kind:"major",tours:["EUDC"]},
+ {k:"abp",fk:"ABP",label:"ABP",kind:"major",tours:["ABP"]},
+ {k:"wudc",fk:"WUDC",label:"WUDC",kind:"worlds",tours:["WUDC"]},
+ {k:"hws",fk:"HWS",label:"HWS Round Robin",kind:"hws",tours:["WUDC","ABP","EUDC"]}];
+const EXT_PTS={worlds:{team:[10,7,5,3,2,1],sp:[5,3,1]},major:{team:[7,5,3.5,2,1.5,0.5],sp:[3.5,2,0.5]},hws:{team:[8,5,0,0,0,0],sp:[4,2,1]},prep:{team:[4,2.5,1.5,1,0.5,0.25],sp:[2,1,0.5]}};
+const extSpPts=(kind,r)=>r===1?EXT_PTS[kind].sp[0]:r<=3?EXT_PTS[kind].sp[1]:r<=10?EXT_PTS[kind].sp[2]:0;
+function extListFrom(on){return EXT_DEFS.filter(d=>on(d.k));}
+function extSummary(sim){
+  const d=sim.extDef,F=FMT[sim.fk];
+  const mine=sim.T.filter(t=>t.mine||t.pl!=null);
+  const per={};
+  for(const t of mine){const key=t.pl!=null?t.pl:"me";const f=finOf(t,F);
+    const tp=f.ti<=5?EXT_PTS[d.kind].team[f.ti]:0;
+    const sp=t.sp.reduce((a,p)=>a+extSpPts(d.kind,p.sr||999),0);
+    const e=per[key]=per[key]||{team:0,spk:0,pts:0,title:false,obs:false,fins:[],acc:0};
+    e.team+=tp;e.spk+=sp;e.pts+=tp+sp;e.title=e.title||f.ti===0;e.obs=e.obs||t.sp.some(p=>p.sr===1);
+    e.acc+=(f.ti<=5?1:0)+t.sp.filter(p=>(p.sr||999)<=10).length;
+    e.fins.push(f.res+(tp?` (+${tp})`:""));}
+  const champ=sim.T.find(t=>t.fin===0);
+  return {k:d.k,label:d.label,kind:d.kind,per,champ:champ?champ.name:"",field:sim.T.length};
+}
+function extCalHTML(list,idx,results){
+  if(!list||!list.length)return"";
+  return `<div class="chips" style="margin:8px 0">${list.map((d,i)=>{
+    const r=results&&results[i];
+    const tail=r?`${r.champ?esc(r.champ)+" won · ":""}${(r.per.me?r.per.me.pts:Object.values(r.per).reduce((a,e)=>a+e.pts,0))} legacy pts`:i===idx?"now":i<idx?"done":"upcoming";
+    return `<div class="chip">${esc(d.label)}<b>${tail}</b></div>`;}).join("")}</div>`;
+}
+/* HWS field: top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (cap 32) */
+function hwsField(sims,mineTeams){
+  const seen=new Map();const keyOf=t=>t.sp.map(p=>norm(p.name)).sort().join("|");
+  const add=(t,why)=>{const k=keyOf(t);if(!seen.has(k))seen.set(k,Object.assign({},t,{qual:why}));};
+  const wudc=sims.find(s=>s.extDef&&s.extDef.k==="wudc");
+  if(wudc)[...wudc.T].sort((a,b)=>(a.rank||999)-(b.rank||999)).slice(0,16).forEach(t=>add(t,"Top 16 at Worlds"));
+  for(const s of sims){if(!s.extDef||s.extDef.k==="wudc"||s.extDef.k==="hws")continue;
+    s.T.filter(t=>t.fin<=1).forEach(t=>add(t,`Finalist, ${s.extDef.label}`));}
+  /* invited: best remaining by Worlds tab rank, then team strength; player teams eligible on merit */
+  const cand=[];
+  if(wudc)cand.push(...[...wudc.T].sort((a,b)=>(a.rank||999)-(b.rank||999)));
+  for(const s of sims)if(s!==wudc)cand.push(...[...s.T].sort((a,b)=>(a.rank||999)-(b.rank||999)));
+  let target=Math.max(16,Math.ceil(seen.size/4)*4);target=Math.min(32,target);
+  for(const t of cand){if(seen.size>=target)break;add(t,"Invited");}
+  while(seen.size%4!==0&&seen.size<32){const t=cand.find(x=>!seen.has(keyOf(x)));if(!t)break;add(t,"Invited");}
+  const T=[...seen.values()].slice(0,32);
+  /* if no earlier tournaments ran, fill from mine + strongest pool teams handled by caller */
+  return T;
+}
+
 /* ---------- simulation ---------- */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const POS=["OG","OO","CG","CO"],ORD=["1st","2nd","3rd","4th"];
@@ -779,14 +837,17 @@ const OUTN=["Partial double-octofinals","Octofinals","Quarterfinals","Semifinals
 const FIN=["World Champions","Grand finalists","Semi-finalists","Quarter-finalists","Octo-finalists","Partial double-octos"];
 function newIid(){const C=CAREER()?TS().career:null;if(!C)return 0;C.iid=(C.iid||0)+1;return C.iid;}
 function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].inst?sp[0].inst:`${sp[0].inst} / ${sp[1].inst}`},extra||{});return t;}
-function buildField(mine){
+function buildField(mine,opt){
+  opt=opt||{};const fkB=opt.fk||fkey();
+  if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
+    T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
-  const NN=FMT[fkey()].N,pool=shuffle(POOL.filter(q=>TL().includes(q.tour)));let pi=0;
+  const NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>(opt.tours||TL()).includes(q.tour)));let pi=0;
   const draw=()=>{while(pi<pool.length){const p=pool[pi++],ts=tokset(p.name);if(used.some(u=>samePerson(u,ts)))continue;used.push(ts);return Object.assign({},p,{yrs:1,iid:newIid()});}return null;};
   const C=CAREER()?TS().career:null;
-  if(C&&G.mem&&C.field){ /* simulation memory: carry the bot field forward */
+  if(C&&G.mem&&C.field&&["WUDC","ABP","EUDC"].includes(fkB)){ /* simulation memory: carry the bot field forward */
     for(const ft of C.field){
       if(T.length>=NN)break;
       let changed=false;
@@ -801,7 +862,7 @@ function buildField(mine){
   while(T.length<NN){const a=draw(),b=draw();if(!a||!b)break;T.push(Object.assign(botTeam([a,b]),{id:T.length,tog:0}));}
   if(T.length<NN){
     const mineSets=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
-    const pool2=POOL.filter(q=>TL().includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
+    const pool2=POOL.filter(q=>(opt.tours||TL()).includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
     let guard=0;
     while(T.length<NN&&pool2.length>1&&guard++<5000){
       const a=rnd(pool2),b=rnd(pool2);
@@ -954,7 +1015,8 @@ function elimDefs(fk){
   const I=n=>[...Array(n).keys()];
   if(fk==="WUDC")return [[(sd,o)=>I(8).map(i=>[17+i,32-i,33+i,48-i].map(sd)),5],[(sd,o,adv)=>I(8).map(i=>[sd(1+i),sd(16-i),...adv(o[0][i])]),4],[(sd,o,adv)=>I(4).map(j=>[...adv(o[1][j]),...adv(o[1][7-j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[2][j]),...adv(o[2][3-j])]),2],[(sd,o,adv)=>[[...adv(o[3][0]),...adv(o[3][1])]],1]];
   if(fk==="ABP")return [[(sd)=>I(8).map(i=>[1+i,16-i,17+i,32-i].map(sd)),4],[(sd,o,adv)=>I(4).map(j=>[...adv(o[0][j]),...adv(o[0][7-j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[1][j]),...adv(o[1][3-j])]),2],[(sd,o,adv)=>[[...adv(o[2][0]),...adv(o[2][1])]],1]];
-  if(fk==="SG")return [[(sd)=>I(4).map(i=>[1+i,8-i,9+i,16-i].map(sd)),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[0][j]),...adv(o[0][3-j])]),2],[(sd,o,adv)=>[[...adv(o[1][0]),...adv(o[1][1])]],1]];
+  if(fk==="HWS")return [[(sd)=>[[sd(1),sd(2),sd(3),sd(4)]],1]];
+  if(fk==="SG"||fk==="OXF"||fk==="PRI"||fk==="CAM")return [[(sd)=>I(4).map(i=>[1+i,8-i,9+i,16-i].map(sd)),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[0][j]),...adv(o[0][3-j])]),2],[(sd,o,adv)=>[[...adv(o[1][0]),...adv(o[1][1])]],1]];
   return [[(sd)=>I(4).map(i=>[9+i,16-i,17+i,24-i].map(sd)),5],[(sd,o,adv)=>I(4).map(j=>[sd(1+j),sd(8-j),...adv(o[0][j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[1][j]),...adv(o[1][3-j])]),2],[(sd,o,adv)=>[[...adv(o[2][0]),...adv(o[2][1])]],1]];
 }
 const advOf=rm=>rm.t.filter((_,pi)=>rm.r[pi]<2);
@@ -970,9 +1032,9 @@ function simPlay(sim){
     for(const seat of sim.pend.rooms){
       const str=seat.map(id=>tStr(T[id]));
       const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2})));
-      const rm=playRoom(T,seat,sg);rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
+      const rm=playRoom(T,seat,sg);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"));rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
     }
-    for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
+    for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
     rooms.sort((a,b)=>b.b-a.b);
     sim.rounds.push(rooms);
   }else if(st===R){
@@ -1000,19 +1062,28 @@ function simDraw(sim){
   if(st>=sim.n||st===R){sim.pend=null;return;}
   if(st<R){const key=T.map(()=>Math.random());
     const order=T.map(t=>t.id).sort((a,b)=>st?(T[b].pts-T[a].pts||key[a]-key[b]):key[a]-key[b]);
-    const rooms=[];for(let i=0;i<order.length;i+=4)rooms.push(seatRoom(T,order.slice(i,i+4)));
+    let rooms=[];
+    if(sim.fk==="HWS"){ /* round-robin pre-pairing: greedily avoid repeat opponents */
+      const met={};sim.rounds.forEach(rd=>rd.forEach(rm=>rm.t.forEach(a=>rm.t.forEach(b=>{if(a!==b)(met[a]=met[a]||new Set()).add(b);}))));
+      const left=order.slice();
+      while(left.length){const room=[left.shift()];
+        while(room.length<4&&left.length){let bi=0,bs=1e9;
+          left.forEach((id,i)=>{const rep2=room.filter(x=>met[id]&&met[id].has(x)).length;const sc=rep2*100+Math.abs(T[id].pts-T[room[0]].pts);if(sc<bs){bs=sc;bi=i;}});
+          room.push(left.splice(bi,1)[0]);}
+        rooms.push(seatRoom(T,room));}
+    }else for(let i=0;i<order.length;i+=4)rooms.push(seatRoom(T,order.slice(i,i+4)));
     sim.pend={st,rooms};}
   else{const e=st-R-1,defs=elimDefs(sim.fk),[gf]=defs[e],sd=n=>sim.tab_[n-1];
     sim.pend={st,rooms:gf(sd,sim.out,advOf).map(ids=>shuffle(ids)),final:e===defs.length-1};}
 }
 function simPlayS(sim){if(sim.seed==null)return simPlay(sim);const R0=Math.random;Math.random=mulberry((sim.seed+7919*(sim.played+1))|0);try{simPlay(sim);}finally{Math.random=R0;}}
-function runSim(mine,sd){
-  if(sd!=null){const R0=Math.random;Math.random=mulberry(sd);let sim;try{sim=runSim(mine);}finally{Math.random=R0;}sim.seed=sd;return sim;}
-  const fk=fkey(),Fm=FMT[fk];
-  const T=buildField(mine);
+function runSim(mine,sd,opt){
+  if(sd!=null){const R0=Math.random;Math.random=mulberry(sd);let sim;try{sim=runSim(mine,null,opt);}finally{Math.random=R0;}sim.seed=sd;return sim;}
+  opt=opt||{};const fk=opt.fk||fkey(),Fm=FMT[fk];
+  const T=buildField(mine,opt);
   T.forEach(t=>t.key=tkey(t));
   const riv=CAREER()&&G.mem?(TS().career.h2h=TS().career.h2h||{}):{};
-  const sim={T,rounds:[],out:[],fk,n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{}};
+  const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{}};
   T.filter(t=>t.mine).forEach(t=>sim.strat[t.id]="na");
   simPlay(sim);
   return sim;
@@ -1033,7 +1104,7 @@ function teamsSim(slots,sim){
 }
 function standings(sim,upto){
   const T=sim.T,acc=T.map(t=>({id:t.id,pts:0,spk:0,res:[]}));
-  for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r])rm.t.forEach((id,pi)=>{const a=acc[id];a.pts+=3-rm.r[pi];a.spk=Math.round((a.spk+rm.tot[pi])*10)/10;a.res.push([rm.r[pi],pi]);});
+  for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r])rm.t.forEach((id,pi)=>{const a=acc[id];a.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];a.spk=Math.round((a.spk+rm.tot[pi])*10)/10;a.res.push([rm.r[pi],pi]);});
   return acc.sort((a,b)=>b.pts-a.pts||b.spk-a.spk||T[b.id].coin-T[a.id].coin);
 }
 function spkStand(sim,upto){
@@ -1059,7 +1130,7 @@ function renderSim(){
   const T=sim.T,st=sim.st,isIn=st<R;
   $("stitle").textContent=`${Fm.title} simulation · ${st<R?"Round "+(st+1):st===R?"The break":Fm.outs[st-R-1].n}`;
   const desc=`${Fm.N} teams, ${R} rounds, ${Fm.brk}-team break`;
-  $("ssub").textContent=CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc;
+  $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(ON.ext&&sim.extDef?extCalHTML(ON.ext.list,ON.ext.idx,ON.ext.results):"");
   $("snext").hidden=sim.shown>=sim.n;$("sskip").hidden=sim.shown>=sim.n;
   $("snext").textContent=sim.shown<R?`Next round (R${sim.shown+1})`:sim.shown===R?"Next: The break":`Next: ${(Fm.outs[sim.shown-R-1]||{n:""}).n}`;
   $("sdone").hidden=sim.shown<sim.n;
@@ -1074,7 +1145,7 @@ function renderSim(){
           if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
         tail=stt||(rev===0?`Broke · seed ${t.rank}`:`Alive · seed ${t.rank}`);}}
     return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
-  {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage+1:0,nx=G.strat&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
+  {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
     ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season?ON.myStrat:{k:g?g.gid+":"+g.season:"",v:{}};
     nx.forEach(t=>{if(!availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry).includes(ON.myStrat.v[t.id]||"na"))ON.myStrat.v[t.id]="na";});
     $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${ns<R?"R"+(ns+1):Fm.outs[ns-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry).map(k=>`<option value="${k}" ${(ON.myStrat.v[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${ON.myStrat.v[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<small style="color:var(--soft)">Locked in when you press Ready. Tap the highlighted stage to see the draw.</small>`:"";
@@ -1122,7 +1193,7 @@ function updSimOnline(){
     $("sskip").hidden=true;$("sdone").hidden=true;
     const pl=ON.g.players.includes(ON.me);
     const mine=myReady();
-    const last=ON.g.stage>=sim.n-1;
+    const last=ON.g.stage>=nStages(ON.g)-1;
     $("snext").hidden=!pl||ON.g.phase!=="sim";
     $("snext").disabled=mine>=ON.g.stage;
     $("snext").textContent=mine>=ON.g.stage?"Ready · waiting for the others":last?"Ready for results":"Ready for the next round";
@@ -1364,7 +1435,26 @@ function pubStrat(){const g=ON.g;if(!g||!ON.myStrat)return;pres({sg:{gid:g.gid,s
 function readyUp(st){if(!ON.g)return;if(G.strat&&ON.g.phase==="sim")pubStrat();pres({r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st}});setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
 const presetOf=tl=>tl.length===4?"atm":(tl.length===3&&MAJ.every(t=>tl.includes(t)))?"maj":"single";
 const tourLabel=tl=>({atm:"All-time",maj:"Majors"})[presetOf(tl)]||tl.join(", ");
-function nStages(g){const tl=g.settings.tours,f=FMT[tl.length===1?tl[0]:"WUDC"];return f.R+1+f.outs.length;}
+function extListS(S){const m={oxf:S.extOxf,pri:S.extPri,cam:S.extCam,eudc:S.extEudc,abp:S.extAbp,wudc:S.extWudc,hws:S.extHws};const l=extListFrom(k=>m[k]);return l.length?l:[EXT_DEFS.find(d=>d.k==="wudc")];}
+function nStages(g){if(g.settings.ext)return extListS(Object.assign(SDEF(),g.settings)).reduce((a,d)=>{const f=FMT[d.fk];return a+f.R+1+f.outs.length;},0);
+  const tl=g.settings.tours,f=FMT[tl.length===1?tl[0]:"WUDC"];return f.R+1+f.outs.length;}
+function extOnlineSim(g,idx,sims){
+  const list=extListS(Object.assign(SDEF(),g.settings)),d=list[idx];
+  let opt={fk:d.fk,tours:d.tours,extDef:d};
+  const seed=(g.seed+idx*100003)|0;
+  if(d.k==="hws"){let T=hwsField(sims);
+    if(T.length<16){const R0=Math.random;Math.random=mulberry(seed);
+      try{const mine=simTeams(g);const bots=buildField(mine,{fk:"WUDC",tours:d.tours}).filter(t=>t.pl==null).sort((a,b)=>tStr(b)-tStr(a));
+      const seen=new Set(T.map(t=>t.sp.map(p=>norm(p.name)).sort().join("|")));
+      for(const t of [...mine.map(t=>({name:t.name,pl:t.pl,chem:t.chem,sh:t.sh,sp:t.sp,qual:"Invited"})),...bots]){if(T.length>=16)break;const k=t.sp.map(p=>norm(p.name)).sort().join("|");if(!seen.has(k)){seen.add(k);T.push(Object.assign({},t,{qual:t.qual||"Invited"}));}}
+      }finally{Math.random=R0;}}
+    opt.teams=T;}
+  const sim=runSim(simTeams(g),seed,opt);sim.online=true;sim.key=g.gid+":"+g.season;
+  const k=g.teams.findIndex(e=>e.p===ON.me);
+  sim.T.forEach(t=>{if(t.pl!=null)t.mine=t.pl===k?1:0;});
+  if(k>=0&&d.k!=="hws"){sim.off=3*k;for(let i=0;i<3;i++)sim.T[3*k+i].mine=1;}
+  return sim;
+}
 function actingHost(){const g=ON.g;if(!g)return false;const pr=present();const c=[g.host,...g.players].filter(x=>pr.has(x));return c[0]===ON.me;}
 function setG(ng){ng.ver=Math.max(ON.ver,ON.g?ON.g.ver:0)+1;ng.host=ON.me;ON.g=ng;pres({g:ng});applyG();}
 async function enter(code){
@@ -1441,7 +1531,7 @@ function applyG(){
   const g=ON.g;if(!g){renderLobby();return;}
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
-  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","show","fast"])G[k]=!!S[k];G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
+  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws"])G[k]=!!S[k];G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=[];ON.dseason=1;blob=null;reels=true;}
@@ -1454,17 +1544,32 @@ function applyG(){
   }
   const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",");
   if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==simKey){
-    const sim=runSim(simTeams(g),g.seed);sim.online=true;sim.key=key;
-    const k=g.teams.findIndex(e=>e.p===ON.me);
-    if(k>=0){sim.off=3*k;for(let i=0;i<3;i++)sim.T[3*k+i].mine=1;}
-    s.sim=sim;s.simOn=true;if(CAREER()&&player)TS().career.phase="sim";
+    if(g.settings.ext){ON.ext={list:extListS(Object.assign(SDEF(),g.settings)),idx:0,sims:[],results:[],off:0};
+      s.sim=extOnlineSim(g,0,[]);}
+    else{ON.ext=null;const sim=runSim(simTeams(g),g.seed);sim.online=true;sim.key=key;
+      const k=g.teams.findIndex(e=>e.p===ON.me);
+      if(k>=0){sim.off=3*k;for(let i=0;i<3;i++)sim.T[3*k+i].mine=1;}
+      s.sim=sim;}
+    s.simOn=true;if(CAREER()&&player)TS().career.phase="sim";
     ON.simKey=simKey;ON.lastStage=-1;ON.board=ON.board.filter(b=>b.season!==g.season);ON.resKey=null;
   }
-  if(s.sim&&s.sim.online&&s.sim.key===key){const upto=g.phase==="sim"?Math.min(g.stage,s.sim.n-1):s.sim.n-1;
-    while(s.sim.played<=upto){s.sim.strat=(g.sg||{})[s.sim.played]||{};simPlayS(s.sim);}}
+  if(s.sim&&s.sim.online&&s.sim.key===key){
+    let target=g.phase==="sim"?g.stage:1e9;
+    while(true){
+      const off=ON.ext?ON.ext.off:0,upto=Math.min(target-off,s.sim.n-1);
+      while(s.sim.played<=upto){s.sim.strat=(g.sg||{})[off+s.sim.played]||{};simPlayS(s.sim);}
+      if(ON.ext&&s.sim.played>=s.sim.n&&target-off>=s.sim.n&&ON.ext.idx<ON.ext.list.length-1){
+        ON.ext.sims.push(s.sim);ON.ext.results.push(extSummary(s.sim));
+        ON.ext.off+=s.sim.n;ON.ext.idx++;
+        s.sim=extOnlineSim(g,ON.ext.idx,ON.ext.sims);s.simOn=true;continue;}
+      break;}
+    if(ON.ext&&s.sim.played>=s.sim.n&&ON.ext.results.length===ON.ext.list.length-1&&target>=nStages(g)-1){
+      ON.ext.sims.push(s.sim);ON.ext.results.push(extSummary(s.sim));}
+  }
   if(s.sim&&s.sim.online&&g.phase==="sim"){
-    s.sim.shown=Math.max(s.sim.shown,g.stage+1);
-    if(g.stage!==ON.lastStage){s.sim.st=g.stage;ON.lastStage=g.stage;}
+    const off=ON.ext?ON.ext.off:0,local=Math.max(0,g.stage-off);
+    s.sim.shown=Math.max(s.sim.shown,Math.min(local,s.sim.n-1)+1);
+    if(g.stage!==ON.lastStage){s.sim.st=Math.min(local,s.sim.n-1);ON.lastStage=g.stage;}
   }
   if((g.phase==="results"||g.phase==="end")&&s.sim&&s.sim.key===key&&ON.resKey!==key){
     s.sim.shown=s.sim.n;ON.resKey=key;recordBoard(g,s.sim);
@@ -1480,15 +1585,33 @@ function finishSim(quiet){
   const s=A(),sim=s.sim;if(!sim)return;
   s.simOn=false;
   if(!sim.seen){sim.seen=true;
-    if(CAREER()){const C=TS().career;const teams=teamsSim(C.slots,sim);C.log.push({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1});C.phase="season";
+    if(CAREER()){const C=TS().career;
+      const mainSim=ON.ext&&ON.ext.sims.length?(ON.ext.sims.find(x=>x.extDef.k==="wudc")||sim):sim;
+      const teams=mainSim.T.some(t=>t.mine)?teamsSim(C.slots,mainSim):teamsOf(C.slots);
+      const k=g=>g.teams.findIndex(e=>e.p===ON.me);
+      const me=ON.ext?ON.ext.results.map(r=>r.per[ON.g?k(ON.g):0]||{team:0,spk:0,pts:0,title:false,obs:false}):null;
+      C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1},
+        me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),
+            extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),
+            ext:ON.ext.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per[k(ON.g)]||{}).pts||0}))}:{}));
+      C.phase="season";
       noteTogether(C.slots);
-      if(G.mem)C.field=sim.T.filter(t=>!t.mine&&t.pl==null).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
+      if(G.mem)C.field=mainSim.T.filter(t=>!t.mine&&t.pl==null).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
     else s.done=true;}
   if(!quiet)setTimeout(()=>$("results").scrollIntoView({behavior:"smooth"}),60);
 }
 const PTS=[10,7,5,3,2,1];
 const ptsOf=(fins,sps)=>fins.reduce((a,f)=>a+(f.ti<=5?PTS[f.ti]:0),0)+sps.reduce((a,p)=>a+(p.sr===1?5:p.sr<=3?3:p.sr<=10?1:0),0);
 function recordBoard(g,sim){
+  if(g.settings.ext&&ON.ext&&ON.ext.results.length){
+    const rows=(g.teams||[]).map((e,k)=>{
+      const per=ON.ext.results.map(r=>r.per[k]||{team:0,spk:0,pts:0,title:false,obs:false,acc:0,fins:[]});
+      return {p:e.p,n:typeof e.n==="string"?e.n.slice(0,24):"Player",
+        fins:ON.ext.results.map((r,i)=>`${r.label}: ${per[i].pts} pts`),
+        ti:[],acc:per.reduce((a,x)=>a+x.acc,0),pts:per.reduce((a,x)=>a+x.pts,0),
+        title:per.some(x=>x.title),obs:per.some(x=>x.obs),spd:[],
+        ext:ON.ext.results.map((r,i)=>({label:r.label,champ:r.champ,pts:per[i].pts}))};});
+    ON.board.push({season:g.season,rows});return;}
   const F=FMT[sim.fk];
   const rows=(g.teams||[]).map((e,k)=>{
     const ts=[0,1,2].map(j=>sim.T[3*k+j]);
@@ -1626,7 +1749,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v31 · 15 Dec";
+const BUILD="v32 · 15 Dec";
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
 
 const PRESETS={casual:{show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
@@ -1667,7 +1790,8 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
-${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
+${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then EUDC/ABP, then WUDC, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. Tick ABP too to run both.")+cb("extAbp","ABP","Regional major. Tick EUDC too to run both.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing, Top half for closing teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
