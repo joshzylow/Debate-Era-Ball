@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball (draft v4)</title>
+<title>WUDC Era Ball (draft v5)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -772,7 +772,7 @@ function playRoom(T,seat,sgs){
   const s=seat.map((id,pi)=>{const t=T[id];return t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi],(rv[pi]?0.3:0)+(SG[sg[pi]]||0)));});
   const ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||Math.random()-0.5),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
   const trig=sg.map((k,pi)=>trigOf(k,pi,pr));
-  trig.forEach((t,pi)=>{if(t)s[pi]=s[pi].map(v=>Math.round((v+Math.abs(gauss())*UPV[sg[pi]])*10)/10);});
+  trig.forEach((t,pi)=>{if(t!=null)s[pi]=s[pi].map(v=>Math.round((v+(t?0.4:-0.2))*10)/10);});
   const tot=s.map(x=>Math.round((x[0]+x[1])*10)/10);
   const coin=seat.map(()=>Math.random());
   const order=[0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]);
@@ -788,11 +788,11 @@ function seatRoom(T,ids){
 }
 const RIVTIP="Rivalry: the same team won these teams' last two meetings, so both get +0.3 scoring variance this round.";
 const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:"Strategy: Safe 2nd. −0.3 scoring variance (steadier).",
-  knife:"Strategy: Knife (closing). +0.3 upward variance if the opening team on your side loses to the other opening.",
-  closing:"Strategy: Closing (closing). +0.4 upward variance if the other closing team beats both opening teams.",
-  tophalf:"Strategy: Top half (closing). +0.4 upward variance if the opposite opening team beats both closing teams.",
-  longx:"Strategy: Long cross (OG/CO). +0.3 upward variance if OG beats OO, or CO beats CG.",
-  shortx:"Strategy: Short cross (OO/CG). +0.3 upward variance if OO beats OG, or CG beats CO.",
+  knife:"Strategy: Knife (closing). +0.4 speaks each if the opening team on your side loses to the other opening; −0.2 each if not.",
+  closing:"Strategy: Closing (closing). +0.4 speaks each if the other closing team beats both opening teams; −0.2 each if not.",
+  tophalf:"Strategy: Top half (closing). +0.4 speaks each if the opposite opening team beats both closing teams; −0.2 each if not.",
+  longx:"Strategy: Long cross (OG/CO). +0.4 speaks each if OG beats OO, or CO beats CG; −0.2 each if not.",
+  shortx:"Strategy: Short cross (OO/CG). +0.4 speaks each if OO beats OG, or CG beats CO; −0.2 each if not.",
   runup:"Strategy: Run score up. +0.3 speaks to each speaker if the team takes a 1st."};
 const SGI={risk:["sgu","▲"],safe:["sgd","▼"],knife:["sgx","🔪"],closing:["sgx","⤓"],tophalf:["sgx","⤒"],longx:["sgx","⤡"],shortx:["sgx","⤢"],runup:["sgx","⏫"]};
 const rivIco=()=>`<span class="ico rvi" data-tip="${RIVTIP}" title="Rivalry" role="button" tabindex="0">🔥</span>`;
@@ -1298,6 +1298,6 @@ else{
 /* mobile draft bar */
 setInterval(()=>{const el=document.getElementById("dbcount");if(!el||typeof A!=="function")return;try{const s=A();const n=(s.slots||[]).filter(Boolean).length;el.textContent=n+"/6 drafted";}catch(e){}},500);
 </script>
-<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v4</span></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v5</span></div>
 </body>
 </html>
