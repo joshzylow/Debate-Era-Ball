@@ -310,6 +310,7 @@ dialog#sgd .sx{background:none;border:0;color:var(--soft);font-size:20px;line-he
 <button id="spin">Spin</button>
 <button id="ry-b" class="re" disabled>Respin year · 1 left</button>
 <button id="ri-b" class="re" disabled>Respin institution · 1 left</button>
+<button id="scout" class="re" disabled title="Reveal speaks for the current pick list (1 per season)">🔭 Reveal speaks (1)</button>
 </div>
 <div class="msg" id="msg"></div>
 </div>
@@ -428,9 +429,9 @@ const CAB=["Titles","Grand finals","Semis","Quarters","Octos","PDOs"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const CELL=52,rnd=a=>a[Math.floor(Math.random()*a.length)];
-const freshClassic=()=>({slots:Array(6).fill(null),sel:0,sw:null,cur:null,usedY:false,usedI:false,done:false});
+const freshClassic=()=>({slots:Array(6).fill(null),sel:0,sw:null,cur:null,usedY:false,usedI:false,scout:1,scoutKey:null,done:false});
 const freshT=()=>({classic:freshClassic(),career:freshCareer()});
-const freshCareer=()=>({phase:"draft",si:0,slots:Array(6).fill(null),sel:0,sw:null,cur:null,usedY:false,usedI:false,banned:[],notes:"",log:[],arm:null});
+const freshCareer=()=>({phase:"draft",si:0,slots:Array(6).fill(null),sel:0,sw:null,cur:null,usedY:false,usedI:false,scout:1,scoutKey:null,banned:[],notes:"",log:[],arm:null});
 let G,busy=false;
 const TS=()=>G.st[G.t];
 const A=()=>G.mode==="career"?TS().career:TS().classic;
@@ -509,6 +510,7 @@ function msg(t){$("msg").textContent=t;}
 
 function updButtons(){
   const s=A(),c=CAREER(),C=TS().career;
+  if(typeof updScout==="function")updScout();
   const sp=$("spin"),ry=$("ry-b"),ri=$("ri-b"),go=$("go");
   ry.hidden=false;ri.hidden=false;
   const cur=s.cur,yOk=cur&&!s.usedY&&yearsFor(cur.inst).length>1;
@@ -528,6 +530,24 @@ function updButtons(){
   }
 }
 
+/* ---------- scout token: 1 per season, reveals speaks for current list ---------- */
+const scoutKeyOf=s=>s.cur?s.cur.y+"|"+s.cur.inst:null;
+const scoutOn=s=>!!(s.cur&&s.scoutKey&&s.scoutKey===scoutKeyOf(s));
+const scoutLeft=s=>s.scout==null?1:s.scout;
+function updScout(){
+  const b=$("scout");if(!b)return;const s=A();
+  b.hidden=!!G.show;if(G.show)return;
+  const left=scoutLeft(s),on=scoutOn(s);
+  b.disabled=busy||!s.cur||locked()||on||left<1;
+  b.textContent=on?"👁 Speaks revealed":left>0?`🔭 Reveal speaks (${left}) — reveal speaks`:"👁 Reveal speaks used this season";
+}
+function useScout(){
+  const s=A();
+  if(busy||G.show||!s.cur||locked()||scoutOn(s)||scoutLeft(s)<1)return;
+  s.scout=scoutLeft(s)-1;s.scoutKey=scoutKeyOf(s);
+  renderPick();
+}
+
 function renderPick(){
   const s=A(),box=$("pick");
   if(!s.cur||locked()){box.classList.remove("on");updButtons();return;}
@@ -535,8 +555,9 @@ function renderPick(){
   const tk=takenP();
   $("pickTitle").textContent=`${s.cur.inst}, ${dy(s.cur.y)}`;
   const order=list.map((p,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
-  $("names").innerHTML=order.map(i=>`<button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button>`).join("");
-  $("pickHint").textContent=G.show?"Base speaks are shown (Show scores is on). Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";
+  const rev=G.show||scoutOn(s);
+  $("names").innerHTML=order.map(i=>`<button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button>`).join("");
+  $("pickHint").textContent=rev?(G.show?"Base speaks are shown (Show scores is on).":"🔭 Scouted: base speaks revealed for this list only.")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";
   box.classList.add("on");updButtons();
 }
 
@@ -581,7 +602,7 @@ const yearsFor=inst=>EKS_NOW().filter(y=>POOL[y].some(i=>i[0]===inst));
 const SPD=ms=>Math.round(ms*(G.fast?0.35:1));
 function setBusy(b){busy=b;updButtons();}
 function land(y,inst,extra){
-  const s=A();
+  const s=A();s.scoutKey=null;
   const list=DATA[y].find(i=>i[0]===inst)[2];
   const tk=takenP();
   if(!list.some(p=>!tk.has(p[0]))){
@@ -636,7 +657,7 @@ function draft(i){
   s.sw=null;fixSel();
   s.slots[s.sel]={name:p[0],avg:p[1]/10,y:s.cur.y,inst:s.cur.inst,yrs:1,ret:false,iid:newIid()};
   if(CAREER()){const C=TS().career,ts=tokset(p[0]);if(C.field)C.field.forEach(t=>{t.sp=t.sp.map(q=>q&&samePerson(tokset(q.name),ts)?null:q);});}
-  s.cur=null;fixSel();
+  s.cur=null;s.scoutKey=null;fixSel();
   msg(s.sel>=0?`${p[0]} drafted. Spin for your next pick.`:CAREER()?`Roster set. Play ${sy()}.`:"Roster full. Generate your results.");
   renderTeams();renderPick();
 }
@@ -1178,7 +1199,7 @@ function advance(){
     if(b&&Math.random()<0.65)return {name:p.name,avg:b[0]/10,inst:p.inst,y:`${tourOf(p.y)} ${y1}`,tour:tourOf(p.y),yrs:(p.yrs||1)+1,iid:p.iid};
     return null;})}));
   C.sim=null;C.simOn=false;
-  C.si++;C.phase="draft";C.usedY=false;C.usedI=false;C.banned=[];C.cur=null;C.sw=null;C.arm=null;C.sel=firstEmpty();
+  C.si++;C.phase="draft";C.usedY=false;C.usedI=false;C.scout=1;C.scoutKey=null;C.banned=[];C.cur=null;C.sw=null;C.arm=null;C.sel=firstEmpty();
   C.notes=(kept.length?`<b>Retained:</b> ${kept.map(esc).join(", ")}`:"<b>Retained:</b> nobody")+`<br><b>Retired</b> (${G.bridge?"no tournaments the next year":"not on their next year's tab"}): ${gone.length?gone.map(esc).join(", "):"nobody"}`+(capped.length?`<br><b>Retired</b> (four-season cap): ${capped.map(esc).join(", ")}`:"");
   setReel("ri",["Spin to draw"],0);
   $("msg").dataset.keep=1;
@@ -1283,6 +1304,7 @@ $("m-classic").onclick=()=>setMode("classic");
 $("m-career").onclick=()=>setMode("career");
 $("spin").onclick=spin;
 $("ry-b").onclick=respinYear;
+$("scout").onclick=useScout;
 $("ri-b").onclick=respinInst;
 $("names").onclick=e=>{const b=e.target.closest("button[data-i]");if(b&&!b.disabled&&!busy)draft(+b.dataset.i);};
 $("teams").onclick=e=>{const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
