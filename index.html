@@ -1177,7 +1177,7 @@ function renderSetSum(){
 const PRESETS={casual:{adv:false,show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
 default:{adv:true,show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
 advanced:{adv:true,show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
-function presetOf(){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>G[k]===P[k]))return n;}return "custom";}
+function presetOf(){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="var"?+G[k]===P[k]:!!G[k]===P[k]))return n;}return "custom";}
 function renderSettings(){
   const lk=eraLocked(),simOpen=!!A().simOn,c=CAREER();
   const cb=(k,t,d,dis)=>`<label class="sopt ${dis?"dis":""}"><input type="checkbox" data-k="${k}" ${G[k]?"checked":""} ${dis?"disabled":""}><span><b>${t}</b><small>${d}</small></span></label>`;
