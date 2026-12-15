@@ -1174,9 +1174,9 @@ function renderSetSum(){
   $("setsum").textContent="";
 }
 
-const PRESETS={casual:{adv:false,show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
-default:{adv:true,show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
-advanced:{adv:true,show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
+const PRESETS={casual:{fast:false,adv:false,show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
+default:{fast:false,adv:true,show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
+advanced:{fast:true,adv:true,show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
 function presetOf(){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="var"?+G[k]===P[k]:!!G[k]===P[k]))return n;}return "custom";}
 function renderSettings(){
   const lk=eraLocked(),simOpen=!!A().simOn,c=CAREER();

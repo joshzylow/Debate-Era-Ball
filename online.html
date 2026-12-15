@@ -1468,7 +1468,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 $("lob").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const nk=$("nick");if(nk)ON.nick=nk.value.slice(0,24);
-  if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset]);setG({...ON.g,settings:S});return;}
+  if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){G.fast=b.dataset.preset==="advanced";const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset]);setG({...ON.g,settings:S});return;}
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
   else if(b.id==="leave")leaveRoom();
