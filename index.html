@@ -1173,11 +1173,18 @@ function renderSetSum(){
   const on=[G.fast&&"Fast spins",G.show&&"Scores shown",G.riv&&"Rivalry",G.strat&&"Strategy",G.adv&&"Advanced sim",G.era&&"Era-adjusted",G.chem&&"Chemistry",G.diff&&"Team diff",(G.var||1)!==1&&`Variance ${G.var}`,(G.yf!==YMIN||G.yt!==YMAX)&&`${G.yf}–${G.yt}`,CAREER()&&G.bridge&&"Gap years",CAREER()&&G.cap&&"4-season cap",CAREER()&&G.mem&&"Sim memory"].filter(Boolean);
   $("setsum").textContent="";
 }
+
+const PRESETS={casual:{adv:false,show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
+default:{adv:true,show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
+advanced:{adv:true,show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
+function presetOf(){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>G[k]===P[k]))return n;}return "custom";}
 function renderSettings(){
   const lk=eraLocked(),simOpen=!!A().simOn,c=CAREER();
   const cb=(k,t,d,dis)=>`<label class="sopt ${dis?"dis":""}"><input type="checkbox" data-k="${k}" ${G[k]?"checked":""} ${dis?"disabled":""}><span><b>${t}</b><small>${d}</small></span></label>`;
   const yo=v=>ALLYRS.map(y=>`<option ${y===v?"selected":""}>${y}</option>`).join("");
+  const pn=presetOf(),pv=pn==="casual"?0:pn==="advanced"?2:1;
   $("setbody").innerHTML=`
+<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: results straight off team averages, scores shown. Default: advanced simulation, era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><input type="range" min="0" max="2" step="1" value="${pv}" data-k="preset" aria-label="Settings preset"><span style="display:flex;justify-content:space-between"><small>Casual</small><small>Default</small><small>Advanced</small></span></span></div></div>
 <div class="sgrp"><h3>Appearance</h3><div class="sopt"><span><b>Colour theme</b><small>Light or dark palette. System follows your device.</small>
 <select data-k="theme" aria-label="Colour theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${G.theme===v?"selected":""}>${l}</option>`).join("")}</select></span></div></div>
 <div class="sgrp"><h3>Draft</h3>
@@ -1208,7 +1215,8 @@ ${lk?`<p class="slock">Scoring settings are locked until you start a new ${c?"ca
 $("setb").onclick=()=>{renderSettings();$("setd").showModal();};
 $("setd").addEventListener("change",e=>{
   const el=e.target,k=el.dataset.k;if(!k)return;
-  if(el.type==="checkbox")G[k]=el.checked;
+  if(k==="preset"){Object.assign(G,PRESETS[["casual","default","advanced"][+el.value]]);}
+  else if(el.type==="checkbox")G[k]=el.checked;
   else if(k==="var")G.var=+el.value;
   else if(k==="theme")G.theme=el.value;
   else if(k==="yf"||k==="yt"){G[k]=+el.value;if(G.yf>G.yt){if(k==="yf")G.yt=G.yf;else G.yf=G.yt;}}

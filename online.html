@@ -1407,6 +1407,11 @@ function roomHTML(){
 }
 const BUILD="v23 · 15 Dec";
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
+
+const PRESETS={casual:{show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
+default:{show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
+advanced:{show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
+function presetOfS(S){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>S[k]===P[k]))return n;}return "custom";}
 function renderLobby(){
   {const vl=$("verline");if(vl)vl.textContent=`Game version ${BUILD}${ON.R?` · room ${ON.code} · ${ON.peers.filter(p=>p.kind==="viewer").length} connected`:""}. Everyone needs the same version number to see each other.`;}
   const el=$("lob");if(!el)return;
@@ -1436,7 +1441,8 @@ function renderLobby(){
 <div class="opts">${TOURS.map(t=>`<label><input type="checkbox" data-tour="${t}" ${tl.includes(t)?"checked":""} ${host?"":"disabled"}> ${t}</label>`).join("")}</div>
 <div class="opts"><label><input type="radio" name="mode" value="classic" ${g.settings.career?"":"checked"} ${host?"":"disabled"}> Classic</label><label><input type="radio" name="mode" value="career" ${g.settings.career?"checked":""} ${host?"":"disabled"}> Career (5 seasons)</label></div>
 ${(()=>{const S=Object.assign(SDEF(),g.settings),d=host?"":"disabled",cb=(k,t,x,hide)=>hide?"":`<label class="sopt"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${d}><span><b>${t}</b><small>${x}</small></span></label>`,yo=v=>ALLYRS.map(y=>`<option ${y===v?"selected":""}>${y}</option>`).join("");
-return `<div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
+const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
+return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><input type="range" min="0" max="2" step="1" value="${pv}" data-preset ${d} aria-label="Settings preset"><span style="display:flex;justify-content:space-between"><small>Casual</small><small>Default</small><small>Advanced</small></span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
@@ -1472,6 +1478,7 @@ $("lob").addEventListener("change",e=>{
   if(e.target.id==="myfast"){G.fast=e.target.checked;return;}
   if(e.target.id==="mytheme"){G.theme=e.target.value;applyTheme();return;}
   if(!ON.g||!actingHost()||ON.g.phase!=="lobby")return;
+  if(e.target.dataset.preset!==undefined){const S=Object.assign(SDEF(),ON.g.settings,PRESETS[["casual","default","advanced"][+e.target.value]]);setG({...ON.g,settings:S});return;}
   let tl=[...document.querySelectorAll("#lob [data-tour]")].filter(x=>x.checked).map(x=>x.dataset.tour);
   const career=!!document.querySelector('#lob input[name=mode][value=career]:checked');
   if(!tl.length){e.target.checked=true;return;}
