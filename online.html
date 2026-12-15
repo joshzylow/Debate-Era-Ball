@@ -407,7 +407,7 @@ const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,show:false,serp:false,groups:false});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,show:false,serp:false,groups:false,fast:false});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",ALL:"WUDC, ABP and EUDC tabs"};
@@ -1327,6 +1327,7 @@ $("copy").onclick=async()=>{try{await navigator.clipboard.write([new ClipboardIt
 const MAXP=6,RES=99;
 const ON={log:[],joinT:0,nicks:{},room:undefined,R:null,code:null,me:null,nick:"",err:"",g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,dseason:0};
 try{ON.nick=localStorage.getItem("erb-nick")||"";}catch(e){}
+try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}
 const onGame=()=>!!(ON.R&&ON.g&&ON.g.phase!=="lobby"&&ON.g.players.includes(ON.me));
 const PMAP=()=>{const m={};for(const p of ON.peers)if(p.kind==="viewer")m[p.peer]=p.presence||{};return m;};
 const present=()=>new Set(ON.peers.filter(p=>p.kind==="viewer").map(p=>p.peer));
@@ -1359,10 +1360,10 @@ async function enter(code){
 }
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
 async function goJoin(code){code=String(code||"").trim().toUpperCase();if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}if(!/^[A-Z0-9]{4,8}$/.test(code)){ON.err="Enter the room code your host gave you.";return renderLobby();}await enter(code);renderLobby();}
-function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
+function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
 function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0;}
 function sync(){
-  if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({gid:null,phase:"lobby",players:[ON.me],settings:SDEF(),season:0,seed:0,stage:0,dl:0,teams:null});return;}
+  if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({gid:null,phase:"lobby",players:[ON.me],settings:{...SDEF(),fast:!!G.fast},season:0,seed:0,stage:0,dl:0,teams:null});return;}
   let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(validG(x)&&(!best||x.ver>best.ver))best=x;}
   if(best&&(!ON.g||best.ver>ON.g.ver))ON.g=best;
   if(ON.g&&actingHost())hostTick();
@@ -1415,7 +1416,7 @@ function applyG(){
   const g=ON.g;if(!g){renderLobby();return;}
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
-  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","show"])G[k]=!!S[k];G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
+  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","show","fast"])G[k]=!!S[k];G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=[];ON.dseason=1;blob=null;reels=true;}
@@ -1600,7 +1601,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v28 · 15 Dec";
+const BUILD="v30 · 15 Dec";
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
 
 const PRESETS={casual:{show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
@@ -1640,14 +1641,15 @@ const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
 return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes" style="display:flex;margin-top:6px">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
-<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
+<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
+${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing, Top half for closing teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
 ${cb("chem","Chemistry bonus","Real partners get +0.2 each per year they debated together, capped at +0.6; in Career, every season kept together adds a year.")}
 ${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak (more lift than drop).")}</div>
 ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced.")}</div>`:""}`;})()}
-<div class="sgrp"><h3>Just for you</h3><div class="opts"><label><input type="checkbox" id="myfast" ${G.fast?"checked":""}> Faster spins</label><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
+<div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
     setH($("lobctl"),`<div class="lrow">${host?`<button class="btn-p" id="start">Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
@@ -1665,7 +1667,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 $("lob").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const nk=$("nick");if(nk)ON.nick=nk.value.slice(0,24);
-  if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){G.fast=b.dataset.preset==="advanced";const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset]);setG({...ON.g,settings:S});return;}
+  if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset],{fast:b.dataset.preset==="advanced"});try{localStorage.setItem("erb-fast",S.fast?"1":"0");}catch(x){}setG({...ON.g,settings:S});return;}
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
   else if(b.id==="leave")leaveRoom();
@@ -1673,7 +1675,6 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,grpLock:null});
 });
 $("lob").addEventListener("change",e=>{
-  if(e.target.id==="myfast"){G.fast=e.target.checked;return;}
   if(e.target.id==="mytheme"){G.theme=e.target.value;applyTheme();return;}
   if(!ON.g||!actingHost()||ON.g.phase!=="lobby")return;
   if(e.target.dataset&&e.target.dataset.grp){const grp={...(ON.g.grp||{})};if(e.target.value)grp[e.target.dataset.grp]=e.target.value;else delete grp[e.target.dataset.grp];setG({...ON.g,grp});return;}
@@ -1683,6 +1684,7 @@ $("lob").addEventListener("change",e=>{
   const S=Object.assign(SDEF(),ON.g.settings,{tours:TOURS.filter(t=>tl.includes(t)),career});
   for(const el of document.querySelectorAll("#lob [data-set]")){const k=el.dataset.set;S[k]=el.type==="checkbox"?el.checked:+el.value;}
   if(S.yf>S.yt){if(e.target.dataset.set==="yf")S.yt=S.yf;else S.yf=S.yt;}
+  try{localStorage.setItem("erb-fast",S.fast?"1":"0");}catch(x){}
   setG({...ON.g,settings:S});
 });
 $("lob").addEventListener("click",async e=>{
