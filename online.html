@@ -898,7 +898,7 @@ function playRoom(T,seat,sgs,final,inr){
     return t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift,(rv[pi]?0.3:0)+(SG[sg[pi]]||0)+xv));});
   const sepCap=()=>{sg.forEach((k,pi)=>{if(k!=="seppuku")return;const opp=s.filter((_,pj)=>pj!==pi&&sg[pj]!=="seppuku").flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
-  const ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||Math.random()-0.5),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
+  const pc=seat.map(()=>Math.random()),ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||pc[b]-pc[a]),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
   const trig=sg.map((k,pi)=>trigOf(k,pi,pr));
   trig.forEach((t,pi)=>{if(t!=null)s[pi]=s[pi].map(v=>Math.round((v+(t?0.4:-0.2))*10)/10);});
   sepCap(); /* re-cap after gamble bonuses so the cap still holds */
@@ -1462,8 +1462,8 @@ const pres=patch=>ON.R?ON.R.presence(patch).catch(e=>{ON.err=e&&e.message?String
 const randCode=()=>Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
 function myReady(){const r=(PMAP()[ON.me]||{}).r;return ON.g&&r&&r.gid===ON.g.gid&&r.s===ON.g.season?Number(r.st):-1;}
 function pubStrat(){const g=ON.g;if(!g||!ON.myStrat)return;pres({sg:{gid:g.gid,s:g.season,st:g.stage+1,v:ON.myStrat.v}});}
-function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.tot])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.tot]))]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
-function readyUp(st){if(!ON.g)return;if(G.strat&&ON.g.phase==="sim")pubStrat();pres({r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st,h:simHash()}});setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
+function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([ON.ext?ON.ext.idx:-1,ON.board,ON.ext?ON.ext.results.map(r=>[r.label,r.champ,r.per]):null,sim.T.map(t=>[t.name,t.sp.map(p=>p.name)]),sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),(sim.tab_||[]),sim.T.map(t=>[t.fin,t.rank,t.sp.map(p=>p.sr||0)])]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
+function readyUp(st){if(!ON.g)return;const patch={r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st,h:simHash()}};if(G.strat&&ON.g.phase==="sim"&&ON.myStrat)patch.sg={gid:ON.g.gid,s:ON.g.season,st:ON.g.stage+1,v:ON.myStrat.v};pres(patch);setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
 const presetOf=tl=>tl.length===4?"atm":(tl.length===3&&MAJ.every(t=>tl.includes(t)))?"maj":"single";
 const tourLabel=tl=>({atm:"All-time",maj:"Majors"})[presetOf(tl)]||tl.join(", ");
 function extListS(S){const m={oxf:S.extOxf,pri:S.extPri,cam:S.extCam,eudc:S.extEudc,abp:S.extAbp&&!S.extEudc,wudc:S.extWudc,hws:S.extHws};const l=extListFrom(k=>m[k]);return l.length?l:[EXT_DEFS.find(d=>d.k==="wudc")];}
@@ -1507,11 +1507,12 @@ async function enter(code){
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
 async function goJoin(code){code=String(code||"").trim().toUpperCase();if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}if(!/^[A-Z0-9]{4,8}$/.test(code)){ON.err="Enter the room code your host gave you.";return renderLobby();}await enter(code);renderLobby();}
 function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
-function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0;}
+function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number");}
 function sync(){
   if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({gid:null,phase:"lobby",players:[ON.me],settings:{...SDEF(),fast:!!G.fast},season:0,seed:0,stage:0,dl:0,teams:null});return;}
-  let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(validG(x)&&(!best||x.ver>best.ver))best=x;}
-  if(best&&(!ON.g||best.ver>ON.g.ver))ON.g=best;
+  let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(validG(x)&&(!best||x.ver>best.ver||(x.ver===best.ver&&String(x.host)>String(best.host))))best=x;}
+  if(best&&(!ON.g||best.ver>ON.g.ver||(best.ver===ON.g.ver&&String(best.host)>String(ON.g.host))))ON.g=best;
+  if(ON.g&&ON.me){const mine=(PMAP()[ON.me]||{}).g;if(!mine||mine.ver<ON.g.ver)pres({g:ON.g});}
   if(ON.g&&actingHost())hostTick();
   applyG();
   updSimOnline();onlineResults();
@@ -1532,7 +1533,7 @@ function hostTick(){
     const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean);});
     if(ok){
       const teams=act.map(pp=>({p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}));
-      setG({...g,phase:"sim",seed:Math.floor(Math.random()*2**31),stage:0,dl:0,teams,sg:{}});
+      setG({...g,phase:"sim",seed:(()=>{let h=0;const str=String(g.gid)+":"+g.season;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h>>>0;})(),stage:0,dl:0,teams,sg:{}});
     }
     return;
   }
@@ -1541,7 +1542,7 @@ function hostTick(){
   if(g.phase==="results"&&!(g.settings.career&&g.season<5)){setG({...g,phase:"end",dl:0});return;}
   const rd=act.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;});
   const go=()=>{
-    if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};for(const pp of act){const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(Object.keys(SGL).includes(q.v[k]))m[k]=q.v[k];}
+    if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};act.forEach((pp,ki)=>{const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(Object.keys(SGL).includes(q.v[k])&&(g.settings.ext||[3*ki,3*ki+1,3*ki+2].includes(+k)))m[k]=q.v[k];});
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m}});}else setG({...g,phase:"results",dl:0});}
     else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
   };
@@ -1573,7 +1574,7 @@ function applyG(){
     const C=TS().career;
     if(C.si+1<g.season){if(C.simOn||C.phase==="sim")finishSim(true);if(C.phase==="season"){advance();C.lock=false;reels=true;}}
   }
-  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",");
+  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",")+":"+(()=>{let h=0;const str=JSON.stringify([g.teams,g.settings]);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;})();
   if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==simKey){
     if(g.settings.ext){ON.ext={list:extListS(Object.assign(SDEF(),g.settings)),idx:0,sims:[],results:[],off:0};
       s.sim=extOnlineSim(g,0,[]);}
@@ -1780,9 +1781,9 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v40 · 15 Dec";
+const BUILD="v41 · 15 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
-const buildMismatch=()=>{const g=ON.g;if(!g)return[];return g.players.filter(pp=>{const b=buildOf(pp);return b&&b!==BUILD;});};
+const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
 
 const PRESETS={casual:{show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
