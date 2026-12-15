@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball</title>
+<title>WUDC Era Ball (draft v3)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -1289,6 +1289,6 @@ document.getElementById("dbspin").onclick=()=>{const b=document.getElementById("
 document.getElementById("dbteams").onclick=()=>{const t=document.querySelector(".roster");if(t)t.scrollIntoView({behavior:"smooth"});};
 });
 </script>
-<div id="draftbar"><span id="dbcount"></span><button type="button" class="btn-o" id="dbteams">Teams</button><button type="button" class="btn-p" id="dbspin">Spin</button></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v3</span><button type="button" class="btn-o" id="dbteams">Teams</button><button type="button" class="btn-p" id="dbspin">Spin</button></div>
 </body>
 </html>
