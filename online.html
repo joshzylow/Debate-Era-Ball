@@ -257,6 +257,18 @@ dialog#sgd .sx{background:none;border:0;color:var(--soft);font-size:20px;line-he
   #sgbody .sel{font-size:13px;padding:9px 11px}
 }
 button{touch-action:manipulation}
+#serpbar{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+#serpbar .sq{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#serpbar .sq span{padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+#serpbar .sq span.now{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:800}
+#serpbar .sq span.done{opacity:.55;text-decoration:line-through}
+#serpbar .stimer{font-weight:800}
+#serpbar .stimer.low{color:#c92a2a}
+.names button:disabled{opacity:.45}
+.names button.chosen{opacity:1;background:var(--pri);color:#fff;border-color:var(--pri);font-weight:800;box-shadow:0 0 0 2px var(--pri)}
+.names button.chosen .bsc{color:#fff}
+#serpbar .slast{display:block;margin-top:4px;font-weight:700}
+.pick .specnote{font-weight:700;color:var(--pri)}
 @media(max-width:820px){
   header.nav{padding:10px 0}
   header.nav p{display:none}
@@ -305,6 +317,7 @@ dialog#sgd{border:1px solid var(--line);border-radius:10px;padding:0;max-width:5
 <div class="reel" id="ry"><label>Year</label><div class="line"></div><div class="strip"></div></div>
 <div class="reel" id="ri"><label>Institution</label><div class="line"></div><div class="strip"></div></div>
 </div>
+<div id="serpbar" hidden></div>
 <div class="controls">
 <button id="spin">Spin</button>
 <button id="ry-b" class="re" disabled>Respin year · 1 left</button>
@@ -394,7 +407,7 @@ const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,show:false});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,show:false,serp:false});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",ALL:"WUDC, ABP and EUDC tabs"};
@@ -454,7 +467,7 @@ function setReel(id,items,dur){
   strip.style.transform=`translateY(${off}px)`;
   return new Promise(r=>setTimeout(r,dur+40));
 }
-const taken=()=>{const s=A();return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[])]);};
+const taken=()=>{const s=A();const g=(typeof ON!=="undefined"&&ON.g&&ON.g.sd&&ON.g.settings&&ON.g.settings.serp)?ON.g.sd.picks.map(p=>p.name):[];return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[]),...g]);};
 const takenP=()=>{const L=[...taken()].map(tokset);return {has:n=>{const t=tokset(n);return L.some(u=>samePerson(u,t));}};};
 const firstEmpty=()=>A().slots.findIndex(v=>!v);
 function fixSel(){const s=A();if(s.sel==null||s.sel<0||s.slots[s.sel])s.sel=firstEmpty();}
@@ -517,6 +530,8 @@ function updButtons(){
     go.hidden=false;go.textContent=G.adv?`Simulate ${FMT[fkey()].title}`:"Generate results";go.disabled=busy||!full()||s.done||!!s.simOn;
   }
   if(onGame()){
+    if(serpOn()&&!serpMyTurn()&&ON.g.phase==="draft"&&!full()){sp.disabled=true;ry.disabled=true;ri.disabled=true;sp.textContent="Waiting for your turn";}
+    if(serpOn()&&serpMyTurn()&&serpHold()){sp.disabled=true;ry.disabled=true;ri.disabled=true;sp.textContent="Pick made…";}
     go.hidden=ON.g.phase!=="draft";
     go.textContent=s.lock?"Locked in · tap to unlock and make changes":"Lock in my teams";
     go.classList.toggle("ghost",!!s.lock);
@@ -526,13 +541,15 @@ function updButtons(){
 }
 
 function renderPick(){
+  if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()&&serpSpecState()){renderSerpSpec();return;}
   const s=A(),box=$("pick");
   if(!s.cur||locked()){box.classList.remove("on");updButtons();return;}
   const list=DATA[s.cur.y].find(i=>i[0]===s.cur.inst)[2];
   const tk=takenP();
   $("pickTitle").textContent=`${s.cur.inst}, ${dy(s.cur.y)}`;
+  {const note=box.querySelector("p");if(note){note.className="";note.textContent="Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
   const order=list.map((p,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
-  $("names").innerHTML=order.map(i=>`<button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button>`).join("");
+  $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button>`;}).join("");
   box.classList.add("on");updButtons();
 }
 
@@ -578,38 +595,51 @@ const SPD=ms=>Math.round(ms*(G.fast?0.35:1));
 function setBusy(b){busy=b;updButtons();}
 function land(y,inst,extra){
   const s=A();
+  if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){s.cur=null;setBusy(false);msg("Your turn timed out — an autopick was made for you.");renderPick();return;}
   const list=DATA[y].find(i=>i[0]===inst)[2];
   const tk=takenP();
   if(!list.some(p=>!tk.has(p[0]))){
     s.cur=null;msg(`Everyone from ${inst} ${dy(y)} is already taken. Spin again.`);
+    if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"dead",y,inst});
   }else{
     s.cur=Object.assign({y,inst},extra||{});
     msg(`${dy(y)} · ${inst}: ${list.length} speaker${list.length>1?"s":""} on the tab.`);
+    if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"land",y,inst});
   }
   setBusy(false);renderPick();
 }
 async function spin(){
   if(busy)return;
+  if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){msg("Not your turn yet.");return;}
+  if(typeof serpOn==="function"&&serpOn()&&serpHold())return;
   const s=A();
   if(s.cur||full()||(CAREER()?TS().career.phase!=="draft":s.done))return;
-  setBusy(true);s.sw=null;renderTeams();msg("Spinning…");
   let pool=EKS_NOW();
-  if(!pool.length){setBusy(false);msg(`No editions fall inside the year range (${G.yf}–${G.yt}).`);return;}
-  if(MULTI()){const TT=TL().filter(t=>EKT[t].some(inRange));const t=rnd(TT);const ts=Array.from({length:14},()=>rnd(TT));ts.push(t);await setReel("rt",ts,SPD(1000));pool=EKT[t].filter(inRange);}
+  if(!pool.length){msg(`No editions fall inside the year range (${G.yf}–${G.yt}).`);return;}
+  setBusy(true);s.sw=null;renderTeams();msg("Spinning…");
+  let tour=null;
+  if(MULTI()){const TT=TL().filter(t=>EKT[t].some(inRange));tour=rnd(TT);pool=EKT[tour].filter(inRange);}
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=pool.filter(k=>POOL[k].some(inst=>inst[2].some(p=>!tk.has(p[0]))));if(ok.length)pool=ok;}
   const y=rnd(pool);
+  let pk=rnd(POOL[y]);
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=POOL[y].filter(inst=>inst[2].some(p=>!tk.has(p[0])));if(ok.length)pk=rnd(ok);}
+  const dur=SPD(MULTI()?1000:0)+SPD(500)+SPD(1900);
+  if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"spin",kind:"spin",y,inst:pk[0],dur});
+  if(MULTI()){const TT=TL().filter(t=>EKT[t].some(inRange));const ts=Array.from({length:14},()=>rnd(TT));ts.push(tour);await setReel("rt",ts,SPD(1000));}
   const yStrip=Array.from({length:22},()=>rnd(pool));yStrip.push(y);
   const p1=setReel("ry",yStrip,SPD(1500));
   await new Promise(r=>setTimeout(r,SPD(500)));
-  const pk=rnd(POOL[y]);
   const iStrip=Array.from({length:34},()=>rnd(POOL[y])[0]);iStrip.push(pk[0]);
   await p1;await setReel("ri",iStrip,SPD(1900));
   land(y,pk[0]);
 }
 async function respinYear(){
   const s=A(),c=s.cur;if(busy||!c||s.usedY)return;
+  if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn())return;
   const opts=yearsFor(c.inst).filter(y=>y!==c.y);if(!opts.length)return;
   s.usedY=true;setBusy(true);msg("Respinning the year…");
   const y=rnd(opts);
+  if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"spin",kind:"ry",y,inst:c.inst,dur:SPD(1400)});
   const strip=Array.from({length:18},()=>rnd(opts.length>1?opts:EKS_NOW()));strip.unshift(c.y);strip.push(y);
   if(G.t==="ALL")setReel("rt",[tourOf(y)],0);
   await setReel("ry",strip,SPD(1400));
@@ -617,9 +647,13 @@ async function respinYear(){
 }
 async function respinInst(){
   const s=A(),c=s.cur;if(busy||!c||s.usedI)return;
-  const opts=POOL[c.y].filter(i=>i[0]!==c.inst);if(!opts.length)return;
+  if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn())return;
+  let opts=POOL[c.y].filter(i=>i[0]!==c.inst);
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=opts.filter(inst=>inst[2].some(p=>!tk.has(p[0])));if(ok.length)opts=ok;}
+  if(!opts.length)return;
   s.usedI=true;setBusy(true);msg("Respinning the institution…");
   const pk=rnd(opts);
+  if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"spin",kind:"ri",y:c.y,inst:pk[0],dur:SPD(1700)});
   const strip=Array.from({length:28},()=>rnd(opts)[0]);strip.unshift(c.inst);strip.push(pk[0]);
   await setReel("ri",strip,SPD(1700));
   land(c.y,pk[0]);
@@ -627,11 +661,13 @@ async function respinInst(){
 
 /* ---------- drafting & slots ---------- */
 function draft(i){
+  if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){msg("Not your turn yet.");return;}
   const s=A();
   const p=DATA[s.cur.y].find(x=>x[0]===s.cur.inst)[2][i];
   s.sw=null;fixSel();
   s.slots[s.sel]={name:p[0],avg:p[1]/10,y:s.cur.y,inst:s.cur.inst,yrs:1,ret:false,iid:newIid()};
-  s.cur=null;fixSel();
+  const slotUsed=s.sel,curUsed=s.cur;s.cur=null;fixSel();
+  if(typeof serpOn==="function"&&serpOn())serpPublish(p,slotUsed,curUsed);
   msg(s.sel>=0?`${p[0]} drafted. Spin for your next pick.`:CAREER()?`Roster set. Play ${sy()}.`:"Roster full. Generate your results.");
   renderTeams();renderPick();
 }
@@ -1341,6 +1377,8 @@ function hostTick(){
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
   if(g.phase==="draft"){
+    if(serpHold())return;
+    if(serpHostTick(g,P))return;
     const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean);});
     if(ok){
       const teams=act.map(pp=>({p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}));
@@ -1355,7 +1393,7 @@ function hostTick(){
   const go=()=>{
     if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};for(const pp of act){const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(["risk","safe","na","knife","closing","tophalf","longx","shortx","runup"].includes(q.v[k]))m[k]=q.v[k];}
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m}});}else setG({...g,phase:"results",dl:0});}
-    else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null});
+    else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,sd:null});
   };
   if(rd.length===act.length)return go();
   if(rd.length&&!g.dl)return setG({...g,dl:Date.now()+60000});
@@ -1404,8 +1442,10 @@ function applyG(){
     if(player)finishSim(false);
   }
   if(g.phase==="end"&&player&&CAREER()&&TS().career.phase==="season"&&g.season>=5)advance();
+  serpReconcile();renderSerp();
   renderLobby();
   if(changed||reels)renderAll(reels);
+  renderSerpSpec();
 }
 function finishSim(quiet){
   const s=A(),sim=s.sim;if(!sim)return;
@@ -1504,6 +1544,7 @@ function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
   if(!g||g.phase==="lobby")return pp===g?.host?"✓ Hosting":"✓ Joined";
   if(!present().has(pp))return "Left";
+  if(g.phase==="draft"&&g.settings.serp&&g.sd){const cur=serpTurn();const n=g.sd.picks.filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=6)return "✓ Drafted";return `${n}/6 drafted`;}
   if(g.phase==="draft"){const d=P.d;if(d&&d.gid===g.gid&&d.s===g.season){if(d.done)return "✓ Locked in";return `${(d.sl||[]).filter(Boolean).length}/6 drafted`;}return "Drafting";}
   const r=P.r,st=r&&r.gid===g.gid&&r.s===g.season?Number(r.st):-1;
   if(g.phase==="sim")return st>=g.stage?"✓ Ready":"Viewing";
@@ -1530,7 +1571,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v23 · 15 Dec";
+const BUILD="v25 · 15 Dec";
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
 
 const PRESETS={casual:{show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
@@ -1570,7 +1611,7 @@ const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
 return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes" style="display:flex;margin-top:6px">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
-<div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
+<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. Classic mode only.")}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing, Top half for closing teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
 ${cb("chem","Chemistry bonus","Real partners get +0.2 each per year they debated together, capped at +0.6; in Career, every season kept together adds a year.")}
@@ -1598,8 +1639,8 @@ $("lob").addEventListener("click",e=>{
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
   else if(b.id==="leave")leaveRoom();
-  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby")setG({...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null});
-  else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null});
+  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null};if(ng.settings.serp&&!ng.settings.career)ng.sd=serpInit(ng);setG(ng);}
+  else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null});
 });
 $("lob").addEventListener("change",e=>{
   if(e.target.id==="myfast"){G.fast=e.target.checked;return;}
@@ -1620,15 +1661,170 @@ $("lob").addEventListener("click",async e=>{
 $("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el||!ON.myStrat)return;ON.myStrat.v[el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;pubStrat();});
 $("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);});
 $("lob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jcode")goJoin(e.target.value);});
+
+/* ---------- serpentine draft (host-authoritative via g.sd) ---------- */
+const SERP_MS=30000,SERP_PICKS=6;
+function serpOn(){return !!(ON.g&&ON.g.phase==="draft"&&ON.g.settings&&ON.g.settings.serp&&!ON.g.settings.career&&ON.g.sd);}
+function serpSeq(order){const seq=[];for(let r=0;r<SERP_PICKS;r++){const row=r%2?[...order].reverse():order;seq.push(...row);}return seq;}
+function serpTurn(){if(!serpOn())return null;const sd=ON.g.sd,seq=serpSeq(sd.order);return sd.pick<seq.length?seq[sd.pick]:null;}
+function serpMyTurn(){return serpOn()&&serpTurn()===ON.me;}
+function serpOwner(name){if(!serpOn())return null;const t=tokset(name);const p=ON.g.sd.picks.find(x=>samePerson(tokset(x.name),t));return p?nickOf(p.p):null;}
+function serpPublish(p,slot,cur){
+  const sd=ON.g.sd;
+  pres({sp:{gid:ON.g.gid,s:ON.g.season,pick:sd.pick,name:p[0],y:A().slots[slot].y,inst:A().slots[slot].inst,avg:Math.round(p[1]*10),slot},
+        ss:{gid:ON.g.gid,s:ON.g.season,pick:sd.pick,id:ON.specId||0,ph:"chosen",y:cur?cur.y:A().slots[slot].y,inst:cur?cur.inst:A().slots[slot].inst,name:p[0],t0:Date.now()}});
+}
+/* spectator spin visibility: picker publishes ss presence; host sd.last is authoritative chosen */
+function serpSpinPub(x){
+  if(!serpMyTurn())return;
+  const sd=ON.g.sd;
+  ON.specId=(ON.specId||0)+1;
+  pres({ss:{gid:ON.g.gid,s:ON.g.season,pick:sd.pick,id:ON.specId,t0:Date.now(),...x}});
+}
+function serpHold(){return !!(serpOn()&&ON.g.sd.hold&&Date.now()<ON.g.sd.hold);}
+function serpValidSS(x,pick){
+  return !!(x&&ON.g&&x.gid===ON.g.gid&&x.s===ON.g.season&&x.pick===pick
+    &&typeof x.y==="string"&&DATA[x.y]&&typeof x.inst==="string"&&DATA[x.y].some(i=>i[0]===x.inst)
+    &&["spin","land","dead","chosen"].includes(x.ph));
+}
+function serpSpecState(){
+  if(!serpOn())return null;
+  const sd=ON.g.sd,cur=serpTurn();
+  if(cur&&cur!==ON.me){
+    const ss=(PMAP()[cur]||{}).ss;
+    if(serpValidSS(ss,sd.pick))return {...ss,who:cur};
+  }
+  const L=sd.last;
+  if(L&&L.pick===sd.pick-1&&typeof L.y==="string"&&DATA[L.y]&&DATA[L.y].some(i=>i[0]===L.inst))
+    return {ph:"chosen",y:L.y,inst:L.inst,name:L.name,auto:!!L.auto,who:L.p,pick:L.pick,id:"last"+L.pick};
+  return null;
+}
+function renderSerpSpec(){
+  if(!serpOn()||serpMyTurn()){ON.specKey=null;return;}
+  const st=serpSpecState();if(!st){ON.specKey=null;return;}
+  const who=esc(nickOf(st.who)),box=$("pick");
+  const key=[st.pick,st.id,st.ph,st.y,st.inst,st.name||""].join("|");
+  if(ON.specKey===key)return;ON.specKey=key;
+  if(st.ph==="spin"){
+    if(ON.specAnim!==key){
+      ON.specAnim=key;
+      const elapsed=Date.now()-(Number(st.t0)||Date.now());
+      const remain=Math.max(300,(Number(st.dur)||2400)-elapsed);
+      const pool=EKS_NOW().length?EKS_NOW():YEARS;
+      if(MULTI()&&st.kind==="spin"){const ts=Array.from({length:12},()=>rnd(TL()));ts.push(tourOf(st.y));setReel("rt",ts,Math.round(remain*0.4));}
+      else if(MULTI())setReel("rt",[tourOf(st.y)],0);
+      if(st.kind==="ri")setReel("ry",[st.y],0);
+      else{const ys=Array.from({length:20},()=>rnd(pool));ys.push(st.y);setReel("ry",ys,Math.round(remain*0.65));}
+      if(st.kind==="ry")setReel("ri",[st.inst],0);
+      else{const is=Array.from({length:30},()=>rnd(POOL[st.y])[0]);is.push(st.inst);setTimeout(()=>{if(ON.specAnim===key)setReel("ri",is,Math.round(remain*0.8));},Math.round(remain*0.2));}
+    }
+    msg(`${nickOf(st.who)} is spinning…`);
+    box.classList.remove("on");updButtons();return;
+  }
+  ON.specAnim=null;
+  if(MULTI())setReel("rt",[tourOf(st.y)],0);
+  setReel("ry",[st.y],0);setReel("ri",[st.inst],0);
+  if(st.ph==="dead"){msg(`Everyone from ${st.inst} ${dy(st.y)} is already taken — ${nickOf(st.who)} spins again.`);box.classList.remove("on");updButtons();return;}
+  const list=DATA[st.y].find(i=>i[0]===st.inst)[2],tk=takenP();
+  const chosen=st.ph==="chosen"?st.name:null;
+  $("pickTitle").textContent=`${st.inst}, ${dy(st.y)}`;
+  const note=box.querySelector("p");
+  if(note){note.className=chosen?"specnote":"";note.textContent=chosen
+    ?(st.auto?`⏱ Time out — ${chosen} was autopicked for ${nickOf(st.who)}.`:`✓ ${nickOf(st.who)} chose ${chosen}.`)
+    :`${nickOf(st.who)} is choosing from these speakers. Taken speakers are marked.`;}
+  const order=list.map((q,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
+  $("names").innerHTML=order.map(i=>{
+    const nm=list[i][0],own=serpOwner(nm),isCh=chosen&&samePerson(tokset(nm),tokset(chosen));
+    return `<button disabled class="${isCh?"chosen":""}">${esc(nm)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button>`;
+  }).join("");
+  box.classList.add("on");
+  msg(chosen?(st.auto?`${chosen} autopicked for ${nickOf(st.who)}.`:`${nickOf(st.who)} chose ${chosen}.`):`${dy(st.y)} · ${st.inst}: ${nickOf(st.who)} is picking.`);
+  updButtons();
+}
+function serpInit(g){return {order:g.players.slice(),pick:0,dl:Date.now()+SERP_MS,picks:[],done:false};}
+function serpAutopick(g,pp){
+  const takenNames=new Set(g.sd.picks.map(p=>p.name));
+  const tk={has:n=>{const t=tokset(n);return [...takenNames].some(x=>samePerson(tokset(x),t));}};
+  const pool=YEARS.filter(k=>g.settings.tours.includes(tourOf(k))&&+yrOf(k)>=(g.settings.yf||YMIN)&&+yrOf(k)<=(g.settings.yt||YMAX));
+  for(let tries=0;tries<400;tries++){
+    const y=rnd(pool),inst=rnd(POOL[y]);if(!inst)continue;
+    const avail=inst[2].filter(p=>!tk.has(p[0]));if(!avail.length)continue;
+    const p=rnd(avail);return {name:p[0],y,inst:inst[0],avg:Math.round(p[1]*10)};
+  }
+  for(const y of pool)for(const inst of POOL[y]){const p=inst[2].find(q=>!tk.has(q[0]));if(p)return {name:p[0],y,inst:inst[0],avg:Math.round(p[1]*10)};}
+  return null;
+}
+function serpHostTick(g,P){
+  if(!g.settings.serp||g.settings.career)return false;
+  if(!g.sd){setG({...g,sd:serpInit(g)});return true;}
+  const sd=g.sd,seq=serpSeq(sd.order);
+  if(sd.pick>=seq.length){if(!sd.done)setG({...g,sd:{...sd,done:true,dl:0}});return false;}
+  const cur=seq[sd.pick];
+  if(sd.hold&&Date.now()<sd.hold)return false;
+  const sp=(P[cur]||{}).sp;
+  const takenNames=new Set(sd.picks.map(p=>p.name));
+  if(sp&&sp.gid===g.gid&&sp.s===g.season&&sp.pick===sd.pick&&typeof sp.name==="string"
+     &&![...takenNames].some(x=>samePerson(tokset(x),tokset(sp.name)))){
+    const mine=sd.picks.filter(p=>p.p===cur);
+    let slot=Number.isInteger(sp.slot)&&sp.slot>=0&&sp.slot<6&&!mine.some(p=>p.slot===sp.slot)?sp.slot:[0,1,2,3,4,5].find(i=>!mine.some(p=>p.slot===i));
+    const pick={p:cur,slot,name:String(sp.name).slice(0,60),y:String(sp.y),inst:String(sp.inst).slice(0,40),avg:Math.min(9000,Math.max(6000,Number(sp.avg)||7500)),auto:false};
+    setG({...g,sd:{...sd,pick:sd.pick+1,dl:Date.now()+SERP_MS+1800,hold:Date.now()+1800,last:{...pick,pick:sd.pick},picks:[...sd.picks,pick]}});
+    return true;
+  }
+  if(sd.dl&&Date.now()>=sd.dl){
+    const ap=serpAutopick(g,cur);if(!ap)return false;
+    const mine=sd.picks.filter(p=>p.p===cur);
+    const d=(P[cur]||{}).d;
+    let slot=d&&Number.isInteger(d.sel)&&d.sel>=0&&d.sel<6&&!mine.some(p=>p.slot===d.sel)?d.sel:[0,1,2,3,4,5].find(i=>!mine.some(p=>p.slot===i));
+    const pick={p:cur,slot,...ap,auto:true};
+    setG({...g,sd:{...sd,pick:sd.pick+1,dl:Date.now()+SERP_MS+1800,hold:Date.now()+1800,last:{...pick,pick:sd.pick},picks:[...sd.picks,pick]}});
+    return true;
+  }
+  return false;
+}
+function serpReconcile(){
+  if(!serpOn()||!ON.g.players.includes(ON.me))return;
+  const s=A(),mine=ON.g.sd.picks.filter(p=>p.p===ON.me);
+  let changed=false;
+  for(const p of mine){
+    if(!s.slots.some(x=>x&&samePerson(tokset(x.name),tokset(p.name)))){
+      const ix=s.slots[p.slot]?s.slots.findIndex(x=>!x):p.slot;
+      if(ix>=0){s.slots[ix]={name:p.name,avg:p.avg/100,y:p.y,inst:p.inst,yrs:1,ret:false,iid:newIid()};changed=true;
+        if(p.auto)msg(`Time out — ${p.name} was autopicked for you.`);}
+    }
+  }
+  /* remove unconfirmed local pick if my turn has passed (timeout race) */
+  if(!serpMyTurn()){
+    s.slots=s.slots.map(x=>x&&!mine.some(p=>samePerson(tokset(p.name),tokset(x.name)))?(changed=true,null):x);
+    if(s.cur){s.cur=null;changed=true;}
+  }
+  if(changed){fixSel();renderTeams();renderPick();}
+}
+function renderSerp(){
+  const el=$("serpbar");if(!el)return;
+  if(!serpOn()){el.hidden=true;return;}
+  el.hidden=false;
+  const sd=ON.g.sd,seq=serpSeq(sd.order),cur=serpTurn();
+  const sec=sd.dl?Math.min(30,Math.max(0,Math.ceil((sd.dl-Date.now())/1000))):0;
+  const last=sd.last&&sd.last.pick===sd.pick-1?sd.last:null;
+  const upcoming=seq.slice(sd.pick,sd.pick+8);
+  const counts={};for(const p of sd.picks)counts[p.p]=(counts[p.p]||0)+1;
+  el.innerHTML=cur
+    ?`<b>Serpentine draft</b> · pick ${sd.pick+1} of ${seq.length} · <span class="stimer ${sec<=5?"low":""}">${cur===ON.me?"Your pick":esc(nickOf(cur))+" picking"} · ${sec}s</span>`
+      +`<div class="sq">${upcoming.map((pp,i)=>`<span class="${i===0?"now":""}">${esc(nickOf(pp))}${pp===ON.me?" (you)":""} · ${counts[pp]||0}/6</span>`).join("")}</div>`
+      +(last?`<span class="slast">${last.auto?"⏱ Autopicked":"✓ Chosen"}: ${esc(last.name)} → ${esc(nickOf(last.p))} <small>(${esc(last.inst)}, ${esc(dy(last.y))})</small></span>`:"")
+      +(sd.picks.length?`<small>Last picks: ${sd.picks.slice(-4).map(p=>`${esc(p.name)} → ${esc(nickOf(p.p))}${p.auto?" (auto)":""}`).join(" · ")}</small>`:"")
+    :`<b>Serpentine draft complete.</b> Swap speakers between your teams if you like, then lock in.`;
+}
 function pubDraft(){
   if(!onGame()||ON.g.phase!=="draft")return;
   const s=A();
-  const d={gid:ON.g.gid,s:ON.g.season,done:!!s.lock,sl:s.slots.map(p=>p?[p.name,p.y,p.inst,Math.round(p.avg*100)]:null)};
+  const d={gid:ON.g.gid,s:ON.g.season,done:!!s.lock,sel:s.sel,sl:s.slots.map(p=>p?[p.name,p.y,p.inst,Math.round(p.avg*100)]:null)};
   if(s.slots.every(Boolean))d.ch=teamsOf(s.slots).map(t=>t.chemN||0);
   const old=(PMAP()[ON.me]||{}).d;
   if(JSON.stringify(old)!==JSON.stringify(d))pres({d});
 }
-setInterval(()=>{if(ON.g&&ON.R){if(actingHost())hostTick();renderTimer();}},1000);
+setInterval(()=>{if(ON.g&&ON.R){if(actingHost())hostTick();renderTimer();renderSerp();if(serpOn()){updButtons();renderSerpSpec();}}},500);
 
 /* ---- Firebase room layer (replaces Claude rooms) ---- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
