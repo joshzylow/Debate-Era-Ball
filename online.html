@@ -1217,7 +1217,7 @@ function hostTick(){
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
   if(g.phase==="draft"){
-    const ok=act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean);});
+    const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean);});
     if(ok){
       const teams=act.map(pp=>({p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}));
       setG({...g,phase:"sim",seed:Math.floor(Math.random()*2**31),stage:0,dl:0,teams,sg:{}});
@@ -1261,12 +1261,13 @@ function applyG(){
     const C=TS().career;
     if(C.si+1<g.season){if(C.simOn||C.phase==="sim")finishSim(true);if(C.phase==="season"){advance();C.lock=false;reels=true;}}
   }
-  if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==key){
+  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",");
+  if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==simKey){
     const sim=runSim(simTeams(g),g.seed);sim.online=true;sim.key=key;
     const k=g.teams.findIndex(e=>e.p===ON.me);
     if(k>=0){sim.off=3*k;for(let i=0;i<3;i++)sim.T[3*k+i].mine=1;}
     s.sim=sim;s.simOn=true;if(CAREER()&&player)TS().career.phase="sim";
-    ON.simKey=key;ON.lastStage=-1;
+    ON.simKey=simKey;ON.lastStage=-1;ON.board=ON.board.filter(b=>b.season!==g.season);ON.resKey=null;
   }
   if(s.sim&&s.sim.online&&s.sim.key===key){const upto=g.phase==="sim"?Math.min(g.stage,s.sim.n-1):s.sim.n-1;
     while(s.sim.played<=upto){s.sim.strat=(g.sg||{})[s.sim.played]||{};simPlayS(s.sim);}}
@@ -1516,7 +1517,10 @@ function firebaseRoom(){
   return {join(code){
     const ref=db.ref("rooms/"+code+"/peers");
     const meRef=ref.child(peerId);
-    meRef.onDisconnect().remove();
+    let last={},left=false;
+    const connRef=db.ref(".info/connected");
+    const onConn=snap=>{if(snap.val()===true&&!left){meRef.onDisconnect().remove();if(Object.keys(last).length)meRef.update(last);}};
+    connRef.on("value",onConn);
     let prev=new Set(),cb=null,errCb=null;
     const handler=snap=>{
       const val=snap.val()||{};
@@ -1529,9 +1533,9 @@ function firebaseRoom(){
       if(cb)cb({peers,joined,left});
     };
     return Promise.resolve({
-      presence(patch){return meRef.update(patch);},
+      presence(patch){Object.assign(last,patch);return meRef.update(patch);},
       onPeers(fn,efn){cb=fn;errCb=efn;ref.on("value",handler,e=>{if(errCb)errCb(e);});},
-      leave(){ref.off("value",handler);meRef.onDisconnect().cancel();return meRef.remove();}
+      leave(){left=true;connRef.off("value",onConn);ref.off("value",handler);meRef.onDisconnect().cancel();return meRef.remove();}
     });
   }};
 }
