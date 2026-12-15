@@ -448,7 +448,7 @@ const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
 function start(saved){
   G=(saved&&saved.v===4)?saved:{v:4,t:"WUDC",mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),SG:freshT(),ALL:freshT(),ATM:freshT()}};
-  const D0={ext:false,extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true,adv:true,bridge:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,cap:true,mem:true,diff:false,fast:false,show:false,riv:false,strat:false,theme:"system"};for(const k in D0)if(G[k]==null)G[k]=D0[k];
+  const D0={ext:false,extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true,adv:true,bridge:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,cap:true,mem:true,diff:false,fast:false,show:false,riv:false,strat:false,stratIn:true,theme:"system"};for(const k in D0)if(G[k]==null)G[k]=D0[k];
   if(G.dv!==2&&G.dv!==3){G.bridge=true;G.cap=true;G.mem=true;G.era=true;G.yt=YMAX;}if(G.dv!==3){G.yf=2009;G.dv=3;}
   window.claude?.hot?.snapshot?.(()=>G);
   if(!window.claude?.hot){try{localStorage.setItem('wudc-era-ball-save',JSON.stringify(G));}catch(e){}}
@@ -871,9 +871,9 @@ function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const sp1=(a,shift,xv)=>{const z=Math.max(-3,Math.min(3,gauss()));return Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10;};
 let RIV=null;const tkey=t=>t.sp.map(p=>p.name).sort().join("&");
 const rivOn=(a,b)=>{const h=RIV&&RIV[[a,b].sort().join("||")];return !!h&&h.length>=2&&h[h.length-1]===h[h.length-2];};
-function playRoom(T,seat,sgs,final){
+function playRoom(T,seat,sgs,final,inr){
   const rv=seat.map((id,pi)=>G.riv&&RIV?seat.some((id2,pj)=>pj!==pi&&rivOn(T[id].key,T[id2].key)):false);
-  const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final,!!T[seat[pi]].carry).includes(k)?k:"na");
+  const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final,!!T[seat[pi]].carry,!!inr).includes(k)?k:"na");
   const sepXv=sg.includes("seppuku")?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
     let shift=carry,xv=sepXv;
@@ -960,7 +960,7 @@ function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClie
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
 const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku"};
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
-const availFor=(pi,final,carry)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku"]);
+const availFor=(pi,final,carry,inr)=>(inr&&!G.stratIn)?["na"]:["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku"]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="knife"&&pi>=2){const same=pi===2?0:1,oth=1-same;return pr[same]>pr[oth];}
   if(k==="closing"&&pi>=2){const o=pi===2?3:2;return pr[o]<pr[0]&&pr[o]<pr[1];}
@@ -1011,7 +1011,7 @@ function botElim(k,final){const x=Math.random();
   if(final)return x<[0.1,0.35,0.6,0.85][k]?"risk":"na";
   return [x<0.45?"safe":"na",x<0.3?"safe":x<0.4?"risk":"na",x<0.45?"risk":"na",x<0.75?"risk":"na"][k];}
 const tStr=t=>(t.sp[0].avg+t.sp[1].avg)/2+(t.chem||0);
-function stratFor(sim,id,bot){const t=sim.T[id];if(!G.strat)return "na";if(t.mine)return (sim.strat&&sim.strat[id])||"na";return bot();}
+function stratFor(sim,id,bot,inr){const t=sim.T[id];if(!G.strat||(inr&&!G.stratIn))return "na";if(t.mine)return (sim.strat&&sim.strat[id])||"na";return bot();}
 /* elimination ladders: each stage is [groupsFn, finCode] */
 function elimDefs(fk){
   const I=n=>[...Array(n).keys()];
@@ -1033,8 +1033,8 @@ function simPlay(sim){
     const rooms=[];
     for(const seat of sim.pend.rooms){
       const str=seat.map(id=>tStr(T[id]));
-      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2})));
-      const rm=playRoom(T,seat,sg);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"));rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
+      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2}),true));
+      const rm=playRoom(T,seat,sg,false,true);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"));rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
     }
     for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
     rooms.sort((a,b)=>b.b-a.b);
@@ -1150,9 +1150,9 @@ function renderSim(){
           if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
         tail=stt||(rev===0?`Broke · seed ${t.rank}`:`Alive · seed ${t.rank}`);}}
     return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
-  const nx=!arch&&G.strat&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
-  nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry);if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
-  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${sim.strat[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
+  const nx=!arch&&G.strat&&(G.stratIn||sim.played>=R)&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
+  nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,sim.played<R);if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
+  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,sim.played<R).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${sim.strat[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
   $("sstrat").hidden=!nx.length;
   $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
   const atFinal=st===sim.n-1,isDraw=sim.pend&&st===sim.played&&sim.pend.st===st;
@@ -1466,6 +1466,7 @@ ${cb("adv","Advanced simulation","Play out every round and the break instead of 
 <label class="sopt ${lk?"dis":""}"><span><b>Scoring variance: <output id="varo">${G.var}</output></b><small>How far speakers stray from their base score each round. 1 is the default; 3 is chaotic. Scores cluster near the base and big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${G.var}" data-k="var" ${lk?"disabled":""}></span></label>
 ${cb("chem","Chemistry bonus","Partners who really debated together get +0.2 each per year they spent together up to that point, capped at +0.6. In Career, every season you keep them together adds another year.",lk)}
 ${cb("strat","Team strategy","Before each round of an Advanced simulation, see the draw and pick a strategy for each team: 1st or 4th (+0.3 variance), Safe 2nd (−0.3), Run score up (+0.3 speaks on a 1st), and seat plays: Knife and Closing for closing teams, Top half for opening teams, Long cross for OG/CO, Short cross for OO/CG. Bots pick too; weaker teams gamble more on the bubble and in outrounds.",lk)}
+${G.strat?cb("stratIn","Strategies in inrounds","On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (yours or bots’) in inrounds — they only come into play from the break onwards.",lk):""}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 scoring variance that round. With Simulation memory, rivalries carry across seasons.",lk)}
 ${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak, with the weaker one's lift bigger than the stronger one's drop.",lk)}
 </div>
