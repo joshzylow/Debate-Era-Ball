@@ -746,10 +746,10 @@ function tally(log){
 /* legacy points: Champions 10 · GF 7 · Semis 5 · QF 3 · Octos 2 · PDOs/partial octos 1 · top speaker 5 · 2nd–3rd 3 · 4th–10th 1
    streaks: back-to-back titles +5 per consecutive season (+5, +10, …); back-to-back top speaker (OBS) +3 per consecutive season */
 const LPTS=[10,7,5,3,2,1],spPts=r=>r===1?5:r<=3?3:r<=10?1:0;
-function seasonPts(teams){const team=teams.reduce((a,t)=>a+(t.ti<=5?LPTS[t.ti]:0),0),spk=teams.flatMap(t=>t.sp).reduce((a,p)=>a+spPts(p.rank||999),0);
-  return {team,spk,base:team+spk,title:teams.some(t=>t.ti===0),obs:teams.some(t=>t.sp.some(p=>p.rank===1))};}
+function seasonPts(teams){const team=teams.reduce((a,t)=>a+(t.ti<=5?LPTS[t.ti]:0),0),spk=teams.flatMap(t=>t.sp).reduce((a,p)=>a+spPts(p.rank||999),0),aura=teams.reduce((a,t)=>a+(t.aura||0),0);
+  return {team,spk,aura,base:team+spk+aura,title:teams.some(t=>t.ti===0),obs:teams.some(t=>t.sp.some(p=>p.rank===1))};}
 function legacy(log){
-  let ts=0,os=0,total=0,bonus=0;const per=log.map(e=>{const p=e.extPts!=null?{team:e.extTeam||0,spk:e.extSpk||0,base:e.extPts,title:!!e.extTitle,obs:!!e.extObs}:seasonPts(e.teams);ts=p.title?ts+1:0;os=p.obs?os+1:0;
+  let ts=0,os=0,total=0,bonus=0;const per=log.map(e=>{const p=e.extPts!=null?{team:e.extTeam||0,spk:e.extSpk||0,aura:e.extAura||0,base:e.extPts,title:!!e.extTitle,obs:!!e.extObs}:seasonPts(e.teams);ts=p.title?ts+1:0;os=p.obs?os+1:0;
     const b=(ts>=2?5*(ts-1):0)+(os>=2?3*(os-1):0),notes=[];if(ts>=2)notes.push(ts===2?"back-to-back titles":`${ts} titles in a row`);if(os>=2)notes.push(os===2?"back-to-back top speaker":`top speaker ${os} seasons running`);
     total+=p.base+b;bonus+=b;return Object.assign(p,{bonus:b,notes,pts:p.base+b});});
   return {pts:total,bonus,per};
@@ -775,8 +775,8 @@ function extSummary(sim){
   for(const t of mine){const key=t.pl!=null?t.pl:"me";const f=finOf(t,F);
     const tp=f.ti<=5?EXT_PTS[d.kind].team[f.ti]:0;
     const sp=t.sp.reduce((a,p)=>a+extSpPts(d.kind,p.sr||999),0);
-    const e=per[key]=per[key]||{team:0,spk:0,pts:0,title:false,obs:false,fins:[],acc:0};
-    e.team+=tp;e.spk+=sp;e.pts+=tp+sp;e.title=e.title||f.ti===0;e.obs=e.obs||t.sp.some(p=>p.sr===1);
+    const e=per[key]=per[key]||{team:0,spk:0,aura:0,pts:0,title:false,obs:false,fins:[],acc:0};
+    e.team+=tp;e.spk+=sp;e.aura+=t.aura||0;e.pts+=tp+sp+(t.aura||0); /* Aura farm: flat +1 legacy per final, unscaled */e.title=e.title||f.ti===0;e.obs=e.obs||t.sp.some(p=>p.sr===1);
     e.acc+=(f.ti<=5?1:0)+t.sp.filter(p=>(p.sr||999)<=10).length;
     e.fins.push(f.res+(tp?` (+${tp})`:""));}
   const champ=sim.T.find(t=>t.fin===0);
@@ -872,12 +872,17 @@ function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 const sp1=(a,shift,xv)=>{const z=Math.max(-3,Math.min(3,gauss()));return Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10;};
 let RIV=null;const tkey=t=>t.sp.map(p=>p.name).sort().join("&");
 const rivOn=(a,b)=>{const h=RIV&&RIV[[a,b].sort().join("||")];return !!h&&h.length>=2&&h[h.length-1]===h[h.length-2];};
-function playRoom(T,seat,sgs,final,inr){
+const ownKey=t=>t.pl!=null?"p"+t.pl:t.mine?"me":null; /* owner of a team: player index online, "me" single, null for bots */
+function playRoom(T,seat,sgs,final,inr,out,fk){
   const rv=seat.map((id,pi)=>G.riv&&RIV?seat.some((id2,pj)=>pj!==pi&&rivOn(T[id].key,T[id2].key)):false);
-  const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final,!!T[seat[pi]].carry,!!inr).includes(k)?k:"na");
+  const own=seat.map(id=>ownKey(T[id]));
+  const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final,!!T[seat[pi]].carry,!!inr,{team:!!own[pi]&&own.some((o,pj)=>pj!==pi&&o===own[pi]),major:MAJ.includes(fk)}).includes(k)?k:"na");
   const sepXv=sg.includes("seppuku")?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
-    let shift=carry,xv=sepXv;
+    let shift=carry,xv=sepXv+(out?0.6:0)+(sg[pi]==="chaos"&&sg.some((k,pj)=>pj!==pi&&k==="seppuku")?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no cap */ /* outrounds: +0.3 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */
+    if(sg[pi]==="teamplay")shift+=-0.5;
+    if(sg[pi]==="aurafarm"){shift+=-1;t.aura=(t.aura||0)+1;}
+    shift+=0.3*sg.filter((k,pj)=>k==="teamplay"&&pj!==pi&&own[pj]&&own[pj]===own[pi]).length; /* Team play: +0.3 to each other own team in room */
     if(sg[pi]==="rest"){shift+=-0.5;t.carry=0.3;}
     if(sg[pi]==="allin"){if(final){shift+=0.4;xv+=0.8;}else{shift+=0.3;t.carry=-0.5;}}
     return t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift,(rv[pi]?0.3:0)+(SG[sg[pi]]||0)+xv));});
@@ -885,7 +890,11 @@ function playRoom(T,seat,sgs,final,inr){
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
   const ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||Math.random()-0.5),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
   const trig=sg.map((k,pi)=>trigOf(k,pi,pr));
-  trig.forEach((t,pi)=>{if(t!=null)s[pi]=s[pi].map(v=>Math.round((v+(t?0.4:-0.2))*10)/10);});
+  const shut=sg.map((k,pi)=>k==="shutout"); /* Shut out: gamble referencing a Shut out team pays -0.4 on success, nothing on failure */
+  const betRefs=(k,pj)=>k==="knife"?(pj>=2?[pj===2?0:1,pj===2?1:0]:[]):k==="closing"?(pj>=2?[pj===2?3:2,0,1]:[]):k==="tophalf"?(pj<2?[1-pj,2,3]:[]):k==="longx"?(pj===0?[1]:pj===3?[2]:[]):k==="shortx"?(pj===1?[0]:pj===2?[3]:[]):k==="govbench"?(pj%2===0?[pj===0?2:0,1,3]:[]):k==="oppbench"?(pj%2===1?[pj===1?3:1,0,2]:[]):[];
+  const shutHit=sg.map((k,pi)=>trig[pi]!=null&&betRefs(k,pi).some(pj=>shut[pj]));
+  trig.forEach((t,pi)=>{if(t!=null){const d=shutHit[pi]?(t?-0.4:0):(t?0.4:-0.2);if(d)s[pi]=s[pi].map(v=>Math.round((v+d)*10)/10);}});
+  sg.forEach((k,pi)=>{if(k==="chaos")trig[pi]=sg.some((k2,pj)=>pj!==pi&&k2==="seppuku");if(k==="shutout")trig[pi]=sg.some((k2,pj)=>pj!==pi&&shutHit[pj]&&betRefs(k2,pj).includes(pi));});
   sepCap(); /* re-cap after gamble bonuses so the cap still holds */
   const tot=s.map(x=>Math.round((x[0]+x[1])*10)/10);
   const coin=seat.map(()=>Math.random());
@@ -893,7 +902,7 @@ function playRoom(T,seat,sgs,final,inr){
   const r=[0,0,0,0];order.forEach((pi,k)=>r[pi]=k);
   sg.forEach((k,pi)=>{if(k==="runup"){trig[pi]=r[pi]===0;if(trig[pi]){s[pi]=s[pi].map(v=>Math.round((v+0.3)*10)/10);tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;}}});
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
-  return {t:seat,s,tot,r,rv,sg,trig};
+  return {t:seat,s,tot,r,rv,sg,trig,aura:sg.map(k=>k==="aurafarm"?1:0)};
 }
 function seatRoom(T,ids){
   let best=null,bc=1e9;
@@ -912,7 +921,11 @@ const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:
   oppbench:"Strategy: Opp bench. Bet on your bench-mate: +0.4 speaks each if the other opposition team beats both government teams; −0.2 each if not.",
   rest:"Strategy: Rest. −0.5 speaks each this round, +0.3 each next round.",
   allin:"Strategy: All-in. +0.3 speaks each this round, −0.5 each next round. Not available in the final.",
-  seppuku:"Strategy: Seppuku. Neither of your speakers can score higher than any opposing speaker, but the whole room's scoring variance rises by 2 speaks in both directions."};
+  seppuku:"Strategy: Seppuku. Neither of your speakers can score higher than any opposing speaker, but the whole room's scoring variance rises by 2 speaks in both directions.",
+  teamplay:"Strategy: Team play. Only when another of your teams is in this room: this team −0.5 speaks each, each of your other teams in the room +0.3 speaks each.",
+  aurafarm:"Strategy: Aura farm (majors final only — WUDC, EUDC or ABP). −1 speak each this round, but +1 legacy point whatever happens.",
+  chaos:"Strategy: Chaos. If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — with no cap on your speakers. No Seppuku, no effect.",
+  shutout:"Strategy: Shut out. If another team bets on a result involving your team (cross, Top half, bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses. Your own speaks are unaffected."};
 
 const SGGUIDE="STRATEGIES — pick one per team before the round; it locks in when you press Next round.\n\n"+
 "• N/A — no strategy.\n"+
@@ -928,7 +941,10 @@ const SGGUIDE="STRATEGIES — pick one per team before the round; it locks in wh
 "• Rest — −0.5 speaks each this round, +0.3 each next round. For dead rounds or before a big one. Not in the final, and not while a Rest/All-in carry is pending.\n"+
 "• All-in — +0.3 speaks each this round, −0.5 each next round. For bubble rounds. Not in the final, and not while a carry is pending.\n"+
 "• Run score up — +0.3 speaks each if your team takes the 1st. No downside.\n"+
-"• Seppuku — neither of your speakers can score higher than any opposing speaker (capped at the lowest opposing score), but the whole room's scoring variance rises by 2 speaks in both directions. Chaos play: sacrifice your round to blow up everyone else's. Any seat, finals included.\n\n"+
+"• Seppuku — neither of your speakers can score higher than any opposing speaker (capped at the lowest opposing score), but the whole room's scoring variance rises by 2 speaks in both directions. Chaos play: sacrifice your round to blow up everyone else's. Any seat, finals included.\n"+"• Team play — only offered when another of your teams is in the same room. This team −0.5 speaks each; each of your other teams in the room +0.3 speaks each. Sacrifice one team to lift its stablemate.\n"+
+"• Aura farm — majors final only (WUDC, EUDC or ABP — not SG, prep IVs or HWS). −1 speak each, but +1 legacy point whatever the result. Farm the moment, not the trophy.\n"+
+"• Chaos — if another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions, with no cap on your speakers. No Seppuku in the room, no effect and no cost.\n"+
+"• Shut out — if another team bets on a result involving your team (Long/Short cross, Top half, Gov/Opp bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses, instead of +0.4 / −0.2. Your own speaks are unaffected.\n\n"+
 "Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.";
 
 const SGROWS=[
@@ -945,7 +961,11 @@ const SGROWS=[
 ["Rest","−0.5 speaks each this round, +0.3 each next round. For dead rounds or before a big one. Not in the final, and not while a Rest/All-in carry is pending."],
 ["All-in","+0.3 speaks each this round, −0.5 each next round. For bubble rounds. Not in the final, and not while a carry is pending."],
 ["Run score up","+0.3 speaks each if your team takes the 1st. No downside."],
-["Seppuku","Neither of your speakers can score higher than any opposing speaker (capped at the lowest opposing score), but the whole room's scoring variance rises by 2 speaks in both directions. Sacrifice your round to blow up everyone else's. Any seat, finals included."]];
+["Seppuku","Neither of your speakers can score higher than any opposing speaker (capped at the lowest opposing score), but the whole room's scoring variance rises by 2 speaks in both directions. Sacrifice your round to blow up everyone else's. Any seat, finals included."],
+["Team play","Only offered when another of your teams is in the same room. This team −0.5 speaks each; each of your other teams in the room +0.3 speaks each."],
+["Aura farm","Majors final only (WUDC, EUDC or ABP). −1 speak each, but +1 legacy point whatever the result."],
+["Chaos","If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — no cap on your speakers. No Seppuku, no effect."],
+["Shut out","If another team bets on a result involving your team (cross, Top half, bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses. Your own speaks are unaffected."]];
 function showSgGuide(sel){
   const d=document.getElementById("sgd"),b=document.getElementById("sgbody");if(!d||!b)return;
   const cur=SGL[sel]||"N/A";
@@ -954,14 +974,14 @@ function showSgGuide(sel){
     `<p class="note">Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p>`;
   if(!d.open)d.showModal();
 }
-const SGI={risk:["sgu","▲"],safe:["sgd","▼"],knife:["sgx","🔪"],closing:["sgx","⤓"],tophalf:["sgx","⤒"],longx:["sgx","⤡"],shortx:["sgx","⤢"],runup:["sgx","⏫"],govbench:["sgx","🏛"],oppbench:["sgx","⚔"],rest:["sgd","💤"],allin:["sgu","🎲"],seppuku:["sgx","🗡"]};
+const SGI={risk:["sgu","▲"],safe:["sgd","▼"],knife:["sgx","🔪"],closing:["sgx","⤓"],tophalf:["sgx","⤒"],longx:["sgx","⤡"],shortx:["sgx","⤢"],runup:["sgx","⏫"],govbench:["sgx","🏛"],oppbench:["sgx","⚔"],rest:["sgd","💤"],allin:["sgu","🎲"],seppuku:["sgx","🗡"],teamplay:["sgx","🤝"],aurafarm:["sgx","✨"],chaos:["sgx","🌀"],shutout:["sgx","🧱"]};
 const rivIco=()=>`<span class="ico rvi" data-tip="${RIVTIP}" title="Rivalry" role="button" tabindex="0">🔥</span>`;
 const sgIco=(k,trig)=>SGI[k]?`<span class="ico ${SGI[k][0]} ${trig===false?"off":""}" data-tip="${SGTIP[k]}${trig==null?"":trig?" Triggered this round.":" Not triggered this round."}" title="${SGL[k]}" role="button" tabindex="0">${SGI[k][1]}</span>`:"";
 function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClientRect();p.textContent=el.dataset.tip;p.hidden=false;const w=Math.min(380,window.innerWidth-24);p.style.width=w+"px";p.style.left=Math.max(12,Math.min(window.scrollX+r.left-10,window.scrollX+window.innerWidth-w-12))+"px";p.style.top=(window.scrollY+r.bottom+6)+"px";}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
-const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku"};
+const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku",teamplay:"Team play",aurafarm:"Aura farm",chaos:"Chaos",shutout:"Shut out"};
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
-const availFor=(pi,final,carry,inr)=>(inr&&!G.stratIn)?["na"]:["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku"]);
+const availFor=(pi,final,carry,inr,ctx)=>(inr&&!G.stratIn)?["na"]:["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku","chaos","shutout"],ctx&&ctx.team?["teamplay"]:[],final&&ctx&&ctx.major?["aurafarm"]:[]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="knife"&&pi>=2){const same=pi===2?0:1,oth=1-same;return pr[same]>pr[oth];}
   if(k==="closing"&&pi>=2){const o=pi===2?3:2;return pr[o]<pr[0]&&pr[o]<pr[1];}
@@ -975,12 +995,16 @@ const UPV={knife:0.3,closing:0.4,tophalf:0.4,longx:0.3,shortx:0.3};
 function botPos(pi,base,final,ctx){const x=Math.random();
   if(ctx){
     const {str,pts,rank,brk,roundsLeft,dead,locked}=ctx;
+    if(ctx.team&&x<0.35)return "teamplay"; /* stablemate in room: sacrifice the weaker-looking seat */
+    if(final&&ctx.major&&x>=0.35&&x<0.39)return "aurafarm"; /* rare: farm the majors final */
+    if(final&&x>=0.39&&x<0.44)return "shutout"; /* final: punish bets on us */
     const mate=str[pi%2===0?(pi===0?2:0):(pi===1?3:1)];
     const opp=pi%2===0?[str[1],str[3]]:[str[0],str[2]];
     // bench bet when bench-mate is strongest in room
     if(mate>Math.max(...opp)+0.4&&x<0.7)return pi%2===0?"govbench":"oppbench";
     // rest when dead or locked and rounds remain
     if(dead&&x<0.08)return "seppuku"; /* dead rubber: blow up the room */
+    if(dead&&x<0.11)return "chaos"; /* dead rubber: ride a Seppuku if one comes */
     if(!final&&roundsLeft>0&&(dead||locked)&&x<0.6)return "rest";
     // all-in on the bubble late
     if(!final&&roundsLeft<=2&&rank>brk-8&&rank<=brk+16&&x<0.5)return "allin";
@@ -1000,6 +1024,8 @@ function botPos(pi,base,final,ctx){const x=Math.random();
   if(pi>=2&&x<0.08)return ["knife","closing"][Math.floor(Math.random()*2)];
   if(x>=0.08&&x<0.12)return pi===0||pi===3?"longx":"shortx";
   if(x>=0.12&&x<0.135)return "seppuku";
+  if(x>=0.135&&x<0.15)return "chaos";
+  if(x>=0.15&&x<0.17)return "shutout";
   return base;}
 function botInround(F,pos,r){const late=r>=F.R-3,x=Math.random();
   if(late&&pos<=Math.floor(F.brk*0.4)&&x<0.15)return "runup";
@@ -1034,8 +1060,8 @@ function simPlay(sim){
     const rooms=[];
     for(const seat of sim.pend.rooms){
       const str=seat.map(id=>tStr(T[id]));
-      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2}),true));
-      const rm=playRoom(T,seat,sg,false,true);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"));rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
+      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2,team:!!ownKey(T[id])&&seat.some((id2,pj)=>pj!==seat.indexOf(id)&&ownKey(T[id2])===ownKey(T[id])),major:MAJ.includes(sim.fk)}),true));
+      const rm=playRoom(T,seat,sg,false,true,false,sim.fk);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"));rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
     }
     for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
     rooms.sort((a,b)=>b.b-a.b);
@@ -1051,8 +1077,8 @@ function simPlay(sim){
     const rooms=sim.pend.rooms.map(seat=>{seat.forEach(id=>T[id].fin=f);
       const byStr=seat.slice().sort((a,b)=>tStr(T[b])-tStr(T[a]));
       const str=seat.map(id=>tStr(T[id]));
-      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botElim(byStr.indexOf(id),final),final,{str,rank:byStr.indexOf(id)+1,brk:2,roundsLeft:final?0:1,dead:false,locked:false})));
-      return playRoom(T,seat,sg,!!sim.pend.final);});
+      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botElim(byStr.indexOf(id),final),final,{str,rank:byStr.indexOf(id)+1,brk:2,roundsLeft:final?0:1,dead:false,locked:false,team:!!ownKey(T[id])&&seat.some((id2,pj)=>pj!==seat.indexOf(id)&&ownKey(T[id2])===ownKey(T[id])),major:MAJ.includes(sim.fk)})));
+      return playRoom(T,seat,sg,!!sim.pend.final,false,true,sim.fk);});
     sim.out.push(rooms);
     if(final)T[rooms[0].t[rooms[0].r.indexOf(0)]].fin=0;
   }
@@ -1089,6 +1115,7 @@ function runSim(mine,opt){
   simPlay(sim);
   return sim;
 }
+const teamCtx=(sim,t)=>{if(!sim.pend||!ownKey(t))return{team:false,major:MAJ.includes(sim.fk)};const seat=sim.pend.rooms.find(r=>r.includes(t.id));return{team:!!seat&&seat.some(id=>id!==t.id&&ownKey(sim.T[id])===ownKey(t)),major:MAJ.includes(sim.fk)};};
 const pendSeat=(sim,id)=>{if(!sim.pend)return null;for(const seat of sim.pend.rooms){const pi=seat.indexOf(id);if(pi>=0)return pi;}return null;};
 const nextStageTeams=sim=>{const Fm=FMT[sim.fk],R=Fm.R,T=sim.T,st=sim.played;
   if(st<R)return T.filter(t=>t.mine);
@@ -1100,7 +1127,7 @@ function teamsSim(slots,sim){
   return teamsOf(slots).map((t,i)=>{
     const st=sim.T[i],f=finOf(st,FMT[sim.fk]);
     const sp=t.sp.map((p,k)=>Object.assign({},p,{rank:st.sp[k].sr,simAvg:st.sp[k].st/FMT[sim.fk].R,sim:1}));
-    return Object.assign(t,f,{sp,line:`Tab: ${ordn(st.rank)} · ${st.pts} pts · ${st.spk.toFixed(1)} speaks`});
+    return Object.assign(t,f,{sp,aura:st.aura||0,line:`Tab: ${ordn(st.rank)} · ${st.pts} pts · ${st.spk.toFixed(1)} speaks`});
   });
 }
 function standings(sim,upto){
@@ -1152,8 +1179,8 @@ function renderSim(){
         tail=stt||(rev===0?`Broke · seed ${t.rank}`:`Alive · seed ${t.rank}`);}}
     return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
   const nx=!arch&&G.strat&&(G.stratIn||sim.played>=R)&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
-  nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,sim.played<R);if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
-  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,sim.played<R).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${sim.strat[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
+  nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,sim.played<R,teamCtx(sim,t));if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
+  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,sim.played<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${sim.strat[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
   $("sstrat").hidden=!nx.length;
   $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
   const atFinal=st===sim.n-1,isDraw=sim.pend&&st===sim.played&&sim.pend.st===st;
@@ -1217,7 +1244,7 @@ function simDone(){
     /* final tournament: aggregate */
     const ex=s.ext,me=ex.results.map(r=>r.per.me||{team:0,spk:0,pts:0,title:false,obs:false});
     ex.total={team:me.reduce((a,e)=>a+e.team,0),spk:me.reduce((a,e)=>a+e.spk,0),pts:me.reduce((a,e)=>a+e.pts,0),
-      acc:me.reduce((a,e)=>a+(e.acc||0),0),title:me.some(e=>e.title),obs:me.some(e=>e.obs)};
+      acc:me.reduce((a,e)=>a+(e.acc||0),0),aura:me.reduce((a,e)=>a+(e.aura||0),0),title:me.some(e=>e.title),obs:me.some(e=>e.obs)};
     s.simOn=false;
     if(CAREER()){const C=TS().career;
       const mainIdx=Math.max(0,ex.list.findIndex(d=>d.k==="wudc"));
@@ -1227,7 +1254,7 @@ function simDone(){
       ex.sims.forEach(sim=>{const F=FMT[sim.fk];sim.T.filter(t=>t.mine).forEach(t=>{const f=finOf(t,F);if(f.ti<=5)extTiers[f.ti]++;
         t.sp.forEach(p=>{if((p.sr||999)<=10)extTop10++;if(p.sr===1)extTop1++;});});});
       C.log.push({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1,
-        extPts:ex.total.pts,extTeam:ex.total.team,extSpk:ex.total.spk,extTitle:ex.total.title,extObs:ex.total.obs,
+        extPts:ex.total.pts,extTeam:ex.total.team,extSpk:ex.total.spk,extAura:ex.total.aura||0,extTitle:ex.total.title,extObs:ex.total.obs,
         extAcc:ex.total.acc,extTiers,extTop10,extTop1,
         ext:ex.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per.me||{}).pts||0,acc:(r.per.me||{}).acc||0}))});
       C.phase="season";noteTogether(C.slots);(C.sims=C.sims||[])[C.si]=mainSim;
@@ -1260,10 +1287,10 @@ function renderResults(){
     const sim=TS().classic.sim&&TS().classic.sim.seen?TS().classic.sim:null;
     const teams=sim?teamsSim(TS().classic.slots,sim):teamsOf(TS().classic.slots),cav=TS().classic.slots.reduce((s,p)=>s+eff(p),0)/6;
     const best=teams.reduce((b,t)=>(t.ti<b.ti||(t.ti===b.ti&&t.avg>b.avg))?t:b);
-    const lp=TS().classic.ext&&TS().classic.ext.total?{base:TS().classic.ext.total.pts,team:TS().classic.ext.total.team,spk:TS().classic.ext.total.spk,acc:TS().classic.ext.total.acc}:Object.assign(seasonPts(teams),{acc:teams.filter(t=>t.ti<=5).length+teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length});
+    const lp=TS().classic.ext&&TS().classic.ext.total?{base:TS().classic.ext.total.pts,team:TS().classic.ext.total.team,spk:TS().classic.ext.total.spk,aura:TS().classic.ext.total.aura||0,acc:TS().classic.ext.total.acc}:Object.assign(seasonPts(teams),{acc:teams.filter(t=>t.ti<=5).length+teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length});
     $("rtitle").textContent=`Best finish: Team ${best.t}, ${best.res}`;
     $("cavg").innerHTML=`${cav.toFixed(2)}<small>Contingent average speaks</small>`;
-    $("rbody").innerHTML=`<div class="lpts"><b>${lp.base}</b> legacy points <span>${lp.team} from team finishes · ${lp.spk} from speaker awards</span></div>`+(TS().classic.ext?extCalHTML(TS().classic.ext.list,99,TS().classic.ext.results):"");
+    $("rbody").innerHTML=`<div class="lpts"><b>${lp.base}</b> legacy points <span>${lp.team} from team finishes · ${lp.spk} from speaker awards${lp.aura?` · +${lp.aura} aura farm`:""}</span></div>`+(TS().classic.ext?extCalHTML(TS().classic.ext.list,99,TS().classic.ext.results):"");
     $("rgrid").innerHTML=rcards(teams,!!sim);
     showShare(()=>drawClassic(teams,cav,best,lp));
   }else if(C.phase==="season"){
@@ -1271,7 +1298,7 @@ function renderResults(){
     const ac=e.extAcc!=null?e.extAcc:e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
     $("rtitle").textContent=`Season ${C.si+1}: ${ac} accolade${ac===1?"":"s"}`;
     $("cavg").innerHTML=`${e.c.toFixed(2)}<small>Contingent average speaks</small>`;
-    {const L=legacy(C.log),p=L.per[L.per.length-1];$("rbody").innerHTML=(e.ext?`<div class="chips" style="margin:8px 0">${e.ext.map(r=>`<div class="chip">${esc(r.label)}<b>${r.champ?esc(r.champ)+" won · ":""}${r.pts} legacy pts</b></div>`).join("")}</div>`:"")+`<div class="lpts"><b>${p.pts}</b> legacy points this season <span>${p.team} team · ${p.spk} speaker${p.bonus?` · +${p.bonus} streak bonus (${p.notes.join(", ")})`:""} · ${L.pts} across the career so far</span></div>`;}
+    {const L=legacy(C.log),p=L.per[L.per.length-1];$("rbody").innerHTML=(e.ext?`<div class="chips" style="margin:8px 0">${e.ext.map(r=>`<div class="chip">${esc(r.label)}<b>${r.champ?esc(r.champ)+" won · ":""}${r.pts} legacy pts</b></div>`).join("")}</div>`:"")+`<div class="lpts"><b>${p.pts}</b> legacy points this season <span>${p.team} team · ${p.spk} speaker${p.aura?` · +${p.aura} aura farm`:""}${p.bonus?` · +${p.bonus} streak bonus (${p.notes.join(", ")})`:""} · ${L.pts} across the career so far</span></div>`;}
     $("rgrid").innerHTML=rcards(e.teams,true);
     $("nextw").hidden=false;
     $("next").textContent=C.si<4?`Advance to season ${C.si+2}`:"Finish career";
