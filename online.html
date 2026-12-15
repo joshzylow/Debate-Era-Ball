@@ -1898,7 +1898,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v46 · 16 Dec";
+const BUILD="v47 · 16 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
@@ -1916,21 +1916,21 @@ function renderLobby(){
   if(ON.room===null){setH(el,`<h2>Online play isn't available here</h2><p>Online rooms aren't configured on this copy yet. The host needs to add the Firebase config (see FIREBASE_CONFIG in the page source).</p>`);return;}
   const err=ON.err?`<p class="lerr">${esc(ON.err)}</p>`:"";
   if(!ON.R){
-    const sbN=SB?SB.length+":"+SB.reduce((a,r)=>a+r.pts,0):"";if(el._state!=="out"||el._err!==err||el._sb!==sbN){el._state="out";el._err=err;el._sb=sbN;
+    const sbN=SBState+":"+(SB?SB.length+":"+SB.reduce((a,r)=>a+r.pts,0):"")+":"+histLoad().length+":"+(histLoad()[0]?histLoad()[0].gid:"");if(el._state!=="out"||el._err!==err||el._sb!==sbN){el._state="out";el._err=err;el._sb=sbN;const oldNick=$("nick")?$("nick").value:null,oldCode=$("jcode")?$("jcode").value:null;
       setH(el,`<h2>Play with friends</h2><p>One person hosts and shares the room code. Everyone drafts three teams, then all of them play in the same simulated tournament.</p>
 <div class="lrow"><input type="text" id="nick" maxlength="24" placeholder="Your name" aria-label="Your name"></div>
-<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}${sbHTML()}`);
-      $("nick").value=ON.nick;}
+<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}${sbHTML()}${histHTML()}`);
+      $("nick").value=oldNick!=null?oldNick:ON.nick;if(oldCode)$("jcode").value=oldCode;}
     return;
   }
   el._state="in";
-  if(!g){setH(el,`<h2>Room ${esc(ON.code)}</h2><p>Connected. Waiting for the host's game to appear… If nobody shows up, check the code with your host.</p><div id="plistw"></div><div class="lrow"><button class="btn-s" id="leave">Leave</button></div>${err}`);setH($("plistw"),roomHTML());return;}
+  if(!g){setH(el,`<h2>Room ${esc(ON.code)}</h2><p>Connected. Waiting for the host's game to appear… If nobody shows up, check the code with your host.</p><div id="plistw"></div><div class="lrow"><button class="btn-s" id="leave">Leave</button></div>${err}${sbHTML()}${histHTML()}`);setH($("plistw"),roomHTML());return;}
   const host=actingHost();
   const tl=g.settings.tours;
   if(g.phase==="lobby"){
     setH(el,`<p>Room code</p><div class="code-big">${esc(ON.code)}</div><p id="lobwho"></p>
 <div id="plistw"></div>
-<div id="setw"></div><div id="lobctl"></div>`);
+<div id="setw"></div><div id="lobctl"></div><div id="sbw"></div><div id="histw"></div>`);
     setH($("lobwho"),`${host?"Friends open this page and join with this code.":`You're in ${esc(nickOf(g.host))}'s room.`} Up to ${MAXP} players.`);
     setH($("setw"),`<h2 style="margin-top:14px">Settings</h2>
 <div class="opts">${TOURS.map(t=>`<label><input type="checkbox" data-tour="${t}" ${tl.includes(t)?"checked":""} ${host?"":"disabled"}> ${t}</label>`).join("")}</div>
@@ -1955,15 +1955,16 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 `);
     setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
     setH($("plistw"),roomHTML());
+    setH($("sbw"),sbHTML());setH($("histw"),histHTML());
     return;
   }
-  if(g.phase==="end")sbRecord();
+  if(g.phase==="end"){sbRecord();histRecord();}
   const ph={draft:`Drafting${g.settings.career?` · season ${g.season} of 5`:""}`,sim:`Simulation${g.settings.career?` · season ${g.season}`:""}`,results:`Results · season ${g.season}`,end:"Game over"}[g.phase]||"";
   setH(el,`<div class="lrow" style="margin-top:0;justify-content:space-between"><div id="lobhead"></div><div id="lobctl"></div></div><div id="plistw"></div><div id="boardw"></div>`);
   setH($("lobhead"),`<h2 style="margin:0">${esc(ph)}</h2><p>Room ${esc(ON.code)} · ${esc(tourLabel(tl))} · ${g.settings.career?`Career${g.settings.bridge?" · bridging gap years":""}`:"Classic"}${g.settings.era?" · era-adjusted":""}${g.players.includes(ON.me)?"":" · you're watching"}${buildMismatch().length?` · <b style="color:var(--bad,#c0392b)">⚠ version mismatch (${buildMismatch().map(pp=>esc(nickOf(pp))).join(", ")} on a different build) — results may differ; everyone refresh to ${BUILD}</b>`:""}</p>`);
   setH($("lobctl"),`<div class="lrow" style="margin-top:0">${host&&g.phase==="end"?`<button class="btn-p" id="again2">New game</button>`:""}<button class="btn-s" id="leave">Leave</button></div>${err}`);
   setH($("plistw"),roomHTML());
-  setH($("boardw"),(g.phase==="results"||g.phase==="end"||ON.board.length)?boardHTML():"");
+  setH($("boardw"),(g.phase==="results"||g.phase==="end"||ON.board.length)?boardHTML()+(g.phase==="end"?sbHTML()+histHTML():""):"");
 }
 $("lob").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -1974,6 +1975,8 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="leave")leaveRoom();
   else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,grpLock:null});
+  else if(b.id==="histclear")histClear();
+  else if(b.id==="sbrec-retry")sbRecord(true);
 });
 $("lob").addEventListener("change",e=>{
   if(e.target.id==="mytheme"){G.theme=e.target.value;try{localStorage.setItem("erb-theme",G.theme);}catch(x){}applyTheme();return;}
@@ -2272,38 +2275,143 @@ function firebaseRoom(){
   }};
 }
 
-/* ---- all-time legacy scoreboard (Firebase) ---- */
-let SB=null;
+/* ---- all-time legacy scoreboard (Firebase) + local past-games history ---- */
+let SB=null,SBState="loading",SBErr="";
+const SBRec={gid:null,status:"",msg:""};
+let HIST=null;const HISTSeen=new Set();
 function sbKey(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"player";}
+const sbGidKey=gid=>String(gid||"").replace(/[^A-Za-z0-9_-]+/g,"-").slice(0,80);
+/* a board is complete only if every season is present with a row per player;
+   a late joiner / refreshed client with a partial board must not record or save history */
+function boardComplete(){
+  const g=ON.g;if(!g||!g.gid||!ON.board.length)return false;
+  const want=g.settings.career?5:1,seasons=new Set(ON.board.map(b=>b.season));
+  for(let i=1;i<=want;i++)if(!seasons.has(i))return false;
+  const np=(g.players||[]).length;
+  return np>0&&ON.board.every(b=>Array.isArray(b.rows)&&b.rows.length>=np&&b.rows.every(r=>r&&typeof r.n==="string"));
+}
 function sbLoad(){
   try{
-    if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE"))return;
+    if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE")){SBState="unavailable";SBErr="Firebase isn't configured on this copy";renderLobby();return;}
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     firebase.database().ref("scoreboard").orderByChild("pts").limitToLast(20).on("value",snap=>{
-      const v=snap.val()||{};SB=Object.values(v).sort((a,b)=>b.pts-a.pts);renderLobby();
-    },()=>{});
-  }catch(e){}
+      const v=snap.val()||{};
+      SB=Object.values(v).filter(r=>r&&typeof r==="object").map(r=>({n:String(r.n||"Player").slice(0,24),pts:+r.pts||0,games:+r.games||0,titles:+r.titles||0})).sort((a,b)=>b.pts-a.pts);
+      SBState="ready";SBErr="";renderLobby();
+    },e=>{SBState="unavailable";SBErr=(e&&e.message)?String(e.message):"read denied";renderLobby();});
+  }catch(e){SBState="unavailable";SBErr=(e&&e.message)?String(e.message):"couldn't connect";renderLobby();}
 }
-function sbRecord(){
+function sbFail(msg){SBRec.status="failed";SBRec.msg=msg;renderLobby();}
+/* exactly-once: claim scoreboardGames/<gid> first (transaction, only if absent), then apply
+   the claimed payload. Per-player increments are idempotent (recorded[<gid>-<i>] inside each
+   scoreboard entry), so a retry — or another client resuming a claim whose recorder left
+   before finishing — can never count anyone twice. Any client with a complete board may record. */
+function sbRecord(force){
+  const g=ON.g;if(!g||g.phase!=="end"||!g.gid)return;
+  if(SBRec.gid===g.gid&&!force&&["recording","done","failed"].includes(SBRec.status))return;
+  if(!boardComplete()){
+    SBRec.gid=g.gid;SBRec.status="incomplete";
+    SBRec.msg="This device only saw part of the game, so it won't record the scoreboard — another player with the full board will.";
+    return;
+  }
+  const guard="erb-sb-"+g.gid;
+  try{if(localStorage.getItem(guard)&&!force){SBRec.gid=g.gid;SBRec.status="done";SBRec.msg="Recorded to the all-time scoreboard ✓";return;}}catch(e){}
+  SBRec.gid=g.gid;SBRec.status="recording";SBRec.msg="Recording to the all-time scoreboard…";
   try{
-    const g=ON.g;if(!g||g.phase!=="end"||!ON.board.length)return;
-    if(!actingHost())return;
-    const guard="erb-sb-"+g.gid;if(localStorage.getItem(guard))return;
-    if(!window.firebase)return;
+    if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE")){
+      SBRec.status="failed";SBRec.msg="Couldn't record to the all-time scoreboard: Firebase isn't configured on this copy.";return;
+    }
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-    const db=firebase.database();const {players}=finalSummary();
-    let done=0;
-    players.forEach(q=>{
-      const ref=db.ref("scoreboard/"+sbKey(q.n));
-      ref.transaction(cur=>({n:q.n,pts:(cur&&cur.pts||0)+q.pts,games:(cur&&cur.games||0)+1,titles:(cur&&cur.titles||0)+(q.tit||0),updated:Date.now()}),
-        (err,committed)=>{if(committed&&++done===players.length)localStorage.setItem(guard,"1");});
+    const db=firebase.database(),gid=sbGidKey(g.gid);
+    const payload=finalSummary().players.map(q=>({n:String(q.n).slice(0,24),pts:+q.pts||0,tit:+q.tit||0}));
+    db.ref("scoreboardGames/"+gid).transaction(
+      cur=>cur?undefined:{gid:g.gid,at:Date.now(),by:String(ON.nick||"Player").slice(0,24),done:false,players:payload},
+      (err,committed,snap)=>{
+        if(SBRec.gid!==g.gid)return;
+        if(err)return sbFail("Couldn't record to the all-time scoreboard ("+(err.message||err)+"). The Firebase scoreboard rule may not be published yet — Retry is safe, nobody will be counted twice.");
+        const claim=snap&&snap.val();
+        const players=claim?(Array.isArray(claim.players)?claim.players:Object.keys(claim.players||{}).sort((a,b)=>a-b).map(k=>claim.players[k])):null;
+        if(!claim||!players||!players.length)return sbFail("Couldn't record to the all-time scoreboard: the game claim came back empty. Retry is safe, nobody will be counted twice.");
+        if(claim.done){
+          try{localStorage.setItem(guard,"1");}catch(e){}
+          SBRec.status="done";SBRec.msg="Recorded to the all-time scoreboard ✓";renderLobby();return;
+        }
+        sbApply(db,gid,guard,players);
+      });
+  }catch(e){
+    SBRec.status="failed";SBRec.msg="Couldn't record to the all-time scoreboard ("+((e&&e.message)||e)+"). Retry is safe, nobody will be counted twice.";
+  }
+}
+function sbApply(db,gid,guard,players){
+  const list=players.filter(q=>q&&typeof q.n==="string").map(q=>({n:q.n.slice(0,24),pts:Math.max(0,Math.min(1000,+q.pts||0)),tit:Math.max(0,Math.min(100,+q.tit||0))}));
+  if(!list.length)return sbFail("Couldn't record to the all-time scoreboard: no players in the game claim. Retry is safe, nobody will be counted twice.");
+  let left=list.length,failed=false;
+  list.forEach((q,i)=>{
+    const recKey=gid+"-"+i;
+    db.ref("scoreboard/"+sbKey(q.n)).transaction(cur=>{
+      if(cur&&cur.recorded&&cur.recorded[recKey])return cur;
+      const rec=Object.assign({},cur&&cur.recorded);rec[recKey]=true;
+      return {n:q.n,pts:(cur&&+cur.pts||0)+q.pts,games:(cur&&+cur.games||0)+1,titles:(cur&&+cur.titles||0)+q.tit,updated:Date.now(),recorded:rec};
+    },(err,committed)=>{
+      if(failed)return;
+      if(err||!committed){
+        failed=true;
+        return sbFail("Couldn't record to the all-time scoreboard ("+((err&&err.message)||"write denied")+"). The Firebase scoreboard rule may not be published yet — Retry is safe, nobody will be counted twice.");
+      }
+      if(--left===0){
+        db.ref("scoreboardGames/"+gid).update({done:true,doneAt:Date.now()}).then(()=>{
+          try{localStorage.setItem(guard,"1");}catch(e){}
+          if(ON.g&&SBRec.gid===ON.g.gid){SBRec.status="done";SBRec.msg="Recorded to the all-time scoreboard ✓";renderLobby();}
+        }).catch(e=>sbFail("Scoreboard points were recorded but the game couldn't be marked done ("+((e&&e.message)||e)+"). Retry is safe, nobody will be counted twice."));
+      }
     });
-  }catch(e){}
+  });
+}
+function sbStatusHTML(){
+  const g=ON.g;if(!g||g.phase!=="end"||SBRec.gid!==g.gid||!SBRec.msg)return "";
+  const retry=SBRec.status==="failed"?` <button class="btn-s" id="sbrec-retry">Retry recording</button>`:"";
+  return `<p${SBRec.status==="failed"?` class="lerr"`:""} style="font-size:13px">${esc(SBRec.msg)}${retry}</p>`;
 }
 function sbHTML(){
-  if(!SB||!SB.length)return "";
-  return `<h2 style="margin-top:18px">All-time legacy scoreboard</h2><div class="plist">`+
-    SB.slice(0,10).map((r,i)=>`<div class="pl"><b>${i+1}. ${esc(r.n)}</b><small>${r.pts} legacy pts · ${r.games} game${r.games===1?"":"s"}${r.titles?` · ${r.titles} title${r.titles===1?"":"s"}`:""}</small></div>`).join("")+`</div>`;
+  let body;
+  if(SBState==="loading")body=`<p style="font-size:13px;color:var(--soft)">Loading the all-time scoreboard…</p>`;
+  else if(SBState==="unavailable")body=`<p class="lerr">Scoreboard unavailable${SBErr?` (${esc(SBErr)})`:""} — the Firebase scoreboard rule may not be published yet.</p>`;
+  else if(!SB||!SB.length)body=`<p style="font-size:13px;color:var(--soft)">No games recorded yet.</p>`;
+  else body=`<div class="plist">`+SB.slice(0,10).map((r,i)=>`<div class="pl"><b>${i+1}. ${esc(r.n)}</b><small>${r.pts} legacy pts · ${r.games} game${r.games===1?"":"s"}${r.titles?` · ${r.titles} title${r.titles===1?"":"s"}`:""}</small></div>`).join("")+`</div>`;
+  return `<h2 style="margin-top:18px">All-time legacy scoreboard</h2>${sbStatusHTML()}${body}`;
+}
+/* ---- local past-games history (this device, localStorage erb-history, deduped by gid) ---- */
+function histLoad(){
+  if(HIST)return HIST;
+  try{const v=JSON.parse(localStorage.getItem("erb-history")||"[]");HIST=Array.isArray(v)?v.filter(r=>r&&r.gid):[];}catch(e){HIST=[];}
+  return HIST;
+}
+function histSave(){try{localStorage.setItem("erb-history",JSON.stringify(HIST.slice(0,50)));}catch(e){}}
+function histRecord(){
+  const g=ON.g;if(!g||g.phase!=="end"||!g.gid||HISTSeen.has(g.gid))return;
+  if(!boardComplete())return;
+  HISTSeen.add(g.gid);
+  const h=histLoad();if(h.some(r=>r.gid===g.gid))return;
+  const F=finalSummary(),S=Object.assign(SDEF(),g.settings);
+  const mode=`${tourLabel(S.tours)} · ${S.career?"Career (5 seasons)":"Classic"}${S.ext?` · Extended: ${extListS(S).map(d=>d.label).join(", ")}`:""}${S.serp?" · Serpentine":""}${S.groups?" · Groups":""}`;
+  const gs=grpOn()?groupStandings():[];
+  const rec={gid:g.gid,date:new Date().toISOString(),mode,
+    players:F.players.map(q=>({n:q.n,pts:q.pts,tit:q.tit,acc:q.acc,bonus:q.bonus||0})),
+    winner:gs.length?`${gs[0].label} (${gs[0].pts} pts)`:(F.players.length?F.players[0].n:""),
+    groups:gs.map(x=>({label:x.label,pts:x.pts,members:x.members.map(m=>m.n)}))};
+  HIST=[rec,...h].slice(0,50);histSave();
+}
+function histClear(){HIST=[];try{localStorage.removeItem("erb-history");}catch(e){}renderLobby();}
+function histHTML(){
+  const h=histLoad();
+  const head=`<h2 style="margin-top:18px">Past games <small style="color:var(--soft);font-size:13px">(this device)</small></h2>`;
+  if(!h.length)return head+`<p style="font-size:13px;color:var(--soft)">No past games on this device yet. Finished games are saved here automatically.</p>`;
+  return head+`<div class="plist">`+h.slice(0,10).map(r=>{
+    const d=new Date(r.date),when=isNaN(d)?"":d.toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"})+" "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    const pl=(Array.isArray(r.players)?r.players:[]).map(q=>`${esc(q.n)} · ${+q.pts||0} pts${q.tit?` · ${+q.tit} title${+q.tit===1?"":"s"}`:""} · ${+q.acc||0} accolades`).join("<br>");
+    const gr=(Array.isArray(r.groups)&&r.groups.length)?`<br>${r.groups.map(x=>`${esc(x.label)} · ${+x.pts||0} pts (${(x.members||[]).map(m=>esc(m)).join(", ")})`).join("<br>")}`:"";
+    return `<div class="pl"><b>${esc(when)}${r.winner?` · 🏆 ${esc(r.winner)}`:""}</b><small>${esc(r.mode||"")}<br>${pl}${gr}</small></div>`;
+  }).join("")+`</div><div class="lrow"><button class="btn-s" id="histclear">Clear history</button></div>`;
 }
 (async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
