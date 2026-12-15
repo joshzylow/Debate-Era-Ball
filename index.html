@@ -899,7 +899,7 @@ const RIVTIP="Rivalry: the same team won these teams' last two meetings, so both
 const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:"Strategy: Safe 2nd. −0.3 scoring variance (steadier).",
   knife:"Strategy: Knife (closing). +0.4 speaks each if the opening team on your side loses to the other opening; −0.2 each if not.",
   closing:"Strategy: Closing (closing). +0.4 speaks each if the other closing team beats both opening teams; −0.2 each if not.",
-  tophalf:"Strategy: Top half (closing). +0.4 speaks each if the opposite opening team beats both closing teams; −0.2 each if not.",
+  tophalf:"Strategy: Top half (opening). +0.4 speaks each if the other opening team beats both closing teams; −0.2 each if not.",
   longx:"Strategy: Long cross (OG/CO). +0.4 speaks each if OG beats OO, or CO beats CG; −0.2 each if not.",
   shortx:"Strategy: Short cross (OO/CG). +0.4 speaks each if OO beats OG, or CG beats CO; −0.2 each if not.",
   runup:"Strategy: Run score up. +0.3 speaks to each speaker if the team takes a 1st.",
@@ -914,7 +914,7 @@ const SGGUIDE="STRATEGIES — pick one per team before the round; it locks in wh
 "• Safe 2nd — −0.3 variance. Steadier speaks: good when protecting a break position. Not in the final.\n"+
 "• Knife (CG/CO) — bet the opening team on your side loses to the other opening team. Lands: +0.4 speaks each. Misses: −0.2 each.\n"+
 "• Closing (CG/CO) — bet the other closing team beats both opening teams. +0.4 / −0.2 each.\n"+
-"• Top half (CG/CO) — bet the opposite opening team beats both closing teams. +0.4 / −0.2 each.\n"+
+"• Top half (OG/OO) — bet the other opening team beats both closing teams. +0.4 / −0.2 each.\n"+
 "• Long cross (OG/CO) — OG bets OG beats OO; CO bets CO beats CG. +0.4 / −0.2 each.\n"+
 "• Short cross (OO/CG) — OO bets OO beats OG; CG bets CG beats CO. +0.4 / −0.2 each.\n"+
 "• Gov bench (OG/CG) — bet your bench-mate (the other government team) beats both opposition teams. +0.4 / −0.2 each.\n"+
@@ -930,7 +930,7 @@ const SGROWS=[
 ["Safe 2nd","−0.3 variance. Steadier speaks — good when protecting a break position. Not available in the final."],
 ["Knife","CG/CO only. Bet the opening team on your side loses to the other opening team. Lands: +0.4 speaks each. Misses: −0.2 each."],
 ["Closing","CG/CO only. Bet the other closing team beats both opening teams. +0.4 / −0.2 each."],
-["Top half","CG/CO only. Bet the opposite opening team beats both closing teams. +0.4 / −0.2 each."],
+["Top half","OG/OO only. Bet the other opening team beats both closing teams. +0.4 / −0.2 each."],
 ["Long cross","OG/CO only. OG bets OG beats OO; CO bets CO beats CG. +0.4 / −0.2 each."],
 ["Short cross","OO/CG only. OO bets OO beats OG; CG bets CG beats CO. +0.4 / −0.2 each."],
 ["Gov bench","OG/CG only. Bet your bench-mate — the other government team — beats both opposition teams. +0.4 / −0.2 each."],
@@ -953,11 +953,11 @@ function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClie
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
 const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in"};
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
-const availFor=(pi,final,carry)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing","tophalf"]:[],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup"]);
+const availFor=(pi,final,carry)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup"]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="knife"&&pi>=2){const same=pi===2?0:1,oth=1-same;return pr[same]>pr[oth];}
   if(k==="closing"&&pi>=2){const o=pi===2?3:2;return pr[o]<pr[0]&&pr[o]<pr[1];}
-  if(k==="tophalf"&&pi>=2){const o=pi===2?1:0;return pr[o]<pr[2]&&pr[o]<pr[3];}
+  if(k==="tophalf"&&pi<2){const o=1-pi;return pr[o]<pr[2]&&pr[o]<pr[3];}
   if(k==="longx"&&(pi===0||pi===3))return pi===0?pr[0]<pr[1]:pr[3]<pr[2];
   if(k==="shortx"&&(pi===1||pi===2))return pi===1?pr[1]<pr[0]:pr[2]<pr[3];
   if(k==="govbench"&&pi%2===0){const m=pi===0?2:0;return pr[m]<pr[1]&&pr[m]<pr[3];}
@@ -982,11 +982,13 @@ function botPos(pi,base,final,ctx){const x=Math.random();
       const o=str[pi===2?3:2];
       if(o>Math.max(str[0],str[1])+0.4&&x<0.5)return "closing";
     }
+    if(pi<2&&str[1-pi]>Math.max(str[2],str[3])+0.4&&x<0.5)return "tophalf";
     if((pi===0&&str[0]>str[1]+0.4)||(pi===3&&str[3]>str[2]+0.4)){if(x<0.4)return "longx";}
     if((pi===1&&str[1]>str[0]+0.4)||(pi===2&&str[2]>str[3]+0.4)){if(x<0.4)return "shortx";}
   }
   if(base!=="na")return base;
-  if(pi>=2&&x<0.08)return ["knife","closing","tophalf"][Math.floor(Math.random()*3)];
+  if(pi<2&&x<0.08)return "tophalf";
+  if(pi>=2&&x<0.08)return ["knife","closing"][Math.floor(Math.random()*2)];
   if(x>=0.08&&x<0.12)return pi===0||pi===3?"longx":"shortx";
   return base;}
 function botInround(F,pos,r){const late=r>=F.R-3,x=Math.random();
@@ -1454,7 +1456,7 @@ ${G.ext?cb("extOxf","Oxford IV","Prep tournament, SG format: 52 teams, 5 rounds,
 ${cb("adv","Advanced simulation","Play out every round and the break instead of reading results straight off team averages.",simOpen)}
 <label class="sopt ${lk?"dis":""}"><span><b>Scoring variance: <output id="varo">${G.var}</output></b><small>How far speakers stray from their base score each round. 1 is the default; 3 is chaotic. Scores cluster near the base and big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${G.var}" data-k="var" ${lk?"disabled":""}></span></label>
 ${cb("chem","Chemistry bonus","Partners who really debated together get +0.2 each per year they spent together up to that point, capped at +0.6. In Career, every season you keep them together adds another year.",lk)}
-${cb("strat","Team strategy","Before each round of an Advanced simulation, see the draw and pick a strategy for each team: 1st or 4th (+0.3 variance), Safe 2nd (−0.3), Run score up (+0.3 speaks on a 1st), and seat plays: Knife, Closing and Top half for closing teams, Long cross for OG/CO, Short cross for OO/CG. Bots pick too; weaker teams gamble more on the bubble and in outrounds.",lk)}
+${cb("strat","Team strategy","Before each round of an Advanced simulation, see the draw and pick a strategy for each team: 1st or 4th (+0.3 variance), Safe 2nd (−0.3), Run score up (+0.3 speaks on a 1st), and seat plays: Knife and Closing for closing teams, Top half for opening teams, Long cross for OG/CO, Short cross for OO/CG. Bots pick too; weaker teams gamble more on the bubble and in outrounds.",lk)}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 scoring variance that round. With Simulation memory, rivalries carry across seasons.",lk)}
 ${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak, with the weaker one's lift bigger than the stronger one's drop.",lk)}
 </div>
