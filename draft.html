@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball (draft v7)</title>
+<title>WUDC Era Ball (draft v8)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -965,7 +965,7 @@ function renderSim(){
     return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
   const nx=!arch&&G.strat&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
   nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final);if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
-  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<label>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-qstrat aria-label="What does this strategy do?">?</button></label>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
+  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<label>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-tip="${esc((SGTIP[sim.strat[t.id]||'na']||'No strategy selected.')+' Strategies lock in when you press Next round. Gamble strategies pay +0.4 speaks each if the bet lands, −0.2 each if not.')}" aria-label="What does this strategy do?">?</button></label>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
   $("sstrat").hidden=!nx.length;
   $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
   const atFinal=st===sim.n-1,isDraw=sim.pend&&st===sim.played&&sim.pend.st===st;
@@ -1309,14 +1309,7 @@ else{
 /* mobile draft bar */
 setInterval(()=>{const el=document.getElementById("dbcount");if(!el||typeof A!=="function")return;try{const s=A();const n=(s.slots||[]).filter(Boolean).length;el.textContent=n+"/6 drafted";}catch(e){}},500);
 
-document.addEventListener("click",e=>{const b=e.target.closest("[data-qstrat]");if(!b)return;e.stopPropagation();
-  const sel=b.parentElement.querySelector("select[data-strat]");const k=sel?sel.value:"na";
-  const p=document.getElementById("tip");if(!p)return;
-  p.textContent=(SGTIP[k]||"No strategy selected.")+" Strategies are picked per team before the round and lock in when you press Next round. Gamble strategies pay +0.4 speaks each if the bet lands, −0.2 each if not.";
-  p.hidden=false;const r=b.getBoundingClientRect();const w=Math.min(320,window.innerWidth-24);p.style.width=w+"px";
-  p.style.left=Math.max(12,Math.min(window.scrollX+r.left-10,window.scrollX+window.innerWidth-w-12))+"px";
-  p.style.top=(window.scrollY+r.bottom+6)+"px";},true);
 </script>
-<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v7</span></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v8</span></div>
 </body>
 </html>
