@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball (draft v10)</title>
+<title>WUDC Era Ball (draft v11)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -821,9 +821,30 @@ function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="oppbench"&&pi%2===1){const m=pi===1?3:1;return pr[m]<pr[0]&&pr[m]<pr[2];}
   return null;}
 const UPV={knife:0.3,closing:0.4,tophalf:0.4,longx:0.3,shortx:0.3};
-function botPos(pi,base,final){const x=Math.random();if(base!=="na")return base;
-  if(pi>=2&&x<0.12)return ["knife","closing","tophalf"][Math.floor(Math.random()*3)];
-  if(x>=0.12&&x<0.18)return pi===0||pi===3?"longx":"shortx";
+function botPos(pi,base,final,ctx){const x=Math.random();
+  if(ctx){
+    const {str,pts,rank,brk,roundsLeft,dead,locked}=ctx;
+    const mate=str[pi%2===0?(pi===0?2:0):(pi===1?3:1)];
+    const opp=pi%2===0?[str[1],str[3]]:[str[0],str[2]];
+    // bench bet when bench-mate is strongest in room
+    if(mate>Math.max(...opp)+0.4&&x<0.7)return pi%2===0?"govbench":"oppbench";
+    // rest when dead or locked and rounds remain
+    if(!final&&roundsLeft>0&&(dead||locked)&&x<0.6)return "rest";
+    // all-in on the bubble late
+    if(!final&&roundsLeft<=2&&rank>brk-8&&rank<=brk+16&&x<0.5)return "allin";
+    // closing gambles when opening on same side is weak (knife) etc.
+    if(pi>=2){
+      const same=str[pi===2?0:1],oth=str[pi===2?1:0];
+      if(same<oth-0.4&&x<0.5)return "knife";
+      const o=str[pi===2?3:2];
+      if(o>Math.max(str[0],str[1])+0.4&&x<0.5)return "closing";
+    }
+    if((pi===0&&str[0]>str[1]+0.4)||(pi===3&&str[3]>str[2]+0.4)){if(x<0.4)return "longx";}
+    if((pi===1&&str[1]>str[0]+0.4)||(pi===2&&str[2]>str[3]+0.4)){if(x<0.4)return "shortx";}
+  }
+  if(base!=="na")return base;
+  if(pi>=2&&x<0.08)return ["knife","closing","tophalf"][Math.floor(Math.random()*3)];
+  if(x>=0.08&&x<0.12)return pi===0||pi===3?"longx":"shortx";
   return base;}
 function botInround(F,pos,r){const late=r>=F.R-3,x=Math.random();
   if(late&&pos<=Math.floor(F.brk*0.4)&&x<0.15)return "runup";
@@ -856,7 +877,8 @@ function simPlay(sim){
     const pos=new Map(T.map(t=>t.id).sort((a,b)=>T[b].pts-T[a].pts||T[b].spk-T[a].spk).map((id,i)=>[id,i+1]));
     const rooms=[];
     for(const seat of sim.pend.rooms){
-      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false)));
+      const str=seat.map(id=>tStr(T[id]));
+      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2})));
       const rm=playRoom(T,seat,sg);rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
     }
     for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
@@ -872,7 +894,8 @@ function simPlay(sim){
     const e=st-R-1,defs=elimDefs(sim.fk),[gf,f]=defs[e],final=e===defs.length-1;
     const rooms=sim.pend.rooms.map(seat=>{seat.forEach(id=>T[id].fin=f);
       const byStr=seat.slice().sort((a,b)=>tStr(T[b])-tStr(T[a]));
-      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botElim(byStr.indexOf(id),final),final)));
+      const str=seat.map(id=>tStr(T[id]));
+      const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botElim(byStr.indexOf(id),final),final,{str,rank:byStr.indexOf(id)+1,brk:2,roundsLeft:final?0:1,dead:false,locked:false})));
       return playRoom(T,seat,sg,!!sim.pend.final);});
     sim.out.push(rooms);
     if(final)T[rooms[0].t[rooms[0].r.indexOf(0)]].fin=0;
@@ -965,7 +988,7 @@ function renderSim(){
     return `<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`;}).join("");
   const nx=!arch&&G.strat&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
   nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final);if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
-  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<label>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-tip="${esc((SGTIP[sim.strat[t.id]||'na']||'No strategy selected.')+' Strategies lock in when you press Next round. Gamble strategies pay +0.4 speaks each if the bet lands, −0.2 each if not.')}" aria-label="What does this strategy do?">?</button></label>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
+  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-tip="${esc((SGTIP[sim.strat[t.id]||'na']||'No strategy selected.')+' Strategies lock in when you press Next round. Gamble strategies pay +0.4 speaks each if the bet lands, −0.2 each if not.')}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
   $("sstrat").hidden=!nx.length;
   $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
   const atFinal=st===sim.n-1,isDraw=sim.pend&&st===sim.played&&sim.pend.st===st;
@@ -1310,6 +1333,6 @@ else{
 setInterval(()=>{const el=document.getElementById("dbcount");if(!el||typeof A!=="function")return;try{const s=A();const n=(s.slots||[]).filter(Boolean).length;el.textContent=n+"/6 drafted";}catch(e){}},500);
 
 </script>
-<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v10</span></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v11</span></div>
 </body>
 </html>
