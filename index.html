@@ -1301,7 +1301,7 @@ function renderSetSum(){
 const PRESETS={casual:{fast:false,adv:false,show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
 default:{fast:false,adv:true,show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
 advanced:{fast:true,adv:true,show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
-function presetOf(){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="var"?+G[k]===P[k]:!!G[k]===P[k]))return n;}return "custom";}
+function presetOf(){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="fast"||(k==="var"?+G[k]===P[k]:!!G[k]===P[k])))return n;}return "custom";}/* fast is orthogonal: presets set it on click, toggling it never flips the preset to Custom */
 function renderSettings(){
   const lk=eraLocked(),simOpen=!!A().simOn,c=CAREER();
   const cb=(k,t,d,dis)=>`<label class="sopt ${dis?"dis":""}"><input type="checkbox" data-k="${k}" ${G[k]?"checked":""} ${dis?"disabled":""}><span><b>${t}</b><small>${d}</small></span></label>`;
@@ -1312,7 +1312,7 @@ function renderSettings(){
 <div class="sgrp"><h3>Appearance</h3><div class="sopt"><span><b>Colour theme</b><small>Light or dark palette. System follows your device.</small>
 <select data-k="theme" aria-label="Colour theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${G.theme===v?"selected":""}>${l}</option>`).join("")}</select></span></div></div>
 <div class="sgrp"><h3>Draft</h3>
-${cb("fast","Faster spins","Speeds the reels up to about a third of their normal time.",false)}
+${cb("fast","Faster spins","Speeds the reels up to about a third of their normal time. Independent of the preset — toggle it in any preset.",false)}
 ${cb("show","Show scores","Shows each speaker's base score next to their name before you pick.",false)}
 </div>
 <div class="sgrp"><h3>Simulation</h3>
