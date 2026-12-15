@@ -1780,7 +1780,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v39 · 15 Dec";
+const BUILD="v40 · 15 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];return g.players.filter(pp=>{const b=buildOf(pp);return b&&b!==BUILD;});};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
@@ -1790,7 +1790,7 @@ default:{show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,b
 advanced:{show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
 function presetOfS(S){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="var"?+S[k]===P[k]:!!S[k]===P[k]))return n;}return "custom";}
 function renderLobby(){
-  {const vl=$("verline");if(vl){const myH=simHash(),div=ON.g&&ON.g.phase==="sim"?ON.g.players.filter(pp=>pp!==ON.me&&(()=>{const r=(PMAP()[pp]||{}).r;return r&&r.gid===ON.g.gid&&r.s===ON.g.season&&r.h&&myH&&r.h!==myH;})()):[];vl.textContent=(div.length?`⚠ Results have diverged from ${div.map(pp=>nickOf(pp)).join(", ")} — likely a version mismatch; everyone refresh to ${BUILD} and restart the room. `:"")+`Game version ${BUILD}${ON.R?` · room ${ON.code} · ${ON.peers.filter(p=>p.kind==="viewer").length} connected`:""}. Everyone needs the same version number to see each other.`;}}
+  {const vl=$("verline");if(vl){const myH=simHash(),div=ON.g&&ON.g.phase==="sim"?ON.g.players.filter(pp=>pp!==ON.me&&(()=>{const r=(PMAP()[pp]||{}).r;return r&&r.gid===ON.g.gid&&r.s===ON.g.season&&r.st===ON.g.stage&&r.h&&myH&&r.h!==myH;})()):[];vl.textContent=(div.length?`⚠ Results have diverged from ${div.map(pp=>nickOf(pp)).join(", ")} — likely a version mismatch; everyone refresh to ${BUILD} and restart the room. `:"")+`Game version ${BUILD}${ON.R?` · room ${ON.code} · ${ON.peers.filter(p=>p.kind==="viewer").length} connected`:""}. Everyone needs the same version number to see each other.`;}}
   const el=$("lob");if(!el)return;
   const g=ON.g;
   const gw=$("gamewrap");if(gw)gw.hidden=!onGame();
