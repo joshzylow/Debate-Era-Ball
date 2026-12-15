@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WUDC Era Ball (draft v8)</title>
+<title>WUDC Era Ball (draft v9)</title>
 <meta name="claude:search" content="A slot-machine draft game built on debating tab data from the World Universities (WUDC), Asian BP (ABP) and European (EUDC) championships, plus an All Majors mode that also spins the tournament. Draft speakers blind into Teams A, B and C, then see a simulated tournament with power-paired rounds, a break and elimination rounds in a Tabbycat-style view. Classic and five-season career modes, with shareable result cards; similar to EraBall-style sports draft games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -802,7 +802,7 @@ const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:
   govbench:"Strategy: Gov bench. Bet on your bench-mate: +0.4 speaks each if the other government team beats both opposition teams; −0.2 each if not.",
   oppbench:"Strategy: Opp bench. Bet on your bench-mate: +0.4 speaks each if the other opposition team beats both government teams; −0.2 each if not.",
   rest:"Strategy: Rest. −0.5 speaks each this round, +0.3 each next round.",
-  allin:"Strategy: All-in. +0.5 speaks each this round, −0.3 each next round. In elimination rounds: +0.4 each and +0.8 variance instead."};
+  allin:"Strategy: All-in. +0.5 speaks each this round, −0.3 each next round. Not available in the final."};
 const SGI={risk:["sgu","▲"],safe:["sgd","▼"],knife:["sgx","🔪"],closing:["sgx","⤓"],tophalf:["sgx","⤒"],longx:["sgx","⤡"],shortx:["sgx","⤢"],runup:["sgx","⏫"],govbench:["sgx","🏛"],oppbench:["sgx","⚔"],rest:["sgd","💤"],allin:["sgu","🎲"]};
 const rivIco=()=>`<span class="ico rvi" data-tip="${RIVTIP}" title="Rivalry" role="button" tabindex="0">🔥</span>`;
 const sgIco=(k,trig)=>SGI[k]?`<span class="ico ${SGI[k][0]} ${trig===false?"off":""}" data-tip="${SGTIP[k]}${trig==null?"":trig?" Triggered this round.":" Not triggered this round."}" title="${SGL[k]}" role="button" tabindex="0">${SGI[k][1]}</span>`:"";
@@ -810,7 +810,7 @@ function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClie
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
 const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in"};
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
-const availFor=(pi,final)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing","tophalf"]:[],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final?[]:["rest"],["allin","runup"]);
+const availFor=(pi,final)=>["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing","tophalf"]:[],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final?[]:["rest","allin"],["runup"]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="knife"&&pi>=2){const same=pi===2?0:1,oth=1-same;return pr[same]>pr[oth];}
   if(k==="closing"&&pi>=2){const o=pi===2?3:2;return pr[o]<pr[0]&&pr[o]<pr[1];}
@@ -1310,6 +1310,6 @@ else{
 setInterval(()=>{const el=document.getElementById("dbcount");if(!el||typeof A!=="function")return;try{const s=A();const n=(s.slots||[]).filter(Boolean).length;el.textContent=n+"/6 drafted";}catch(e){}},500);
 
 </script>
-<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v8</span></div>
+<div id="draftbar"><span id="dbcount"></span><span style="color:var(--soft);font-size:12px">draft v9</span></div>
 </body>
 </html>
