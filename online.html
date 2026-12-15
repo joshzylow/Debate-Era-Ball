@@ -759,14 +759,24 @@ function noteTogether(slots){ /* career: record seasons played together for chem
   for(let i=0;i<3;i++){const a=slots[i*2],b=slots[i*2+1],k=pkey(a.name,b.name);if(C.form[k]==null)C.form[k]=Math.min(+yrOf(a.y),+yrOf(b.y));C.tog[k]=(C.tog[k]||0)+1;}
 }
 function tally(log){
-  const tiers=[0,0,0,0,0,0];let top10=0,top1=0,best=null,sum=0,n=0;
+  const tiers=[0,0,0,0,0,0];let top10=0,top1=0,best=null,sum=0,n=0,extAcc=null;
   for(const e of log){
+    if(e.extAcc!=null)extAcc=(extAcc||0)+e.extAcc;
     for(const t of e.teams){if(t.ti<=5)tiers[t.ti]++;
       for(const p of t.sp){if(p.rank<=10)top10++;if(p.rank===1)top1++;sum+=p.avg;n++;
         if(!best||p.avg>best.avg)best={name:p.name,y:p.y,inst:p.inst,avg:p.avg};}}
   }
   const breaks=tiers.reduce((a,b)=>a+b,0);
-  return {tiers,breaks,top10,top1,total:breaks+top10,best,avg:n?sum/n:0};
+  return Object.assign({tiers,breaks,top10,top1,total:extAcc!=null?extAcc:breaks+top10,best,avg:n?sum/n:0},legacy(log));
+}
+const LPTS=[10,7,5,3,2,1],spPts=r=>r===1?5:r<=3?3:r<=10?1:0;
+function seasonPts(teams){const team=teams.reduce((a,t)=>a+(t.ti<=5?LPTS[t.ti]:0),0),spk=teams.flatMap(t=>t.sp).reduce((a,p)=>a+spPts(p.rank||999),0);
+  return {team,spk,base:team+spk,title:teams.some(t=>t.ti===0),obs:teams.some(t=>t.sp.some(p=>p.rank===1))};}
+function legacy(log){
+  let ts=0,os=0,total=0,bonus=0;const per=log.map(e=>{const p=e.extPts!=null?{team:e.extTeam||0,spk:e.extSpk||0,base:e.extPts,title:!!e.extTitle,obs:!!e.extObs}:seasonPts(e.teams);ts=p.title?ts+1:0;os=p.obs?os+1:0;
+    const b=(ts>=2?5*(ts-1):0)+(os>=2?3*(os-1):0),notes=[];if(ts>=2)notes.push(ts===2?"back-to-back titles":`${ts} titles in a row`);if(os>=2)notes.push(os===2?"back-to-back top speaker":`top speaker ${os} seasons running`);
+    total+=p.base+b;bonus+=b;return Object.assign(p,{bonus:b,notes,pts:p.base+b});});
+  return {pts:total,bonus,per};
 }
 
 
@@ -1245,10 +1255,10 @@ function renderResults(){
     $("rtitle").textContent=`Best finish: Team ${best.t}, ${best.res}`;
     $("cavg").innerHTML=`${cav.toFixed(2)}<small>Contingent average speaks</small>`;
     $("rgrid").innerHTML=rcards(teams,!!sim);
-    showShare(()=>drawClassic(teams,cav,best));
+    showShare(()=>drawClassic(teams,cav,best,(()=>{const row=ON.board.length?ON.board[ON.board.length-1].rows.find(r=>r.p===ON.me):null;return row?{base:row.pts+(row.bonus||0),acc:row.acc}:Object.assign(seasonPts(teams),{acc:teams.filter(t=>t.ti<=5).length+teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length});})()));
   }else if(C.phase==="season"){
     const e=C.log[C.log.length-1];
-    const ac=e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
+    const ac=e.extAcc!=null?e.extAcc:e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
     $("rtitle").textContent=`Season ${C.si+1}: ${ac} accolade${ac===1?"":"s"}`;
     $("cavg").innerHTML=`${e.c.toFixed(2)}<small>Contingent average speaks</small>`;
     $("rgrid").innerHTML=rcards(e.teams,true);
@@ -1330,13 +1340,13 @@ function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
 function footer(x,t){const fy=(x.H||1350)-36;x.fillStyle="#e3d6f3";x.font=`500 26px ${WS}`;x.textAlign="left";x.fillText(t,60,fy);x.textAlign="right";x.fillStyle="#ffffff";x.font=`700 26px ${WS}`;x.fillText("Made by Joshua",1020,fy);x.textAlign="left";}
 async function finish(cv){$("card").src=cv.toDataURL("image/png");blob=await new Promise(r=>cv.toBlob(r,"image/png"));}
 
-async function drawClassic(teams,c,best){
+async function drawClassic(teams,c,best,lp){
   await fontsReady();
   const [cv,x]=canvas(),W=1080,fit=fitter(x);
   x.fillStyle="#5f2f9e";x.font=`900 92px ${BS}`;{const L=`${TNAME[G.t].toUpperCase()} ERA BALL`;let fs=92;do{x.font=`900 ${fs}px ${BS}`;}while(x.measureText(L).width>960&&--fs>40);x.fillText(L,60,130);}
   x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(TS().classic.sim&&TS().classic.sim.seen?`Classic mode · simulated ${FMT[fkey()].title}${G.era?" · era-adjusted":""}`:`Classic mode · contingent average speaks${G.era?" · era-adjusted":""}`,60,190);
   x.fillStyle="#212529";x.font=`900 130px ${BS}`;x.fillText(c.toFixed(2),56,342);
-  x.fillStyle="#5f2f9e";x.fillText(fit(`Best: Team ${best.t}, ${best.res}`,960,`700 32px ${WS}`),60,398);
+  x.fillStyle="#5f2f9e";x.fillText(fit(`Best: Team ${best.t}, ${best.res}${lp?` · ${lp.base} legacy pts · ${lp.acc} accolades`:""}`,960,`700 32px ${WS}`),60,398);
   teams.forEach((t,i)=>{
     const y0=430+i*275,h=255;
     x.fillStyle="#ffffff";rr(x,60,y0,W-120,h,26);x.fill();
@@ -1360,10 +1370,10 @@ async function drawCareer(C,T){
   const [cv,x]=canvas(690+60+C.log.length*176+40+90),W=1080,fit=fitter(x);
   x.fillStyle="#5f2f9e";x.font=`900 92px ${BS}`;{const L=`${TNAME[G.t].toUpperCase()} ERA BALL`;let fs=92;do{x.font=`900 ${fs}px ${BS}`;}while(x.measureText(L).width>960&&--fs>40);x.fillText(L,60,130);}
   x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(`Career mode · five seasons${G.adv?` · simulated ${FMT[fkey()].title}`:""}${G.era?" · era-adjusted":""}`,60,186);
-  x.fillStyle="#212529";x.font=`900 150px ${BS}`;x.fillText(String(T.total),56,360);
-  const nw=x.measureText(String(T.total)).width;
-  x.fillStyle="#5f2f9e";x.font=`900 56px ${BS}`;x.fillText("ACCOLADES",80+nw,300);
-  x.fillStyle="#6c757d";x.font=`500 24px ${WS}`;x.fillText("Team breaks plus top-10 speaker finishes",80+nw,340);
+  x.fillStyle="#212529";x.font=`900 150px ${BS}`;x.fillText(String(T.pts),56,360);
+  const nw=x.measureText(String(T.pts)).width;
+  x.fillStyle="#5f2f9e";x.font=`900 56px ${BS}`;x.fillText("LEGACY POINTS",80+nw,300);
+  x.fillStyle="#6c757d";x.font=`500 24px ${WS}`;x.fillText(fit(`${T.total} accolades${T.bonus?` · +${T.bonus} streak bonus`:""} · Champs 10 · GF 7 · Semis 5 · QF 3`,1000-80-nw,`500 24px ${WS}`),80+nw,340);
   const cab=[["Titles",T.tiers[0]],["GFs",T.tiers[1]],["Semis",T.tiers[2]],["QFs",T.tiers[3]],["Octos",T.tiers[4]],[fkey()==="EUDC"?"P-Octos":"PDOs",T.tiers[5]],["Top 10",T.top10]];
   const cw=(W-120-6*10)/7;
   cab.forEach(([n,v],i)=>{const a=60+i*(cw+10);x.fillStyle="#ffffff";rr(x,a,390,cw,120,18);x.fill();
@@ -1385,6 +1395,7 @@ async function drawCareer(C,T){
     x.fillStyle="#212529";x.font=`900 52px ${BS}`;x.fillText(`S${r+1}`,cols[0],y0+62);
     x.fillStyle="#6c757d";x.font=`500 22px ${WS}`;x.fillText("avg",cols[0],y0+100);
     x.fillStyle="#212529";x.font=`700 26px ${WS}`;x.fillText(e.c.toFixed(2),cols[0]+44,y0+100);
+    x.fillStyle="#5f2f9e";x.font=`800 26px ${WS}`;x.fillText(`${T.per[r].pts} pts${T.per[r].bonus?" ★":""}`,cols[0],y0+138);
     e.teams.forEach((t,i)=>{
       const cx=cols[1+i];
       x.fillStyle=t.ti<=5?"#28a745":"#6c757d";
@@ -1624,7 +1635,7 @@ function finishSim(quiet){
       const me=ON.ext?ON.ext.results.map(r=>r.per[ON.g?k(ON.g):0]||{team:0,spk:0,pts:0,title:false,obs:false}):null;
       C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1},
         me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),
-            extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),
+            extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),extAcc:me.reduce((a,e)=>a+(e.acc||0),0),
             ext:ON.ext.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per[k(ON.g)]||{}).pts||0}))}:{}));
       C.phase="season";
       noteTogether(C.slots);
@@ -1638,11 +1649,16 @@ function recordBoard(g,sim){
   if(g.settings.ext&&ON.ext&&ON.ext.results.length){
     const rows=(g.teams||[]).map((e,k)=>{
       const per=ON.ext.results.map(r=>r.per[k]||{team:0,spk:0,pts:0,title:false,obs:false,acc:0,fins:[]});
+      const ti=[],spd=[];
+      ON.ext.sims.forEach(sim=>{const F=FMT[sim.fk],kind=sim.extDef.kind;
+        sim.T.filter(t=>t.pl===k).forEach(t=>{const f=finOf(t,F);ti.push(f.ti);
+          t.sp.forEach(p=>spd.push({name:p.name,y:p.y,inst:p.inst,ti:f.ti,res:f.res,sr:p.sr||999,avg:(p.st||0)/F.R,
+            pts:(f.ti<=5?EXT_PTS[kind].team[f.ti]:0)+extSpPts(kind,p.sr||999)}));});});
       return {p:e.p,n:typeof e.n==="string"?e.n.slice(0,24):"Player",
         fins:ON.ext.results.map((r,i)=>`${r.label}: ${per[i].pts} pts`),
-        ti:[],acc:per.reduce((a,x)=>a+x.acc,0),pts:per.reduce((a,x)=>a+x.pts,0),
-        title:per.some(x=>x.title),obs:per.some(x=>x.obs),spd:[],
-        ext:ON.ext.results.map((r,i)=>({label:r.label,champ:r.champ,pts:per[i].pts}))};});
+        ti,acc:per.reduce((a,x)=>a+x.acc,0),pts:per.reduce((a,x)=>a+x.pts,0),
+        title:per.some(x=>x.title),obs:per.some(x=>x.obs),spd,
+        ext:ON.ext.results.map((r,i)=>({label:r.label,champ:r.champ,pts:per[i].pts,acc:per[i].acc}))};});
     ON.board.push({season:g.season,rows});return;}
   const F=FMT[sim.fk];
   const rows=(g.teams||[]).map((e,k)=>{
@@ -1692,24 +1708,24 @@ function groupHTML(){
 }
 const LP6=[10,7,5,3,2,1],spP=r=>r===1?5:r<=3?3:r<=10?1:0;
 function finalSummary(){
-  const {tot,bon}=boardTotals(),P={},SPK={};
+  const {tot,tacc,bon}=boardTotals(),P={},SPK={};
   for(const b of ON.board)for(const r of b.rows){
     const q=P[r.p]=P[r.p]||{p:r.p,n:r.n,tit:0,fin:0,brk:0,t10:0,best:7,bestRes:"",seasons:0};q.n=r.n;q.seasons++;
     for(const t of r.ti){if(t===0)q.tit++;if(t<=1)q.fin++;if(t<=5)q.brk++;}
     for(const d of (r.spd||[])){
       if(d.sr<=10)q.t10++;if(d.ti<q.best){q.best=d.ti;q.bestRes=d.res;}
       const k=r.p+"|"+d.name,z=SPK[k]=SPK[k]||{p:r.p,owner:r.n,name:d.name,pts:0,tit:0,fin:0,brk:0,t10:0,bsr:999,yrs:new Set(),inst:d.inst,n:0,sum:0};
-      z.pts+=(d.ti<=5?LP6[d.ti]:0)+spP(d.sr);if(d.ti===0)z.tit++;if(d.ti<=1)z.fin++;if(d.ti<=5)z.brk++;if(d.sr<=10)z.t10++;z.bsr=Math.min(z.bsr,d.sr);z.yrs.add(dy(d.y));z.inst=d.inst;z.n++;z.sum+=d.avg;
+      z.pts+=d.pts!=null?d.pts:(d.ti<=5?LP6[d.ti]:0)+spP(d.sr);if(d.ti===0)z.tit++;if(d.ti<=1)z.fin++;if(d.ti<=5)z.brk++;if(d.sr<=10)z.t10++;z.bsr=Math.min(z.bsr,d.sr);z.yrs.add(dy(d.y));z.inst=d.inst;z.n++;z.sum+=d.avg;
     }
   }
   const cmp=(a,b)=>b.pts-a.pts||b.tit-a.tit||b.fin-a.fin||a.bsr-b.bsr||(b.sum/b.n)-(a.sum/a.n);
   const S=Object.values(SPK).sort(cmp);
-  const players=Object.values(P).map(q=>Object.assign(q,{pts:tot[q.p]||0,bonus:bon[q.p]||0,mvp:S.find(z=>z.p===q.p)})).sort((a,b)=>b.pts-a.pts||b.tit-a.tit||b.brk-a.brk);
+  const players=Object.values(P).map(q=>Object.assign(q,{pts:tot[q.p]||0,acc:tacc[q.p]||0,bonus:bon[q.p]||0,mvp:S.find(z=>z.p===q.p)})).sort((a,b)=>b.pts-a.pts||b.tit-a.tit||b.brk-a.brk);
   return {players,goat:S[0]};
 }
 async function drawFinal(){
   await fontsReady();
-  const F=finalSummary(),g=ON.g,np=F.players.length,H=212+40+300+30+np*196+30+90;
+  const F=finalSummary(),g=ON.g,np=F.players.length,GS=grpOn()?groupStandings():[],H=212+40+300+30+(GS.length?60+GS.length*64+20:0)+np*196+30+90;
   const [cv,x]=canvas(H),W=1080,fit=fitter(x);
   x.fillStyle="#5f2f9e";x.font=`900 84px ${BS}`;x.fillText("ERA BALL ONLINE",60,124);
   x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(fit(`Final standings · ${tourLabel(g.settings.tours)} · ${g.settings.career?"Career, five seasons":"Classic"} · ${np} player${np===1?"":"s"}`,960,`500 30px ${WS}`),60,184);
@@ -1724,13 +1740,19 @@ async function drawFinal(){
     st.forEach(([v,l],i)=>{const a=96+i*178;x.fillStyle="#ffffff";x.font=`900 44px ${BS}`;x.fillText(String(v),a,y+252);x.fillStyle="#e3d6f3";x.font=`600 20px ${WS}`;x.fillText(l,a,y+280);});
   }else{x.fillStyle="#ffffff";x.font=`700 36px ${WS}`;x.fillText("No speakers recorded",96,y+150);}
   y+=330;
+  if(GS.length){x.fillStyle="#212529";x.font=`900 36px ${BS}`;x.fillText("GROUP STANDINGS",60,y+36);y+=60;
+    GS.forEach((gr,i)=>{x.fillStyle="#ffffff";rr(x,60,y,W-120,56,14);x.fill();
+      x.fillStyle=gr.color;x.font=`900 30px ${BS}`;x.fillText(`${i+1}. ${gr.label}${i===0?" 🏆":""}`,88,y+38);
+      x.fillStyle="#6c757d";x.fillText(fit(gr.members.map(m=>`${m.n} ${m.pts}`).join(" · "),560,`500 24px ${WS}`),360,y+38);
+      x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 36px ${BS}`;x.fillText(String(gr.pts),W-96,y+40);x.textAlign="left";y+=64;});
+    y+=20;}
   F.players.forEach((q,i)=>{
     const y0=y+i*196;
     x.fillStyle=i===0?"#f2ecfa":"#ffffff";rr(x,60,y0,W-120,180,22);x.fill();
     x.fillStyle=i===0?"#5f2f9e":"#adb5bd";x.font=`900 64px ${BS}`;x.fillText(String(i+1),92,y0+82);
     x.fillStyle="#212529";x.fillText(fit(q.n+(q.p===ON.me?" (you)":""),560,`800 40px ${WS}`),170,y0+62);
     x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 64px ${BS}`;x.fillText(String(q.pts),W-96,y0+74);x.fillStyle="#6c757d";x.font=`600 20px ${WS}`;x.fillText(q.bonus?`pts · incl. +${q.bonus} streak`:"legacy pts",W-96,y0+102);x.textAlign="left";
-    x.fillStyle="#212529";x.fillText(fit(`${q.tit} title${q.tit===1?"":"s"} · ${q.fin} final${q.fin===1?"":"s"} · ${q.brk} break${q.brk===1?"":"s"} · ${q.t10} top-10 speaker${q.t10===1?"":"s"}`,640,`600 26px ${WS}`),170,y0+108);
+    x.fillStyle="#212529";x.fillText(fit(`${q.acc} accolades · ${q.tit} title${q.tit===1?"":"s"} · ${q.fin} final${q.fin===1?"":"s"} · ${q.brk} break${q.brk===1?"":"s"} · ${q.t10} top-10 speaker${q.t10===1?"":"s"}`,640,`600 26px ${WS}`),170,y0+108);
     x.fillStyle="#6c757d";x.fillText(fit(`Best finish: ${q.best<=5?q.bestRes:"no breaks"}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`,830,`500 24px ${WS}`),170,y0+148);
   });
   footer(x,`Blind draft from ${tourLabel(g.settings.tours)} tabs`);
@@ -1781,7 +1803,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v41 · 15 Dec";
+const BUILD="v42 · 16 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
