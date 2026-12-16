@@ -1,96 +1,317 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>League Era Ball</title><meta name="theme-color" content="#5f2f9e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#17102a;--card:#241843;--card2:#2e2054;--ink:#f2eefc;--mut:#b7a9dd;--acc:#8a5cc9;--ok:#57d977;--gold:#f5c542;--bad:#ff7a7a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:860px;margin:0 auto;padding:14px 12px 90px}
-h1{font-size:26px;margin:6px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
-.card{background:var(--card);border:1px solid #3d2c6e;border-radius:14px;padding:14px;margin:12px 0}
-.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-@media(max-width:640px){.slots{grid-template-columns:repeat(2,1fr)}.slots .slot:last-child{grid-column:span 2}}
-.slot{background:var(--card2);border:2px solid #4a3780;border-radius:12px;padding:10px;min-height:92px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
-.slot.filled{border-color:var(--acc)}.slot.sel{border-color:var(--gold)}
-.slot .role{font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
-.slot .nm{font-weight:700;font-size:16px;margin:3px 0}.slot .meta{font-size:12px;color:var(--mut)}
-.pen{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:700}
-.reels{display:flex;gap:10px;margin:10px 0}
-.reel{flex:1;background:#120b24;border:1px solid #4a3780;border-radius:12px;padding:14px;text-align:center;font-size:22px;font-weight:800;min-height:60px}
-.reel small{display:block;font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
-button.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;width:100%}
-button.btn:disabled{opacity:.45}button.ghost{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer}
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fa,#121417);--card:light-dark(#fff,#1d2024);--ink:light-dark(#212529,#e9ecef);--soft:light-dark(#6c757d,#adb5bd);--line:light-dark(#dee2e6,#343a40);--fill:light-dark(#f8f9fa,#262a2f);--pri:light-dark(#5f2f9e,#9b6ddb);--prib:light-dark(#f2ecfa,#2a1d3d);--ok:light-dark(#28a745,#4cc46a);--okb:light-dark(#e6f4ea,#173a22);--bad:light-dark(#dc3545,#ff6b78);--nav:light-dark(#fff,#1d2024)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.15;margin:0;font-weight:700}
+button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:4px;min-height:44px;font-weight:700;touch-action:manipulation;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #b99be3;outline-offset:1px}
+button:disabled{opacity:.5;cursor:not-allowed}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,4vw) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px #0000000d;padding:16px}
+.hint{font-size:14px;color:var(--soft)}
+.score{color:var(--ok);font-weight:800;font-variant-numeric:tabular-nums}
+.good{color:var(--ok);font-weight:700}.pen{color:var(--bad);font-weight:700}
+button.btn{background:var(--pri);color:#fff;border-color:var(--pri);padding:10px 16px;font-size:17px;width:100%}
+button.btn.go{background:var(--ok);border-color:var(--ok)}
+button.ghost{background:var(--card);color:var(--pri);border-color:var(--pri);padding:0 14px;font-weight:700}
+button.ghost:disabled{color:var(--soft);border-color:var(--line)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
-.pl{background:var(--card2);border:2px solid #4a3780;color:var(--ink);border-radius:12px;padding:10px;text-align:left;cursor:pointer}
-.pl.sel{border-color:var(--gold)}.pl:disabled{opacity:.4}
-.pl .nm{font-weight:700}.pl .meta{font-size:12px;color:var(--mut)}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid #3d2c6e;text-align:left}
-td.r,th.r{text-align:right}.me{color:var(--gold);font-weight:700}
-.log{font-size:14px;line-height:1.55}.log b{color:#d9c8ff}
-.final{background:linear-gradient(160deg,#3a2568,#241843);border:2px solid var(--gold);border-radius:16px;padding:18px;text-align:center}
-.final .big{font-size:30px;font-weight:900}.legacy{font-size:20px;color:var(--gold);font-weight:800}
-.hint{font-size:13px;color:var(--mut)} .tokens{font-size:14px;color:var(--mut);margin:8px 0}
-.seg{display:flex;gap:6px}.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid #4a3780;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer}.seg button.on{background:var(--acc);color:#fff}
-label.set{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #3d2c6e;font-size:14px}
-select,input[type=range]{accent-color:var(--acc)}select{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:8px;padding:8px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#120b24;border-top:1px solid #4a3780;display:flex;z-index:50}
-.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:12px 4px;font-weight:700;cursor:pointer}.tabs button.on{color:#fff}
-.shopitem{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #3d2c6e;font-size:14px}
-.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* ---- single tab nav: desktop sticky segmented / mobile skinny bottom ---- */
+#tabs{position:sticky;top:0;z-index:70;background:var(--nav);border-bottom:1px solid var(--line);padding:10px max(16px,4vw)}
+#tabs .segwrap{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:5px}
+#tabs button{background:transparent;color:var(--soft);border-radius:10px;min-height:44px;padding:0 8px;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px}
+#tabs button .ic{font-size:16px;line-height:1}
+#tabs button[aria-selected=true]{background:var(--pri);color:#fff}
+/* ---- separate pages at all widths ---- */
+.page{display:none}
+body[data-tab=menu] #page-menu,body[data-tab=draft] #page-draft,body[data-tab=sim] #page-sim{display:block}
+/* ---- menu hero ---- */
+.hero{border-radius:18px;background:linear-gradient(160deg,var(--prib),var(--card) 72%);padding:20px 18px 18px}
+.hero h1{font-size:clamp(28px,5vw,38px);font-weight:800;display:flex;align-items:center;gap:12px;letter-spacing:-.01em}
+.hero h1 .eye{display:block;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none}
+.hero .sub{margin:8px 0 0;color:var(--soft);max-width:70ch;font-size:15px;line-height:1.55}
+.mlab{display:block;margin:18px 0 6px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:5px;width:100%}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.seg button{background:transparent;color:var(--soft);border-radius:10px;min-height:50px;padding:0 8px;font-size:16px;font-weight:700;text-align:center}
+.seg button.on{background:var(--pri);color:#fff}
+#setb{display:block;width:100%;min-height:52px;margin:12px 0 0;border-radius:14px;font-size:17px;font-weight:800;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#goDraft{display:block;width:100%;min-height:52px;margin:12px 0 0;border:0;border-radius:14px;background:var(--ok);color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#careerInfo{margin:10px 0 0}
+.menu-below{margin-top:14px}
+.menu-below h3{font-size:18px;margin-bottom:4px}
+#shopCard:has(#shopBox:empty){display:none}
+.shopitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.shopitem:first-of-type{border-top:0}
+#scoreToggle{width:100%;background:var(--card);color:var(--pri);border-color:var(--line);border-radius:10px;font-size:16px}
+#scoreWrap{margin-top:10px}
+/* ---- settings dialog ---- */
+dialog#setd{border:1px solid var(--line);border-radius:8px;padding:0;max-width:560px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog#setd::backdrop{background:rgba(0,0,0,.45)}
+#setf{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
+.sdh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 6px}
+.sdh h2{font-size:22px}
+.setbody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 20px 14px}
+.sgrp{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:8px}
+.sgrp h3{margin:0 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+label.set:last-child{border-bottom:0}
+label.set input[type=checkbox]{width:20px;height:20px;accent-color:#5f2f9e;margin:0;flex:none}
+label.set input[type=range]{accent-color:#5f2f9e}
+select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 10px;cursor:pointer}
+.sdf{flex:none;display:flex;gap:8px;justify-content:flex-end;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.sdf button{min-width:110px;padding:0 20px;border-radius:10px}
+.sdf .cancel{background:var(--card);color:var(--soft);border-color:var(--line)}
+.sdf .done{background:var(--pri);color:#fff;border-color:var(--pri)}
+/* ---- draft ---- */
+.draftGrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+.draftGrid h2{font-size:22px;margin-bottom:2px}
+.draftGrid .card>p{margin:0 0 10px;color:var(--soft);font-size:14px}
+.slots{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
+.slot{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);padding:8px 12px;text-align:left;border:1px dashed var(--line);font-weight:400;width:100%}
+.slot.filled{border:1px solid var(--line)}
+.slot.sel{border:2px solid var(--pri);background:var(--prib)}
+.slot .role{font-weight:900;color:var(--soft);width:64px;flex:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.slot .who{flex:1;min-width:0}
+.slot .nm{display:block;font-weight:700;line-height:1.25;font-size:16px}
+.slot .meta{display:block;font-size:13px;color:var(--soft)}
+.tokens{font-size:14px;color:var(--soft);margin:10px 0 0}
+.stratbox{margin-top:14px;padding:12px;background:var(--prib);border-radius:6px}
+.stratbox label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.stratbox select{width:100%;min-height:48px;font-size:15px}
+.stratbox .hint{margin:8px 0 0}
+.reels{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:10px;margin:10px 0 12px}
+.reel{background:var(--fill);border:1px solid var(--line);border-radius:6px;padding:16px 10px 12px;text-align:center;font-size:24px;font-weight:900;min-height:92px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}
+.reel small{display:block;font-size:12px;color:var(--soft);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+.primaryBar{margin-top:12px}
+.primaryBar .btn{min-height:52px;font-size:19px;font-weight:900}
+.draftSecondary{margin-top:8px}
+.draftSecondary button{flex:1 1 120px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:10px}
+.pl{background:var(--card);border:1px solid var(--line);color:var(--pri);border-radius:4px;padding:8px 12px;text-align:left;line-height:1.25;font-weight:400}
+.pl:hover:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
+.pl:hover:not(:disabled) .meta,.pl:hover:not(:disabled) .score{color:#fff}
+.pl.sel{border:2px solid var(--pri);background:var(--prib)}
+.pl .nm{font-weight:700}.pl .meta{font-size:13px;color:var(--soft)}
+/* ---- simulation ---- */
+#simCard{padding:0;overflow:hidden}
+#simHead{position:sticky;top:76px;z-index:35;background:var(--card);padding:12px 16px 0;border-bottom:1px solid var(--line)}
+#stageTitle{font-size:clamp(22px,4vw,28px);font-weight:800;color:var(--pri)}
+#coachLine{margin-top:2px}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--fill);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--soft);font-weight:700}
+.chip b{display:block;color:var(--ok);font-size:16px;white-space:nowrap}
+.chip .cnm{display:block;color:var(--ink);font-size:13px;white-space:nowrap}
+.subt{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:10px}
+.subt::-webkit-scrollbar{display:none}
+.subt button{flex:0 0 auto;white-space:nowrap;background:transparent;color:var(--pri);border-radius:4px 4px 0 0;padding:0 14px;margin-bottom:-1px;font-weight:400;min-height:40px}
+.subt button[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--line) var(--line) var(--card);font-weight:700}
+#stageBody{padding:14px 16px 16px}
+.simPrimary{padding:0 16px 16px}
+.simPrimary .btn{min-height:52px;font-size:18px;font-weight:900}
+#simEmptyState{padding:28px 18px;text-align:center;color:var(--soft)}
+#simEmptyState h2{color:var(--ink);margin-bottom:6px}
+#simFilterEmpty{padding:0 16px 16px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:700;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:6px 8px;border-top:1px solid var(--line)}
+tbody tr:nth-child(odd) td{background:var(--fill)}
+tr.me td{background:var(--prib)!important;font-weight:700}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:4px;margin:8px 0}
+.scrollx table{margin:0}
 table.stats{font-size:12.5px;white-space:nowrap}
-.gcard{background:var(--card2);border:1px solid #4a3780;border-radius:12px;padding:10px 12px;margin:8px 0}
+.log{font-size:14px;line-height:1.55}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0}
 .gcard summary{cursor:pointer;font-size:14px;line-height:1.45}
 .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-.phase{background:#120b24;border:1px solid #4a3780;border-radius:10px;padding:8px;font-size:12.5px;text-align:center}
-.goldsvg{width:100%;height:auto;background:#120b24;border:1px solid #4a3780;border-radius:10px}
-.picklab{flex:1;font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
-.picklab select{width:100%;padding:11px;font-size:15px}
-.picker{background:var(--card2);border:1px solid #4a3780;border-radius:12px;padding:10px 12px;margin:10px 0}
-.series{border-bottom:1px solid #3d2c6e;padding:6px 0}
-@media(min-width:701px){.tabs{display:none}}
-</style></head><body><div class="wrap">
-<h1>🏆 League Era Ball</h1>
-<div class="sub">League v2 draft · Worlds teams only, 2013–2025 · ratings are estimated draft data</div>
+.phase{background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:8px;font-size:12.5px;text-align:center}
+.goldsvg{width:100%;height:auto;background:var(--fill);border:1px solid var(--line);border-radius:4px}
+.picklab{flex:1;font-size:13px;color:var(--soft);display:flex;flex-direction:column;gap:4px;font-weight:700}
+.picklab select{width:100%;min-height:48px;font-size:15px;color:var(--ink)}
+.picker{background:var(--prib);border-radius:6px;padding:12px;margin:12px 0 4px}
+.picker h3{font-size:17px;margin:0 0 8px}
+.series{border-bottom:1px solid var(--line);padding:6px 0}
+.final{background:linear-gradient(160deg,var(--prib),var(--card) 72%);border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:center;box-shadow:0 1px 2px #0000000d;margin-top:14px}
+.final .big{font-size:clamp(30px,6vw,44px);font-weight:900;color:var(--pri);line-height:1}
+.final .legacy{font-size:24px;color:var(--ok);font-weight:900}
+.final table{text-align:left}
+/* ---- strategy sheet (mobile) ---- */
+#stratSheet{display:none;position:fixed;inset:0;z-index:90}
+#stratSheet.on{display:block}
+#stratSheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+#stratSheet .sheet{position:absolute;inset:0;height:100dvh;overflow:hidden;background:var(--card);color:var(--ink);display:flex;flex-direction:column}
+#stratSheet .sheet-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+#stratSheet .sheet-foot{flex:none;position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+#stratSheet h3{font-size:20px;margin:2px 0 10px}
+#stratSheet .srow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;min-height:60px;color:var(--ink);font-size:16px}
+#stratSheet .srow.cur{border:2px solid var(--pri);background:var(--prib)}
+#stratSheet .srow .tick{margin-left:auto;color:var(--ok);font-weight:900}
+#stratSheet .close{width:100%;min-height:52px;background:var(--card);color:var(--soft);border:1px solid var(--line);border-radius:14px;font-size:17px}
+@media(max-width:820px){
+ .draftGrid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .slots .slot:last-child{grid-column:span 2}
+ .slot{flex-direction:column;align-items:flex-start;gap:2px}
+ .slot .role{width:auto}
+ .roster{grid-template-columns:1fr}
+ .roster .pl{min-height:52px;font-size:16px}
+}
+@media(max-width:700px){
+ .wrap{padding:12px 12px calc(70px + env(safe-area-inset-bottom))}
+ body[data-tab=draft] .wrap,body[data-tab=sim] .wrap{padding-bottom:calc(138px + env(safe-area-inset-bottom))}
+ #tabs{position:fixed;left:0;right:0;top:auto;bottom:0;padding:0 0 env(safe-area-inset-bottom);border-bottom:0;border-top:1px solid var(--line)}
+ #tabs .segwrap{max-width:none;display:grid;background:transparent;border:0;border-radius:0;padding:0;gap:0}
+ #tabs button{background:none;border:0;border-radius:0;min-height:46px;padding:0 4px;font-size:14px;font-weight:800;color:var(--soft);flex-direction:row;gap:6px}
+ #tabs button .ic{font-size:16px}
+ #tabs button[aria-selected=true]{background:transparent;color:var(--pri);box-shadow:inset 0 2px 0 var(--pri)}
+ .hero{padding:16px 14px}
+ .hero h1{font-size:32px}
+ .card{padding:14px}
+ #simCard{padding:0}
+ #simHead{top:0;padding:8px 12px 0}
+ #stageTitle{font-size:20px}
+ .chips{margin-top:6px;gap:6px}
+ .chip{padding:4px 10px}.chip b{font-size:15px}
+ .subt{margin-top:6px}.subt button{min-height:38px;padding:0 12px}
+ #stageBody{padding:12px}
+ .primaryBar{position:fixed;left:12px;right:12px;bottom:calc(54px + env(safe-area-inset-bottom));z-index:60;margin:0}
+ body:not([data-tab=draft]) .primaryBar{display:none}
+ .primaryBar .btn{min-height:56px;border-radius:16px;font-size:20px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+ .simPrimary{position:fixed;left:12px;right:12px;bottom:calc(54px + env(safe-area-inset-bottom));z-index:60;padding:0}
+ body:not([data-tab=sim]) .simPrimary{display:none}
+ .simPrimary .btn{min-height:56px;border-radius:16px;font-size:19px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+ dialog#setd{width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;margin:0}
+ #setf{height:100dvh;max-height:none}
+ .setbody{padding:6px 16px 14px}
+ .sdf button{flex:1;min-height:52px}
+}
+</style></head><body data-tab="menu">
+<nav id="tabs" aria-label="Sections"><div class="segwrap" role="tablist">
+ <button type="button" role="tab" data-tab="menu" aria-selected="true"><span class="ic">☰</span>Menu</button>
+ <button type="button" role="tab" data-tab="draft" aria-selected="false"><span class="ic">🎰</span>Draft</button>
+ <button type="button" role="tab" data-tab="sim" aria-selected="false"><span class="ic">🏆</span>Simulation</button>
+</div></nav>
+<main class="wrap">
 
-<div class="card" id="menuCard"><h2 style="margin:4px 0">Menu</h2>
-<div class="seg" id="modeSeg"><button data-mode="classic" class="on">Classic</button><button data-mode="career">Career (5 seasons)</button></div>
-<p class="hint" id="careerInfo"></p>
-<div class="seg" id="presetSeg" style="margin-top:8px"><button data-preset="casual">Casual</button><button data-preset="default" class="on">Default</button><button data-preset="advanced">Advanced</button></div>
-<label class="set">Strategies (picked per series in the draw) <input type="checkbox" id="setStrat" checked></label>
-<label class="set">Dual strategies (primary + secondary) <input type="checkbox" id="setDual"></label>
-<label class="set">Advanced sim view (timeline, gold graph, KDA) <input type="checkbox" id="setAdv" checked></label>
-<label class="set">Coaches <input type="checkbox" id="setCoach"></label>
-<label class="set">Extended season (MSI) <input type="checkbox" id="setExt"></label>
-<label class="set">Show ratings <input type="checkbox" id="setShow"></label>
-<label class="set">Faster spins <input type="checkbox" id="setFast"></label>
-<label class="set">Variance <span><input type="range" id="setVar" min="0.5" max="2" step="0.1" value="1"> <b id="varVal">1.0</b></span></label>
-<label class="set">Bot difficulty <select id="setDiff"><option value="-0.6">Easy</option><option value="0" selected>Normal</option><option value="0.4">Hard</option><option value="0.8">Elite</option></select></label>
-<div id="shopBox"></div><div id="scoreBox"></div></div>
-<div class="card" id="draftCard">
- <div class="slots" id="slots"></div>
- <div class="tokens" id="tokens"></div>
- <div class="reels"><div class="reel"><small>Year</small><span id="reelYear">—</span></div>
- <div class="reel"><small>Team</small><span id="reelTeam">—</span></div></div>
- <button class="btn" id="spinBtn">🎰 Spin year + team</button>
- <div class="row" style="margin-top:8px">
-  <button class="ghost" id="respinTeam">↻ Respin team</button>
-  <button class="ghost" id="respinYear">↻ Respin year</button>
-  <button class="ghost" id="revealBtn">👁 Reveal ratings</button>
+<section class="page" id="page-menu" aria-label="Menu">
+ <div class="card hero" id="menuCard">
+  <h1><span class="eye" aria-hidden="true"></span>League Era Ball</h1>
+  <p class="sub">League v3 · Worlds teams only, 2013–2025 · ratings are estimated draft data. Spin a year and a team, draft your five, then run the season.</p>
+  <span class="mlab">Mode</span>
+  <div class="seg" id="modeSeg"><button type="button" data-mode="classic" class="on">Classic</button><button type="button" data-mode="career">Career (5 seasons)</button></div>
+  <p class="hint" id="careerInfo"></p>
+  <button type="button" id="setb" aria-haspopup="dialog">⚙ Settings</button>
+  <button type="button" id="goDraft">Go to Draft →</button>
  </div>
- <div id="rosterBox"></div>
- <p class="hint">Tap a player, then tap a slot. Off-role: adjacent −1.5, far −3, jungle↔lane −2.5. Flex players (★) play their second role free.</p>
- <label class="set">Default strategy (re-pick each series) <select id="stratSel"><option value="na">N/A</option><option value="invade">⚔ Early invade (variance +)</option><option value="scale">🐉 Scaling comp (+late, −early)</option><option value="swap">🔀 Lane swap (steady)</option><option value="pocket">🎲 Pocket pick (gamble)</option><option value="coin">🌀 Coinflip (variance ++)</option><option value="throw">🗡 Throw (variance +++, rating −)</option><option value="early">🌅 Early comp (beats scaling)</option><option value="teamfight">💥 Teamfight comp (beats pick)</option><option value="pick">🎯 Pick comp (beats split)</option><option value="split">🗺 Split-push (beats early)</option><option value="protect">🛡 Protect ADC</option><option value="ban">🚫 Target ban (vs star/pocket)</option><option value="content">✨ Content game (−rating, +1 legacy)</option></select></label>
- <button class="btn" id="simBtn" disabled>▶ Simulate season</button>
-</div>
+ <div class="card menu-below" id="shopCard"><div id="shopBox"></div></div>
+ <div class="card menu-below" id="scoreCard">
+  <button type="button" id="scoreToggle" aria-expanded="false">🏆 Scoreboard &amp; past games</button>
+  <div id="scoreWrap" hidden><div id="scoreBox"></div></div>
+ </div>
+</section>
 
-<div class="card" id="simCard" hidden>
- <h2 id="stageTitle" style="margin:4px 0"></h2>
- <div id="coachLine" class="hint"></div><div id="stageBody"></div>
- <button class="btn" id="nextBtn" style="margin-top:12px"></button>
+<section class="page" id="page-draft" aria-label="Draft">
+ <div class="draftGrid" id="draftCard">
+  <div class="card" id="teamCard">
+   <h2>Your team</h2>
+   <p>Tap a player, then tap a slot. Off-role: adjacent −1.5, far −3, jungle↔lane −2.5. Flex players (★) play their second role free.</p>
+   <div class="slots" id="slots"></div>
+   <div class="tokens" id="tokens"></div>
+   <div class="stratbox">
+    <label>Default strategy (re-pick each series) <select id="stratSel" class="strat-input" aria-label="Default strategy"><option value="na">N/A</option><option value="invade">⚔ Early invade (variance +)</option><option value="scale">🐉 Scaling comp (+late, −early)</option><option value="swap">🔀 Lane swap (steady)</option><option value="pocket">🎲 Pocket pick (gamble)</option><option value="coin">🌀 Coinflip (variance ++)</option><option value="throw">🗡 Throw (variance +++, rating −)</option><option value="early">🌅 Early comp (beats scaling)</option><option value="teamfight">💥 Teamfight comp (beats pick)</option><option value="pick">🎯 Pick comp (beats split)</option><option value="split">🗺 Split-push (beats early)</option><option value="protect">🛡 Protect ADC</option><option value="ban">🚫 Target ban (vs star/pocket)</option><option value="content">✨ Content game (−rating, +1 legacy)</option></select></label>
+    <p class="hint">Your starting pick for the draw — you can change it before every series.</p>
+   </div>
+  </div>
+  <div class="card" id="machineCard">
+   <h2>Draft machine</h2>
+   <p>Spin a year and a Worlds team, then pick one player.</p>
+   <div class="reels"><div class="reel"><small>Year</small><span id="reelYear">—</span></div>
+   <div class="reel"><small>Team</small><span id="reelTeam">—</span></div></div>
+   <div class="primaryBar">
+    <button type="button" class="btn" id="spinBtn">🎰 Spin year + team</button>
+    <button type="button" class="btn go" id="simBtn" hidden>▶ Simulate season</button>
+   </div>
+   <div class="row draftSecondary">
+    <button type="button" class="ghost" id="respinTeam">↻ Respin team</button>
+    <button type="button" class="ghost" id="respinYear">↻ Respin year</button>
+    <button type="button" class="ghost" id="revealBtn">👁 Reveal ratings</button>
+   </div>
+   <div id="rosterBox"></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-sim" aria-label="Simulation">
+ <div class="card" id="simEmptyState">
+  <h2>No simulation yet</h2>
+  <p>Draft your five on the Draft tab, then simulate the season — it will appear here.</p>
+ </div>
+ <div class="card" id="simCard" hidden>
+  <div id="simHead">
+   <h2 id="stageTitle"></h2>
+   <div id="coachLine" class="hint"></div>
+   <div class="chips" id="simChips" aria-label="Team status"></div>
+   <div class="subt" id="simSubtabs" role="tablist" aria-label="Simulation views">
+    <button type="button" data-sub="all" aria-pressed="true">All</button>
+    <button type="button" data-sub="draw" aria-pressed="false">Draw &amp; strategy</button>
+    <button type="button" data-sub="games" aria-pressed="false">Games</button>
+    <button type="button" data-sub="players" aria-pressed="false">Players</button>
+   </div>
+  </div>
+  <div id="stageBody"></div>
+  <p class="hint" id="simFilterEmpty" hidden>Nothing here yet for this view — try All.</p>
+  <div class="simPrimary"><button type="button" class="btn" id="nextBtn"></button></div>
+ </div>
+ <div id="finalBox"></div>
+</section>
+</main>
+
+<dialog id="setd" aria-labelledby="setTitle">
+ <form method="dialog" id="setf">
+  <div class="sdh"><h2 id="setTitle">⚙ Settings</h2></div>
+  <div class="setbody">
+   <div class="sgrp"><h3>Preset</h3>
+    <div class="seg three" id="presetSeg"><button type="button" data-preset="casual">Casual</button><button type="button" data-preset="default" class="on">Default</button><button type="button" data-preset="advanced">Advanced</button></div>
+   </div>
+   <div class="sgrp"><h3>Game</h3>
+    <label class="set">Strategies (picked per series in the draw) <input type="checkbox" id="setStrat" checked></label>
+    <label class="set">Dual strategies (primary + secondary) <input type="checkbox" id="setDual"></label>
+    <label class="set">Advanced sim view (timeline, gold graph, KDA) <input type="checkbox" id="setAdv" checked></label>
+    <label class="set">Coaches <input type="checkbox" id="setCoach"></label>
+    <label class="set">Extended season (MSI) <input type="checkbox" id="setExt"></label>
+   </div>
+   <div class="sgrp"><h3>Draft &amp; difficulty</h3>
+    <label class="set">Show ratings <input type="checkbox" id="setShow"></label>
+    <label class="set">Faster spins <input type="checkbox" id="setFast"></label>
+    <label class="set">Variance <span><input type="range" id="setVar" min="0.5" max="2" step="0.1" value="1"> <b id="varVal">1.0</b></span></label>
+    <label class="set">Bot difficulty <select id="setDiff"><option value="-0.6">Easy</option><option value="0" selected>Normal</option><option value="0.4">Hard</option><option value="0.8">Elite</option></select></label>
+   </div>
+  </div>
+  <div class="sdf">
+   <button type="button" class="cancel" id="setCancel">Cancel</button>
+   <button type="button" class="done" id="setDone">Done</button>
+  </div>
+ </form>
+</dialog>
+
+<div id="stratSheet" aria-hidden="true">
+ <div class="scrim" data-sheet-cancel></div>
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stratSheetTitle">
+  <div class="sheet-scroll"><h3 id="stratSheetTitle">Choose strategy</h3><div id="stratSheetList"></div></div>
+  <div class="sheet-foot"><button type="button" class="close" data-sheet-cancel>Cancel</button></div>
+ </div>
 </div>
-<div id="finalBox"></div>
-</div><nav class="tabs"><button data-tab="menuCard" class="on">☰ Menu</button><button data-tab="draftCard">🎰 Draft</button><button data-tab="simCard">🏆 Simulation</button></nav>
 <script>
 "use strict";
 const ROLES=["T","J","M","A","S"],RL={T:"Top",J:"Jungle",M:"Mid",A:"ADC",S:"Support"};
@@ -194,13 +415,14 @@ function renderSlots(){const el=$("slots");el.innerHTML="";
   let meta="empty";
   if(p){const pen=penalty(p,r);meta=`${p.team} ${p.year} · ${RL[p.role]}${p.flex?" ★":""}`+
    (pen?` · <span class="pen">−${pen} off-role</span>`:` · <span class="good">in role</span>`)+
-   ` · eff ${eff(p,r).toFixed(1)}`;}
+   ` · eff <span class="score">${eff(p,r).toFixed(1)}</span>`;}
   else if(sel){const pen=penalty(sel,r);meta=pen?`<span class="pen">−${pen} off-role</span>`:`<span class="good">in role</span>`;}
-  b.innerHTML=`<div class="role">${RL[r]}</div><div class="nm">${p?p.name:"—"}</div><div class="meta">${meta}</div>`;
+  b.innerHTML=`<span class="role">${RL[r]}</span><span class="who"><span class="nm">${p?p.name:"—"}</span><span class="meta">${meta}</span></span>`;
   b.onclick=()=>place(r);el.appendChild(b);});
- $("tokens").textContent=`Respins: ${respins} · Reveal: ${reveals}`+
-  (teamRating()?` · Team rating ${teamRating().toFixed(1)} (incl. chemistry +${chemistry().toFixed(1)})`:"");
- $("simBtn").disabled=!ROLES.every(r=>slots[r]);
+ $("tokens").innerHTML=`Respins: ${respins} · Reveal: ${reveals}`+
+  (teamRating()?` · Team rating <span class="score">${teamRating().toFixed(1)}</span> (incl. chemistry +${chemistry().toFixed(1)})`:"");
+ const teamFull=ROLES.every(r=>slots[r]);
+ $("simBtn").disabled=!teamFull;$("simBtn").hidden=!teamFull;$("spinBtn").hidden=teamFull;
  $("respinTeam").disabled=$("respinYear").disabled=spinning||respins<=0||!cur;
  $("revealBtn").disabled=reveals<=0||!cur||cur.revealed;
  $("spinBtn").disabled=spinning||ROLES.every(r=>slots[r]);}
@@ -217,7 +439,7 @@ function renderRoster(){const box=$("rosterBox");box.innerHTML="";
  const g=document.createElement("div");g.className="roster";
  cur.players.forEach(p=>{const b=document.createElement("button");
   b.className="pl"+(sel===p?" sel":"");b.disabled=taken.has(p.name+p.year);
-  b.innerHTML=`<div class="nm">${p.name}${p.flex?" ★":""}</div><div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${(cur.revealed||window.__show||window.__trials)?p.rating:"??"}</div>`;
+  b.innerHTML=`<div class="nm">${p.name}${p.flex?" ★":""}</div><div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${(cur.revealed||window.__show||window.__trials)?'<span class="score">'+p.rating+"</span>":"??"}</div>`;
   b.onclick=()=>{sel=sel===p?null:p;renderSlots();renderRoster();};
   g.appendChild(b);});
  box.appendChild(g);}
@@ -407,28 +629,28 @@ function playSeries(a,b,wins){let aw=0,bw=0;const games=[];
  while(aw<wins&&bw<wins){const d=playGame(a,b);games.push(d);d.wonA?aw++:bw++;}
  return{winner:aw>bw?a:b,loser:aw>bw?b:a,score:`${aw}–${bw}`,aw,bw,games,a,b};}
 function table(rows){return "<table><tr><th>#</th><th>Team</th><th>Form</th><th class=r>W–L</th><th class=r>Rating</th></tr>"+
- rows.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td>${esc(t.name)}</td><td>${formStr(t)}</td><td class=r>${t.w}–${t.l}</td><td class=r>${t.rating.toFixed(1)}</td></tr>`).join("")+"</table>";}
+ rows.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td>${esc(t.name)}</td><td>${formStr(t)}</td><td class=r>${t.w}–${t.l}</td><td class="r score">${t.rating.toFixed(1)}</td></tr>`).join("")+"</table>";}
 function matchupHTML(opp){if(!opp)return"";
  const rows=ROLES.map(r=>{const p=slots[r],o=(opp.players||[]).find(x=>x.role===r);
   if(!p||!o)return"";const diff=eff(p,r)-o.rating;
   const edge=diff>=1.5?'<span class="good">▲ edge</span>':diff<=-1.5?'<span class="pen">▼ behind</span>':"even";
-  return`<tr><td>${RL[r]}</td><td><b>${esc(p.name)}</b> ${eff(p,r).toFixed(1)}<br><span class="hint">${champOf({name:p.name,role:r})}</span></td>
+  return`<tr><td>${RL[r]}</td><td><b>${esc(p.name)}</b> <span class="score">${eff(p,r).toFixed(1)}</span><br><span class="hint">${champOf({name:p.name,role:r})}</span></td>
    <td class="r">${diff>=0?"+":""}${diff.toFixed(1)}<br>${edge}</td>
-   <td class="r"><b>${esc(o.name)}</b> ${o.rating}<br><span class="hint">${champOf(o)}</span></td></tr>`;}).join("");
+   <td class="r"><b>${esc(o.name)}</b> <span class="score">${o.rating}</span><br><span class="hint">${champOf(o)}</span></td></tr>`;}).join("");
  const mine=ROLES.reduce((s,r)=>s+W[r]*eff(slots[r],r),0);
- return`<h3 style="margin:10px 0 4px">⚔ Role matchups vs ${esc(opp.name)} <span class="hint">(${opp.rating.toFixed(1)} · form ${formStr(opp)} · they run ${stratBadge(opp._strat)})</span></h3>
+ return`<h3 style="margin:10px 0 4px">⚔ Role matchups vs ${esc(opp.name)} <span class="hint">(<span class="score">${opp.rating.toFixed(1)}</span> · form ${formStr(opp)} · they run ${stratBadge(opp._strat)})</span></h3>
  <div class="scrollx"><table><tr><th>Role</th><th>You</th><th class=r>Δ</th><th class=r>Them</th></tr>${rows}</table></div>
  <p class="hint">Win probability on ratings alone: <b>${Math.round(winProb(mine,opp.rating)*100)}%</b> · your form ${formStr(myTeam)}</p>`;}
 function pickerHTML(opp){if(!$("setStrat").checked)
-  return`<p class="hint">Strategies are off (Menu). Steady vs ${opp?stratBadge(opp._strat):"—"}.</p>`;
+  return`<p class="hint">Strategies are off (⚙ Settings). Steady vs ${opp?stratBadge(opp._strat):"—"}.</p>`;
  const opts=sel=>Object.entries(STRATS).map(([k,s])=>
   `<option value="${k}" ${k===sel?"selected":""}>${s.i} ${s.n}</option>`).join("");
  const dual=dualAllowed();
  return`<div class="picker"><h3 style="margin:10px 0 4px">🎯 Your strategy ${opp?"vs "+esc(opp.name):"this stage"}</h3>
- <div class="row"><label class="picklab">Primary<select id="pickP">${opts(lastPick.p)}</select></label>
- <label class="picklab">Secondary ${dual?"(dual, 60%)":"🔒"}<select id="pickS" ${dual?"":"disabled"}>${opts(dual?lastPick.s:"na")}</select></label></div>
+ <div class="row"><label class="picklab">Primary<select id="pickP" class="strat-input">${opts(lastPick.p)}</select></label>
+ <label class="picklab">Secondary ${dual?"(dual, 60%)":"🔒"}<select id="pickS" class="strat-input" ${dual?"":"disabled"}>${opts(dual?lastPick.s:"na")}</select></label></div>
  <p class="hint" id="pickNote"></p>
- ${dual?"":'<p class="hint">Dual locked: enable <b>Dual strategies</b> in Menu (Advanced preset) or buy <b>Dual Licence</b> in the career shop.</p>'}
+ ${dual?"":'<p class="hint">Dual locked: enable <b>Dual strategies</b> in ⚙ Settings (Advanced preset) or buy <b>Dual Licence</b> in the career shop.</p>'}
  </div>`;}
 function wirePicker(opp){const P=$("pickP"),S=$("pickS");if(!P)return;
  const upd=()=>{const p=P.value,s=S?S.value:"na",n=$("pickNote");if(!n)return;
@@ -451,15 +673,15 @@ function goldSVG(d,a,b){const w=320,h=90,max=Math.max(6,...d.pts.map(Math.abs))*
  const line=d.pts.map((g,i)=>`${X(i).toFixed(0)},${Y(g).toFixed(0)}`).join(" ");
  const last=d.pts[d.pts.length-1];
  return`<svg class="goldsvg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gold difference graph">
- <line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="#4a3780"/>
- <polyline points="${line}" fill="none" stroke="${d.wonA?"#57d977":"#ff7a7a"}" stroke-width="2.5"/>
- ${d.pts.map((g,i)=>`<circle cx="${X(i)}" cy="${Y(g)}" r="2.5" fill="#f5c542"/>`).join("")}
- <text x="8" y="12" fill="#b7a9dd" font-size="10">${esc(a.name)} gold</text>
- <text x="${w-8}" y="${h-4}" fill="#f5c542" font-size="11" text-anchor="end">${last>=0?"+":""}${last.toFixed(1)}k</text></svg>`;}
+ <line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="currentColor" opacity=".25"/>
+ <polyline points="${line}" fill="none" stroke="${d.wonA?"#28a745":"#dc3545"}" stroke-width="2.5"/>
+ ${d.pts.map((g,i)=>`<circle cx="${X(i)}" cy="${Y(g)}" r="2.5" fill="#8a5cc9"/>`).join("")}
+ <text x="8" y="12" fill="currentColor" opacity=".65" font-size="10">${esc(a.name)} gold</text>
+ <text x="${w-8}" y="${h-4}" fill="currentColor" font-size="11" text-anchor="end">${last>=0?"+":""}${last.toFixed(1)}k</text></svg>`;}
 function statTable(lines,title){return`<p class="hint" style="margin:6px 0 2px"><b>${esc(title)}</b></p>
  <div class="scrollx"><table class="stats"><tr><th>Player</th><th>Champ</th><th class=r>K/D/A</th><th class=r>KDA</th><th class=r>DPM</th><th class=r>Dmg</th><th class=r>GD@10</th><th class=r>KP</th><th class=r>Vis</th></tr>
  ${lines.map(x=>`<tr><td>${RL[x.role][0]} <b>${esc(x.name)}</b></td><td>${esc(x.champ)}</td>
- <td class=r>${x.k}/${x.d}/${x.a}</td><td class=r>${x.kda.toFixed(1)}</td><td class=r>${x.dpm}</td>
+ <td class=r>${x.k}/${x.d}/${x.a}</td><td class="r score">${x.kda.toFixed(1)}</td><td class=r>${x.dpm}</td>
  <td class=r>${x.dmg}k</td><td class=r>${x.gd10>=0?"+":""}${x.gd10}</td><td class=r>${x.kp}%</td><td class=r>${x.vis}</td></tr>`).join("")}</table></div>`;}
 function gameCard(d,a,b,label){const mine=a.me||b.me;
  const head=`${label} ${mine?(d.winner.me?"✅ W":"❌ L"):""} <b>${esc(d.winner.name)}</b> beat ${esc(d.loser.name)} · ${d.dur.toFixed(0)} min · MVP ${esc(d.mvp.name)} (${esc(d.mvp.champ)}, ${d.mvp.k}/${d.mvp.d}/${d.mvp.a})`;
@@ -479,33 +701,37 @@ function seriesHTML(r,label){const seq=r.games.map(d=>d.winner===r.a?"W":"L");
 function myFormHTML(){const rows=ROLES.map(r=>{const s=myStats[r];if(!s)return"";
  const champ=Object.entries(s.champs).sort((x,y)=>y[1]-x[1])[0];
  return`<tr><td>${RL[r]}</td><td><b>${esc(s.name)}</b></td><td>${champ?esc(champ[0]):"—"}</td>
- <td class=r>${s.g}</td><td class=r>${((s.k+s.a)/Math.max(1,s.d)).toFixed(2)}</td>
+ <td class=r>${s.g}</td><td class="r score">${((s.k+s.a)/Math.max(1,s.d)).toFixed(2)}</td>
  <td class=r>${Math.round(s.dpm/s.g)}</td><td class=r>${s.gd>=0?"+":""}${Math.round(s.gd/s.g)}</td>
  <td class=r>${Math.round(s.kp/s.g)}%</td><td class=r>${Math.round(s.vis/s.g)}</td></tr>`;}).join("");
  if(!rows)return"";
- return`<h3 style="margin:12px 0 4px">📊 Your players so far <span class="hint">(form ${formStr(myTeam)} · MVPs ${myMvps})</span></h3>
- <div class="scrollx"><table class="stats"><tr><th>Role</th><th>Player</th><th>Signature</th><th class=r>G</th><th class=r>KDA</th><th class=r>DPM</th><th class=r>GD@10</th><th class=r>KP</th><th class=r>Vis</th></tr>${rows}</table></div>`;}
+ return`<section data-kind="players"><h3 style="margin:12px 0 4px">📊 Your players so far <span class="hint">(form ${formStr(myTeam)} · MVPs ${myMvps})</span></h3>
+ <div class="scrollx"><table class="stats"><tr><th>Role</th><th>Player</th><th>Signature</th><th class=r>G</th><th class=r>KDA</th><th class=r>DPM</th><th class=r>GD@10</th><th class=r>KP</th><th class=r>Vis</th></tr>${rows}</table></div></section>`;}
 function showDraw(title,bodyHTML,opp,btnText,onPlay){$("stageTitle").textContent=title;
  if(window.__applyStrat)window.__applyStrat(stage);
- $("stageBody").innerHTML=bodyHTML+(opp?matchupHTML(opp)+pickerHTML(opp):"");
+ window.__simOpp=opp||null;
+ $("stageBody").innerHTML=`<div data-kind="draw">${bodyHTML}</div>`+(opp?`<div data-kind="draw">${matchupHTML(opp)+pickerHTML(opp)}</div>`:"");
+ if(window.__simStage)window.__simStage();
  wirePicker(opp);const N=$("nextBtn");N.textContent=btnText;
  N.onclick=()=>{if(!opp){onPlay(lastPick);return;}
   const pick=readPick();if(!pick){wirePicker(opp);return;}
   myTeam._strat=pick;onPlay(pick);};window.scrollTo(0,0);}
 function showResults(title,html,btnText,onNext){$("stageTitle").textContent=title;
- $("stageBody").innerHTML=html;const N=$("nextBtn");N.textContent=btnText;
+ $("stageBody").innerHTML=html;if(window.__simStage)window.__simStage();
+ const N=$("nextBtn");N.textContent=btnText;
  N.onclick=onNext;window.scrollTo(0,0);}
 $("simBtn").onclick=()=>{myTeam={name:"Your Team",rating:teamRating(),me:true,w:0,l:0,form:[],
   players:ROLES.map(r=>({name:slots[r].name,role:r,rating:eff(slots[r],r)}))};
  lastPick={p:$("stratSel").value||"na",s:"na"};stratHistory=[];contentUsed=false;
  myStats={};myMvps=0;lastMyArch=null;legacy=0;notes=[];
- $("draftCard").hidden=true;$("simCard").hidden=false;stage=0;drawRegular();};
+ $("simEmptyState").hidden=true;$("simCard").hidden=false;$("finalBox").innerHTML="";stage=0;drawRegular();
+ if(window.__setTab)window.__setTab("sim",true);};
 window.__resetRun=()=>{myStats={};myMvps=0;stratHistory=[];contentUsed=false;lastMyArch=null;ctx=null;};
 // ---- regular season: per-stage draw ----
 function drawRegular(){const names=new Set(),field=[myTeam];
  while(field.length<10){const b=botTeam(names);names.add(b.name);b._strat=botPick(b);field.push(b);}
  ctx={field};
- const fixtures=field.slice(1).map(t=>`<tr><td>${esc(t.name)}</td><td class=r>${t.rating.toFixed(1)}</td><td>${stratBadge(t._strat)}</td></tr>`).join("");
+ const fixtures=field.slice(1).map(t=>`<tr><td>${esc(t.name)}</td><td class="r score">${t.rating.toFixed(1)}</td><td>${stratBadge(t._strat)}</td></tr>`).join("");
  const top=field.slice(1).sort((a,b)=>b.rating-a.rating)[0];
  showDraw("Regular season — draw (BO1 round robin)",
   `<p class="hint">Your 9 fixtures and each bot's strategy for this stage. Pick yours below; it applies all stage. Matchups shown vs the strongest opponent.</p>
@@ -531,7 +757,7 @@ function knockout(cfg){ // cfg:{title,rounds:[{name,pairs,wins}],pairNext(winner
  function step(pairs){const round=cfg.rounds[roundIdx];
   pairs.forEach(([a,b])=>{[a,b].forEach(t=>{if(!t.me)t._strat=botPick(t);});});
   const mp=myPair(pairs);
-  const bracket=pairs.map(([a,b])=>`<tr class="${a.me||b.me?"me":""}"><td>${esc(a.name)} (${a.rating.toFixed(1)})</td><td>vs</td><td>${esc(b.name)} (${b.rating.toFixed(1)})</td><td class="hint">${a.me||b.me?"":stratBadge(a._strat)+" / "+stratBadge(b._strat)}</td></tr>`).join("");
+  const bracket=pairs.map(([a,b])=>`<tr class="${a.me||b.me?"me":""}"><td>${esc(a.name)} (<span class="score">${a.rating.toFixed(1)}</span>)</td><td>vs</td><td>${esc(b.name)} (<span class="score">${b.rating.toFixed(1)}</span>)</td><td class="hint">${a.me||b.me?"":stratBadge(a._strat)+" / "+stratBadge(b._strat)}</td></tr>`).join("");
   const body=`<div class="scrollx"><table>${bracket}</table></div>`+
    (log.length?`<p class="log">${log.join("<br>")}</p>`:"")+
    (mp?"":`<p class="hint">You're not in this round${roundIdx===0&&cfg.byeNote?" ("+cfg.byeNote+")":""} — sim it to see who advances.</p>`);
@@ -586,7 +812,7 @@ function startWorlds(){stage=window.__ext?3:2;
  myGroup.filter(t=>!t.me).forEach(t=>t._strat=botPick(t));
  const opp=myGroup.filter(t=>!t.me).sort((a,b)=>b.rating-a.rating)[0];
  const ghtml=groups.map((g,gi)=>`<p class="log"><b>Group ${"ABCD"[gi]}</b>: `+
-  g.map(t=>`${t.me?"<b>":""}${esc(t.name)} ${t.rating.toFixed(1)}${t.me?"</b>":""}`).join(" · ")+"</p>").join("");
+  g.map(t=>`${t.me?"<b>":""}${esc(t.name)} <span class="score">${t.rating.toFixed(1)}</span>${t.me?"</b>":""}`).join(" · ")+"</p>").join("");
  showDraw("Worlds groups — draw (BO1)",ghtml+
   `<p class="hint">Top 2 per group reach BO5 knockouts, where you re-pick strategy every series.</p>`,
   opp,"▶ Play groups",()=>{
@@ -619,17 +845,17 @@ function startWorlds(){stage=window.__ext?3:2;
       else if(myRound==="SF"){legacy+=5;notes.push("Worlds semifinals +5");}
       else if(myRound==="QF"){legacy+=3;notes.push("Worlds quarterfinals +3");}
       finishSeason();}});});});}
-function finishSeason(){$("simCard").hidden=true;if(window.__finish)window.__finish();
+function finishSeason(){$("simCard").hidden=true;$("simEmptyState").hidden=true;if(window.__finish)window.__finish();
  const roster=ROLES.map(r=>{const p=slots[r];
-  return `${RL[r]}: <b>${esc(p.name)}</b> (${esc(p.team)} ${p.year}, eff ${eff(p,r).toFixed(1)}, ${champOf({name:p.name,role:r})})`;}).join("<br>");
+  return `${RL[r]}: <b>${esc(p.name)}</b> (${esc(p.team)} ${p.year}, eff <span class="score">${eff(p,r).toFixed(1)}</span>, ${champOf({name:p.name,role:r})})`;}).join("<br>");
  $("finalBox").innerHTML=`<div class="final"><div class="big">League Era Ball</div>
-  <p>Team rating ${teamRating().toFixed(1)} · form ${formStr(myTeam)} · MVPs ${myMvps}</p>
+  <p>Team rating <span class="score">${teamRating().toFixed(1)}</span> · form ${formStr(myTeam)} · MVPs <span class="score">${myMvps}</span></p>
   <p class="log">${roster}</p>${myFormHTML()}
   <p class="hint">Strategies used: ${stratHistory.map(esc).join(" → ")||"Steady"}</p>
   <p>${notes.join(" · ")||"No legacy earned"}</p>
   <div class="legacy">Legacy: ${legacy} pts</div>
   <button class="btn" style="margin-top:14px" onclick="location.reload()">↻ Play again</button></div>`;
- window.scrollTo(0,0);}
+ if(window.__setTab)window.__setTab("sim",true);else window.scrollTo(0,0);}
 
 renderSlots();
 
@@ -651,9 +877,7 @@ document.querySelectorAll("#presetSeg button").forEach(b=>b.onclick=()=>{
  const p=b.dataset.preset;$("setStrat").checked=p!=="casual";$("setCoach").checked=p==="advanced";
  $("setDual").checked=p==="advanced";$("setAdv").checked=p!=="casual";
  $("setExt").checked=p==="advanced";$("setVar").value=p==="casual"?0.8:1;$("setDiff").value=p==="advanced"?0.4:0;syncSettings();});
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
- const el=$(b.dataset.tab);if(el&&!el.hidden)el.scrollIntoView({behavior:"smooth"});});
+/* tab navigation lives in the presentation layer below */
 const SHOP=[["reel","🎰 Reel Again",4,"+1 respin"],["look","🔭 Second Look",2,"+1 reveal"],
 ["trials","🧪 Trials",3,"Reveal all your ratings"],["steroids","💉 Steroids",6,"+1 rating, one player"],
 ["wager","🏆 Worlds Wager",5,"+20 if you win Worlds"],["sweep","🎯 Clean Sweep",4,"+12 if you win playoffs + Worlds"],
@@ -676,8 +900,8 @@ function buy(k){const item=SHOP.find(x=>x[0]===k);if(!item||bank<item[2]||owned[
   const open=ROLES.find(r=>!slots[r]);if(open&&p){slots[open]=p;taken.add(p.name+p.year);}else if(p)retired.push(p);}
  save();renderSlots();syncSettings();}
 function renderScores(){let h=[];try{h=JSON.parse(localStorage.getItem("league-era-ball-history")||"[]");}catch(e){}
- $("scoreBox").innerHTML=h.length?`<h3>🏆 Past games</h3><p class="hint">Best legacy ${Math.max(...h.map(x=>x.legacy))} · ${h.length} games<br>`+
- h.slice(-5).reverse().map(x=>`${x.date} — ${x.legacy} pts (${x.mode})`).join("<br>")+"</p>":"";}
+ $("scoreBox").innerHTML=h.length?`<p class="hint">Best legacy <span class="score">${Math.max(...h.map(x=>x.legacy))}</span> · ${h.length} games<br>`+
+ h.slice(-5).reverse().map(x=>`${x.date} — <span class="score">${x.legacy} pts</span> (${x.mode})`).join("<br>")+"</p>":'<p class="hint">No past games yet — finish a season and it will show up here.</p>';}
 window.__applyStrat=function(stage){ // coach only; strategies are picked per series in the draw
  if($("setCoach").checked){if(!coach)coach={name:rnd(COACHES),skill:1+Math.floor(Math.random()*10)};
   window.__coachSd=1+(5.5-coach.skill)*0.06;$("coachLine").textContent=`Coach: ${coach.name} (skill ${coach.skill}/10 — steadier if good)`;}
@@ -703,8 +927,129 @@ new MutationObserver(()=>{const f=$("finalBox");if(mode==="career"&&season<5&&f.
   slots={T:null,J:null,M:null,A:null,S:null};taken.clear();cur=null;sel=null;respins=3;reveals=1;
   legacy=0;notes=[];stage=0;finished=false;owned={};coach=null;window.__trials=false;if(window.__resetRun)window.__resetRun();
   keep.forEach(p=>{p.rating=Math.max(70,Math.min(90,p.rating+gauss()));const open=ROLES.find(r=>!slots[r]&&penalty(p,r)===0)||ROLES.find(r=>!slots[r]);if(open){slots[open]=p;taken.add(p.name+p.year);}});
-  $("finalBox").innerHTML="";$("draftCard").hidden=false;$("simCard").hidden=true;save();renderSlots();renderRoster();syncSettings();window.scrollTo(0,0);};
+  $("finalBox").innerHTML="";$("simCard").hidden=true;$("simEmptyState").hidden=false;save();renderSlots();renderRoster();syncSettings();
+  if(window.__setTab)window.__setTab("draft",true);else window.scrollTo(0,0);};
  f.querySelector(".final")?.appendChild(b);}}).observe($("finalBox"),{childList:true});
 syncSettings();
+
+// ---- presentation layer: tabs / settings dialog / sim header / strategy sheet ----
+(function(){
+ const scrollPos={menu:0,draft:0,sim:0};
+ let curTab="menu";
+ window.__setTab=function(tab,top){
+  if(!scrollPos.hasOwnProperty(tab))return;
+  scrollPos[curTab]=window.scrollY;
+  curTab=tab;document.body.dataset.tab=tab;
+  document.querySelectorAll("#tabs button").forEach(b=>
+   b.setAttribute("aria-selected",b.dataset.tab===tab?"true":"false"));
+  const y=top?0:(scrollPos[tab]||0);
+  requestAnimationFrame(()=>window.scrollTo(0,y));
+ };
+ document.querySelectorAll("#tabs button").forEach(b=>
+  b.addEventListener("click",()=>window.__setTab(b.dataset.tab,false)));
+ $("goDraft").addEventListener("click",()=>window.__setTab("draft",false));
+ // scoreboard behind toggle
+ $("scoreToggle").addEventListener("click",()=>{
+  const w=$("scoreWrap"),open=w.hidden;w.hidden=!open;
+  $("scoreToggle").setAttribute("aria-expanded",open?"true":"false");
+ });
+ // settings dialog: snapshot on open, Cancel restores, Done keeps (live onchange)
+ const dlg=$("setd");let snap=null;
+ const SET_IDS=["setStrat","setDual","setAdv","setCoach","setExt","setShow","setFast","setVar","setDiff"];
+ function takeSnap(){snap={preset:(document.querySelector("#presetSeg button.on")||{}).dataset?.preset||"default",
+  vals:Object.fromEntries(SET_IDS.map(id=>{const el=$(id);
+   return[id,el.type==="checkbox"?el.checked:el.value];}))};}
+ function restoreSnap(){if(!snap)return;
+  SET_IDS.forEach(id=>{const el=$(id);
+   if(el.type==="checkbox")el.checked=snap.vals[id];else el.value=snap.vals[id];});
+  document.querySelectorAll("#presetSeg button").forEach(b=>
+   b.classList.toggle("on",b.dataset.preset===snap.preset));
+  syncSettings();}
+ $("setb").addEventListener("click",()=>{takeSnap();
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");});
+ $("setDone").addEventListener("click",()=>{snap=null;dlg.close();});
+ $("setCancel").addEventListener("click",()=>{restoreSnap();snap=null;dlg.close();});
+ dlg.addEventListener("cancel",()=>{restoreSnap();snap=null;}); // Esc = Cancel
+ // sim header chips + subtabs
+ let sub="all";
+ function chips(){
+  const box=$("simChips");if(!box)return;
+  const parts=[];
+  if(myTeam){
+   parts.push(`<span class="chip"><span class="cnm">Your Team</span><b>${myTeam.rating.toFixed(1)}</b>rating</span>`);
+   parts.push(`<span class="chip"><span class="cnm">Form</span><b>${formStr(myTeam)}</b>W–L ${myTeam.w}–${myTeam.l}</span>`);
+   parts.push(`<span class="chip"><span class="cnm">Legacy</span><b>${legacy} pts</b>so far</span>`);
+  }
+  const opp=window.__simOpp;
+  if(opp)parts.push(`<span class="chip"><span class="cnm">${esc(opp.name)}</span><b>${opp.rating.toFixed(1)}</b>next opponent</span>`);
+  box.innerHTML=parts.join("");
+ }
+ function applyFilter(){
+  const body=$("stageBody");let shown=0;
+  [...body.children].forEach(el=>{
+   let kind=el.dataset?el.dataset.kind:null;
+   if(!kind)kind=el.querySelector&&el.querySelector('[data-kind="players"]')?"players":"games";
+   const show=sub==="all"||kind===sub;
+   el.hidden=!show;if(show)shown++;
+  });
+  $("simFilterEmpty").hidden=!(sub!=="all"&&shown===0);
+ }
+ window.__simStage=function(){
+  sub="all";
+  document.querySelectorAll("#simSubtabs button").forEach(b=>
+   b.setAttribute("aria-pressed",b.dataset.sub==="all"?"true":"false"));
+  chips();applyFilter();
+ };
+ document.querySelectorAll("#simSubtabs button").forEach(b=>
+  b.addEventListener("click",()=>{
+   sub=b.dataset.sub;
+   document.querySelectorAll("#simSubtabs button").forEach(x=>
+    x.setAttribute("aria-pressed",x===b?"true":"false"));
+   applyFilter();
+  }));
+ // late prepends (e.g. Worlds group results) re-filter without resetting the subtab
+ let filtering=false;
+ new MutationObserver(()=>{if(filtering)return;filtering=true;
+  chips();applyFilter();filtering=false;})
+  .observe($("stageBody"),{childList:true});
+ // strategy selects: full-screen sheet on mobile, native on desktop
+ const sheet=$("stratSheet"),list=$("stratSheetList");
+ let sheetSelect=null,suppressClick=false;
+ function closeSheet(){sheet.classList.remove("on");sheet.setAttribute("aria-hidden","true");
+  sheetSelect=null;}
+ function openSheet(sel){
+  sheetSelect=sel;list.innerHTML="";
+  const label=sel.closest("label");
+  $("stratSheetTitle").textContent=sel.id==="stratSel"?"Default strategy":
+   sel.id==="pickS"?"Secondary strategy":"Primary strategy";
+  [...sel.options].forEach(o=>{
+   const b=document.createElement("button");b.type="button";
+   b.className="srow"+(o.value===sel.value?" cur":"");
+   b.innerHTML=`<span>${esc(o.textContent)}</span>`+(o.value===sel.value?'<span class="tick">✓</span>':"");
+   b.addEventListener("click",()=>{
+    if(sheetSelect){sheetSelect.value=o.value;
+     sheetSelect.dispatchEvent(new Event("change",{bubbles:true}));}
+    closeSheet();
+   });
+   list.appendChild(b);
+  });
+  sheet.classList.add("on");sheet.setAttribute("aria-hidden","false");
+  const cur=list.querySelector(".srow.cur");if(cur)cur.scrollIntoView({block:"center"});
+ }
+ document.addEventListener("pointerdown",e=>{
+  const sel=e.target.closest?e.target.closest("select.strat-input"):null;
+  if(!sel||sel.disabled)return;
+  if(!window.matchMedia("(max-width:700px)").matches)return;
+  e.preventDefault();suppressClick=true;openSheet(sel);
+ },true);
+ document.addEventListener("click",e=>{
+  if(suppressClick&&e.target.closest&&e.target.closest("select.strat-input")){
+   e.preventDefault();e.stopPropagation();suppressClick=false;}
+ },true);
+ sheet.querySelectorAll("[data-sheet-cancel]").forEach(el=>
+  el.addEventListener("click",closeSheet));
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&sheet.classList.contains("on"))closeSheet();});
+})();
 
 </script></body></html>
