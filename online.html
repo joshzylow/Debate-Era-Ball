@@ -1262,6 +1262,30 @@ function roomCard(sim,rm,title,elim,fin){
     return `<div class="cellp ${t.mine?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk">${arr(r)}${ORD[r]}</span></div><div class="tn"><span class="tpl" data-tid="${t.id}">${esc(t.name)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}</div>${t.sp.map((p,k)=>`<div class="sv"><span>${esc(p.name)}</span><span>${rm.s[pi][k].toFixed(1)}</span></div>`).join("")}<div class="tt"><span>${elim?(a?(fin?"Champions":"Advances"):"Eliminated"):`${3-r} pt${r===2?"":"s"}`}</span><span>${rm.tot[pi].toFixed(1)}</span></div></div>`;};
   return `<div class="room ${me?"me":""}"><h4>${esc(title)}</h4><div class="rg">${[0,1,2,3].map(cell).join("")}</div></div>`;
 }
+/* Rounds bar: chips are rebuilt every renderSim, which resets the bar's
+   scrollLeft — so preserve the user's swipe on same-stage re-renders, and
+   auto-centre the current round chip when the stage advances (one click
+   per round, no manual swipe). Container-only scroll: page never jumps.
+   If the bar is hidden (mobile tab), defer centring until it is shown. */
+function centerStageChip(smooth){
+  const bar=$("sstages"),st=window.__mSimState&&window.__mSimState.st;
+  if(!bar||st==null||!bar.clientWidth)return;
+  const chip=bar.querySelector(`button[data-st="${st}"]`);if(!chip)return;
+  const target=Math.max(0,bar.scrollLeft+chip.getBoundingClientRect().left-bar.getBoundingClientRect().left-(bar.clientWidth-chip.offsetWidth)/2);
+  const rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(smooth&&!rm&&bar.scrollTo)bar.scrollTo({left:target,behavior:"smooth"});else bar.scrollLeft=target;
+  bar._st=st;bar._pending=false;
+}
+window.__centerStageChip=centerStageChip;
+function setStages(html,st){
+  const bar=$("sstages"),prevLeft=bar.scrollLeft,prevSt=bar._st;
+  bar.innerHTML=html;
+  if(!bar.clientWidth){bar._pending=true;return;} /* hidden: syncChrome centres on show */
+  bar._pending=false;
+  if(prevSt==null)centerStageChip(false); /* load/resume: land on current round */
+  else if(prevSt!==st){bar.scrollLeft=prevLeft;bar._st=st;requestAnimationFrame(()=>centerStageChip(true));}
+  else bar.scrollLeft=prevLeft; /* same stage: keep user's manual swipe */
+}
 function renderSim(){
   const s=A(),sim=s.sim,sec=$("sim");
   if(!sim||!s.simOn){sec.hidden=true;window.__mSimState=null;return;}
@@ -1301,7 +1325,7 @@ function renderSim(){
     nx.forEach(t=>{if(!availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).includes(ON.myStrat.v[t.id]||"na"))ON.myStrat.v[t.id]="na";});
     $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${ns<R?"R"+(ns+1):Fm.outs[ns-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${(ON.myStrat.v[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${ON.myStrat.v[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<small style="color:var(--soft)">Locked in when you press Ready. Tap the highlighted stage to see the draw.</small>`:"";
     $("sstrat").hidden=!nx.length;window.__mSimState.stratIds=nx.map(t=>t.id);}
-  $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
+  setStages([...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join(""),st);
   if(sim.pend&&st===sim.played&&sim.pend.st===st){
     const rooms=sim.pend.rooms,hasMine=T.some(t=>t.mine),spec=mMob&&!hasMine;
     const mineRooms=rooms.filter(seat=>seat.some(id=>T[id].mine));
@@ -1943,7 +1967,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v52 · 16 Dec";
+const BUILD="v53 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2715,6 +2739,7 @@ function syncChrome(){
     if(!swipe.dataset.mbound){swipe.dataset.mbound="1";swipe.addEventListener("scroll",function(){syncRoomPos(swipe);},{passive:true});}
     syncRoomPos(swipe);
   }
+  {var sb=$("sstages");if(sb&&sb._pending&&sb.clientWidth&&window.__centerStageChip)window.__centerStageChip(false);}
   syncMbar();
   decorateMenu();
 }
