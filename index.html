@@ -213,6 +213,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .tpb{padding:9px 12px;border-bottom:1px solid var(--line)}.tpb:last-child{border-bottom:none}.tpb small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .tprec{color:var(--pri);text-decoration:none}.trec{margin:6px 0 0;padding-left:18px;font-size:13px}.trec li{margin:2px 0}
 .sstrat{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0;padding:10px 12px;background:var(--prib);border-radius:6px;font-size:14px}.sstrat select{min-height:34px;margin-left:4px}.stl{font-weight:700}
+.sctl{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;background:var(--prib);border-radius:6px;font-size:14px}.sctl .stln{font-weight:700;white-space:nowrap}.sctl select{min-height:38px;flex:1;min-width:0}.sctl .qbtn{flex:none;width:34px;min-height:34px;font-size:15px}
 .sgt{font-size:11px;font-weight:700;color:var(--pri);border:1px solid var(--pri);border-radius:3px;padding:0 4px;white-space:nowrap}
 .setsum{color:var(--soft);font-size:13px}
 dialog#spd{border:1px solid var(--line);border-radius:8px;padding:0;max-width:680px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}dialog#spd::backdrop{background:rgba(0,0,0,.45)}#spf{padding:14px 18px 18px}
@@ -1235,8 +1236,12 @@ function renderSim(){
   $("schips").innerHTML=chipData.map(({t,tail})=>`<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`).join("");
   const nx=!arch&&G.strat&&(G.stratIn||sim.played>=R)&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
   nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,sim.played<R,teamCtx(sim,t));if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
-  $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${sim.played<R?"R"+(sim.played+1):Fm.outs[sim.played-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,sim.played<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${(sim.strat[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${sim.strat[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<span class="rp">Tap the highlighted stage to see the draw. Tap an icon in a room for what each strategy does.</span>`:"";
-  $("sstrat").hidden=!nx.length;
+  /* Strategy pickers live under each of your room cards in the draw
+     (Your rooms), dropdown + ? guide to its right — no top bar. */
+  const stratCtlFor=t=>{if(!nx.includes(t))return "";const pi=pendSeat(sim,t.id),cur=sim.strat[t.id]||"na";
+    return `<div class="sctl"><span class="stln">${esc(t.name)} <span class="rp">${POS[pi]}</span></span><select data-strat="${t.id}" aria-label="Strategy for ${esc(t.name)}">${availFor(pi,!!sim.pend.final,!!t.carry,sim.played<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${cur===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select><button type="button" class="qbtn" data-sgguide="${cur}" aria-label="What does this strategy do?">?</button></div>`;};
+  $("sstrat").innerHTML="";$("sstrat").hidden=true;
+  window.__mSimState.stratVals=Object.fromEntries(nx.map(t=>[t.id,sim.strat[t.id]||"na"]));
   /* state for the mobile sticky bar: "WUDC QF" + team seed/status + which teams can pick a strategy */
   window.__mSimState.label=`${CAREER()?`S${(arch?TS().career.view:TS().career.si)+1} `:""}${sim.fk} ${st<R?"R"+(st+1):st===R?"Break":({"Semis":"SF"})[Fm.outs[st-R-1].sh]||Fm.outs[st-R-1].sh}`;
   window.__mSimState.teams=chipData.map(c=>({id:c.t.id,name:c.t.name,tail:c.tail,pts:c.pts,rank:c.rank,seed:c.seed}));
@@ -1247,14 +1252,14 @@ function renderSim(){
     if(mMob&&sim.tab!=="mine"&&sim.tab!=="all")sim.tab="mine";
     $("ssubt").innerHTML=mMob?[["mine","Your rooms"],["all","All rooms"]].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join(""):"";
     const rooms=sim.pend.rooms,mineRooms=rooms.filter(seat=>seat.some(id=>T[id].mine));
-    const card=(seat,title)=>`<div class="room ${seat.some(id=>T[id].mine)?"me":""}"><h4>${esc(title)}</h4><div class="rg">${seat.map((id,pi)=>`<div class="cellp ${T[id].mine?"me":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk"></span></div><div class="tn"><span class="tpl" data-tid="${id}">${esc(T[id].name)}</span></div>${T[id].sp.map(p=>`<div class="sv"><span>${spN(p.name)}</span><span></span></div>`).join("")}<div class="tt"><span>${T[id].pts} pt${T[id].pts===1?"":"s"} so far</span><span></span></div></div>`).join("")}</div></div>`;
-    const yourCard=seat=>card(seat,`${seat.filter(id=>T[id].mine).map(id=>T[id].name).join(", ")} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
+    const card=(seat,title,ctl)=>`<div class="room ${seat.some(id=>T[id].mine)?"me":""}"><h4>${esc(title)}</h4><div class="rg">${seat.map((id,pi)=>`<div class="cellp ${T[id].mine?"me":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk"></span></div><div class="tn"><span class="tpl" data-tid="${id}">${esc(T[id].name)}</span></div>${T[id].sp.map(p=>`<div class="sv"><span>${spN(p.name)}</span><span></span></div>`).join("")}<div class="tt"><span>${T[id].pts} pt${T[id].pts===1?"":"s"} so far</span><span></span></div></div>`).join("")}</div>${ctl?seat.map(id=>stratCtlFor(T[id])).join(""):""}</div>`;
+    const yourCard=seat=>card(seat,`${seat.filter(id=>T[id].mine).map(id=>T[id].name).join(", ")} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`,true);
     const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
     $("sbody").innerHTML=mMob
-      ?`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.</p>`+(sim.tab==="all"
+      ?`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.${nx.length?" Pick a strategy under each of your rooms.":""}</p>`+(sim.tab==="all"
         ?`<div class="rooms">${rooms.map(allCard).join("")}</div>`
         :`<div class="rooms mswipe">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`)
-      :`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.</p><div class="rooms">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`;
+      :`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.${nx.length?" Pick a strategy under each of your rooms.":""}</p><div class="rooms">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`;
     return;
   }
   const tabs=mMob
@@ -1617,7 +1622,7 @@ function showTeamPop(el,id){
 document.addEventListener("click",e=>{const p=$("tpop");if(p.hidden)return;if(e.target.closest(".tpx")||!e.target.closest("#tpop")&&!e.target.closest("[data-tid]")){p.hidden=true;return;}
   const a=e.target.closest(".tprec");if(a){e.preventDefault();const d=p.querySelector(".tprd");d.hidden=!d.hidden;}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sgguide]");if(b){e.preventDefault();showSgGuide(b.dataset.sgguide);return;}if(e.target.id==="sgx"){const d=document.getElementById("sgd");if(d)d.close();}});
-$("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el)return;const sim=curSim();sim.strat[+el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;});
+$("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el)return;const sim=curSim();sim.strat[+el.dataset.strat]=el.value;if(window.__mSimState&&window.__mSimState.stratVals)window.__mSimState.stratVals[el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;});
 $("sim").onclick=e=>{const sim=curSim();if(!sim)return;
   const tl=e.target.closest("[data-tid]");if(tl){showTeamPop(tl,+tl.dataset.tid);return;}
   if(e.target.closest("select"))return;
@@ -1722,8 +1727,6 @@ else{
  .mteam .ic.none{opacity:.45;font-weight:400}
  .mteam.has{border-color:var(--pri);background:var(--prib)}
  .mteam:disabled{opacity:1;cursor:default}
- #mhint{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:13px;color:var(--soft)}
- #mguide{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-size:15px;font-weight:800;line-height:1}
  .rooms{grid-template-columns:minmax(0,1fr)}
  /* your rooms: one room at a time, horizontal swipe */
  .rooms.mswipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -1777,7 +1780,7 @@ else{
 }
 </style>
 <div id="mempty" class="card"><h2></h2><p></p></div>
-<div id="mbar"><div id="mtop"><span id="mlabel"></span><button type="button" id="mskip">Skip</button></div><div id="mteams"></div><div id="mhint"><span>Tap a team for strategy</span><button type="button" id="mguide" aria-label="List all strategies">?</button></div></div>
+<div id="mbar"><div id="mtop"><span id="mlabel"></span><button type="button" id="mskip">Skip</button></div><div id="mteams"></div></div>
 <div id="mroompos" aria-live="polite"></div>
 <div id="maction"><button type="button"></button></div>
 <nav id="mtabs" aria-label="Sections">
@@ -1925,16 +1928,14 @@ function syncMbar(){
   bar.style.display="";
   var skip=$("sskip"),showSkip=!!(skip&&!skip.hidden&&!skip.disabled);
   var teams=st.teams.map(function(c){
-    var sel=(st.stratIds||[]).indexOf(c.id)>=0?stratSel(c.id):null;
-    return {c:c,sel:sel,key:sel?sel.value:null};
+    var has=(st.stratIds||[]).indexOf(c.id)>=0;
+    return {c:c,sel:has,key:has?((st.stratVals||{})[c.id]||"na"):null};
   });
-  var anySel=teams.some(function(x){return !!x.sel;});
-  var sig=(st.label||"")+"|"+showSkip+"|"+anySel+"|"+teams.map(function(x){return x.c.id+":"+x.c.name+":"+x.c.tail+":"+(x.key||"-");}).join("|");
+    var sig=(st.label||"")+"|"+showSkip+"|"+teams.map(function(x){return x.c.id+":"+x.c.name+":"+x.c.tail+":"+(x.key||"-");}).join("|");
   if(sig===mbarSig)return;
   mbarSig=sig;
   $("mlabel").textContent=st.label||"";
   $("mskip").style.display=showSkip?"":"none";
-  $("mhint").style.display=anySel?"":"none";
   var wrap=$("mteams");wrap.innerHTML="";
   teams.forEach(function(x){
     var b=document.createElement("button");b.type="button";
@@ -1951,8 +1952,8 @@ function syncMbar(){
     b.appendChild(nm);b.appendChild(tail);
     if(x.sel){
       var stratName=x.key;try{stratName=SGL[x.key]||x.key;}catch(e){}
-      b.title=x.c.name+" — "+x.c.tail+". Strategy: "+stratName+". Tap to change strategy.";
-      b.dataset.mteam=x.c.id;
+      b.title=x.c.name+" — "+x.c.tail+". Strategy: "+stratName+". Pick in the draw, under your room.";
+      b.disabled=true;
     }else{
       b.disabled=true;
       b.title=x.c.name+" — "+x.c.tail;
@@ -1967,11 +1968,6 @@ $("mbar").addEventListener("pointerdown",function(e){
 $("mbar").addEventListener("click",function(e){
   if(!mq.matches)return;
   if(e.target.closest&&e.target.closest("#mskip")){var sk=$("sskip");if(sk&&!sk.hidden)sk.click();return;}
-  if(e.target.closest&&e.target.closest("#mguide")){openGuide();return;}
-  var b=e.target.closest?e.target.closest(".mteam[data-mteam]"):null;
-  if(!b)return;
-  var sel=stratSel(b.dataset.mteam);
-  if(sel)openSheet(sel);
 });
 function setTab(t,auto,mode){
   if(t===tab&&init&&!auto)return; /* re-tapping current tab: stay put */
@@ -2100,7 +2096,7 @@ function openGuide(){
   try{Object.keys(SGL).forEach(function(k){byLabel[SGL[k]]=k;});}catch(e){}
   var rows=[];
   try{rows=SGDETAIL;}catch(e){try{rows=SGROWS;}catch(e2){}}
-  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — tap a team in the sticky bar. It locks in when you press Next round. If Strategies in inrounds is off, strategies apply in elimination rounds only.</p>";
+  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — use the dropdown under your room in the draw. It locks in when you press Next round. If Strategies in inrounds is off, strategies apply in elimination rounds only.</p>";
   rows.forEach(function(r){
     var key=byLabel[r[0]];
     html+='<div class="grow"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
@@ -2185,6 +2181,14 @@ document.addEventListener("keydown",function(e){
     if(type==="pointerdown")openSheet(sel);
   },true);
 });
+/* ? beside the strategy dropdown: full-screen guide on mobile */
+document.addEventListener("click",function(e){
+  if(!mq.matches)return;
+  var q=e.target.closest?e.target.closest(".sctl .qbtn"):null;
+  if(!q)return;
+  e.preventDefault();e.stopPropagation();
+  openGuide();
+},true);
 document.addEventListener("focusin",function(e){
   if(!mq.matches)return;
   var sel=e.target.closest?e.target.closest("select[data-strat]"):null;
