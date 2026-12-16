@@ -1182,6 +1182,30 @@ function curSim(){const s=A();if(s.simOn&&s.sim)return s.sim;if(CAREER()){const 
 function spTot(sim,id,upto){const t=[0,0];for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r]){const pi=rm.t.indexOf(id);if(pi>=0){t[0]+=rm.s[pi][0];t[1]+=rm.s[pi][1];}}return t;}
 function expRow(sim,id,cols,upto,show){const t=sim.T[id],tt=spTot(sim,id,upto);
   return `<tr class="exp"><td colspan="${cols}"><div class="exsp">${t.sp.map((p,k)=>`<span><b>${spN(p.name)}</b> · ${esc(dy(p.y))} · ${esc(p.inst)}${show?` · ${tt[k].toFixed(1)} (${(tt[k]/(upto+1)).toFixed(2)} avg)`:""}</span>`).join("")}${t.chem?`<span>Chemistry +${t.chem.toFixed(1)}</span>`:""}</div></td></tr>`;}
+/* Rounds bar: chips are rebuilt every renderSim, which resets the bar's
+   scrollLeft — so preserve the user's swipe on same-stage re-renders, and
+   auto-centre the current round chip when the stage advances (one click
+   per round, no manual swipe). Container-only scroll: page never jumps.
+   If the bar is hidden (mobile tab), defer centring until it is shown. */
+function centerStageChip(smooth){
+  const bar=$("sstages"),st=window.__mSimState&&window.__mSimState.st;
+  if(!bar||st==null||!bar.clientWidth)return;
+  const chip=bar.querySelector(`button[data-st="${st}"]`);if(!chip)return;
+  const target=Math.max(0,bar.scrollLeft+chip.getBoundingClientRect().left-bar.getBoundingClientRect().left-(bar.clientWidth-chip.offsetWidth)/2);
+  const rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(smooth&&!rm&&bar.scrollTo)bar.scrollTo({left:target,behavior:"smooth"});else bar.scrollLeft=target;
+  bar._st=st;bar._pending=false;
+}
+window.__centerStageChip=centerStageChip;
+function setStages(html,st){
+  const bar=$("sstages"),prevLeft=bar.scrollLeft,prevSt=bar._st;
+  bar.innerHTML=html;
+  if(!bar.clientWidth){bar._pending=true;return;} /* hidden: syncChrome centres on show */
+  bar._pending=false;
+  if(prevSt==null)centerStageChip(false); /* load/resume: land on current round */
+  else if(prevSt!==st){bar.scrollLeft=prevLeft;bar._st=st;requestAnimationFrame(()=>centerStageChip(true));}
+  else bar.scrollLeft=prevLeft; /* same stage: keep user's manual swipe */
+}
 function renderSim(){
   const s=A(),sim=curSim(),sec=$("sim"),arch=!(s.simOn&&s.sim);
   if(!sim){sec.hidden=true;return;}
@@ -1217,7 +1241,7 @@ function renderSim(){
   window.__mSimState.label=`${CAREER()?`S${(arch?TS().career.view:TS().career.si)+1} `:""}${sim.fk} ${st<R?"R"+(st+1):st===R?"Break":({"Semis":"SF"})[Fm.outs[st-R-1].sh]||Fm.outs[st-R-1].sh}`;
   window.__mSimState.teams=chipData.map(c=>({id:c.t.id,name:c.t.name,tail:c.tail,pts:c.pts,rank:c.rank,seed:c.seed}));
   window.__mSimState.stratIds=nx.map(t=>t.id);
-  $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
+  setStages([...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join(""),st);
   const atFinal=st===sim.n-1,isDraw=sim.pend&&st===sim.played&&sim.pend.st===st;
   if(isDraw){
     if(mMob&&sim.tab!=="mine"&&sim.tab!=="all")sim.tab="mine";
@@ -1825,6 +1849,7 @@ function syncChrome(){
     if(!swipe.dataset.mbound){swipe.dataset.mbound="1";swipe.addEventListener("scroll",function(){syncRoomPos(swipe);},{passive:true});}
     syncRoomPos(swipe);
   }
+  {var sb=$("sstages");if(sb&&sb._pending&&sb.clientWidth&&window.__centerStageChip)window.__centerStageChip(false);}
   syncMbar();
   decorateMenu();
   syncMenu();
