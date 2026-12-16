@@ -22,6 +22,13 @@ nav.tabs button{flex:1;background:none;border:0;border-radius:0;color:var(--soft
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:min(560px,94vw);width:560px;padding:0}
 dialog::backdrop{background:#0008}.sheet{padding:18px;max-height:82dvh;overflow:auto}.sheetfoot{position:sticky;bottom:0;background:var(--card);padding:12px 0 2px;display:flex;gap:10px}
 .sticky{position:sticky;top:0;z-index:50;background:var(--bg);padding:10px 0}.headbar{display:flex;gap:10px;overflow-x:auto;align-items:center}
+.reel{height:58px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:linear-gradient(var(--fill),var(--card) 30%,var(--card) 70%,var(--fill));display:flex;align-items:center;justify-content:center;position:relative;margin:8px 0}
+.reel:before,.reel:after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--pri);opacity:.55}.reel:before{top:8px}.reel:after{bottom:8px}
+.reel .big{transition:transform .08s,filter .08s}.reel.spinning .big{filter:blur(1.5px);transform:translateY(3px)}
+.attrcard{text-align:center}.attrcard button{width:100%}.partnergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;max-height:430px;overflow:auto;padding-right:2px}
+.accept{font-weight:800}.accept.hi{color:var(--ok)}.accept.mid{color:light-dark(#b8860b,#e3b341)}.accept.lo{color:var(--bad)}
+.subtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.subtabs button{white-space:nowrap}.chairc{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%;font-size:10px;font-weight:800;vertical-align:middle;transform:translateY(-1px);margin-right:4px}
+.scrollx{overflow-x:auto}.scrollx table{min-width:620px}
 .headbar .card{margin:0;padding:8px 12px;white-space:nowrap}.log{white-space:pre-line}.sel{outline:3px solid var(--pri)}
 @media(min-width:701px){nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}body{padding-top:56px;padding-bottom:90px}#pin{left:auto;right:max(16px,4vw);bottom:18px;min-width:320px}}
 </style></head><body>
@@ -46,6 +53,28 @@ let seed=(Date.now()%2147483647)||1; function rnd(){seed=(seed*48271)%2147483647
 function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();let z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);return clamp(z,-3,3)}
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const DIFF={Easy:-.6,Normal:0,Hard:.4,Elite:.8};
+const RESPINS={Easy:Infinity,Normal:3,Hard:2,Elite:1};
+const BACKGROUNDS=[
+ ["WSDC veteran",1.2,.3,0,3,"Schools Worlds experience. +1.2 base, +0.3 ceiling."],
+ ["MIDC Champion",1,.5,0,3,"Won a major schools title. +1.0 base, +0.5 ceiling."],
+ ["Untrained raw talent",-.8,2,0,6,"No coaching yet. −0.8 base, +2.0 ceiling."],
+ ["Drinker",-.2,0,2,7,"Socials legend. −0.2 base, +2 likeability."],
+ ["School circuit regular",.6,.2,0,10,"Solid schools grounding. +0.6 base, +0.2 ceiling."],
+ ["Debate sibling",.7,0,1,6,"Grew up around tabs and cases. +0.7 base, +1 likeability."],
+ ["Judging circuit kid",.4,.3,1,7,"Judged before competing seriously. +0.4 base, +0.3 ceiling, +1 likeability."],
+ ["MUN kid",.4,0,1,8,"Placards, caucuses, confidence. +0.4 base, +1 likeability."],
+ ["Speech & drama",.5,0,1,7,"Manner for days. +0.5 base, +1 likeability."],
+ ["STEM kid",0,.8,-1,7,"First-principles brain. +0.8 ceiling, −1 likeability."],
+ ["Chess player",0,.7,0,6,"Calculates three extensions deep. +0.7 ceiling."],
+ ["Book club",0,.6,0,7,"Reads everything. +0.6 ceiling."],
+ ["Late bloomer",-.5,1.5,0,6,"Slow start, steep curve. −0.5 base, +1.5 ceiling."],
+ ["Gap-year traveller",0,.4,1,6,"Worldly and unbothered. +0.4 ceiling, +1 likeability."],
+ ["Athlete",.3,0,0,6,"Competitive engine. +0.3 base, burnout builds slower."],
+ ["Content creator",0,-.3,2,5,"Everyone knows you already. −0.3 ceiling, +2 likeability."],
+ ["Quiet grinder",.2,.6,-1,6,"Invisible, relentless. +0.2 base, +0.6 ceiling, −1 likeability."],
+ ["No background",0,0,0,12,"A blank slate. No bonus, no baggage."]];
+function rollBackground(){let tot=BACKGROUNDS.reduce((a,b)=>a+b[4],0),x=rnd()*tot;for(const b of BACKGROUNDS){if((x-=b[4])<0)return{name:b[0],base:b[1],ceil:b[2],like:b[3],desc:b[5]}}return{name:"No background",base:0,ceil:0,like:0,desc:"A blank slate."}}
+function effAttrs(){let b=G.background||{base:0,ceil:0,like:0};return{base:r1(clamp(G.attrs.base+b.base,68,86)),ceil:r1(clamp(G.attrs.ceil+b.ceil,78,90)),like:Math.round(clamp(G.attrs.like+b.like,1,10))}}
 const COACHES=[["Technician","Faster talent growth; relationships grow slower."],["Motivator","Burnout fades faster; form swings positive."],["Talent spotter","Favours high ceilings at trials; growth unlocks faster."],["Old guard","Favours seniors and loyalty at trials."],["Data analyst","Trials weigh season stats over preference."],["Absent","No bonuses. Trials are politics."]];
 const FIRST="Alex Sam Jamie Priya Wei Mei Arjun Sofia Lucas Emma Noah Mia Liam Ava Ethan Zara Omar Lina Felix Nora Ivan Ana Tom Ruth Ben Clara Hugo Maya Daniel Sara Leo Nina Paul Grace Adam Rosa Ken Yuki Hana Min Raj Devi Ivan Petra Jonas Marta".split(" ");
 const LAST="Tan Lim Wong Chen Kumar Singh Patel Nguyen Tran Park Kim Lee Choi Ahmad Rahman Hassan Ibrahim Novak Horak Kovac Nagy Popov Ivanova Smirnov Weber Fischer Schmidt Muller Rossi Russo Dubois Moreau Silva Santos Costa Pereira Khan Ali Ahmed Chowdhury Das Roy Menon Nair Pillai".split(" ");
@@ -53,11 +82,12 @@ let G=null, tab="menu", scrolls={};
 try{G=JSON.parse(localStorage.getItem("myplayer-v1"))}catch(e){}
 function save(){try{localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
 function newGame(){seed=(Date.now()%2147483647)||1;G={phase:"create",name:"",region:"Asia",startYear:2024,year:2024,season:1,
- attrs:{base:rollBase(),ceil:rollCeil(),like:rollLike()},rerolls:{base:3,ceil:3,like:3},style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
+ attrs:{base:rollBase(),ceil:rollCeil(),like:rollLike()},background:rollBackground(),rerolls:{base:3,ceil:3,like:3,bg:3},style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
  apps:[],offers:[],club:null,avg:0,form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,goals:[],elig:{worlds:0,region:0},degreeDone:false,masters:false,transfer:false,
- stage:"train1",log:[],seasonLog:[],trials:null,team:null,failure:null,majors:[],diff:"Normal",prove:0,retired:false};G.avg=G.attrs.base;save();render()}
+ stage:"train1",log:[],seasonLog:[],prep:[],trials:null,team:null,failure:null,majors:[],diff:"Normal",prove:0,retired:false};G.avg=effAttrs().base;save();render()}
 function rollBase(){return r1(clamp(76+gauss()*2.5,70,83))} function rollCeil(){return r1(clamp(82+gauss()*2.6,78,88))} function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
-function baseline(club){return r1(68+(club[1]-76)*0.9)} // stronger club, higher bar
+function baseline(club){return r1(70.5+(club[1]-76)*1.65)} // top schools are a genuinely hard admit
+function clubTier(club){return club[1]>=79.5?"Highly competitive":club[1]>=77.8?"Competitive":club[1]>=76?"Established":"Developing"}
 function clubRoster(club,year){
  const years=Object.keys(club[2]).map(Number).sort((a,b)=>a-b); let y=years.filter(v=>v<=year).pop()||years[0];
  let real=(club[2][y]||[]).map(([n,r])=>({name:n,avg:r,real:1,senior:seniority(club,n,year)}));
@@ -75,12 +105,12 @@ function addRel(n,d,why){let mult=d>0?(0.7+G.attrs.like/12):(1.25-G.attrs.like/2
 function relLabel(v){return v>=60?"Hard preference":v>=30?"Friend":v>=10?"Acquaintance":v<=-40?"Rival":"—"}
 function coach(){return G.coach||COACHES[0]}
 function startSeason(){
- G.stage="train1";G.ap=3;G.form=0;G.trials=null;G.team=null;G.failure=null;G.majors=[];G.seasonLog=[];
+ G.stage="train1";G.ap=3;G.form=0;G.trials=null;G.team=null;G.failure=null;G.majors=[];G.seasonLog=[];G.prep=[];
  G.roster=clubRoster(G.club,G.year); if(!G.coach||rnd()<.25)G.coach=pick(COACHES);
  G.log=[`${G.year} · ${G.club[0]} · Coach: ${coach()[0]}. ${coach()[1]}`];save();
 }
 function growth(perf){ // perf vs expectation in speaks
- let room=Math.max(0,G.attrs.ceil-G.avg), rate=.05+Math.max(0,perf)*.05+(coach()[0]==="Technician"?.05:0)+(coach()[0]==="Talent spotter"?.04:0)-G.burnout/400;
+ let room=Math.max(0,effAttrs().ceil-G.avg), rate=.05+Math.max(0,perf)*.05+(coach()[0]==="Technician"?.05:0)+(coach()[0]==="Talent spotter"?.04:0)-G.burnout/400;
  let g=room*clamp(rate,0,.35); G.avg=r2(clamp(G.avg+g,68,90)); return g;
 }
 const ACTIONS=[
@@ -88,7 +118,6 @@ const ACTIONS=[
  ["Sparring rounds","Variance control and trial readiness; burnout risk.",()=>{G.burnout+=10;G.form+=.15;if(rnd()<.15){G.burnout+=18;return "Sparring helped, but you are cooked."}return "Sharper under pressure."}],
  ["Watch finals / casefile","Unlock ceiling approach; no instant gain.",()=>{G.attrs.ceil=r1(clamp(G.attrs.ceil+.2,78,88));return "Ceiling approach improved."}],
  ["Socials","Likeability and relationships; small form dip.",()=>{G.form-=.1;G.burnout=Math.max(0,G.burnout-12);sample(G.roster,3).forEach(p=>addRel(p.name,7,"Socials"));return "People like you more."}],
- ["Train with a partner","Relationship and chemistry with a clubmate.",()=>{let p=pick(G.roster);addRel(p.name,12,"Trained together");growth(.15);return `Trained with ${p.name}.`}],
  ["Judge a tournament","Coach favour and senior relationships; miss competing.",()=>{G.form-=.05;sample(G.roster.filter(p=>p.senior>=3),2).forEach(p=>addRel(p.name,8,"Judged them well"));return "Seniors noticed your judging."}],
  ["New style gamble","Chance of a permanent jump; chance it beds in badly.",()=>{if(rnd()<.45){G.avg=r2(G.avg+.45);return "New style lands. +0.45 average."}G.avg=r2(G.avg-.25);G.form-=.2;return "New style wobbles. −0.25 for now."}],
  ["Rest","Burnout down; protects growth.",()=>{G.burnout=Math.max(0,G.burnout-30);return "Recovered."}],
@@ -106,6 +135,54 @@ function runIV(name){
  G.form=clamp(G.form+(pts-7)*.03,-.5,.5);
  let line=`${name}: with ${partner.name} · <span class="green">${pts} pts</span> · your avg <span class="green">${r1(avgSpeak)}</span> · ${broke?"broke":"did not break"} · growth +${r2(g)}`;
  G.seasonLog.push(line);G.log.push(line.replace(/<[^>]+>/g,""));return line;
+}
+
+const PREP={Europe:["Cambridge IV","Oxford IV","LSE IV","Vienna IV"],Asia:["Osaka IV","KIDA Open","NEADC","Malaysia Debate Open"]};
+function judgePanel(){let names=sample(G.roster,3).map(p=>p.name);while(names.length<3)names.push(pick(FIRST)+" "+pick(LAST));return{names,skill:5+gauss()*1.6}}
+function prepField(partner){
+ let clubs=CLUBS[G.region],teams=[{name:G.club[0]+" "+(G.team?G.team.tier:"A"),inst:G.club[0],you:true,avg:(G.avg+partner.avg)/2,partner:partner.name,pts:0,speaks:0}];
+ let guard=0;
+ while(teams.length<32&&guard++<500){let c=pick(clubs),roster=clubRoster(c,G.year);if(roster.length<2)continue;let two=sample(roster,2);
+  let off=G.region==="Asia"?.65:0; // regional pool: Asian field drawn from actual Asian tabs, slightly weaker depth
+  teams.push({name:c[0]+" "+pick(["A","B","C","D"]),inst:c[0],avg:(two[0].avg+two[1].avg)/2-off+DIFF[G.diff],pts:0,speaks:0})}
+ return teams;
+}
+function playPrepRoom(room,judge){
+ room.forEach(t=>{let sd=clamp(.5+(5.5-judge.skill)*.06,.25,.85);t.roundSpeak=r2(t.avg+gauss()*sd);t.speaks+=t.roundSpeak});
+ [...room].sort((a,b)=>b.roundSpeak-a.roundSpeak).forEach((t,i)=>t.pts+=3-i);
+}
+function runPrep(name){
+ let partner=G.team?{name:G.team.partner,avg:G.team.partnerAvg}:pick(G.roster);
+ let teams=prepField(partner),rounds=[];
+ for(let r=1;r<=5;r++){
+  let order=[...teams].sort((a,b)=>b.pts-a.pts||b.speaks-a.speaks);if(r===1)order=sample(teams,teams.length);
+  let yourRoom=null,judge=judgePanel();
+  for(let i=0;i<order.length;i+=4){let room=order.slice(i,i+4);playPrepRoom(room,room.some(t=>t.you)?judge:judgePanel());if(room.some(t=>t.you))yourRoom=room}
+  rounds.push({r,judges:judge.names,room:yourRoom.map(t=>({name:t.name,you:!!t.you,speak:t.roundSpeak,pts:t.pts}))});
+ }
+ let standings=[...teams].sort((a,b)=>b.pts-a.pts||b.speaks-a.speaks);standings.forEach((t,i)=>t.rank=i+1);
+ let you=teams.find(t=>t.you),broke=you.rank<=8,bracket=[];
+ if(broke){
+  let alive=standings.slice(0,8);
+  for(const stage of ["Quarterfinal","Semifinal","Final"]){
+   let next=[],rooms=[];
+   for(let i=0;i<alive.length;i+=4){let room=alive.slice(i,i+4);room.forEach(t=>t.roundSpeak=r2(t.avg+gauss()*.5));
+    let ranked=[...room].sort((a,b)=>b.roundSpeak-a.roundSpeak);rooms.push(ranked.map(t=>({name:t.name,you:!!t.you,speak:t.roundSpeak})));
+    next.push(...(stage==="Final"?ranked.slice(0,1):ranked.slice(0,2)))}
+   bracket.push({stage,rooms});alive=next;if(!alive.some(t=>t.you)&&stage!=="Final"){/* still record remaining bracket */}
+  }
+ }
+ let finish=!broke?"Did not break":bracket.some(b=>b.stage==="Final"&&b.rooms.flat().some(t=>t.you&&t===b.rooms.flat()[0]))?"Champions":
+   bracket.some(b=>b.stage==="Final"&&b.rooms.flat().some(t=>t.you))?"Finalist":
+   bracket.some(b=>b.stage==="Semifinal"&&b.rooms.flat().some(t=>t.you))?"Semifinalist":"Quarterfinalist";
+ let legacy=finish==="Champions"?2:finish==="Finalist"?1:0;G.legacy+=legacy;
+ let perf=(you.speaks/5)-G.avg,g=growth(perf*.6);
+ addRel(partner.name,broke?10:you.pts>=7?4:-3,`${name} ${G.year}: ${finish}`);
+ G.form=clamp(G.form+(you.pts-7.5)*.025,-.5,.5);
+ let res={name,partner:partner.name,pts:you.pts,rank:you.rank,finish,legacy,rounds,bracket,standings:standings.slice(0,12).map(t=>({rank:t.rank,name:t.name,pts:t.pts,you:!!t.you}))};
+ G.prep.push(res);
+ let line=`${name}: with ${partner.name} · <span class="green">${you.pts} pts</span> · rank ${you.rank}/32 · ${finish} · growth +${r2(g)}`;
+ G.seasonLog.push(line);G.log.push(line.replace(/<[^>]+>/g,""));return res;
 }
 function runTrials(){
  let cands=G.roster.map(p=>({name:p.name,avg:p.avg,senior:p.senior,you:false}));
@@ -153,7 +230,7 @@ function simMajor(name,rounds,breakSize,eligKey){
 }
 function failureActivity(kind){
  if(kind==="reserve"){sample(G.roster,3).forEach(p=>addRel(p.name,6,"Reserve/judge at majors"));G.legacy+=1;return "Reserve/judge: relationships up, legacy +1, you watched every elim."}
- if(kind==="lesser"){let r=runIV("Lesser major (B/C)");return "B/C lesser major run. "+r}
+ if(kind==="lesser"){let r=runPrep("Lesser major (B/C)");return `B/C lesser major: ${r.finish}, rank ${r.rank}.`}
  if(kind==="transfer"){G.transfer=true;return "Transfer requested. You will apply again next season; relationships partly reset."}
  G.prove=.35;return "Prove them wrong: +0.35 trial score next season. Fuel acquired."
 }
@@ -171,35 +248,41 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>setTab(b.d
 function pin(label,fn){let p=$("#pin");if(!label){p.hidden=true;p.onclick=null;return}p.hidden=false;p.textContent=label;p.onclick=fn}
 function header(){if(!G||!G.club)return"";return `<div class="sticky"><div class="headbar">
  <div class="card"><b>${esc(G.name||"You")}</b> · ${esc(G.club[0])} ${G.year}</div>
- <div class="card">Avg <span class="green">${r1(G.avg)}</span></div><div class="card">Ceiling ${G.attrs.ceil}</div>
- <div class="card">Likeability ${G.attrs.like}</div><div class="card">Burnout ${Math.round(G.burnout)}</div>
+ <div class="card">Avg <span class="green">${r1(G.avg)}</span></div><div class="card">Ceiling ${effAttrs().ceil}</div>
+ <div class="card">Likeability ${effAttrs().like}</div><div class="card">Burnout ${Math.round(G.burnout)}</div>
  <div class="card">Legacy <span class="green">${G.legacy}</span></div>
  <div class="card">Eligibility W ${G.elig.worlds}/4 · ${G.region==="Europe"?"Euros":"ABP"} ${G.elig.region}/4</div></div></div>`}
 function render(){
+ if(G){G.background=G.background||{name:"No background",base:0,ceil:0,like:0,desc:"A blank slate."};G.rerolls=G.rerolls||{base:3,ceil:3,like:3,bg:3};if(G.rerolls.bg===undefined)G.rerolls.bg=3;G.prep=G.prep||[]}
  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
  ["menu","career","season"].forEach(t=>$("#tab-"+t).hidden=t!==tab);
- if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v2 · full ABP/EUDC tab rosters</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
+ if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v3 · full ABP/EUDC tab rosters</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
  renderMenu();renderCareer();renderSeason();if(tab==='career')pin(null);
 }
 function renderMenu(){
  let el=$("#tab-menu");
  if(G.phase==="create"){
-  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p>Roll your attributes. Apply to five universities. Earn your majors spot.</p></div>
+  let ea=effAttrs(),resp=RESPINS[G.diff];
+  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
   <div class="card"><div class="row"><label>Name <input id="nm" value="${esc(G.name)}" placeholder="Your name"></label>
   <label>Region <select id="reg"><option ${G.region==="Asia"?"selected":""}>Asia</option><option ${G.region==="Europe"?"selected":""}>Europe</option></select></label>
   <label>Start year <select id="yr">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
-  <button class="btn-s" onclick="openSettings()">⚙ Settings</button></div></div>
-  <div class="grid">${[["base","Base talent",G.attrs.base],["ceil","Growth ceiling",G.attrs.ceil],["like","Likeability",G.attrs.like]].map(([k,l,v])=>`
-   <div class="card"><div class="soft">${l}</div><div class="big green">${v}</div><button class="btn-o" ${G.rerolls[k]?"":"disabled"} onclick="reroll('${k}')">Reroll (${G.rerolls[k]} left)</button></div>`).join("")}</div>
+  <label>Difficulty <select id="cdiff" onchange="setCreateDiff(this.value)">${["Easy","Normal","Hard","Elite"].map(d=>`<option ${d===G.diff?"selected":""}>${d}</option>`).join("")}</select></label>
+  <button class="btn-s" onclick="openSettings()">⚙ Settings</button></div>
+  <p class="soft small">Respins per attribute: <b>${resp===Infinity?"∞ (Easy)":resp}</b>. Difficulty also shifts field strength.</p></div>
+  <div class="grid">${[["base","Base talent",ea.base],["ceil","Growth ceiling",ea.ceil],["like","Likeability",ea.like]].map(([k,l,v])=>`
+   <div class="card attrcard"><div class="soft">${l}</div><div class="reel" id="reel-${k}"><div class="big green">${v}</div></div><button class="btn-o" ${G.rerolls[k]?"":"disabled"} onclick="reroll('${k}')">🎰 Respin (${G.rerolls[k]===Infinity?"∞":G.rerolls[k]+" left"})</button></div>`).join("")}
+   <div class="card attrcard"><div class="soft">Background</div><div class="reel" id="reel-bg"><div class="big" style="font-size:21px">${esc(G.background.name)}</div></div>
+   <p class="soft small">${esc(G.background.desc)}</p><button class="btn-o" ${G.rerolls.bg?"":"disabled"} onclick="reroll('bg')">🎰 Respin (${G.rerolls.bg===Infinity?"∞":G.rerolls.bg+" left"})</button></div></div>
   <div class="card">Style <b>${G.style}</b> · Position <b>${G.pos}</b> · Temperament <b>${G.temp}</b></div>`;
   pin("Choose 5 universities →",()=>{G.name=$("#nm").value.trim()||"You";G.region=$("#reg").value;G.startYear=+$("#yr").value;G.year=G.startYear;G.phase="apply";G.apps=[];save();render()});return;
  }
  if(G.phase==="apply"){
   let clubs=CLUBS[G.region];
-  el.innerHTML=`<div class="hero"><h1>${G.masters&&G.degreeDone?"Masters applications":"University applications"}</h1><p>Pick 5. Better clubs need a higher base to apply. One offer is guaranteed.</p></div>
-  <div class="card row spread"><span>Base <span class="green">${G.attrs.base}</span> · Selected ${G.apps.length}/5</span><button class="btn-s" onclick="openSettings()">⚙ Settings</button></div>
-  <div class="grid">${clubs.map((c,i)=>{let b=baseline(c),ok=G.attrs.base>=b,sel=G.apps.includes(i);return `<div class="card ${sel?"sel":""}"><h3>${esc(c[0])}</h3>
-   <p class="soft small">Club avg ${c[1]} · application baseline ${b}</p><button class="${sel?"btn-p":"btn-o"}" ${ok?"":"disabled"} onclick="toggleApp(${i})">${sel?"Selected":ok?"Apply":"Base too low"}</button></div>`}).join("")}</div>
+  el.innerHTML=`<div class="hero"><h1>${G.masters&&G.degreeDone?"Masters applications":"University applications"}</h1><p>Pick 5. The best schools are hard admits. One offer is guaranteed.</p></div>
+  <div class="card row spread"><span>Base <span class="green">${effAttrs().base}</span> · Selected ${G.apps.length}/5</span><button class="btn-s" onclick="openSettings()">⚙ Settings</button></div>
+  <div class="grid">${clubs.map((c,i)=>{let b=baseline(c),ok=effAttrs().base>=b,sel=G.apps.includes(i);return `<div class="card ${sel?"sel":""}"><h3>${esc(c[0])}</h3>
+   <p class="soft small">${clubTier(c)} · application baseline ${b}</p><button class="${sel?"btn-p":"btn-o"}" ${ok?"":"disabled"} onclick="toggleApp(${i})">${sel?"Selected":ok?"Apply":"Base too low"}</button></div>`}).join("")}</div>
   ${G.offers.length?`<div class="card"><h2>Offers</h2><div class="row">${G.offers.map(i=>`<button class="btn-p" onclick="acceptOffer(${i})">${esc(clubs[i][0])}</button>`).join("")}</div></div>`:""}`;
   pin(G.offers.length?null:"Submit applications",G.offers.length?null:submitApps);return;
  }
@@ -209,12 +292,18 @@ function renderMenu(){
  ${header()}`;
  pin(G.retired?null:"Go to Season →",G.retired?null:()=>setTab("season"));
 }
-function reroll(k){if(!G.rerolls[k])return;G.rerolls[k]--;G.attrs[k]=k==="base"?rollBase():k==="ceil"?rollCeil():rollLike();if(k==="base")G.avg=G.attrs.base;save();render()}
+function setCreateDiff(d){G.diff=d;let n=RESPINS[d];G.rerolls={base:n,ceil:n,like:n,bg:n};save();render()}
+function spinReel(k,finalText,done){let el=document.querySelector("#reel-"+k);if(!el){done();return}el.classList.add("spinning");let box=el.firstElementChild,t=0;
+ let iv=setInterval(()=>{t++;box.textContent=k==="bg"?pick(BACKGROUNDS)[0]:k==="like"?1+Math.floor(Math.random()*10):r1(72+Math.random()*14);
+  if(t>=11){clearInterval(iv);el.classList.remove("spinning");done()}},55)}
+function reroll(k){if(!G.rerolls[k])return;if(G.rerolls[k]!==Infinity)G.rerolls[k]--;
+ spinReel(k,"",()=>{if(k==="bg")G.background=rollBackground();else G.attrs[k]=k==="base"?rollBase():k==="ceil"?rollCeil():rollLike();
+  G.avg=effAttrs().base;save();render()})}
 function toggleApp(i){let j=G.apps.indexOf(i);if(j>=0)G.apps.splice(j,1);else if(G.apps.length<5)G.apps.push(i);save();render()}
 function submitApps(){
  if(G.apps.length!==5){alert("Pick exactly 5 universities.");return}
  let clubs=CLUBS[G.region];
- G.offers=G.apps.filter(i=>rnd()<clamp(.25+(G.attrs.base-baseline(clubs[i]))*.18+(G.attrs.like-5)*.02,.08,.92));
+ G.offers=G.apps.filter(i=>rnd()<clamp(.10+(effAttrs().base-baseline(clubs[i]))*.11+(effAttrs().like-5)*.015,.03,.82));
  if(!G.offers.length)G.offers=[G.apps.reduce((a,b)=>baseline(clubs[a])<baseline(clubs[b])?a:b)];
  save();render();
 }
@@ -223,14 +312,26 @@ function renderCareer(){
  let el=$("#tab-career"); if(!G.club){el.innerHTML=`<div class="card">Create your player and accept a university offer first.</div>`;return}
  let rels=Object.entries(G.rel).sort((a,b)=>b[1]-a[1]);
  el.innerHTML=`${header()}
- <div class="grid"><div class="card"><h2>Character</h2><p>Base ${G.attrs.base} · Ceiling ${G.attrs.ceil} · Likeability ${G.attrs.like}<br>Current avg <span class="green">${r1(G.avg)}</span> · Form ${r2(G.form)} · Burnout ${Math.round(G.burnout)}</p>
- <div class="bar"><i style="width:${clamp((G.avg-68)/(G.attrs.ceil-68)*100,0,100)}%"></i></div><p class="soft small">Progress to ceiling</p></div>
+ <div class="grid"><div class="card"><h2>Character</h2><p>Base ${effAttrs().base} · Ceiling ${effAttrs().ceil} · Likeability ${effAttrs().like}<br>Background: <b>${esc(G.background.name)}</b> — ${esc(G.background.desc)}<br>Current avg <span class="green">${r1(G.avg)}</span> · Form ${r2(G.form)} · Burnout ${Math.round(G.burnout)}</p>
+ <div class="bar"><i style="width:${clamp((G.avg-68)/(effAttrs().ceil-68)*100,0,100)}%"></i></div><p class="soft small">Progress to ceiling</p></div>
  <div class="card"><h2>Coach</h2><p><b>${coach()[0]}</b><br>${coach()[1]}</p><p class="soft small">Degree: ${G.region==="Europe"?"3 years":"4 years"}${G.masters?" · masters move used":""}</p></div>
  <div class="card"><h2>Legacy</h2><div class="big green">${G.legacy}</div><p class="soft small">Worlds eligibility ${G.elig.worlds}/4 · ${G.region==="Europe"?"Euros":"ABP"} ${G.elig.region}/4</p></div></div>
  <div class="card"><h2>${esc(G.club[0])} roster ${G.year}</h2><table><tr><th>Speaker</th><th>Avg</th><th>Seniority</th><th>Relationship</th></tr>
  ${G.roster.map(p=>`<tr><td>${esc(p.name)}</td><td class="green">${r1(p.avg)}</td><td>${p.senior}</td><td>${relOf(p.name)} ${relLabel(relOf(p.name))}</td></tr>`).join("")}</table></div>
  <div class="card"><h2>Relationships</h2>${rels.length?rels.map(([n,v])=>`<span class="chip">${esc(n)} ${v} ${relLabel(v)}</span>`).join(""):"<p class='soft'>None yet. Train, socialise, win together.</p>"}</div>
  <div class="card"><h2>History</h2><p class="log">${G.history.slice(-30).map(h=>`${h.year} · ${esc(h.who)} — ${esc(h.why)}`).join("\n")||"Nothing yet."}</p></div>`;
+}
+function prepCard(res){
+ if(!res)return"";
+ return `<div class="card"><h2>${esc(res.name)} · advanced sim</h2>
+ <p>With <b>${esc(res.partner)}</b> · <span class="green">${res.pts} pts</span> · rank ${res.rank}/32 · <b>${res.finish}</b>${res.legacy?` · legacy +${res.legacy}`:""}</p>
+ <h3>Your rooms</h3><div class="scrollx"><table><tr><th>Rd</th><th>Room (team speaks)</th><th>Judges</th></tr>
+ ${res.rounds.map(r=>`<tr><td>${r.r}</td><td>${r.room.map(t=>`${t.you?"<b>":""}${esc(t.name)} <span class="green">${t.speak}</span>${t.you?"</b>":""}`).join(" · ")}</td>
+ <td class="small"><span class="chairc">C</span>${r.judges.map(esc).join(", ")}</td></tr>`).join("")}</table></div>
+ <h3>Standings (top 12 · break to quarters)</h3><div class="scrollx"><table><tr><th>#</th><th>Team</th><th>Pts</th></tr>
+ ${res.standings.map(t=>`<tr><td>${t.rank}</td><td>${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""}</td><td class="green">${t.pts}</td></tr>`).join("")}</table></div>
+ ${res.bracket.length?`<h3>Break bracket</h3>${res.bracket.map(b=>`<p><b>${b.stage}</b><br>${b.rooms.map(room=>room.map(t=>`${t.you?"<b>":""}${esc(t.name)} <span class="green">${t.speak}</span>${t.you?"</b>":""}`).join(" · ")).join("<br>")}</p>`).join("")}`:""}
+ </div>`;
 }
 function renderSeason(){
  let el=$("#tab-season"); if(!G.club){el.innerHTML=`<div class="card">No club yet.</div>`;if(tab==="season")pin(null);return}
@@ -239,12 +340,20 @@ function renderSeason(){
   <button class="btn-p" onclick="newGame()">New player</button></div>`;el.innerHTML=body;if(tab==="season")pin(null);return}
  if(G.stage==="train1"||G.stage==="train2"){
   body+=`<div class="card"><h2>Training · ${G.ap} AP left</h2><div class="grid">${ACTIONS.map((a,i)=>`<div class="card"><h3>${a[0]}</h3><p class="soft small">${a[1]}</p>
-   <button class="btn-o" ${G.ap?"":"disabled"} onclick="doAction(${i})">Do it (1 AP)</button></div>`).join("")}</div></div>`;
-  el.innerHTML=body; if(tab==="season")pin(G.stage==="train1"?"Start regular season →":"Go to trials →",nextStage); return;
+   <button class="btn-o" ${G.ap?"":"disabled"} onclick="doAction(${i})">Do it (1 AP)</button></div>`).join("")}</div>
+    <h3 style="margin-top:14px">Train with someone (1 AP)</h3><p class="soft small">Stronger speakers refuse more often; relationship and likeability help. Refusal still spends the AP.</p>
+    <div class="partnergrid">${G.roster.map(p=>{let ch=acceptChance(p),cls=ch>=70?"hi":ch>=45?"mid":"lo";
+     return `<div class="card" style="margin:0"><b>${esc(p.name)}</b><br><span class="soft small">Avg ${r1(p.avg)} · seniority ${p.senior} · relationship ${relOf(p.name)}</span><br>
+     <span class="accept ${cls}">${ch}% likely to accept</span><br><button class="btn-o" ${G.ap?"":"disabled"} onclick="trainWith('${esc(p.name).replace(/'/g,"\\'")}')">Ask to train</button></div>`}).join("")}</div>
+</div>`;
+  el.innerHTML=body; if(tab==="season")pin(G.stage==="train1"?"Go to trials →":"Play majors →",nextStage); return;
  }
- if(G.stage==="regular"){
-  body+=`<div class="card"><h2>Regular season</h2><p>${G.seasonLog.join("<br>")||"Three IVs, rotating partners. Performance drives growth."}</p></div>`;
-  el.innerHTML=body; if(tab==="season")pin(G.seasonLog.length<3?`Play IV ${G.seasonLog.length+1} →`:"Mid-season training →",nextStage); return;
+ if(G.stage==="prep"){
+  let names=PREP[G.region];
+  body+=`<div class="card"><h2>Prep tournaments</h2><p>${names.map((n,k)=>`<span class="chip">${k<G.prep.length?"✓ ":""}${n}</span>`).join("")}</p>
+  <p class="soft small">32 teams · 5 rounds · break to quarters · judged rooms. ${G.region==="Asia"?"Field drawn from actual Asian teams of the era.":"Field drawn from actual European teams of the era."}</p>
+  <p>${G.seasonLog.join("<br>")||"Trials are done. Now prove it on the circuit."}</p></div>${prepCard(G.prep[G.prep.length-1])}`;
+  el.innerHTML=body; if(tab==="season")pin(G.prep.length<4?`Play ${names[G.prep.length]} →`:"Mid-season training →",nextStage); return;
  }
  if(G.stage==="trials"){
   let t=G.trials;
@@ -253,7 +362,7 @@ function renderSeason(){
   <p>${G.team?`You made <b>${esc(G.club[0])} ${G.team.tier}</b> with ${esc(G.team.partner)}.`:"You missed selection. Pick what to do — the season is not over."}</p>
   ${G.failure==="choose"?`<div class="row">${[["reserve","Reserve / judge"],["lesser","B/C lesser major"],["transfer","Request transfer"],["prove","Prove them wrong"]].map(([k,l])=>`<button class="btn-o" onclick="chooseFailure('${k}')">${l}</button>`).join("")}</div>`:""}
   ${G.failure&&G.failure!=="choose"?`<p>${G.failure}</p>`:""}</div>`;
-  el.innerHTML=body; if(tab==="season")pin(G.failure==="choose"?null:"Play majors →",G.failure==="choose"?null:nextStage); return;
+  el.innerHTML=body; if(tab==="season")pin(G.failure==="choose"?null:"Play prep tournaments →",G.failure==="choose"?null:nextStage); return;
  }
  if(G.stage==="majors"){
   body+=`<div class="card"><h2>Majors</h2>
@@ -264,14 +373,20 @@ function renderSeason(){
  }
  el.innerHTML=body;
 }
-function stageLabel(){return {train1:"Pre-season training",regular:"Regular season",train2:"Mid-season training",trials:"Trials",majors:"Majors",retired:"Retired"}[G.stage]||G.stage}
-function doAction(i){if(!G.ap)return;G.ap--;let msg=ACTIONS[i][2]();G.log.push(msg);save();render()}
+function stageLabel(){return {train1:"Pre-season training",prep:"Prep tournaments",train2:"Mid-season training",trials:"Trials",majors:"Majors",retired:"Retired"}[G.stage]||G.stage}
+function acceptChance(p){let gap=p.avg-G.avg;return Math.round(clamp(58+relOf(p.name)*.45+effAttrs().like*2-Math.max(0,gap)*9+Math.min(0,gap)*2-(p.senior>=4?6:0),5,95))}
+function trainWith(name){if(!G.ap)return;let p=G.roster.find(x=>x.name===name);if(!p)return;G.ap--;let ch=acceptChance(p);
+ if(rnd()*100<ch){addRel(p.name,12,"Trained together");let g=growth(p.avg>G.avg?.35:.15);G.burnout+=G.background.name==="Athlete"?4:7;
+  G.log.push(`${p.name} accepted (${ch}%): trained together, relationship up, growth +${r2(g)}.`)}
+ else{addRel(p.name,-2,"Training request refused");G.log.push(`${p.name} refused (${ch}% accept chance). AP spent; try someone closer to your level or build the relationship first.`)}
+ save();render()}
+function doAction(i){if(!G.ap)return;G.ap--;let before=G.burnout;let msg=ACTIONS[i][2]();if(G.background.name==="Athlete"&&G.burnout>before)G.burnout=before+(G.burnout-before)*.7;G.log.push(msg);save();render()}
 function chooseFailure(k){G.failure=failureActivity(k);G.log.push(G.failure.replace(/<[^>]+>/g,""));save();render()}
 function nextStage(){
- if(G.stage==="train1"){G.stage="regular"}
- else if(G.stage==="regular"){if(G.seasonLog.length<3)runIV(pick(["Autumn IV","City IV","Open IV","Winter IV","Regional IV"])+" "+(G.seasonLog.length+1));else{G.stage="train2";G.ap=3}}
- else if(G.stage==="train2"){runTrials()}
- else if(G.stage==="trials"){G.stage="majors";let s=$("#strat");if(s)G.strat=s.value}
+ if(G.stage==="train1"){runTrials()}
+ else if(G.stage==="trials"){let s=$("#strat");if(s)G.strat=s.value;G.stage="prep"}
+ else if(G.stage==="prep"){let names=PREP[G.region];if(G.prep.length<4)runPrep(names[G.prep.length]);else{G.stage="train2";G.ap=3}}
+ else if(G.stage==="train2"){G.stage="majors"}
  else if(G.stage==="majors"){
    let s=$("#strat");if(s)G.strat=s.value;
    if(!G.team&&G.majors.length<2){G.majors.push({line:G.majors.length?"Worlds: you judge/reserve and scout next year's rivals.":"Regional major: you judge/reserve, relationships still move."});sample(G.roster,2).forEach(p=>addRel(p.name,4,"Majors reserve"))}
