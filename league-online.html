@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>League Era Ball — Online</title><meta name="theme-color" content="#5f2f9e">
+<meta name="claude:search" content="Online multiplayer League Era Ball: room-code lobby, serpentine five-role draft from Worlds teams 2013-2025, seeded regular season, playoffs, MSI and Worlds simulation, groups A-D and an all-time scoreboard.">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#17102a;--card:#241843;--card2:#2e2054;--ink:#f2eefc;--mut:#b7a9dd;--acc:#8a5cc9;--ok:#57d977;--gold:#f5c542;--bad:#ff7a7a;--line:#3d2c6e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:14px 12px 70px}
+h1{font-size:26px;margin:6px 0 2px}h2{margin:4px 0 10px}h3{margin:14px 0 6px}
+.sub,.hint{color:var(--mut);font-size:13px}.sub{margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.banner{border:1px solid var(--gold);background:#33240d;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
+.banner.err{border-color:var(--bad);background:#3a1420}.banner.ok{border-color:var(--ok);background:#12301c}
+button.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;width:100%}
+button.btn:disabled{opacity:.45;cursor:default}
+button.ghost{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer}
+button.ghost:disabled{opacity:.45}button.small{padding:5px 9px;font-size:13px;border-radius:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.noflex{flex:0 0 auto}
+input[type=text]{background:#120b24;color:var(--ink);border:1px solid #4a3780;border-radius:10px;padding:12px;font-size:16px;width:100%}
+input.code{text-transform:uppercase;letter-spacing:.25em;font-weight:800;text-align:center}
+select{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:8px;padding:8px;max-width:100%}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+label.set:last-child{border-bottom:0}input[type=checkbox],input[type=range]{accent-color:var(--acc)}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid #4a3780;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}.seg button:disabled{opacity:.5}
+.plist{display:grid;gap:8px}.prow{background:var(--card2);border:1px solid #4a3780;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prow.me{border-color:var(--gold)}.prow.turn{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.prow .nm{font-weight:800}.prow .meta{color:var(--mut);font-size:12px}
+.badge{display:inline-block;border:1px solid #6a52a8;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.badge.gold{color:var(--gold);border-color:var(--gold)}.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.off{color:var(--bad);border-color:var(--bad)}button.badge{background:none;color:var(--ink);cursor:pointer}
+.codebig{font-size:34px;font-weight:900;letter-spacing:.3em;text-align:center;color:var(--gold)}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media(max-width:640px){.slots{grid-template-columns:repeat(2,1fr)}.slots .slot:last-child{grid-column:span 2}}
+.slot{background:var(--card2);border:2px solid #4a3780;border-radius:12px;padding:10px;min-height:92px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
+.slot.filled{border-color:var(--acc)}.slot.pickable{border-color:var(--gold)}
+.slot .role{font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.slot .nm{font-weight:700;font-size:16px;margin:3px 0}.slot .meta{font-size:12px;color:var(--mut)}
+.pen{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:700}
+.reels{display:flex;gap:10px;margin:10px 0}.reel{flex:1;background:#120b24;border:1px solid #4a3780;border-radius:12px;padding:14px;text-align:center;font-size:22px;font-weight:800;min-height:60px;overflow-wrap:anywhere}
+.reel small{display:block;font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.pl{background:var(--card2);border:2px solid #4a3780;color:var(--ink);border-radius:12px;padding:10px;text-align:left;cursor:pointer}
+.pl.sel{border-color:var(--gold)}.pl:disabled{opacity:.4;cursor:default}
+.pl .nm{font-weight:700}.pl .meta{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right}tr.me td{color:var(--gold);font-weight:700}
+.tabw{overflow-x:auto}.log{font-size:14px;line-height:1.55}.log b{color:#d9c8ff}
+.final{background:linear-gradient(160deg,#3a2568,#241843);border:2px solid var(--gold);border-radius:16px;padding:18px;text-align:center}
+.final .big{font-size:28px;font-weight:900}.legacy{font-size:20px;color:var(--gold);font-weight:800}
+.order{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.order .badge{opacity:.75}.order .badge.now{opacity:1;color:var(--ok);border-color:var(--ok)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700}
+pre{background:#120b24;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;font-size:12px}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<h1>🏆 League Era Ball — Online</h1>
+<div class="sub">League Online v1 · Worlds teams only, 2013–2025 · serpentine 5-role draft · ratings are estimated draft data</div>
+<div id="banner"></div>
+
+<div class="card" id="homeCard">
+ <h2>Play with friends</h2>
+ <label class="hint" for="nick">Your name</label>
+ <input type="text" id="nick" maxlength="24" autocomplete="nickname" placeholder="Your name">
+ <div class="row" style="margin-top:10px">
+  <button class="btn" id="createBtn">Create room</button>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <input type="text" id="joinCode" class="code" maxlength="6" placeholder="CODE" autocomplete="off">
+  <button class="ghost" id="joinBtn" style="padding:12px">Join room</button>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <button class="ghost" id="demoBtn">▶ Local demo (you + 3 bots, no Firebase)</button>
+ </div>
+ <p class="hint" id="fbStatus">Connecting to Firebase…</p>
+ <details><summary>How it works</summary>
+ <p class="hint">Host creates a room and shares the code (up to 8 players; host can add bots).
+ Everyone drafts Top / Jungle / Mid / ADC / Support in serpentine order — on your turn you spin a
+ Worlds year + team, then pick one player into an empty slot. Off-role picks take a rating penalty,
+ and a drafted player (name + year) is gone from the pool for everyone. Then the whole season —
+ regular season, playoffs, optional MSI, Worlds — is simulated from one shared seed, so every
+ client sees identical results. Career-lite runs 3 seasons with the same roster. Groups A–D sum
+ their members' legacy points. Finished online games record once to the all-time scoreboard.</p>
+ </details>
+</div>
+
+<div class="card" id="roomCard" hidden></div>
+<div class="card" id="sbCard"><h2>🏆 All-time League scoreboard</h2><div id="sbBody"><p class="hint">Loading…</p></div></div>
+<p class="hint">League Online v1 · room data in <code>leagueRooms</code>, scoreboard in <code>leagueScoreboard</code>.
+If results ever differ between devices, check everyone has refreshed to the same version — the sim
+hash shown in-game should match on every client.</p>
+</div>
+
+<script>
+"use strict";
+/* ================= pure core (no DOM / Firebase) ================= */
+// __PURE_START__
+const ROLES=["T","J","M","A","S"],RL={T:"Top",J:"Jungle",M:"Mid",A:"ADC",S:"Support"};
+const W={T:.18,J:.22,M:.22,A:.23,S:.15};
+const STRATS={none:{label:"No strategy",adj:0,vmul:1},
+ aggro:{label:"Aggro (+0.4, swingier)",adj:.4,vmul:1.4},
+ safe:{label:"Safe (+0.15, steadier)",adj:.15,vmul:.7},
+ scaling:{label:"Scaling (better late)",adj:0,vmul:1}};
+const DATA={
+2013:[["SKT T1",[["Impact","T",86],["Bengi","J",84],["Faker","M",90],["Piglet","A",86],["PoohManDu","S",84]]],
+["Royal Club",[["Godlike","T",83],["Lucky","J",82],["Wh1t3zZ","M",84],["Uzi","A",88],["Tabe","S",83]]],
+["Fnatic",[["sOAZ","T",84],["Cyanide","J",82],["xPeke","M",85],["Puszu","A",83],["Yellowstar","S",84]]],
+["OMG",[["Gogoing","T",85],["Loveling","J",83],["Cool","M",85],["San","A",83],["Bigpomelo","S",81]]],
+["Gambit",[["Darien","T",82],["Diamondprox","J",85],["Alex Ich","M",84],["Genja","A",83],["Voidle","S",81]]],
+["Samsung Ozone",[["Looper","T",85],["Dandy","J",86],["Dade","M",85],["imp","A",86],["Mata","S",86]]]],
+2014:[["Samsung White",[["Looper","T",87],["Dandy","J",88],["Pawn","M",87],["imp","A",88],["Mata","S",88]]],
+["SH Royal Club",[["Cola","T",82],["InSec","J",85],["Corn","M",83],["Uzi","A",88],["Zero","S",82]]],
+["Samsung Blue",[["Acorn","T",84],["Spirit","J",85],["Dade","M",86],["Deft","A",86],["Heart","S",83]]],
+["TSM",[["Dyrus","T",82],["Amazing","J",82],["Bjergsen","M",86],["WildTurtle","A",83],["Lustboy","S",83]]],
+["Alliance",[["Wickd","T",83],["Shook","J",82],["Froggen","M",85],["Tabzz","A",83],["Nyph","S",81]]],
+["Najin White Shield",[["Save","T",83],["Watch","J",83],["Ggoong","M",83],["Ohq","A",82],["GorillA","S",84]]]],
+2015:[["SKT T1",[["MaRin","T",87],["Bengi","J",84],["Faker","M",89],["Bang","A",86],["Wolf","S",84]]],
+["KOO Tigers",[["Smeb","T",87],["Hojin","J",83],["Kuro","M",84],["Pray","A",85],["GorillA","S",86]]],
+["Fnatic",[["Huni","T",85],["Reignover","J",84],["Febiven","M",85],["Rekkles","A",85],["Yellowstar","S",84]]],
+["Origen",[["sOAZ","T",84],["Amazing","J",82],["xPeke","M",83],["Niels","A",84],["Mithy","S",83]]],
+["EDG",[["AmazingJ","T",82],["ClearLove","J",85],["Pawn","M",86],["Deft","A",87],["Meiko","S",84]]],
+["KT Rolster",[["Ssumday","T",86],["Score","J",84],["Nagne","M",82],["Arrow","A",83],["Piccaboo","S",82]]]],
+2016:[["SKT T1",[["Duke","T",85],["Bengi","J",84],["Faker","M",89],["Bang","A",87],["Wolf","S",85]]],
+["Samsung Galaxy",[["CuVee","T",85],["Ambition","J",85],["Crown","M",85],["Ruler","A",86],["CoreJJ","S",85]]],
+["ROX Tigers",[["Smeb","T",88],["Peanut","J",86],["Kuro","M",84],["Pray","A",86],["GorillA","S",86]]],
+["H2K",[["Odoamne","T",84],["Jankos","J",85],["Ryu","M",83],["FORG1VEN","A",85],["Vander","S",82]]],
+["EDG",[["Mouse","T",82],["ClearLove","J",85],["Scout","M",85],["Deft","A",86],["Meiko","S",85]]],
+["RNG",[["Looper","T",85],["mlxg","J",85],["Xiaohu","M",84,"T"],["Uzi","A",88],["Mata","S",86]]]],
+2017:[["Samsung Galaxy",[["CuVee","T",86],["Ambition","J",86],["Crown","M",84],["Ruler","A",88],["CoreJJ","S",86]]],
+["SKT T1",[["Huni","T",84],["Peanut","J",85],["Faker","M",88],["Bang","A",85],["Wolf","S",84]]],
+["RNG",[["Letme","T",84],["mlxg","J",85],["Xiaohu","M",85,"T"],["Uzi","A",89],["Ming","S",84]]],
+["Team WE",[["957","T",84],["Condi","J",84],["Xiye","M",85],["Mystic","A",86],["Ben","S",82]]],
+["Misfits",[["Alphari","T",84],["Maxlore","J",83],["PowerOfEvil","M",84],["Hans Sama","A",84],["Ignar","S",83]]],
+["Longzhu",[["Khan","T",87],["Cuzz","J",84],["Bdd","M",86],["Pray","A",85],["GorillA","S",85]]]],
+2018:[["Invictus Gaming",[["TheShy","T",89],["Ning","J",85],["Rookie","M",88],["JackeyLove","A",86],["Baolan","S",83]]],
+["Fnatic",[["Bwipo","T",84],["Broxah","J",84],["Caps","M",86],["Rekkles","A",85],["Hylissang","S",84]]],
+["G2 Esports",[["Wunder","T",85],["Jankos","J",85],["Perkz","M",86,"A"],["Hjarnan","A",83],["Wadid","S",82]]],
+["Cloud9",[["Licorice","T",83],["Svenskeren","J",83],["Jensen","M",85],["Sneaky","A",83],["Zeyzal","S",82]]],
+["KT Rolster",[["Smeb","T",85],["Score","J",85],["Ucal","M",84],["Deft","A",86],["Mata","S",84]]],
+["RNG",[["Letme","T",84],["Karsa","J",85],["Xiaohu","M",84,"T"],["Uzi","A",88],["Ming","S",84]]]],
+2019:[["FunPlus Phoenix",[["GimGoon","T",84],["Tian","J",87],["Doinb","M",87],["Lwx","A",85],["Crisp","S",86]]],
+["G2 Esports",[["Wunder","T",85],["Jankos","J",86],["Caps","M",88],["Perkz","A",86,"M"],["Mikyx","S",86]]],
+["SKT T1",[["Khan","T",86],["Clid","J",85],["Faker","M",87],["Teddy","A",85],["Effort","S",82]]],
+["Invictus Gaming",[["TheShy","T",88],["Ning","J",83],["Rookie","M",87],["JackeyLove","A",86],["Baolan","S",82]]],
+["DAMWON",[["Nuguri","T",87],["Canyon","J",86],["ShowMaker","M",86],["Nuclear","A",81],["BeryL","S",83]]],
+["Griffin",[["Sword","T",82],["Tarzan","J",86],["Chovy","M",86],["Viper","A",85],["Lehends","S",84]]]],
+2020:[["DAMWON",[["Nuguri","T",88],["Canyon","J",89],["ShowMaker","M",88],["Ghost","A",84],["BeryL","S",86]]],
+["Suning",[["Bin","T",87],["SofM","J",85],["Angel","M",84],["huanfeng","A",84],["SwordArt","S",84]]],
+["Top Esports",[["369","T",85],["Karsa","J",84],["Knight","M",87],["JackeyLove","A",86],["yuyanjia","S",81]]],
+["G2 Esports",[["Wunder","T",84],["Jankos","J",84],["Caps","M",87],["Perkz","A",85,"M"],["Mikyx","S",84]]],
+["Gen.G",[["Rascal","T",84],["Clid","J",84],["Bdd","M",85],["Ruler","A",86],["Life","S",82]]],
+["DRX",[["Doran","T",84],["Pyosik","J",83],["Chovy","M",87],["Deft","A",85],["Keria","S",85]]]],
+2021:[["EDG",[["Flandre","T",86],["Jiejie","J",85],["Scout","M",87],["Viper","A",88],["Meiko","S",86]]],
+["DWG KIA",[["Khan","T",86],["Canyon","J",88],["ShowMaker","M",87],["Ghost","A",83],["BeryL","S",85]]],
+["T1",[["Canna","T",83],["Oner","J",85],["Faker","M",86],["Gumayusi","A",86],["Keria","S",86]]],
+["Gen.G",[["Rascal","T",84],["Clid","J",83],["Bdd","M",85],["Ruler","A",86],["Life","S",82]]],
+["MAD Lions",[["Armut","T",83],["Elyoya","J",84],["Humanoid","M",84],["Carzzy","A",83],["Kaiser","S",82]]],
+["RNG",[["Xiaohu","T",85,"M"],["Wei","J",84],["Cryin","M",83],["GALA","A",86],["Ming","S",85]]]],
+2022:[["DRX",[["Kingen","T",85],["Pyosik","J",84],["Zeka","M",86],["Deft","A",86],["BeryL","S",86]]],
+["T1",[["Zeus","T",87],["Oner","J",86],["Faker","M",87],["Gumayusi","A",87],["Keria","S",88]]],
+["Gen.G",[["Doran","T",85],["Peanut","J",86],["Chovy","M",88],["Ruler","A",87],["Lehends","S",85]]],
+["JDG",[["369","T",86],["Kanavi","J",87],["Yagao","M",84],["Hope","A",84],["Missing","S",84]]],
+["EDG",[["Flandre","T",84],["Jiejie","J",83],["Scout","M",85],["Viper","A",86],["Meiko","S",84]]],
+["Rogue",[["Odoamne","T",84],["Malrang","J",83],["Larssen","M",84],["Comp","A",84],["Trymbi","S",82]]]],
+2023:[["T1",[["Zeus","T",88],["Oner","J",87],["Faker","M",88],["Gumayusi","A",87],["Keria","S",88]]],
+["Weibo Gaming",[["TheShy","T",86],["Weiwei","J",83],["Xiaohu","M",85,"T"],["Light","A",85],["Crisp","S",84]]],
+["JDG",[["369","T",87],["Kanavi","J",87],["knight","M",88],["Ruler","A",88],["Missing","S",85]]],
+["BLG",[["Bin","T",87],["Xun","J",85],["Yagao","M",84],["Elk","A",86],["ON","S",84]]],
+["Gen.G",[["Doran","T",85],["Peanut","J",85],["Chovy","M",88],["Peyz","A",85],["Delight","S",84]]],
+["LNG",[["Zika","T",84],["Tarzan","J",87],["Scout","M",85],["GALA","A",85],["Hang","S",82]]]],
+2024:[["T1",[["Zeus","T",87],["Oner","J",87],["Faker","M",88],["Gumayusi","A",87],["Keria","S",87]]],
+["BLG",[["Bin","T",88],["Wei","J",85],["knight","M",87],["Elk","A",86],["ON","S",84]]],
+["Gen.G",[["Kiin","T",87],["Canyon","J",88],["Chovy","M",89],["Peyz","A",85],["Lehends","S",85]]],
+["Hanwha Life",[["Doran","T",85],["Peanut","J",86],["Zeka","M",85],["Viper","A",86],["Delight","S",84]]],
+["Top Esports",[["369","T",85],["Tian","J",84],["Creme","M",84],["JackeyLove","A",85],["Meiko","S",84]]],
+["G2 Esports",[["BrokenBlade","T",84],["Yike","J",83],["Caps","M",87],["Hans Sama","A",84],["Mikyx","S",84]]]],
+2025:[["T1",[["Doran","T",85],["Oner","J",87],["Faker","M",88],["Gumayusi","A",87],["Keria","S",87]]],
+["Gen.G",[["Kiin","T",87],["Canyon","J",88],["Chovy","M",89],["Ruler","A",87],["Duro","S",84]]],
+["Hanwha Life",[["Zeus","T",88],["Peanut","J",86],["Zeka","M",85],["Viper","A",86],["Delight","S",84]]],
+["BLG",[["Bin","T",88],["Beichuan","J",83],["knight","M",87],["Elk","A",86],["ON","S",84]]],
+["KT Rolster",[["PerfecT","T",83],["Cuzz","J",85],["Bdd","M",87],["deokdam","A",84],["Peter","S",82]]],
+["CTBC Flying Oyster",[["Driver","T",83],["Junjia","J",83],["HongQ","M",84],["Doggo","A",84],["Kaiwing","S",82]]]]
+};
+const YEARS=Object.keys(DATA).map(Number);
+function penalty(p,slot){if(p.role===slot||p.flex===slot)return 0;
+ if(p.role==="J"||slot==="J")return 2.5;
+ const adj={T:["M"],M:["T","A"],A:["M","S"],S:["A"]};
+ return (adj[p.role]||[]).includes(slot)?1.5:3;}
+function eff(p,slot){return p.rating-penalty(p,slot);}
+function teamRating(picks){ /* picks: {T:{...},J:{...},...} */
+ if(!ROLES.every(r=>picks&&picks[r]))return 0;
+ let chem=0;const ps=ROLES.map(r=>picks[r]);
+ for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)
+  if(ps[i].team===ps[j].team&&ps[i].year===ps[j].year)chem+=.2;
+ return ROLES.reduce((s,r)=>s+W[r]*eff(picks[r],r),0)+Math.min(.6,chem);}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+function rngFrom(seed){let a=parseInt(hashStr(String(seed)),36)||1;
+ return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function serpentine(order,turn){const n=order.length;if(!n)return null;
+ const round=Math.floor(turn/n),i=turn%n;return order[round%2?n-1-i:i];}
+/* Deterministic season sim. Input: {seed,settings,players:[{id,name,group,strat,rating}]}
+   Same input => identical output on every client. */
+function simulate(input){
+ const S=input.settings,seasons=S.mode==="career"?3:1;
+ const totals={},notes={},titles={};
+ input.players.forEach(p=>{totals[p.id]=0;notes[p.id]=[];titles[p.id]=0;});
+ const out={seasons:[],totals,notes,titles};
+ for(let season=1;season<=seasons;season++){
+  const rng=rngFrom(input.seed+"|s"+season);
+  const gauss=()=>{let u=0,v=0;while(!u)u=rng();while(!v)v=rng();
+   const z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);return Math.max(-3,Math.min(3,z));};
+  const drift={};input.players.forEach(p=>{drift[p.id]=season===1?0:gauss()*.35*(season-1);});
+  const mkBots=(count,used)=>{const bots=[];let guard=0;
+   while(bots.length<count&&guard++<300){const y=YEARS[Math.floor(rng()*YEARS.length)];
+    const t=DATA[y][Math.floor(rng()*DATA[y].length)],key=t[0]+" "+y;
+    if(used.has(key))continue;used.add(key);
+    const base=t[1].reduce((s,p)=>s+W[p[1]]*p[2],0);
+    bots.push({id:"bot:"+key,name:key,owner:null,rating:Math.min(89,base+(+S.diff||0))+gauss()*.5,w:0,l:0});}
+   return bots;};
+  const mkPlayers=()=>input.players.map(p=>({id:"pl:"+p.id,name:p.name,owner:p.id,
+   group:p.group,strat:p.strat||"none",rating:p.rating+drift[p.id],w:0,l:0}));
+  const stratAdj=(t,late)=>{if(!S.strat||!t.owner)return{adj:0,vmul:1};
+   const st=STRATS[t.strat]||STRATS.none;
+   if(t.strat==="scaling")return{adj:late?.45:-.15,vmul:1};
+   return{adj:st.adj,vmul:st.vmul};};
+  const game=(a,b,late)=>{const sd=1.4*(+S.variance||1);
+   const A=stratAdj(a,late),B=stratAdj(b,late);
+   return a.rating+A.adj+gauss()*sd*A.vmul>b.rating+B.adj+gauss()*sd*B.vmul?a:b;};
+  const series=(a,b,wins,late)=>{let aw=0,bw=0;
+   while(aw<wins&&bw<wins){game(a,b,late)===a?aw++:bw++;}
+   return{winner:aw>bw?a:b,loser:aw>bw?b:a,score:aw+"–"+bw};};
+  const award=(t,pts,note)=>{if(t&&t.owner){totals[t.owner]+=pts;
+   notes[t.owner].push((seasons>1?"S"+season+" ":"")+note+" +"+pts);}};
+  const stages=[];const P=mkPlayers();
+  /* regular season: players + bots to 10, round robin BO1 */
+  const regField=P.concat(mkBots(Math.max(0,10-P.length),new Set()));
+  const regLog=[];
+  for(let i=0;i<regField.length;i++)for(let j=i+1;j<regField.length;j++){
+   const w=game(regField[i],regField[j],false),l=w===regField[i]?regField[j]:regField[i];
+   w.w++;l.l++;
+   if(regField[i].owner||regField[j].owner)regLog.push(w.name+" beat "+l.name);}
+  const regSorted=regField.slice().sort((a,b)=>b.w-a.w||b.rating-a.rating||a.name.localeCompare(b.name));
+  if(regSorted[0])award(regSorted[0],2,"Regular season 1st");
+  stages.push({title:"Regular season — round robin (BO1)",
+   table:regSorted.map(t=>({name:t.name,owner:t.owner,w:t.w,l:t.l,rating:+t.rating.toFixed(1)})),
+   log:regLog});
+  /* playoffs: top 6, QF/SF BO3, final BO5 (simmed even if you missed out) */
+  const s=regSorted.slice(0,6).map(t=>({...t,w:0,l:0})),poLog=[];
+  if(s.length>=6){
+   const qf=[[s[2],s[5]],[s[3],s[4]]].map(([a,b])=>{const r=series(a,b,2,true);
+    poLog.push("QF: "+r.winner.name+" beat "+r.loser.name+" "+r.score);return r;});
+   const semis=[[s[0],qf[1].winner],[s[1],qf[0].winner]].map(([a,b])=>{const r=series(a,b,2,true);
+    poLog.push("SF: "+r.winner.name+" beat "+r.loser.name+" "+r.score);return r;});
+   const f=series(semis[0].winner,semis[1].winner,3,true);
+   poLog.push("Final: "+f.winner.name+" beat "+f.loser.name+" "+f.score);
+   award(f.winner,5,"Playoff champions");award(f.loser,3,"Playoff finalists");
+   semis.forEach(r=>award(r.loser,2,"Playoff semifinals"));
+   if(f.winner.owner)titles[f.winner.owner]++;
+  } else poLog.push("Not enough teams for playoffs.");
+  stages.push({title:"Playoffs — BO3, final BO5",log:poLog});
+  /* optional MSI: players + bots to 8, BO5 knockouts */
+  if(S.ext){
+   const used=new Set(),field=mkPlayers();
+   field.push(...mkBots(Math.max(0,8-field.length),used));
+   field.sort((a,b)=>b.rating-a.rating||a.name.localeCompare(b.name));
+   let round=field;const mLog=[];
+   while(round.length>1){const next=[];
+    for(let i=0;i<round.length;i+=2){const a=round[i],b=round[round.length-1-i];
+     if(a===b){next.push(a);continue;}
+     const r=series(a,b,3,true);next.push(r.winner);
+     mLog.push((round.length===2?"Final":round.length===4?"SF":"QF")+": "+r.winner.name+" beat "+r.loser.name+" "+r.score);}
+    if(round.length===4)next.forEach(()=>{});
+    round=next;}
+   award(round[0],5,"MSI champions");
+   stages.push({title:"MSI — BO5 knockouts",log:mLog,champ:round[0]?round[0].name:""});
+  }
+  /* Worlds: players + bots to 16, 4 groups, BO5 knockouts */
+  const wUsed=new Set(),wField=mkPlayers();
+  wField.push(...mkBots(Math.max(0,16-wField.length),wUsed));
+  const wSorted=wField.slice().sort((a,b)=>b.rating-a.rating||a.name.localeCompare(b.name));
+  const groups=[[],[],[],[]];wSorted.forEach((t,i)=>groups[i%4].push(t));
+  const wLog=[];let qfTeams=[];
+  groups.forEach((g,gi)=>{g.forEach(t=>{t.w=0;t.l=0;});
+   for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
+    const w=game(g[i],g[j],true),l=w===g[i]?g[j]:g[i];w.w++;l.l++;}
+   g.sort((a,b)=>b.w-a.w||b.rating-a.rating||a.name.localeCompare(b.name));
+   wLog.push("Group "+"ABCD"[gi]+": "+g.map(t=>t.name+" "+t.w+"–"+t.l).join(" · "));
+   qfTeams.push(g[0],g[1]);});
+  qfTeams=qfTeams.filter(Boolean);
+  const inQF=new Set(qfTeams.filter(t=>t.owner).map(t=>t.owner));
+  input.players.forEach(p=>{if(!inQF.has(p.id))award({owner:p.id},1,"Worlds groups");});
+  let round=qfTeams,roundName="QF",champ=null,runnerUp=null;
+  const sfLosers=[],qfLosers=[];
+  while(round.length>1){const next=[];
+   for(let i=0;i<round.length;i+=2){const a=round[i],b=round[round.length-1-i];
+    if(a===b){next.push(a);continue;}
+    const r=series(a,b,3,true);next.push(r.winner);
+    if(roundName==="QF")qfLosers.push(r.loser);
+    if(roundName==="SF")sfLosers.push(r.loser);
+    if(round.length===2)runnerUp=r.loser;
+    wLog.push(roundName+": "+r.winner.name+" beat "+r.loser.name+" "+r.score);}
+   round=next;roundName=round.length===2?"Final":"SF";}
+  champ=round[0]||null;
+  qfLosers.forEach(t=>award(t,3,"Worlds quarterfinals"));
+  sfLosers.forEach(t=>award(t,5,"Worlds semifinals"));
+  if(runnerUp)award(runnerUp,7,"Worlds finalists");
+  if(champ){award(champ,10,"🏆 Worlds champions");if(champ.owner)titles[champ.owner]++;}
+  stages.push({title:"Worlds — groups, then BO5 knockouts",log:wLog,champ:champ?champ.name:""});
+  out.seasons.push({season,stages});
+ }
+ out.hash=hashStr(JSON.stringify([out.seasons,out.totals]));
+ return out;
+}
+// __PURE_END__
+
+/* ================= app ================= */
+const VERSION=1;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toArr=v=>Array.isArray(v)?v.filter(x=>x!=null):v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(x=>x!=null):[];
+const clone=v=>JSON.parse(JSON.stringify(v));
+const FIREBASE_CONFIG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
+let db=null,fbErr="";
+try{
+ if(!window.firebase)throw new Error("Firebase library didn't load (offline?)");
+ if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+ db=firebase.database();
+}catch(e){fbErr=e.message||String(e);db=null;}
+let me=sessionStorage.getItem("league-peer");
+if(!me){me="p"+Math.random().toString(36).slice(2,10);sessionStorage.setItem("league-peer",me);}
+$("nick").value=localStorage.getItem("league-nick")||"";
+let room=null,roomCode=null,demo=false,roomRef=null,selPlayer=null,busy=false;
+let sbState="loading",sbRows=[],sbErr="",recMsg="",botTimer=null,simCache={key:"",res:null};
+const nick=()=>($("nick").value.trim()||"Player").slice(0,24);
+function banner(msg,kind){$("banner").innerHTML=msg?`<div class="banner ${kind||""}">${msg}</div>`:"";}
+function playersArr(r){return Object.entries((r&&r.players)||{}).map(([id,p])=>({id,...p}))
+ .sort((a,b)=>(a.joined||0)-(b.joined||0)||a.id.localeCompare(b.id));}
+function isHost(r){return r&&r.host===me;}
+function actingHost(r){if(!r)return false;if(r.host===me)return true;
+ const host=r.players&&r.players[r.host];
+ const hostGone=!host||host.online===false||(host.lastSeen&&Date.now()-host.lastSeen>60000);
+ if(!hostGone)return false;
+ const first=playersArr(r).find(p=>!p.bot&&p.online!==false);
+ return first&&first.id===me;}
+function myPlayer(r){return r&&r.players?r.players[me]:null;}
+function orderOf(r){const o=toArr(r&&r.draft&&r.draft.order);return o.length?o:playersArr(r).map(p=>p.id);}
+function defaultSettings(){return{mode:"classic",variance:1,diff:0,strat:true,ext:false};}
+function newRoom(hostName){
+ return{v:VERSION,gid:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+  created:Date.now(),host:me,phase:"lobby",settings:defaultSettings(),
+  players:{[me]:{name:hostName,group:"A",ready:false,bot:false,online:true,joined:Date.now(),lastSeen:Date.now(),strat:"none",respins:2}},
+  draft:{turn:0,order:[],spin:null,picks:{},taken:{},lastPick:""},
+  seed:"",simStep:0,simHash:"",record:null};}
+/* mutate(fn): fn(roomClone) mutates and returns true to commit, false/undefined to abort.
+   Online this is a Firebase transaction on the whole room (small rooms, friendly trust model,
+   same as Debate Era Ball online). Demo applies locally. */
+function mutate(fn){
+ if(demo){if(!room)return Promise.resolve(false);
+  const c=clone(room);if(fn(c)===false)return Promise.resolve(false);
+  room=c;render();scheduleBots();maybeRecord();return Promise.resolve(true);}
+ if(!roomRef)return Promise.resolve(false);
+ return new Promise(res=>{
+  roomRef.transaction(cur=>{if(!cur)return cur;const c=clone(cur);
+    return fn(c)===false?undefined:c;},
+   (err,committed)=>{if(err)banner("⚠ Write failed ("+esc(err.message||err)+"). The <code>leagueRooms</code> rule may not be published yet — you can still use the local demo.","err");
+    res(!!committed);});});}
+function setRoomListener(code){
+ if(roomRef)roomRef.off();
+ roomCode=code;roomRef=db.ref("leagueRooms/"+code);
+ roomRef.on("value",snap=>{room=snap.val();
+   if(!room){banner("Room "+esc(code)+" no longer exists.","err");}
+   render();scheduleBots();maybeRecord();},
+  e=>banner("⚠ Couldn't read room ("+esc(e.message||e)+"). The <code>leagueRooms</code> rule may not be published yet.","err"));
+ const meRef=db.ref("leagueRooms/"+code+"/players/"+me);
+ meRef.onDisconnect().update({online:false,lastSeen:Date.now()});
+}
+function heartbeat(){if(demo||!roomRef||!myPlayer(room))return;
+ db.ref("leagueRooms/"+roomCode+"/players/"+me).update({online:true,lastSeen:Date.now()}).catch(()=>{});}
+let lastActing=false;
+setInterval(()=>{heartbeat();const a=actingHost(room);if(room&&a!==lastActing){lastActing=a;render();}},20000);
+const CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const mkCode=()=>Array.from({length:5},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join("");
+async function createRoom(){
+ if(!db){banner("Firebase unavailable ("+esc(fbErr)+") — use the local demo.","err");return;}
+ localStorage.setItem("league-nick",nick());busy=true;renderHome();
+ for(let tries=0;tries<8;tries++){
+  const code=mkCode(),ref=db.ref("leagueRooms/"+code);
+  try{
+   const res=await new Promise((resolve,reject)=>{
+    ref.transaction(cur=>cur?undefined:newRoom(nick()),
+     (err,committed,snap)=>err?reject(err):resolve({committed,snap}));});
+   if(res.committed){demo=false;setRoomListener(code);heartbeat();
+    banner("Room created — share code <b>"+code+"</b> with your friends.","ok");busy=false;renderHome();return;}
+  }catch(e){banner("⚠ Couldn't create room ("+esc(e.message||e)+"). The <code>leagueRooms</code> rule may not be published yet — the local demo works without it.","err");
+   busy=false;renderHome();return;}
+ }
+ banner("Couldn't find a free room code — try again.","err");busy=false;renderHome();
+}
+async function joinRoom(code){
+ code=String(code||"").trim().toUpperCase();
+ if(!code){banner("Enter a room code first.","err");return;}
+ if(!db){banner("Firebase unavailable ("+esc(fbErr)+") — use the local demo.","err");return;}
+ localStorage.setItem("league-nick",nick());busy=true;renderHome();
+ const ref=db.ref("leagueRooms/"+code);
+ try{
+  const snap=await ref.once("value");
+  if(!snap.val()){banner("No room with code <b>"+esc(code)+"</b>. Check the code and try again.","err");busy=false;renderHome();return;}
+  demo=false;setRoomListener(code);
+  await mutate(r=>{
+   if(r.players&&r.players[me]){r.players[me].online=true;r.players[me].lastSeen=Date.now();return true;}
+   if(r.phase!=="lobby")return false; /* spectate */
+   const ps=playersArr(r);if(ps.length>=8)return false;
+   const counts={A:0,B:0,C:0,D:0};ps.forEach(p=>{if(counts[p.group]!=null)counts[p.group]++;});
+   const group="ABCD".split("").sort((a,b)=>counts[a]-counts[b])[0];
+   r.players=r.players||{};
+   r.players[me]={name:nick(),group,ready:false,bot:false,online:true,joined:Date.now(),lastSeen:Date.now(),strat:"none",respins:2};
+   return true;});
+  heartbeat();
+  const r=room;
+  if(r&&!myPlayer(r))banner(r.phase!=="lobby"
+   ?"That game has already started — you're spectating. (Rejoin with the same tab/name to reclaim your seat.)"
+   :"That room is full (8 players) — you're spectating.","");
+  else banner("Joined room <b>"+esc(code)+"</b>.","ok");
+ }catch(e){banner("⚠ Couldn't join ("+esc(e.message||e)+"). The <code>leagueRooms</code> rule may not be published yet.","err");}
+ busy=false;renderHome();
+}
+function startDemo(){
+ demo=true;roomCode="DEMO";roomRef=null;localStorage.setItem("league-nick",nick());
+ room=newRoom(nick());
+ ["Bot Faker","Bot Uzi","Bot Caps"].forEach((n,i)=>{
+  room.players["bot"+(i+1)]={name:n,group:"ABCD"[i+1],ready:true,bot:true,online:true,
+   joined:Date.now()+i+1,lastSeen:Date.now(),strat:["aggro","safe","scaling"][i],respins:2};});
+ banner("Local demo — you + 3 bots. Nothing is written to Firebase; the scoreboard below stays local.","ok");
+ render();scheduleBots();
+}
+function leaveRoom(){
+ if(demo){room=null;roomCode=null;demo=false;banner("","");render();return;}
+ const code=roomCode;
+ mutate(r=>{if(r.phase==="lobby"&&r.players)delete r.players[me];
+   else if(r.players&&r.players[me]){r.players[me].online=false;r.players[me].left=true;}
+   return true;}).then(()=>{
+  if(roomRef)roomRef.off();room=null;roomCode=null;roomRef=null;banner("Left room "+esc(code||"")+".","");render();});
+}
+function renderHome(){
+ $("createBtn").disabled=busy||!!room;$("joinBtn").disabled=busy||!!room;$("demoBtn").disabled=busy||!!room;
+ $("fbStatus").textContent=db
+  ?"Firebase connected (debate-era-ball-online). Rooms use the leagueRooms node — if creating/joining is denied, the rules below still need publishing."
+  :"Firebase unavailable ("+fbErr+"). Local demo still works.";
+}
+
+function settingsHTML(r){
+ const S={...defaultSettings(),...r.settings},host=actingHost(r),dis=host&&r.phase==="lobby"?"":"disabled";
+ return `<h3>Settings ${host?"":"(host only)"}</h3>
+ <div class="seg" id="modeSeg">
+  <button data-mode="classic" class="${S.mode==="classic"?"on":""}" ${dis}>Classic</button>
+  <button data-mode="career" class="${S.mode==="career"?"on":""}" ${dis}>Career-lite (3 seasons)</button></div>
+ <label class="set">Variance <span><input type="range" id="setVar" min="0.5" max="2" step="0.1" value="${S.variance}" ${dis}> <b>${(+S.variance).toFixed(1)}</b></span></label>
+ <label class="set">Bot difficulty <select id="setDiff" ${dis}>
+  ${[[-0.6,"Easy"],[0,"Normal"],[0.4,"Hard"],[0.8,"Elite"]].map(([v,l])=>`<option value="${v}" ${+S.diff===v?"selected":""}>${l}</option>`).join("")}</select></label>
+ <label class="set">Strategies <input type="checkbox" id="setStrat" ${S.strat?"checked":""} ${dis}></label>
+ <label class="set">Extended season (MSI) <input type="checkbox" id="setExt" ${S.ext?"checked":""} ${dis}></label>`;
+}
+function playerRowHTML(r,p,opts){
+ opts=opts||{};const host=actingHost(r),mine=p.id===me;
+ const badges=[
+  p.bot?'<span class="badge">bot</span>':"",
+  r.host===p.id?'<span class="badge gold">host</span>':"",
+  p.online===false?'<span class="badge off">offline</span>':"",
+  opts.turn?'<span class="badge ok">drafting…</span>':"",
+  p.ready?'<span class="badge ok">ready ✓</span>':""].join(" ");
+ const groupBtn=host&&r.phase==="lobby"&&!opts.noGroup
+  ?`<button class="badge" data-group="${p.id}" title="Cycle group">Group ${esc(p.group||"A")} ↻</button>`
+  :`<span class="badge">Group ${esc(p.group||"A")}</span>`;
+ const stratSel=mine&&r.settings&&r.settings.strat&&r.phase!=="sim"&&r.phase!=="end"
+  ?`<select data-strat aria-label="Your strategy">${Object.entries(STRATS).map(([k,v])=>`<option value="${k}" ${p.strat===k?"selected":""}>${esc(v.label)}</option>`).join("")}</select>`:"";
+ const rename=(host||mine)&&!p.bot&&(r.phase==="lobby"||r.phase==="draft")?`<button class="ghost small" data-rename="${p.id}">Rename</button>`:"";
+ const kick=host&&r.phase==="lobby"&&!mine?`<button class="ghost small" data-kick="${p.id}">Remove</button>`:"";
+ return `<div class="prow ${mine?"me":""} ${opts.turn?"turn":""}">
+  <span class="nm">${esc(p.name)}</span>${badges}${groupBtn}
+  <span style="flex:1"></span>${stratSel}${rename}${kick}
+  ${opts.extra||""}</div>`;
+}
+function lobbyHTML(r){
+ const ps=playersArr(r),host=actingHost(r),mine=myPlayer(r);
+ const allReady=ps.length>0&&ps.every(p=>p.bot||p.ready);
+ return `<h2>Lobby</h2>
+ <div class="codebig">${esc(roomCode||"")}</div>
+ <p class="hint" style="text-align:center">${demo?"Local demo room":"Share this code — friends join from this page."} ${ps.length}/8 players.</p>
+ <div class="plist">${ps.map(p=>playerRowHTML(r,p)).join("")}</div>
+ ${settingsHTML(r)}
+ <div class="row" style="margin-top:12px">
+  ${mine?`<button class="ghost" id="readyBtn">${mine.ready?"Unready":"Ready ✓"}</button>`:""}
+  ${host?`<button class="ghost" id="addBotBtn" ${ps.length>=8?"disabled":""}>+ Add bot</button>`:""}
+ </div>
+ ${host?`<button class="btn" id="startBtn" style="margin-top:10px" ${ps.length?"":"disabled"}>
+   ${allReady?"▶ Start serpentine draft":"▶ Start draft anyway (not everyone is ready)"}</button>
+  <p class="hint">Draft order is shuffled from the game seed; 5 rounds, serpentine. Settings lock once the draft starts.</p>`:
+  `<p class="hint">Waiting for the host to start…</p>`}
+ <div class="row" style="margin-top:10px"><button class="ghost" id="leaveBtn">Leave room</button></div>`;
+}
+function picksOf(r,pid){return (r.draft&&r.draft.picks&&r.draft.picks[pid])||{};}
+function ratingOf(r,pid){return teamRating(picksOf(r,pid));}
+function slotsHTML(r,pid,interactive){
+ const picks=picksOf(r,pid);
+ return `<div class="slots">${ROLES.map(role=>{const p=picks[role];
+  let meta="empty";
+  if(p){const pen=penalty(p,role);
+   meta=`${esc(p.team)} ${p.year} · ${RL[p.role]}${p.flex?" ★":""} · `+
+    (pen?`<span class="pen">−${pen} off-role</span>`:`<span class="good">in role</span>`)+
+    ` · eff ${eff(p,role).toFixed(1)}`;}
+  else if(interactive&&selPlayer){const pen=penalty(selPlayer,role);
+   meta=pen?`<span class="pen">−${pen} off-role → eff ${eff(selPlayer,role).toFixed(1)}</span>`
+           :`<span class="good">in role → eff ${eff(selPlayer,role).toFixed(1)}</span>`;}
+  return `<button class="slot ${p?"filled":""} ${interactive&&!p&&selPlayer?"pickable":""}"
+   data-slot="${role}" ${interactive&&!p?"":"disabled"}>
+   <div class="role">${RL[role]}</div><div class="nm">${p?esc(p.name):"—"}</div>
+   <div class="meta">${meta}</div></button>`;}).join("")}</div>`;
+}
+function draftHTML(r){
+ const ps=playersArr(r),order=orderOf(r),turn=r.draft.turn||0;
+ const total=order.length*5,curId=serpentine(order,turn);
+ const cur=ps.find(p=>p.id===curId),myTurn=curId===me,spin=r.draft.spin;
+ const taken=r.draft.taken||{},takenCount=Object.keys(taken).length;
+ const orderStrip=order.map(id=>{const p=ps.find(x=>x.id===id);
+  return `<span class="badge ${id===curId?"now":""}">${esc(p?p.name:id)}</span>`;}).join("");
+ let spinHTML="";
+ if(spin){
+  const team=(DATA[spin.year]||[]).find(t=>t[0]===spin.team);
+  const roster=team?team[1].map(a=>({name:a[0],role:a[1],rating:a[2],flex:a[3]||null,team:spin.team,year:spin.year})):[];
+  const allTaken=roster.length&&roster.every(p=>taken[p.name+"|"+p.year]);
+  spinHTML=`<div class="reels"><div class="reel"><small>Year</small>${spin.year}</div>
+   <div class="reel"><small>Team</small>${esc(spin.team)}</div></div>
+   <p class="hint">${myTurn?"Tap a player, then tap one of your empty slots.":esc(cur?cur.name:"")+" is picking from this team."}
+   ${allTaken?" Everyone on this team is already taken — free respin.":""}</p>
+   <div class="roster">${roster.map((p,i)=>{const gone=taken[p.name+"|"+p.year];
+     const goneName=gone?(ps.find(x=>x.id===gone)||{}).name:"";
+     return `<button class="pl ${selPlayer&&selPlayer.name===p.name&&selPlayer.year===p.year?"sel":""}"
+      data-pick="${i}" ${myTurn&&!gone?"":"disabled"}>
+      <div class="nm">${esc(p.name)}${p.flex?" ★":""}</div>
+      <div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${p.rating}${gone?" · taken by "+esc(goneName||"someone"):""}</div></button>`;}).join("")}</div>
+   ${myTurn?`<div class="row" style="margin-top:10px">
+     <button class="ghost" id="respinBtn" ${allTaken||(myPlayer(r)&&myPlayer(r).respins>0)?"":"disabled"}>
+      ↻ Respin ${allTaken?"(free)":"("+((myPlayer(r)||{}).respins||0)+" left)"}</button></div>`:""}`;
+ }else{
+  spinHTML=`<div class="reels"><div class="reel"><small>Year</small>—</div>
+   <div class="reel"><small>Team</small>—</div></div>
+   ${myTurn?`<button class="btn" id="spinBtn">🎰 Spin year + team</button>`
+           :`<p class="hint">Waiting for ${esc(cur?cur.name:"…")} to spin…${cur&&cur.bot?" (host's device drives bots)":""}</p>`}`;
+ }
+ const rosters=ps.map(p=>{
+  const picks=picksOf(r,p.id),filled=ROLES.filter(x=>picks[x]).length;
+  const lines=ROLES.map(role=>picks[role]
+   ?`${RL[role]}: <b>${esc(picks[role].name)}</b> <span class="hint">(${esc(picks[role].team)} ${picks[role].year}, eff ${eff(picks[role],role).toFixed(1)})</span>`
+   :`${RL[role]}: <span class="hint">—</span>`).join("<br>");
+  return `<div class="card" style="margin:8px 0"><b>${esc(p.name)}</b>
+   <span class="badge">Group ${esc(p.group||"A")}</span>
+   <span class="hint">${filled}/5${filled===5?" · rating "+ratingOf(r,p.id).toFixed(1):""}</span>
+   <div class="log" style="margin-top:6px">${lines}</div></div>`;}).join("");
+ return `<h2>Draft — pick ${Math.min(turn+1,total)} of ${total}</h2>
+ <p class="hint">Serpentine order (reverses each round). Taken pool: ${takenCount} player${takenCount===1?"":"s"} gone.
+ ${r.draft.lastPick?esc(r.draft.lastPick):""}</p>
+ <div class="order">${orderStrip}</div>
+ ${myPlayer(r)?`<h3>Your team${ratingOf(r,me)?" · rating "+ratingOf(r,me).toFixed(1):""}</h3>${slotsHTML(r,me,myTurn&&!!spin)}`:"<p class='hint'>Spectating.</p>"}
+ ${spinHTML}
+ ${actingHost(r)&&cur&&cur.id!==me?`<div class="row" style="margin-top:10px"><button class="ghost" id="forcePickBtn">🤖 Auto-pick for ${esc(cur.name)} (host)</button></div>`:""}
+ <h3>All rosters</h3>${rosters}
+ <div class="row" style="margin-top:10px"><button class="ghost" id="leaveBtn">Leave room</button></div>`;
+}
+function simInput(r){
+ return{seed:r.seed,settings:{...defaultSettings(),...r.settings},
+  players:playersArr(r).map(p=>({id:p.id,name:p.name,group:p.group||"A",
+   strat:p.strat||"none",rating:ratingOf(r,p.id)}))};}
+function simResult(r){
+ const input=simInput(r),key=JSON.stringify(input);
+ if(simCache.key!==key)simCache={key,res:simulate(input)};
+ return simCache.res;
+}
+function stageList(res){const list=[];
+ res.seasons.forEach(s=>s.stages.forEach(st=>list.push(
+  {title:(res.seasons.length>1?"Season "+s.season+" — ":"")+st.title,stage:st})));
+ return list;}
+function standingsHTML(r,res,uptoSeason){
+ const ps=playersArr(r);
+ const rows=ps.map(p=>({p,pts:res.totals[p.id]||0,tit:res.titles[p.id]||0,
+  notes:(res.notes[p.id]||[]).join(" · ")}))
+  .sort((a,b)=>b.pts-a.pts||b.tit-a.tit||a.p.name.localeCompare(b.p.name));
+ const groups={};
+ rows.forEach(x=>{const g=x.p.group||"A";groups[g]=groups[g]||{pts:0,members:[]};
+  groups[g].pts+=x.pts;groups[g].members.push(x.p.name);});
+ const groupRows=Object.entries(groups).sort((a,b)=>b[1].pts-a[1].pts);
+ return `<div class="tabw"><table><tr><th>#</th><th>Player</th><th>Group</th><th class="r">Legacy</th><th>Notes</th></tr>
+ ${rows.map((x,i)=>`<tr class="${x.p.id===me?"me":""}"><td>${i+1}</td>
+  <td>${esc(x.p.name)}${i===0?" 🏆":""}</td><td>${esc(x.p.group||"A")}</td>
+  <td class="r"><b>${x.pts}</b></td><td class="hint">${esc(x.notes)}</td></tr>`).join("")}</table></div>
+ ${groupRows.length>1?`<h3>Group standings</h3><div class="tabw"><table>
+  <tr><th>Group</th><th class="r">Legacy</th><th>Members</th></tr>
+  ${groupRows.map(([g,v])=>`<tr><td><b>${esc(g)}</b></td><td class="r">${v.pts}</td>
+   <td class="hint">${esc(v.members.join(", "))}</td></tr>`).join("")}</table></div>`:""}`;
+}
+function simHTML(r){
+ const res=simResult(r),stages=stageList(res),step=r.simStep||0;
+ const ps=playersArr(r),host=actingHost(r),mine=myPlayer(r);
+ const diverged=r.simHash&&r.simHash!==res.hash;
+ let body="";
+ if(step===0){
+  body=`<p class="hint">Draft complete. The season is simulated from the shared seed —
+   every client computes the same results (sim hash <code>${esc(res.hash)}</code>).
+   ${r.settings&&r.settings.strat?"Strategies are locked now.":""}</p>
+   <div class="plist">${ps.map(p=>playerRowHTML(r,p,{noGroup:true,
+     extra:`<span class="hint">rating ${ratingOf(r,p.id).toFixed(1)}</span>`})).join("")}</div>`;
+ }else{
+  const shown=stages.slice(0,step);
+  body=shown.map(({title,stage})=>`<h3>${esc(title)}</h3>
+   ${stage.table?`<div class="tabw"><table><tr><th>#</th><th>Team</th><th class="r">W–L</th><th class="r">Rating</th></tr>
+     ${stage.table.map((t,i)=>`<tr class="${t.owner===me?"me":""}"><td>${i+1}</td>
+      <td>${esc(t.name)}${t.owner?" ⭐":""}</td><td class="r">${t.w}–${t.l}</td>
+      <td class="r">${t.rating.toFixed(1)}</td></tr>`).join("")}</table></div>`:""}
+   <p class="log">${stage.log.map(esc).join("<br>")}</p>
+   ${stage.champ?`<p><b>Champions: ${esc(stage.champ)}</b></p>`:""}`).join("");
+  if(step>=stages.length){
+   const winner=ps.map(p=>({p,pts:res.totals[p.id]||0}))
+    .sort((a,b)=>b.pts-a.pts)[0];
+   body+=`<div class="final"><div class="big">🏆 ${esc(winner?winner.p.name:"")}</div>
+    <div class="legacy">${winner?winner.pts:0} legacy points</div>
+    <p class="hint">${r.settings&&r.settings.mode==="career"?"Career-lite · 3 seasons":"Classic"} ·
+    sim hash <code>${esc(res.hash)}</code></p></div>
+    <h3>Final standings</h3>${standingsHTML(r,res)}
+    ${recMsg?`<p class="hint">${esc(recMsg)}</p>`:""}`;
+  }
+ }
+ const allReady=ps.every(p=>p.bot||p.online===false||p.ready);
+ const done=step>=stages.length;
+ return `<h2>${done?"Final":"Season simulation"}</h2>
+ ${diverged?`<div class="banner err">⚠ Divergence: this device computed sim hash <code>${esc(res.hash)}</code>
+   but the host recorded <code>${esc(r.simHash)}</code>. Someone is on a different version — everyone refresh and rejoin;
+   trust the majority / host hash.</div>`:""}
+ ${body}
+ ${!done?`<div class="plist" style="margin-top:12px">${ps.map(p=>playerRowHTML(r,p,{noGroup:true})).join("")}</div>
+ <div class="row" style="margin-top:10px">
+  ${mine?`<button class="ghost" id="readyBtn">${mine.ready?"Unready":"Ready ✓"}</button>`:""}
+  ${host?`<button class="btn" id="advanceBtn" style="flex:2">${step===0?"▶ Start regular season":allReady?"▶ Next stage":"▶ Next stage anyway"}</button>`:""}
+ </div>${host?"":'<p class="hint">Host advances when everyone is ready.</p>'}`:""}
+ <div class="row" style="margin-top:10px">
+  ${host&&done?`<button class="ghost" id="againBtn">↻ Back to lobby (same room)</button>`:""}
+  <button class="ghost" id="leaveBtn">Leave room</button></div>`;
+}
+function render(){
+ renderHome();
+ const card=$("roomCard");
+ if(!room){card.hidden=true;card.innerHTML="";return;}
+ card.hidden=false;
+ let html="";
+ if(room.v>VERSION)html+=`<div class="banner err">⚠ This room was created by a newer version (v${room.v}) than yours (v${VERSION}) — refresh the page before playing, or results may diverge.</div>`;
+ if(room.phase==="lobby")html+=lobbyHTML(room);
+ else if(room.phase==="draft")html+=draftHTML(room);
+ else html+=simHTML(room);
+ /* avoid clobbering an open settings slider drag / select */
+ const ae=document.activeElement;
+ if(ae&&card.contains(ae)&&ae.type==="range"&&room.phase==="lobby")return;
+ card.innerHTML=html;
+ wireRoom();
+}
+
+function wireRoom(){
+ const r=room;if(!r)return;
+ const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn;};
+ on("leaveBtn",leaveRoom);
+ on("readyBtn",()=>mutate(x=>{if(x.players&&x.players[me])x.players[me].ready=!x.players[me].ready;return true;}));
+ on("addBotBtn",()=>mutate(x=>{const ps=playersArr(x);if(ps.length>=8)return false;
+  const id="bot"+Date.now().toString(36)+Math.floor(Math.random()*999);
+  const counts={A:0,B:0,C:0,D:0};ps.forEach(p=>{if(counts[p.group]!=null)counts[p.group]++;});
+  x.players[id]={name:"Bot "+(ps.filter(p=>p.bot).length+1),
+   group:"ABCD".split("").sort((a,b)=>counts[a]-counts[b])[0],
+   ready:true,bot:true,online:true,joined:Date.now(),lastSeen:Date.now(),
+   strat:["none","aggro","safe","scaling"][ps.length%4],respins:2};return true;}));
+ on("startBtn",()=>mutate(x=>{
+  if(x.phase!=="lobby")return false;
+  x.seed="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  x.gid="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const rng=rngFrom(x.seed+"|order"),ids=playersArr(x).map(p=>p.id);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  x.draft={turn:0,order:ids,spin:null,picks:{},taken:{},lastPick:""};
+  Object.values(x.players).forEach(p=>{p.ready=!!p.bot;p.respins=2;});
+  x.phase="draft";x.simStep=0;x.simHash="";x.record=null;recMsg="";return true;}));
+ on("againBtn",()=>mutate(x=>{x.phase="lobby";x.simStep=0;x.simHash="";x.record=null;recMsg="";
+  x.draft={turn:0,order:[],spin:null,picks:{},taken:{},lastPick:""};
+  Object.values(x.players).forEach(p=>{p.ready=!!p.bot;});return true;}));
+ on("advanceBtn",()=>mutate(x=>{
+  const stages=stageList(simResult(x)).length;
+  x.simStep=Math.min(stages,(x.simStep||0)+1);
+  if(!x.simHash)x.simHash=simResult(x).hash;
+  Object.values(x.players).forEach(p=>{p.ready=!!p.bot;});
+  if(x.simStep>=stages)x.phase="end";
+  return true;}));
+ on("forcePickBtn",()=>{const id=serpentine(orderOf(room),room.draft.turn||0);if(id)botPick(id);});
+ on("spinBtn",()=>doSpin(false));
+ on("respinBtn",()=>doSpin(true));
+ document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>mutate(x=>{
+  const p=x.players[b.dataset.group];if(!p)return false;
+  p.group="ABCD"[("ABCD".indexOf(p.group||"A")+1)%4];return true;}));
+ document.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>mutate(x=>{
+  delete x.players[b.dataset.kick];return true;}));
+ document.querySelectorAll("[data-rename]").forEach(b=>b.onclick=()=>{
+  const p=r.players[b.dataset.rename];if(!p)return;
+  const name=prompt("Rename player",p.name);
+  if(name==null)return;const clean=name.trim().slice(0,24);if(!clean)return;
+  mutate(x=>{if(x.players[b.dataset.rename])x.players[b.dataset.rename].name=clean;return true;});});
+ document.querySelectorAll("[data-strat]").forEach(sel=>sel.onchange=()=>mutate(x=>{
+  if(x.players[me])x.players[me].strat=sel.value;return true;}));
+ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{
+  const spin=r.draft.spin;if(!spin)return;
+  const team=(DATA[spin.year]||[]).find(t=>t[0]===spin.team);if(!team)return;
+  const a=team[1][+b.dataset.pick];
+  const p={name:a[0],role:a[1],rating:a[2],flex:a[3]||null,team:spin.team,year:spin.year};
+  selPlayer=selPlayer&&selPlayer.name===p.name&&selPlayer.year===p.year?null:p;render();});
+ document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{
+  if(!selPlayer)return;const slot=b.dataset.slot,p=clone(selPlayer);selPlayer=null;
+  mutate(x=>applyPick(x,me,p,slot));});
+ const seg=$("modeSeg");
+ if(seg)seg.querySelectorAll("button").forEach(b=>b.onclick=()=>mutate(x=>{
+  x.settings={...defaultSettings(),...x.settings,mode:b.dataset.mode};return true;}));
+ const bindSet=(id,fn)=>{const el=$(id);if(el)el.onchange=()=>mutate(x=>{
+  x.settings={...defaultSettings(),...x.settings};fn(x.settings,el);return true;});};
+ bindSet("setVar",(s,el)=>s.variance=+el.value);
+ bindSet("setDiff",(s,el)=>s.diff=+el.value);
+ bindSet("setStrat",(s,el)=>s.strat=el.checked);
+ bindSet("setExt",(s,el)=>s.ext=el.checked);
+}
+function randomSpin(r){
+ const year=YEARS[Math.floor(Math.random()*YEARS.length)];
+ const team=DATA[year][Math.floor(Math.random()*DATA[year].length)][0];
+ return{year,team,turn:r.draft.turn};}
+function doSpin(isRespin){
+ selPlayer=null;
+ mutate(x=>{
+  if(x.phase!=="draft")return false;
+  if(serpentine(orderOf(x),x.draft.turn)!==me)return false;
+  if(isRespin){
+   const spin=x.draft.spin;
+   const team=spin&&(DATA[spin.year]||[]).find(t=>t[0]===spin.team);
+   const allTaken=team&&team[1].every(a=>x.draft.taken&&x.draft.taken[a[0]+"|"+spin.year]);
+   if(!allTaken){if(!x.players[me]||x.players[me].respins<=0)return false;
+    x.players[me].respins--;}
+  }else if(x.draft.spin)return false;
+  x.draft.spin=randomSpin(x);return true;});
+}
+function applyPick(x,pid,p,slot){
+ if(x.phase!=="draft")return false;
+ if(serpentine(orderOf(x),x.draft.turn)!==pid)return false;
+ const spin=x.draft.spin;
+ if(!spin||spin.year!==p.year||spin.team!==p.team)return false;
+ x.draft.taken=x.draft.taken||{};x.draft.picks=x.draft.picks||{};
+ if(x.draft.taken[p.name+"|"+p.year])return false;
+ x.draft.picks[pid]=x.draft.picks[pid]||{};
+ if(x.draft.picks[pid][slot])return false;
+ x.draft.picks[pid][slot]=p;
+ x.draft.taken[p.name+"|"+p.year]=pid;
+ const who=(x.players[pid]||{}).name||pid;
+ x.draft.lastPick="Last pick: "+who+" took "+p.name+" ("+p.team+" "+p.year+") → "+RL[slot]+
+  (penalty(p,slot)?" (−"+penalty(p,slot)+" off-role)":"")+".";
+ x.draft.turn++;x.draft.spin=null;
+ if(x.draft.turn>=orderOf(x).length*5){
+  x.phase="sim";x.simStep=0;
+  Object.values(x.players).forEach(pl=>{pl.ready=!!pl.bot;});
+ }
+ return true;
+}
+/* Bots are driven by the (acting) host's device, in demo and online alike. */
+function scheduleBots(){
+ if(botTimer||!room||room.phase!=="draft"||!actingHost(room))return;
+ const curId=serpentine(orderOf(room),room.draft.turn||0);
+ const cur=room.players&&room.players[curId];
+ if(!cur||!cur.bot)return;
+ botTimer=setTimeout(()=>{botTimer=null;botPick(curId);},650);
+}
+function botPick(botId){
+ if(!room||room.phase!=="draft"||!actingHost(room))return;
+ mutate(x=>{
+  if(serpentine(orderOf(x),x.draft.turn)!==botId)return false;
+  if(!x.draft.spin)x.draft.spin=randomSpin(x);
+  const spin=x.draft.spin;
+  const team=(DATA[spin.year]||[]).find(t=>t[0]===spin.team);
+  if(!team)return false;
+  const roster=team[1].map(a=>({name:a[0],role:a[1],rating:a[2],flex:a[3]||null,team:spin.team,year:spin.year}))
+   .filter(p=>!(x.draft.taken&&x.draft.taken[p.name+"|"+p.year]));
+  if(!roster.length){x.draft.spin=randomSpin(x);return true;} /* free respin, retry next tick */
+  const picks=picksOf(x,botId),empty=ROLES.filter(r=>!picks[r]);
+  let best=null;
+  roster.forEach(p=>empty.forEach(slot=>{
+   const v=eff(p,slot)+(p.role===slot?0.3:0);
+   if(!best||v>best.v)best={p,slot,v};}));
+  if(!best)return false;
+  return applyPick(x,botId,best.p,best.slot);
+ }).then(()=>scheduleBots());
+}
+/* ================= scoreboard =================
+   Exactly-once-ish, mirroring Debate Era Ball: claim the game inside the room
+   (leagueRooms/<code>/record, transaction, first writer wins) with the full
+   payload, then apply per-player increments to leagueScoreboard/<key>, each
+   idempotent via recorded["<gid>-<i>"]. Any client may resume an unfinished
+   claim; retries can never double-count. */
+const sbKey=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"player";
+let recordingGid="";
+function finalPayload(r){
+ const res=simResult(r);
+ return playersArr(r).filter(p=>!p.bot).map(p=>({n:String(p.name).slice(0,24),
+  pts:res.totals[p.id]||0,tit:res.titles[p.id]||0}));}
+function maybeRecord(){
+ const r=room;
+ if(!r||r.phase!=="end"||!r.gid)return;
+ if(r.record&&r.record.done){if(recMsg.indexOf("✓")<0){recMsg="Recorded to the all-time scoreboard ✓";render();}return;}
+ if(recordingGid===r.gid)return;
+ const payload=finalPayload(r);
+ if(!payload.length){recMsg="Bot-only game — nothing to record.";return;}
+ if(demo){
+  recordingGid=r.gid;
+  try{
+   const key="league-local-sb",doneKey="league-local-sb-done";
+   const done=JSON.parse(localStorage.getItem(doneKey)||"[]");
+   if(!done.includes(r.gid)){
+    const rows=JSON.parse(localStorage.getItem(key)||"{}");
+    payload.forEach(q=>{const k=sbKey(q.n),cur=rows[k]||{n:q.n,pts:0,games:0,titles:0};
+     cur.n=q.n;cur.pts+=q.pts;cur.games++;cur.titles+=q.tit;rows[k]=cur;});
+    localStorage.setItem(key,JSON.stringify(rows));
+    localStorage.setItem(doneKey,JSON.stringify([...done,r.gid].slice(-100)));
+   }
+   recMsg="Recorded to this device's local scoreboard ✓ (demo mode)";
+  }catch(e){recMsg="Couldn't save the local scoreboard ("+e.message+").";}
+  render();renderScoreboard();return;
+ }
+ if(!db)return;
+ recordingGid=r.gid;recMsg="Recording to the all-time scoreboard…";render();
+ const gid=r.gid;
+ roomRef.child("record").transaction(
+  cur=>cur?undefined:{gid,at:Date.now(),by:nick(),done:false,players:payload},
+  (err,committed,snap)=>{
+   if(err){recordingGid="";recMsg="Couldn't record ("+(err.message||err)+"). The leagueRooms rule may not be published yet — reopening this room retries safely; nobody is counted twice.";render();return;}
+   const claim=snap&&snap.val();
+   const players=claim?toArr(claim.players):[];
+   if(!claim||!players.length){recordingGid="";recMsg="Scoreboard claim came back empty — retry is safe.";render();return;}
+   if(claim.done){recMsg="Recorded to the all-time scoreboard ✓";render();return;}
+   applyScoreboard(gid,players);
+  });
+}
+function applyScoreboard(gid,players){
+ let left=players.length,failed=false;
+ players.forEach((q,i)=>{
+  const recKey=gid+"-"+i;
+  db.ref("leagueScoreboard/"+sbKey(q.n)).transaction(cur=>{
+   if(cur&&cur.recorded&&cur.recorded[recKey])return cur;
+   const rec={...(cur&&cur.recorded||{})};rec[recKey]=true;
+   return{n:q.n,pts:(cur&&+cur.pts||0)+(+q.pts||0),games:(cur&&+cur.games||0)+1,
+    titles:(cur&&+cur.titles||0)+(+q.tit||0),updated:Date.now(),recorded:rec};
+  },(err,committed)=>{
+   if(failed)return;
+   if(err||!committed){failed=true;recordingGid="";
+    recMsg="Couldn't record points ("+((err&&err.message)||"write denied")+"). The leagueScoreboard rule may not be published yet — reopening this room retries safely; nobody is counted twice.";
+    render();return;}
+   if(--left===0){
+    roomRef.child("record").update({done:true,doneAt:Date.now()})
+     .then(()=>{recMsg="Recorded to the all-time scoreboard ✓";render();})
+     .catch(e=>{recordingGid="";recMsg="Points recorded but the game couldn't be marked done ("+e.message+"). Retry is safe.";render();});
+   }});
+ });
+}
+function renderScoreboard(){
+ const el=$("sbBody");if(!el)return;
+ let html="";
+ if(sbState==="ready"&&sbRows.length){
+  html+=`<div class="tabw"><table><tr><th>#</th><th>Player</th><th class="r">Legacy</th><th class="r">Games</th><th class="r">Titles</th></tr>
+  ${sbRows.slice(0,20).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td>
+   <td class="r"><b>${r.pts}</b></td><td class="r">${r.games}</td><td class="r">${r.titles}</td></tr>`).join("")}</table></div>`;
+ }else if(sbState==="ready"){
+  html+=`<p class="hint">No online games recorded yet — finish a room game to get on the board.</p>`;
+ }else if(sbState==="unavailable"){
+  html+=`<p class="hint">Online scoreboard unavailable (${esc(sbErr)}) — the <code>leagueScoreboard</code> rule may not be published yet.</p>`;
+ }else html+=`<p class="hint">Loading online scoreboard…</p>`;
+ try{
+  const local=Object.values(JSON.parse(localStorage.getItem("league-local-sb")||"{}"))
+   .sort((a,b)=>b.pts-a.pts);
+  if(local.length)html+=`<h3>This device (demo games)</h3><div class="tabw"><table>
+   <tr><th>#</th><th>Player</th><th class="r">Legacy</th><th class="r">Games</th><th class="r">Titles</th></tr>
+   ${local.slice(0,10).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td>
+    <td class="r"><b>${r.pts}</b></td><td class="r">${r.games}</td><td class="r">${r.titles}</td></tr>`).join("")}</table></div>`;
+ }catch(e){}
+ el.innerHTML=html;
+}
+function loadScoreboard(){
+ if(!db){sbState="unavailable";sbErr=fbErr||"Firebase unavailable";renderScoreboard();return;}
+ db.ref("leagueScoreboard").orderByChild("pts").limitToLast(20).on("value",snap=>{
+  const v=snap.val()||{};
+  sbRows=Object.values(v).filter(x=>x&&typeof x==="object")
+   .map(x=>({n:String(x.n||"Player").slice(0,24),pts:+x.pts||0,games:+x.games||0,titles:+x.titles||0}))
+   .sort((a,b)=>b.pts-a.pts);
+  sbState="ready";sbErr="";renderScoreboard();
+ },e=>{sbState="unavailable";sbErr=(e&&e.message)||"read denied";renderScoreboard();});
+}
+$("createBtn").onclick=createRoom;
+$("joinBtn").onclick=()=>joinRoom($("joinCode").value);
+$("joinCode").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom($("joinCode").value);});
+$("demoBtn").onclick=startDemo;
+const params=new URLSearchParams(location.search);
+if(params.get("room"))$("joinCode").value=params.get("room").toUpperCase();
+render();loadScoreboard();
+</script>
+</body></html>
