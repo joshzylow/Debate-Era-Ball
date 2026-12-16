@@ -848,9 +848,39 @@ function extSummary(sim){
     const e=per[key]=per[key]||{team:0,spk:0,aura:0,pts:0,title:false,obs:false,fins:[],acc:0};
     e.team+=tp;e.spk+=sp;e.aura+=t.aura||0;e.pts+=tp+sp+(t.aura||0); /* Aura farm: flat +1 legacy per final, unscaled */e.title=e.title||f.ti===0;e.obs=e.obs||t.sp.some(p=>p.sr===1);
     e.acc+=(f.ti<=5?1:0)+t.sp.filter(p=>(p.sr||999)<=10).length;
-    e.fins.push(f.res+(tp?` (+${tp})`:""));}
+    e.fins.push(f.res+(tp?` (+${tp})`:""));
+    (e.det=e.det||[]).push({name:t.name,ti:f.ti,res:f.res,short:f.short,tp,aura:t.aura||0,sp:t.sp.map(p=>({name:p.name,sr:p.sr||999}))});}
   const champ=sim.T.find(t=>t.fin===0);
   return {k:d.k,label:d.label,kind:d.kind,per,champ:champ?champ.name:"",field:sim.T.length};
+}
+
+const EXT_KW={worlds:4,hws:3,major:2,prep:1};
+const extShortLabel=l=>l.replace(" Round Robin","").replace(" IV","");
+function extAch(results,key){
+  const lines=(results||[]).map(r=>{const e=(r.per&&r.per[key])||r||{};const det=e.det||[];
+    const best=det.slice().sort((a,b)=>a.ti-b.ti||(b.tp||0)-(a.tp||0))[0];
+    return {label:r.label,kind:r.kind,pts:e.pts||0,acc:e.acc||0,team:e.team||0,spk:e.spk||0,aura:e.aura||0,det,
+      bestRes:best?best.res:(e.bestRes||""),bestShort:best?best.short:(e.bestShort||""),bestTi:best?best.ti:(e.bestTi!=null?e.bestTi:6),
+      titles:det.length?det.filter(d=>d.ti===0).length:(e.titles||0),fins:e.fins||[]};});
+  let ach=[];lines.forEach(l=>l.det.filter(d=>d.ti<=1).forEach(d=>ach.push({label:l.label,kind:l.kind,ti:d.ti,res:d.res,tp:d.tp||0})));
+  if(!ach.length)lines.forEach(l=>{if(l.bestTi<=5)ach.push({label:l.label,kind:l.kind,ti:l.bestTi,res:l.bestRes,tp:0});});
+  ach.sort((a,b)=>(b.tp-a.tp)||((EXT_KW[b.kind]||0)-(EXT_KW[a.kind]||0))||a.ti-b.ti);
+  const grouped=[];for(const a of ach){const g=grouped.find(x=>x.label===a.label&&x.ti===a.ti);if(g)g.n++;else grouped.push(Object.assign({n:1},a));}
+  const headline=grouped.length?grouped.map(a=>`${a.label} ${a.ti===0?"🏆 champions":a.res}${a.n>1?` ×${a.n}`:""}`).join(" · "):"No breaks in the extended season";
+  return {lines,headline,titles:lines.reduce((a,l)=>a+l.titles,0),
+    pts:lines.reduce((a,l)=>a+l.pts,0),acc:lines.reduce((a,l)=>a+l.acc,0),
+    team:lines.reduce((a,l)=>a+l.team,0),spk:lines.reduce((a,l)=>a+l.spk,0),aura:lines.reduce((a,l)=>a+l.aura,0)};
+}
+function extTeams(teams,ach){
+  return teams.map(t=>{
+    const dets=ach.lines.map(l=>({l,d:l.det.find(d=>d.sp&&d.sp.every(p=>t.sp.some(q=>q.name===p.name)))||null}));
+    const played=dets.filter(x=>x.d);
+    const best=played.slice().sort((a,b)=>(b.d.tp||0)-(a.d.tp||0)||a.d.ti-b.d.ti)[0];
+    const sp=t.sp.map(p=>{const ranks=played.flatMap(x=>x.d.sp.filter(q=>q.name===p.name).map(q=>q.sr));return Object.assign({},p,{rank:ranks.length?Math.min(...ranks):999,sim:1});});
+    return Object.assign({},t,{sp,ti:best?best.d.ti:6,res:best?`${best.l.label} ${best.d.ti===0?"🏆 champions":best.d.res}`:"Did not qualify",
+      short:best?best.d.short:"DNQ",aura:played.reduce((a,x)=>a+(x.d.aura||0),0),
+      line:dets.map(x=>`${extShortLabel(x.l.label)}: ${x.d?x.d.short:"DNQ"}`).join(" · ")});
+  });
 }
 function extCalHTML(list,idx,results){
   if(!list||!list.length)return"";
@@ -1242,8 +1272,10 @@ function finOf(t,Fm){if(t.fin===0)return {ti:0,res:Fm.champ,short:"Champs"};cons
 const short=t=>t.short||TIERS[t.ti][2];
 function teamsSim(slots,sim){
   return teamsOf(slots).map((t,i)=>{
-    const st=sim.T[(sim.off||0)+i],f=finOf(st,FMT[sim.fk]);
-    const sp=t.sp.map((p,k)=>Object.assign({},p,{rank:st.sp[k].sr,simAvg:st.sp[k].st/FMT[sim.fk].R,sim:1}));
+    const st=sim.T.find(x=>x.sp.every(p=>t.sp.some(q=>q.name===p.name)))||sim.T[(sim.off||0)+i];
+    if(!st)return Object.assign(t,{ti:6,res:"Did not qualify",short:"DNQ",sp:t.sp.map(p=>Object.assign({},p,{rank:999,simAvg:p.avg,sim:1})),aura:0,line:"Did not qualify"});
+    const f=finOf(st,FMT[sim.fk]);
+    const sp=t.sp.map(p=>{const q=st.sp.find(z=>z.name===p.name)||st.sp[0];return Object.assign({},p,{rank:q.sr,simAvg:q.st/FMT[sim.fk].R,sim:1});});
     return Object.assign(t,f,{sp,aura:st.aura||0,line:`Tab: ${ordn(st.rank)} · ${st.pts} pts · ${st.spk.toFixed(1)} speaks`});
   });
 }
@@ -1429,7 +1461,7 @@ function simDone(){
 /* ---------- results ---------- */
 function rcards(teams,showRank){
   return teams.map(t=>`<div class="rcard"><h3>Team ${t.t}</h3><div class="res ${t.ti>5?"nb":""}">${esc(t.res)}</div><div class="avg">Team average ${t.avg.toFixed(2)}${G.era?" (era-adjusted)":""}${t.line?`<br>${esc(t.line)}`:""}</div><div class="meter"><i style="width:${pct(t.avg)}%"></i></div>`+
-    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
+    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:p.rank<999?`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`:"no speaker tab"}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
 }
 function renderResults(){
   const sec=$("results"),c=CAREER(),C=TS().career;
@@ -1437,16 +1469,19 @@ function renderResults(){
   if(!c){
     if(!TS().classic.done){sec.classList.remove("on");return;}
     const sim=TS().classic.sim&&TS().classic.sim.seen?TS().classic.sim:null;
-    const teams=sim?teamsSim(TS().classic.slots,sim):teamsOf(TS().classic.slots),cav=TS().classic.slots.reduce((s,p)=>s+eff(p),0)/6;
+    const row0=ON.board.length?ON.board[ON.board.length-1].rows.find(r=>r.p===ON.me):null;
+    const ach=ON.ext&&ON.ext.results.length?extAch(ON.ext.results,ON.g?ON.g.teams.findIndex(e=>e.p===ON.me):-1):(row0&&row0.ext?extAch(row0.ext.map(l=>({label:l.label,kind:l.kind,per:{me:l}})),"me"):null);
+    let teams=sim?teamsSim(TS().classic.slots,sim):teamsOf(TS().classic.slots);const cav=TS().classic.slots.reduce((s,p)=>s+eff(p),0)/6;
+    if(ach&&ach.lines.some(l=>l.det.length))teams=extTeams(teams,ach);
     const best=teams.reduce((b,t)=>(t.ti<b.ti||(t.ti===b.ti&&t.avg>b.avg))?t:b);
-    $("rtitle").textContent=`Best finish: Team ${best.t}, ${best.res}`;
+    $("rtitle").textContent=ach?ach.headline:`Best finish: Team ${best.t}, ${best.res}`;
     $("cavg").innerHTML=`${cav.toFixed(2)}<small>Contingent average speaks</small>`;
     $("rgrid").innerHTML=rcards(teams,!!sim);
-    showShare(()=>drawClassic(teams,cav,best,(()=>{const row=ON.board.length?ON.board[ON.board.length-1].rows.find(r=>r.p===ON.me):null;return row?{base:row.pts+(row.bonus||0),acc:row.acc}:Object.assign(seasonPts(teams),{acc:teams.filter(t=>t.ti<=5).length+teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length});})()));
+    showShare(()=>drawClassic(teams,cav,best,row0?{base:row0.pts+(row0.bonus||0),team:row0.team,spk:row0.spk,aura:row0.aura||0,bonus:row0.bonus||0,acc:row0.acc}:Object.assign(seasonPts(teams),{acc:teams.filter(t=>t.ti<=5).length+teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length}),ach));
   }else if(C.phase==="season"){
     const e=C.log[C.log.length-1];
     const ac=e.extAcc!=null?e.extAcc:e.teams.filter(t=>t.ti<=5).length+e.teams.flatMap(t=>t.sp).filter(p=>p.rank<=10).length;
-    $("rtitle").textContent=`Season ${C.si+1}: ${ac} accolade${ac===1?"":"s"}`;
+    $("rtitle").textContent=e.extHead?`Season ${C.si+1}: ${e.extHead} · ${ac} accolade${ac===1?"":"s"}`:`Season ${C.si+1}: ${ac} accolade${ac===1?"":"s"}`;
     $("cavg").innerHTML=`${e.c.toFixed(2)}<small>Contingent average speaks</small>`;
     $("rgrid").innerHTML=rcards(e.teams,true);
     $("nextw").hidden=false;
@@ -1454,7 +1489,7 @@ function renderResults(){
   }else if(C.phase==="done"){
     const T=tally(C.log);
     $("rtitle").textContent="Five-season career";
-    $("cavg").innerHTML=`${T.total}<small>Accolades: breaks plus top-10 speaker finishes</small>`;
+    $("cavg").innerHTML=`${T.pts}<small>Legacy points · ${T.total} accolade${T.total===1?"":"s"}${T.bonus?` · incl. +${T.bonus} streak bonus`:""}</small>`;
     const cab=CAB.map((n,i)=>[i===5&&fkey()==="EUDC"?"Partial octos":n,T.tiers[i]]).concat([["Breaks (all)",T.breaks],["Top-10 speakers",T.top10],["Top speaker",T.top1]]);
     $("rbody").innerHTML=`<div class="cab">${cab.map(([n,v])=>`<div class="${v?"":"z"}"><b>${v}</b><span>${n}</span></div>`).join("")}</div>
 <div class="two"><div class="stat"><span>Best speaker season</span><b>${T.best.avg.toFixed(2)}</b><span>${esc(T.best.name)} · ${esc(dy(T.best.y))} · ${esc(T.best.inst)}</span></div>
@@ -1527,15 +1562,30 @@ function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
 function footer(x,t){const fy=(x.H||1350)-36;x.fillStyle="#e3d6f3";x.font=`500 26px ${WS}`;x.textAlign="left";x.fillText(t,60,fy);x.textAlign="right";x.fillStyle="#ffffff";x.font=`700 26px ${WS}`;x.fillText("Made by Joshua",1020,fy);x.textAlign="left";}
 async function finish(cv){$("card").src=cv.toDataURL("image/png");blob=await new Promise(r=>cv.toBlob(r,"image/png"));}
 
-async function drawClassic(teams,c,best,lp){
+async function drawClassic(teams,c,best,lp,ach){
   await fontsReady();
-  const [cv,x]=canvas(),W=1080,fit=fitter(x);
+  const extH=ach?58+ach.lines.length*42:0;
+  const [cv,x]=canvas(1390+extH),W=1080,fit=fitter(x);
   x.fillStyle="#5f2f9e";x.font=`900 92px ${BS}`;{const L=`${TNAME[G.t].toUpperCase()} ERA BALL`;let fs=92;do{x.font=`900 ${fs}px ${BS}`;}while(x.measureText(L).width>960&&--fs>40);x.fillText(L,60,130);}
-  x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(TS().classic.sim&&TS().classic.sim.seen?`Classic mode · simulated ${FMT[fkey()].title}${G.era?" · era-adjusted":""}`:`Classic mode · contingent average speaks${G.era?" · era-adjusted":""}`,60,190);
+  x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(fit(ach?`Classic mode · Extended season: ${ach.lines.map(l=>extShortLabel(l.label)).join(" · ")}${G.era?" · era-adjusted":""}`:TS().classic.sim&&TS().classic.sim.seen?`Classic mode · simulated ${FMT[fkey()].title}${G.era?" · era-adjusted":""}`:`Classic mode · contingent average speaks${G.era?" · era-adjusted":""}`,960,`500 30px ${WS}`),60,190);
   x.fillStyle="#212529";x.font=`900 130px ${BS}`;x.fillText(c.toFixed(2),56,342);
-  x.fillStyle="#5f2f9e";x.fillText(fit(`Best: Team ${best.t}, ${best.res}${lp?` · ${lp.base} legacy pts · ${lp.acc} accolades`:""}`,960,`700 32px ${WS}`),60,398);
+  x.fillStyle="#6c757d";x.font=`600 24px ${WS}`;x.fillText("contingent avg speaks",60,376);
+  if(lp){x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 130px ${BS}`;x.fillText(String(lp.base),1024,342);
+    x.fillStyle="#6c757d";x.font=`800 26px ${WS}`;x.fillText("LEGACY POINTS",1024,376);x.textAlign="left";}
+  x.fillStyle="#5f2f9e";x.fillText(fit(ach?ach.headline:`Best: Team ${best.t}, ${best.res}`,960,`700 34px ${WS}`),60,424);
+  if(lp){const parts=[];if(lp.team!=null)parts.push(`${lp.team} team`);if(lp.spk!=null)parts.push(`${lp.spk} speaker`);
+    if(lp.aura)parts.push(`+${lp.aura} aura farm`);if(lp.bonus)parts.push(`+${lp.bonus} streak bonus`);
+    parts.push(`${lp.acc} accolade${lp.acc===1?"":"s"}`);
+    x.fillStyle="#6c757d";x.fillText(fit(`Legacy breakdown: ${parts.join(" · ")}`,960,`500 26px ${WS}`),60,460);}
+  let cardTop=486;
+  if(ach){x.fillStyle="#ffffff";rr(x,60,cardTop,W-120,extH-14,22);x.fill();
+    ach.lines.forEach((l,i)=>{const y=cardTop+42+i*42;
+      x.fillStyle=l.titles?"#28a745":"#212529";x.fillText(fit(`${l.titles?"🏆 ":""}${l.label}`,330,`800 27px ${WS}`),96,y);
+      x.fillStyle="#212529";x.fillText(fit(l.det.length?l.det.map(d=>d.short).join(" · "):(l.bestRes||"—"),430,`600 26px ${WS}`),440,y);
+      x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`800 27px ${WS}`;x.fillText(`${l.pts} pts`,984,y);x.textAlign="left";});
+    cardTop+=extH;}
   teams.forEach((t,i)=>{
-    const y0=430+i*275,h=255;
+    const y0=cardTop+i*275,h=255;
     x.fillStyle="#ffffff";rr(x,60,y0,W-120,h,26);x.fill();
     x.fillStyle="#212529";x.font=`900 56px ${BS}`;x.fillText(t.t,96,y0+70);
     x.fillStyle=t.ti<=5?"#28a745":"#6c757d";{const L=t.res.toUpperCase();let fs=44;do{x.font=`900 ${fs}px ${BS}`;}while(x.measureText(L).width>600&&--fs>24);x.fillText(L,160,y0+66);}
@@ -1543,24 +1593,26 @@ async function drawClassic(teams,c,best,lp){
     x.fillStyle="#e9ecef";rr(x,96,y0+92,W-192,12,6);x.fill();
     x.fillStyle="#5f2f9e";rr(x,96,y0+92,Math.max(12,(W-192)*pct(t.avg)/100),12,6);x.fill();
     t.sp.forEach((p,k)=>{
-      const yy=y0+145+k*62;
+      const yy=y0+140+k*54;
       x.fillStyle="#212529";x.fillText(fit(p.name,560,`700 30px ${WS}`),96,yy);
-      x.fillStyle="#6c757d";x.fillText(fit(`${dy(p.y)} · ${p.inst}`,560,`500 24px ${WS}`),96,yy+30);
-      x.fillStyle="#212529";x.font=`900 44px ${BS}`;x.textAlign="right";x.fillText(p.avg.toFixed(1),W-96,yy+14);x.textAlign="left";
+      x.fillStyle="#6c757d";x.fillText(fit(`${dy(p.y)} · ${p.inst}${p.rank&&p.rank<=10?` · top-10 speaker (#${p.rank})`:""}`,560,`500 24px ${WS}`),96,yy+28);
+      x.fillStyle="#212529";x.font=`900 44px ${BS}`;x.textAlign="right";x.fillText(p.avg.toFixed(1),W-96,yy+12);x.textAlign="left";
     });
+    if(t.line){x.fillStyle="#6c757d";x.fillText(fit(t.line,888,`500 23px ${WS}`),96,y0+240);}
   });
-  footer(x,`Blind draft from ${TDESC[G.t]}`);
+  footer(x,ach?`Extended season · blind draft from ${TDESC[G.t]}`:`Blind draft from ${TDESC[G.t]}`);
   await finish(cv);
 }
 async function drawCareer(C,T){
   await fontsReady();
   const [cv,x]=canvas(690+60+C.log.length*176+40+90),W=1080,fit=fitter(x);
   x.fillStyle="#5f2f9e";x.font=`900 92px ${BS}`;{const L=`${TNAME[G.t].toUpperCase()} ERA BALL`;let fs=92;do{x.font=`900 ${fs}px ${BS}`;}while(x.measureText(L).width>960&&--fs>40);x.fillText(L,60,130);}
-  x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(`Career mode · five seasons${G.adv?` · simulated ${FMT[fkey()].title}`:""}${G.era?" · era-adjusted":""}`,60,186);
+  x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(fit(`Career mode · five seasons${C.log.some(e=>e.ext)?" · Extended season":G.adv?` · simulated ${FMT[fkey()].title}`:""}${G.era?" · era-adjusted":""}`,960,`500 30px ${WS}`),60,186);
   x.fillStyle="#212529";x.font=`900 150px ${BS}`;x.fillText(String(T.pts),56,360);
   const nw=x.measureText(String(T.pts)).width;
   x.fillStyle="#5f2f9e";x.font=`900 56px ${BS}`;x.fillText("LEGACY POINTS",80+nw,300);
-  x.fillStyle="#6c757d";x.font=`500 24px ${WS}`;x.fillText(fit(`${T.total} accolades${T.bonus?` · +${T.bonus} streak bonus`:""} · Champs 10 · GF 7 · Semis 5 · QF 3`,1000-80-nw,`500 24px ${WS}`),80+nw,340);
+  x.fillStyle="#6c757d";x.font=`500 24px ${WS}`;{const lt=T.per.reduce((a,p)=>a+(p.team||0),0),ls=T.per.reduce((a,p)=>a+(p.spk||0),0),la=T.per.reduce((a,p)=>a+(p.aura||0),0);
+    x.fillText(fit(`${lt} team · ${ls} speaker${la?` · +${la} aura farm`:""}${T.bonus?` · +${T.bonus} streak`:""} · ${T.total} accolades`,1000-80-nw,`500 24px ${WS}`),80+nw,340);}
   const cab=[["Titles",T.tiers[0]],["GFs",T.tiers[1]],["Semis",T.tiers[2]],["QFs",T.tiers[3]],["Octos",T.tiers[4]],[fkey()==="EUDC"?"P-Octos":"PDOs",T.tiers[5]],["Top 10",T.top10]];
   const cw=(W-120-6*10)/7;
   cab.forEach(([n,v],i)=>{const a=60+i*(cw+10);x.fillStyle="#ffffff";rr(x,a,390,cw,120,18);x.fill();
@@ -1599,6 +1651,8 @@ async function drawCareer(C,T){
         if(tag){x.fillStyle="#28a745";x.fillText(tag,w,ny);}
       });
     });
+    if(e.ext&&e.ext.length){x.fillStyle=e.ext.some(r=>r.titles)?"#28a745":"#6c757d";
+      x.fillText(fit(e.ext.map(r=>`${extShortLabel(r.label)} ${r.titles?"🏆":(r.bestShort||"")} ${r.pts}pts`).join(" · "),800,`600 21px ${WS}`),cols[1],y0+164);}
   });
   footer(x,`Career draft from ${TDESC[G.t]}`);
   await finish(cv);
@@ -1822,10 +1876,11 @@ function finishSim(quiet){
       const k=g=>g.teams.findIndex(e=>e.p===ON.me);
       const me=ON.ext?ON.ext.results.map(r=>r.per[ON.g?k(ON.g):0]||{team:0,spk:0,pts:0,title:false,obs:false}):null;
       C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1},
-        me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),
+        me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),extAura:me.reduce((a,e)=>a+(e.aura||0),0),
             extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),extAcc:me.reduce((a,e)=>a+(e.acc||0),0),
             ...(()=>{const extTiers=[0,0,0,0,0,0];let extTop10=0,extTop1=0;ON.ext.sims.forEach(sm=>{const F=FMT[sm.fk];sm.T.filter(t=>t.mine).forEach(t=>{const f=finOf(t,F);if(f.ti<=5)extTiers[f.ti]++;t.sp.forEach(p=>{if((p.sr||999)<=10)extTop10++;if(p.sr===1)extTop1++;});});});return{extTiers,extTop10,extTop1};})(),
-            ext:ON.ext.results.map(r=>({label:r.label,champ:r.champ,pts:(r.per[k(ON.g)]||{}).pts||0}))}:{}));
+            extHead:extAch(ON.ext.results,k(ON.g)).headline,
+            ext:extAch(ON.ext.results,k(ON.g)).lines.map(l=>({label:l.label,kind:l.kind,pts:l.pts,acc:l.acc,team:l.team,spk:l.spk,aura:l.aura,bestRes:l.bestRes,bestShort:l.bestShort,bestTi:l.bestTi,titles:l.titles}))}:{}));
       C.phase="season";
       if(!mainSim.hrec){mainSim.hrec=1;recordHist(teams,mainSim);}
       noteTogether(C.slots);
@@ -1846,9 +1901,9 @@ function recordBoard(g,sim){
             pts:(f.ti<=5?EXT_PTS[kind].team[f.ti]:0)+extSpPts(kind,p.sr||999)}));});});
       return {p:e.p,n:typeof e.n==="string"?e.n.slice(0,24):"Player",
         fins:ON.ext.results.map((r,i)=>`${r.label}: ${per[i].pts} pts`),
-        ti,acc:per.reduce((a,x)=>a+x.acc,0),aura:per.reduce((a,x)=>a+(x.aura||0),0),pts:per.reduce((a,x)=>a+x.pts,0),
+        ti,acc:per.reduce((a,x)=>a+x.acc,0),team:per.reduce((a,x)=>a+(x.team||0),0),spk:per.reduce((a,x)=>a+(x.spk||0),0),aura:per.reduce((a,x)=>a+(x.aura||0),0),pts:per.reduce((a,x)=>a+x.pts,0),
         title:per.some(x=>x.title),obs:per.some(x=>x.obs),spd,
-        ext:ON.ext.results.map((r,i)=>({label:r.label,champ:r.champ,pts:per[i].pts,acc:per[i].acc}))};});
+        ext:extAch(ON.ext.results,k).lines.map(l=>({label:l.label,kind:l.kind,pts:l.pts,acc:l.acc,team:l.team,spk:l.spk,aura:l.aura,bestRes:l.bestRes,bestShort:l.bestShort,bestTi:l.bestTi,titles:l.titles,det:l.det}))};});
     ON.board.push({season:g.season,rows});return;}
   const F=FMT[sim.fk];
   const rows=(g.teams||[]).map((e,k)=>{
@@ -1856,7 +1911,7 @@ function recordBoard(g,sim){
     const fins=ts.map(t=>finOf(t,F)),sps=ts.flatMap(t=>t.sp);
     const acc=fins.filter(f=>f.ti<=5).length+sps.filter(p=>p.sr<=10).length;
     const spd=ts.flatMap((t,j)=>t.sp.map(p=>({name:p.name,y:p.y,inst:p.inst,ti:fins[j].ti,res:fins[j].res,sr:p.sr||999,avg:(p.st||0)/F.R})));
-    return {p:e.p,n:typeof e.n==="string"?e.n.slice(0,24):"Player",fins:fins.map(f=>f.res+(f.ti<=5?` (+${PTS[f.ti]})`:"")),ti:fins.map(f=>f.ti),acc,aura:ts.reduce((a,t)=>a+(t.aura||0),0),pts:ptsOf(fins,sps)+ts.reduce((a,t)=>a+(t.aura||0),0),title:fins.some(f=>f.ti===0),obs:sps.some(p=>p.sr===1),spd};
+    return {p:e.p,n:typeof e.n==="string"?e.n.slice(0,24):"Player",fins:fins.map(f=>f.res+(f.ti<=5?` (+${PTS[f.ti]})`:"")),ti:fins.map(f=>f.ti),acc,team:fins.reduce((a,f)=>a+(f.ti<=5?PTS[f.ti]:0),0),spk:sps.reduce((a,p)=>a+(p.sr===1?5:p.sr<=3?3:p.sr<=10?1:0),0),aura:ts.reduce((a,t)=>a+(t.aura||0),0),pts:ptsOf(fins,sps)+ts.reduce((a,t)=>a+(t.aura||0),0),title:fins.some(f=>f.ti===0),obs:sps.some(p=>p.sr===1),spd};
   });
   ON.board.push({season:g.season,rows});
 }
@@ -1900,7 +1955,9 @@ const LP6=[10,7,5,3,2,1],spP=r=>r===1?5:r<=3?3:r<=10?1:0;
 function finalSummary(){
   const {tot,tacc,bon}=boardTotals(),P={},SPK={};
   for(const b of ON.board)for(const r of b.rows){
-    const q=P[r.p]=P[r.p]||{p:r.p,n:r.n,tit:0,fin:0,brk:0,t10:0,best:7,bestRes:"",seasons:0};q.n=r.n;q.seasons++;
+    const q=P[r.p]=P[r.p]||{p:r.p,n:r.n,tit:0,fin:0,brk:0,t10:0,best:7,bestRes:"",seasons:0,team:0,spk:0,aura:0,ach:[]};q.n=r.n;q.seasons++;
+    q.team+=r.team||0;q.spk+=r.spk||0;q.aura+=r.aura||0;
+    if(r.ext)for(const l of r.ext){if(l.titles)q.ach.push(`${l.label} 🏆${l.titles>1?" ×"+l.titles:""}`);else if(l.bestTi===1)q.ach.push(`${l.label} finalists`);}
     for(const t of r.ti){if(t===0)q.tit++;if(t<=1)q.fin++;if(t<=5)q.brk++;}
     for(const d of (r.spd||[])){
       if(d.sr<=10)q.t10++;if(d.ti<q.best){q.best=d.ti;q.bestRes=d.res;}
@@ -1911,14 +1968,15 @@ function finalSummary(){
   const cmp=(a,b)=>b.pts-a.pts||b.tit-a.tit||b.fin-a.fin||a.bsr-b.bsr||(b.sum/b.n)-(a.sum/a.n);
   const S=Object.values(SPK).sort(cmp);
   const players=Object.values(P).map(q=>Object.assign(q,{pts:tot[q.p]||0,acc:tacc[q.p]||0,bonus:bon[q.p]||0,mvp:S.find(z=>z.p===q.p)})).sort((a,b)=>b.pts-a.pts||b.tit-a.tit||b.brk-a.brk);
-  return {players,goat:S[0]};
+  const extLabels=[...new Set(ON.board.flatMap(b=>b.rows.flatMap(r=>(r.ext||[]).map(l=>l.label))))];
+  return {players,goat:S[0],extLabels};
 }
 async function drawFinal(){
   await fontsReady();
-  const F=finalSummary(),g=ON.g,np=F.players.length,GS=grpOn()?groupStandings():[],H=212+40+300+30+(GS.length?60+GS.length*64+20:0)+np*196+30+90;
+  const F=finalSummary(),g=ON.g,np=F.players.length,GS=grpOn()?groupStandings():[],H=212+40+300+30+(GS.length?60+GS.length*64+20:0)+np*232+30+90;
   const [cv,x]=canvas(H),W=1080,fit=fitter(x);
   x.fillStyle="#5f2f9e";x.font=`900 84px ${BS}`;x.fillText("ERA BALL ONLINE",60,124);
-  x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(fit(`Final standings · ${tourLabel(g.settings.tours)} · ${g.settings.career?"Career, five seasons":"Classic"} · ${np} player${np===1?"":"s"}`,960,`500 30px ${WS}`),60,184);
+  x.fillStyle="#6c757d";x.font=`500 30px ${WS}`;x.fillText(fit(`Final standings · ${tourLabel(g.settings.tours)} · ${g.settings.career?"Career, five seasons":"Classic"}${F.extLabels.length?` · Extended: ${F.extLabels.map(extShortLabel).join(" · ")}`:""} · ${np} player${np===1?"":"s"}`,960,`500 30px ${WS}`),60,184);
   let y=252;
   const G0=F.goat;
   x.fillStyle="#5f2f9e";rr(x,60,y,W-120,300,26);x.fill();
@@ -1937,13 +1995,14 @@ async function drawFinal(){
       x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 36px ${BS}`;x.fillText(String(gr.pts),W-96,y+40);x.textAlign="left";y+=64;});
     y+=20;}
   F.players.forEach((q,i)=>{
-    const y0=y+i*196;
-    x.fillStyle=i===0?"#f2ecfa":"#ffffff";rr(x,60,y0,W-120,180,22);x.fill();
+    const y0=y+i*232;
+    x.fillStyle=i===0?"#f2ecfa":"#ffffff";rr(x,60,y0,W-120,216,22);x.fill();
     x.fillStyle=i===0?"#5f2f9e":"#adb5bd";x.font=`900 64px ${BS}`;x.fillText(String(i+1),92,y0+82);
     x.fillStyle="#212529";x.fillText(fit(q.n+(q.p===ON.me?" (you)":""),560,`800 40px ${WS}`),170,y0+62);
     x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 64px ${BS}`;x.fillText(String(q.pts),W-96,y0+74);x.fillStyle="#6c757d";x.font=`600 20px ${WS}`;x.fillText(q.bonus?`pts · incl. +${q.bonus} streak`:"legacy pts",W-96,y0+102);x.textAlign="left";
     x.fillStyle="#212529";x.fillText(fit(`${q.acc} accolades · ${q.tit} title${q.tit===1?"":"s"} · ${q.fin} final${q.fin===1?"":"s"} · ${q.brk} break${q.brk===1?"":"s"} · ${q.t10} top-10 speaker${q.t10===1?"":"s"}`,640,`600 26px ${WS}`),170,y0+108);
-    x.fillStyle="#6c757d";x.fillText(fit(`Best finish: ${q.best<=5?q.bestRes:"no breaks"}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`,830,`500 24px ${WS}`),170,y0+148);
+    x.fillStyle="#6c757d";x.fillText(fit(q.ach.length?q.ach.join(" · "):`Best finish: ${q.best<=5?q.bestRes:"no breaks"}`,830,`600 24px ${WS}`),170,y0+148);
+    x.fillText(fit(`Legacy: ${q.team} team · ${q.spk} speaker${q.aura?` · +${q.aura} aura farm`:""}${q.bonus?` · +${q.bonus} streak`:""}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`,830,`500 24px ${WS}`),170,y0+186);
   });
   footer(x,`Blind draft from ${tourLabel(g.settings.tours)} tabs`);
   ON.finURL=cv.toDataURL("image/png");ON.finBlob=await new Promise(r=>cv.toBlob(r,"image/png"));renderLobby();
@@ -1993,7 +2052,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v57 · 16 Dec";
+const BUILD="v58 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
