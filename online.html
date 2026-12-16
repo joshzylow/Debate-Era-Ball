@@ -997,7 +997,7 @@ function buildField(mine,opt){
   return T;
 }
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
-const sp1=(a,shift,xv)=>{const z=Math.max(-3,Math.min(3,gauss()));return Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10;};
+const sp1=(a,shift,xv)=>{const z=Math.max(-3,Math.min(3,gauss()));return Math.min(90,Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10);}; /* individual speaks capped at 90 */
 let RIV=null;const tkey=t=>t.sp.map(p=>p.name).sort().join("&");
 const rivOn=(a,b)=>{const h=RIV&&RIV[[a,b].sort().join("||")];return !!h&&h.length>=2&&h[h.length-1]===h[h.length-2];};
 const ownKey=t=>t.pl!=null?"p"+t.pl:t.mine?"me":null; /* owner of a team: player index online, "me" single, null for bots */
@@ -1007,7 +1007,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk){
   const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final,!!T[seat[pi]].carry,!!inr,{team:!!own[pi]&&own.some((o,pj)=>pj!==pi&&o===own[pi]),major:MAJ.includes(fk)}).includes(k)?k:"na");
   const sepXv=sg.includes("seppuku")?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
-    let shift=carry,xv=sepXv+(out?0.6:0)+(sg[pi]==="chaos"&&sg.some((k,pj)=>pj!==pi&&k==="seppuku")?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no cap */ /* outrounds: +0.3 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */
+    let shift=carry,xv=sepXv+(out?0.6:0)+(sg[pi]==="chaos"&&sg.some((k,pj)=>pj!==pi&&k==="seppuku")?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.3 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */
     if(sg[pi]==="teamplay")shift+=-0.5;
     if(sg[pi]==="aurafarm"){shift+=-1;t.aura=(t.aura||0)+1;}
     shift+=0.3*sg.filter((k,pj)=>k==="teamplay"&&pj!==pi&&own[pj]&&own[pj]===own[pi]).length; /* Team play: +0.3 to each other own team in room */
@@ -1021,14 +1021,14 @@ function playRoom(T,seat,sgs,final,inr,out,fk){
   const shut=sg.map((k,pi)=>k==="shutout"); /* Shut out: gamble referencing a Shut out team pays -0.4 on success, nothing on failure */
   const betRefs=(k,pj)=>k==="knife"?(pj>=2?[pj===2?0:1,pj===2?1:0]:[]):k==="closing"?(pj>=2?[pj===2?3:2,0,1]:[]):k==="tophalf"?(pj<2?[1-pj,2,3]:[]):k==="longx"?(pj===0?[1]:pj===3?[2]:[]):k==="shortx"?(pj===1?[0]:pj===2?[3]:[]):k==="govbench"?(pj%2===0?[pj===0?2:0,1,3]:[]):k==="oppbench"?(pj%2===1?[pj===1?3:1,0,2]:[]):[];
   const shutHit=sg.map((k,pi)=>trig[pi]!=null&&betRefs(k,pi).some(pj=>shut[pj]));
-  trig.forEach((t,pi)=>{if(t!=null){const d=shutHit[pi]?(t?-0.4:0):(t?0.4:-0.2);if(d)s[pi]=s[pi].map(v=>Math.round((v+d)*10)/10);}});
+  trig.forEach((t,pi)=>{if(t!=null){const d=shutHit[pi]?(t?-0.4:0):(t?0.4:-0.2);if(d)s[pi]=s[pi].map(v=>Math.min(90,Math.round((v+d)*10)/10)); /* gamble bonus cannot break the 90 cap */}});
   sg.forEach((k,pi)=>{if(k==="chaos")trig[pi]=sg.some((k2,pj)=>pj!==pi&&k2==="seppuku");if(k==="shutout")trig[pi]=sg.some((k2,pj)=>pj!==pi&&shutHit[pj]&&betRefs(k2,pj).includes(pi));});
   sepCap(); /* re-cap after gamble bonuses so the cap still holds */
   const tot=s.map(x=>Math.round((x[0]+x[1])*10)/10);
   const coin=seat.map(()=>Math.random());
   const order=[0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]);
   const r=[0,0,0,0];order.forEach((pi,k)=>r[pi]=k);
-  sg.forEach((k,pi)=>{if(k==="runup"){trig[pi]=r[pi]===0;if(trig[pi]){s[pi]=s[pi].map(v=>Math.round((v+0.3)*10)/10);tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;}}});
+  sg.forEach((k,pi)=>{if(k==="runup"){trig[pi]=r[pi]===0;if(trig[pi]){s[pi]=s[pi].map(v=>Math.min(90,Math.round((v+0.3)*10)/10)); /* run-up bonus cannot break the 90 cap */tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;}}});
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
   return {t:seat,s,tot,r,rv,sg,trig,aura:sg.map(k=>k==="aurafarm"?1:0)};
 }
@@ -1052,7 +1052,7 @@ const SGTIP={risk:"Strategy: 1st or 4th. +0.3 scoring variance (riskier).",safe:
   seppuku:"Strategy: Seppuku. Neither of your speakers can score higher than any opposing speaker, but the whole room's scoring variance rises by 2 speaks in both directions.",
   teamplay:"Strategy: Team play. Only when another of your teams is in this room: this team −0.5 speaks each, each of your other teams in the room +0.3 speaks each.",
   aurafarm:"Strategy: Aura farm (majors final only — WUDC, EUDC or ABP). −1 speak each this round, but +1 legacy point whatever happens.",
-  chaos:"Strategy: Chaos. If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — with no cap on your speakers. No Seppuku, no effect.",
+  chaos:"Strategy: Chaos. If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — with no Seppuku cap on your speakers. No Seppuku, no effect.",
   shutout:"Strategy: Shut out. If another team bets on a result involving your team (cross, Top half, bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses. Your own speaks are unaffected."};
 
 const SGGUIDE="STRATEGIES — pick one per team before the round (if Strategies in inrounds is off, strategies apply in elimination rounds only); it locks in when you press Ready.\n\n"+
@@ -1071,7 +1071,7 @@ const SGGUIDE="STRATEGIES — pick one per team before the round (if Strategies 
 "• Run score up — +0.3 speaks each if your team takes the 1st. No downside.\n"+
 "• Seppuku — neither of your speakers can score higher than any opposing speaker (capped at the lowest opposing score), but the whole room's scoring variance rises by 2 speaks in both directions. Chaos play: sacrifice your round to blow up everyone else's. Any seat, finals included.\n"+"• Team play — only offered when another of your teams is in the same room. This team −0.5 speaks each; each of your other teams in the room +0.3 speaks each. Sacrifice one team to lift its stablemate.\n"+
 "• Aura farm — majors final only (WUDC, EUDC or ABP — not SG, prep IVs or HWS). −1 speak each, but +1 legacy point whatever the result. Farm the moment, not the trophy.\n"+
-"• Chaos — if another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions, with no cap on your speakers. No Seppuku in the room, no effect and no cost.\n"+
+"• Chaos — if another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions, with no Seppuku cap on your speakers. No Seppuku in the room, no effect and no cost.\n"+
 "• Shut out — if another team bets on a result involving your team (Long/Short cross, Top half, Gov/Opp bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses, instead of +0.4 / −0.2. Your own speaks are unaffected.\n\n"+
 "How it works: pick one strategy per team before the round; it locks in when you press Ready. If Strategies in inrounds is off, strategies apply in elimination rounds only. Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.";
 
@@ -1092,7 +1092,7 @@ const SGROWS=[
 ["Seppuku","Neither of your speakers can score higher than any opposing speaker (capped at the lowest opposing score), but the whole room's scoring variance rises by 2 speaks in both directions. Sacrifice your round to blow up everyone else's. Any seat, finals included."],
 ["Team play","Only offered when another of your teams is in the same room. This team −0.5 speaks each; each of your other teams in the room +0.3 speaks each."],
 ["Aura farm","Majors final only (WUDC, EUDC or ABP). −1 speak each, but +1 legacy point whatever the result."],
-["Chaos","If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — no cap on your speakers. No Seppuku, no effect."],
+["Chaos","If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — no Seppuku cap on your speakers. No Seppuku, no effect."],
 ["Shut out","If another team bets on a result involving your team (cross, Top half, bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses. Your own speaks are unaffected."]];
 const SGDETAIL=[
 ["N/A","Effect: no strategy and no modifier. Your speakers score exactly as the simulation rolls them. Available in every seat and every round."],
@@ -1111,7 +1111,7 @@ const SGDETAIL=[
 ["Seppuku","Effect: neither of your speakers can score higher than any opposing speaker — both are capped at the lowest opposing speaker's score, re-applied after gamble bonuses — but the whole room's scoring variance rises by 2 speaks (standard deviation) in both directions. You sacrifice your own round to blow up everyone else's. Available in every seat, finals included."],
 ["Team play","Restriction: only offered when another of your three teams is in the same room. Effect: this team −0.5 speaks each; each of your other teams in the room +0.3 speaks each (stacks if both stablemates are present, and two Team plays cross-buff). Sacrifice one team to lift its stablemate."],
 ["Aura farm","Restriction: majors finals only — WUDC, EUDC or ABP final; not SG, prep IVs or HWS. Effect: −1 speak to each speaker this round, but +1 legacy point for you whatever the result (flat, unscaled in Extended Season). Farm the moment, not the trophy."],
-["Chaos","Trigger: another team in the room chooses Seppuku. Effect: your scoring variance rises by a further 2 speaks in both directions, on top of Seppuku's room-wide rise — but with no cap on your speakers. If nobody Seppukus, no effect and no cost. Available in every seat, finals included."],
+["Chaos","Trigger: another team in the room chooses Seppuku. Effect: your scoring variance rises by a further 2 speaks in both directions, on top of Seppuku's room-wide rise — but with no Seppuku cap on your speakers. If nobody Seppukus, no effect and no cost. Available in every seat, finals included."],
 ["Shut out","Trigger: another team places a gamble bet referencing your team (Long/Short cross, Top half, Gov/Opp bench, Knife or Closing). Effect: their bet pays −0.4 speaks each if it lands and nothing if it misses, instead of the usual +0.4 / −0.2. Your own speaks are unaffected, and multiple Shut outs invert a bet only once. Available in every seat, finals included."]];
 function showSgGuide(sel){
   const d=document.getElementById("sgd"),b=document.getElementById("sgbody");if(!d||!b)return;
@@ -2160,7 +2160,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v61 · 16 Dec";
+const BUILD="v62 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
