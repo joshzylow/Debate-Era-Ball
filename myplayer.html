@@ -31,6 +31,8 @@ dialog::backdrop{background:#0008}.sheet{padding:18px;max-height:82dvh;overflow:
 .scrollx{overflow-x:auto}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:124px;z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px #0004;max-width:92vw;text-align:center}.pos{display:inline-block;background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;font-weight:800}tr.me td{background:var(--okb)}tr.breakline td{border-bottom:3px solid var(--ok)}.scrollx table{min-width:620px}
 .headbar .card{margin:0;padding:8px 12px;white-space:nowrap}.log{white-space:pre-line}.sel{outline:3px solid var(--pri)}
 @media(min-width:701px){nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}body{padding-top:56px;padding-bottom:90px}#pin{left:auto;right:max(16px,4vw);bottom:18px;min-width:320px}}
+.burnbar{height:12px;background:var(--fill);border:1px solid var(--line);border-radius:99px;overflow:hidden;min-width:140px}.burnbar i{display:block;height:100%}.partnergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+@media(min-width:900px){body{padding:64px 0 110px}.wrap{max-width:1240px}nav.tabs{top:0;bottom:auto;height:52px;border-top:0;border-bottom:1px solid var(--line);padding:0 max(16px,4vw)}nav.tabs button{flex:0 0 180px;font-size:17px}nav.tabs button.on{box-shadow:inset 0 -3px var(--pri)}#pin{left:auto;right:max(24px,4vw);width:360px;bottom:24px}.grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.partnergrid{grid-template-columns:repeat(3,1fr)}.headbar{overflow:visible;flex-wrap:wrap}.headbar .card{margin:0}.hero{padding:34px}.card{padding:20px}}
 </style></head><body>
 <div class="wrap">
 <section id="tab-menu"></section><section id="tab-career" hidden></section><section id="tab-season" hidden></section>
@@ -122,7 +124,7 @@ const CLUB_POOL={Oxford:"uk",LSE:"uk",Cambridge:"uk",Edinburgh:"uk",UCL:"uk",GUU
  IUB:"bangladesh",BRAC:"bangladesh",NSU:"bangladesh",UI:"indonesia",UGM:"indonesia",Chula:"thailand",RMIT:"vietnam"};
 function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS[(G&&G.region==="Europe")?"europe":"asia"];
  let parts=pool[0].split("|");return pick(parts[0].split(" "))+" "+pick(parts[1].split(" "))}
-let G=null, tab="menu", scrolls={}, spinning=false;
+let G=null, tab="menu", scrolls={}, spinning=false, trainOpen=false;
 try{G=JSON.parse(localStorage.getItem("myplayer-v1"))}catch(e){}
 function normalizeSave(){
  if(!G||typeof G!=="object"){G=null;return}
@@ -145,7 +147,7 @@ function normalizeSave(){
  G.coach=COACHES.find(c=>Array.isArray(G.coach)&&c[0]===G.coach[0])||null;
  G.elig=obj(G.elig);G.elig={worlds:clamp(Math.round(num(G.elig.worlds,0)),0,4),region:clamp(Math.round(num(G.elig.region,0)),0,4)};
  G.legacy=Math.max(0,num(G.legacy,0));G.form=clamp(num(G.form,0),-.5,.5);G.burnout=clamp(num(G.burnout,0),0,100);
- G.ap=G.ap===undefined?3:clamp(Math.round(num(G.ap,3)),0,3);G.prove=clamp(num(G.prove,0),0,.25);G.retired=!!G.retired;G.masters=!!G.masters;G.degreeDone=!!G.degreeDone;
+ G.prepTarget=clamp(Math.round(num(G.prepTarget,4)),0,4);G.ill=!!G.ill;G.ap=G.ap===undefined?3:clamp(Math.round(num(G.ap,3)),0,3);G.prove=clamp(num(G.prove,0),0,.25);G.retired=!!G.retired;G.masters=!!G.masters;G.degreeDone=!!G.degreeDone;
  if(!["train1","prep","train2","trials","majors","retired"].includes(G.stage))G.stage="train1";
  if(G.stage==="trials"&&!G.trials)G.trials={region:null,worlds:null};
  G.rerolls=obj(G.rerolls);for(const k of["base","ceil","like","bg"])if(G.rerolls[k]!==null&&G.rerolls[k]!==undefined)G.rerolls[k]=clamp(Math.round(num(G.rerolls[k],0)),0,999);
@@ -166,13 +168,13 @@ function normalizeSave(){
  if(fresh){G.club=fresh;G.clubName=fresh[0]}
  if(G.phase==="career"&&!G.club)G.phase="create";
  if(!["create","apply","career"].includes(G.phase))G.phase=G.club?"career":"create";
- G.v=6;
+ G.v=8;
 }
-function save(){try{if(G)G.v=6;localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
-function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:6,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
+function save(){try{if(G)G.v=8;localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
+function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:8,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
  attrs:{base:rollBase(),ceil:rollCeil(),like:rollLike()},background:rollBackground(),rerolls:{base:RESPINS[prevDiff],ceil:RESPINS[prevDiff],like:RESPINS[prevDiff],bg:RESPINS[prevDiff]},respinUsed:{base:0,ceil:0,like:0,bg:0},appNames:[],offerNames:[],clubName:null,style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
  apps:[],offers:[],club:null,avg:0,form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,goals:[],elig:{worlds:0,region:0},degreeDone:false,masters:false,
- stage:"train1",log:[],seasonLog:[],prep:[],trials:null,teams:{region:null,worlds:null},failureChoices:{},majors:[],diff:prevDiff,prove:0,retired:false};G.avg=effAttrs().base;save();render()}
+ stage:"train1",log:[],seasonLog:[],prep:[],prepTarget:4,ill:false,trials:null,teams:{region:null,worlds:null},failureChoices:{},majors:[],diff:prevDiff,prove:0,retired:false};G.avg=effAttrs().base;save();render()}
 function rollBase(){return r1(clamp(76+gauss()*2.5,70,83))} function rollCeil(){return r1(clamp(82+gauss()*2.6,78,88))} function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
 function baseline(club){return r1(70.5+(club[1]-76)*1.65)} // top schools are a genuinely hard admit
 function appStrength(){return Math.max(effAttrs().base,G.avg||0)}
@@ -192,30 +194,37 @@ function clubRoster(club,year){
 }
 function seniority(club,name,year){let c=0;for(const y in club[2])if(+y<=year&&club[2][y].some(x=>x[0]===name))c++;return clamp(c,1,5)}
 function relOf(n){return G.rel[n]||0}
-function addRel(n,d,why){let like=effAttrs().like;let mult=d>0?(0.7+like/12)*(coach()[0]==="Technician"?.8:1):(1.25-like/20);G.rel[n]=clamp(Math.round(relOf(n)+d*mult),-100,100);if(why)G.history.push({who:n,why,year:G.year})}
+function addRel(n,d,why){let like=effAttrs().like;let mult=d>0?(0.7+like/12)*(G.burnout>=75?.5:1)*(coach()[0]==="Technician"?.8:1):(1.25-like/20);G.rel[n]=clamp(Math.round(relOf(n)+d*mult),-100,100);if(why)G.history.push({who:n,why,year:G.year})}
 function relLabel(v){return v>=60?"Hard preference":v>=30?"Friend":v>=10?"Acquaintance":v<=-40?"Rival":"—"}
 function coach(){return G.coach||COACHES[0]}
 function startSeason(){
- G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.seasonLog=[];G.prep=[];
+ G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.seasonLog=[];G.prep=[];G.prepTarget=4;G.ill=false;
  G.roster=clubRoster(G.club,G.year); if(!G.coach||rnd()<.25)G.coach=pick(COACHES); if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.log=[`${G.year} · ${G.club[0]} · Coach: ${coach()[0]}. ${coach()[1]}`];save();
 }
+function burnoutTier(){let b=G.burnout;return b>=90?["Critical",.6,.45,.35]:b>=75?["Cooked",.4,.3,.55]:b>=55?["Strained",.22,.15,.75]:b>=30?["Tired",.08,.05,.9]:["Fresh",0,0,1]}
+function burnoutPenalty(){return burnoutTier()[1]}
+function burnoutSD(){return burnoutTier()[2]}
+function addBurnout(x){if(x>0&&G.background.name==="Athlete")x*=.7;G.burnout=clamp(G.burnout+x,0,100)}
+function illnessRisk(){return G.burnout>=90?.35:G.burnout>=75?.22:G.burnout>=55?.08:0}
+function checkIllness(ctx){let r=illnessRisk();if(r&&rnd()<r){G.ill=true;G.form=clamp(G.form-.3,-.5,.5);addBurnout(-10);let m=`Illness after ${ctx}: form -0.30, forced recovery (burnout -10). Rest before competing again.`;G.log.push(m);return m}return ""}
+function burnoutMeter(){let t=burnoutTier(),b=Math.round(G.burnout),col=b>=75?"var(--bad)":b>=55?"#e8590c":b>=30?"#f08c00":"var(--ok)";return `<div><b>Burnout ${b}/100 · ${t[0]}</b><div class="burnbar"><i style="width:${b}%;background:${col}"></i></div><span class="soft small">Speaks -${t[1].toFixed(2)} · variance SD +${t[2].toFixed(2)} · growth x${t[3]} · illness risk ${Math.round(illnessRisk()*100)}% after hard efforts${b>=75?" · relationship gains halved":""}. Carries between seasons (-25 off-season).</span></div>`}
 function growth(perf){ // perf vs expectation in speaks
  let room=Math.max(0,effAttrs().ceil-G.avg), rate=.05+Math.max(0,perf)*.05+(coach()[0]==="Technician"?.05:0)+(coach()[0]==="Talent spotter"?.04:0)-G.burnout/400;
- let g=room*clamp(rate,0,.35); G.avg=r2(clamp(G.avg+g,68,90)); return g;
+ let g=room*clamp(rate,0,.35)*burnoutTier()[3]; G.avg=r2(clamp(G.avg+g,68,90)); return g;
 }
 const ACTIONS=[
- ["Matter drills","Talent growth; burnout up, socials missed.",()=>{G.burnout+=14;growth(.4);return "Drills done. Average nudged up, energy down."}],
- ["Sparring rounds","Variance control and trial readiness; burnout risk.",()=>{G.burnout+=10;G.form+=.15;if(rnd()<.15){G.burnout+=18;return "Sparring helped, but you are cooked."}return "Sharper under pressure."}],
- ["Watch finals / casefile","Unlock ceiling approach; no instant gain.",()=>{G.attrs.ceil=r1(clamp(G.attrs.ceil+.2,78,88));return "Ceiling approach improved."}],
- ["Socials","Likeability and relationships; small form dip.",()=>{G.form-=.1;G.burnout=Math.max(0,G.burnout-12);sample(G.roster,3).forEach(p=>addRel(p.name,7,"Socials"));return "People like you more."}],
- ["Judge a tournament","Coach favour and senior relationships; miss competing.",()=>{G.form-=.05;let seniors=G.roster.filter(p=>p.senior>=3);sample(seniors.length?seniors:G.roster,2).forEach(p=>addRel(p.name,8,"Judged them well"));return "Seniors noticed your judging."}],
- ["New style gamble","Chance of a permanent jump; chance it beds in badly.",()=>{if(rnd()<.45){G.avg=r2(clamp(G.avg+.45,68,90));return "New style lands. +0.45 average."}G.avg=r2(clamp(G.avg-.25,68,90));G.form-=.2;return "New style wobbles. −0.25 for now."}],
- ["Rest","Burnout down; protects growth.",()=>{G.burnout=Math.max(0,G.burnout-30);return "Recovered."}],
+ ["Matter file deep dive","Reliable growth. Growth push +0.55 · burnout +12 · form -0.05.",()=>{addBurnout(12);G.form-=.05;let g=growth(.55);return `Matter file built. Growth +${r2(g)}, burnout +12, form -0.05.`}],
+ ["Sparring vs seniors","Gamble: 60% form +0.20 & growth +0.30 push, burnout +10 · 40% exposed, form -0.10, burnout +16.",()=>{if(rnd()<.6){addBurnout(10);G.form+=.2;let g=growth(.3);return `Held your own vs seniors. Form +0.20, growth +${r2(g)}, burnout +10.`}addBurnout(16);G.form-=.1;return "Seniors exposed you. Form -0.10, burnout +16."}],
+ ["Judge & casefile","Steady + social. Growth +0.20 push · form +0.05 · 2 seniors relationship up · burnout +6.",()=>{addBurnout(6);G.form+=.05;let g=growth(.2);let sen=G.roster.filter(p=>p.senior>=3);sample(sen.length?sen:G.roster,2).forEach(p=>addRel(p.name,8,"Judged them well"));return `Judging sharpened your eye. Growth +${r2(g)}, form +0.05, seniors noticed, burnout +6.`}],
+ ["Motion bank prep","Safe form. Form +0.12 · burnout +4 · no growth.",()=>{addBurnout(4);G.form+=.12;return "Motions banked. Form +0.12, burnout +4."}],
+ ["Style lab gamble","45% permanent +0.40 avg · 35% nothing, form -0.10 · 20% -0.25 avg. Burnout +8.",()=>{addBurnout(8);let r=rnd();if(r<.45){G.avg=r2(clamp(G.avg+.4,68,90));return "New style lands. +0.40 average, burnout +8."}if(r<.8){G.form-=.1;return "Style lab inconclusive. Form -0.10, burnout +8."}G.avg=r2(clamp(G.avg-.25,68,90));return "New style beds in badly. -0.25 average, burnout +8."}],
+ ["All-nighter grind","Biggest growth push +0.85 · burnout +24 · illness risk if already strained · form -0.10.",()=>{addBurnout(24);G.form-=.1;let g=growth(.85);return `All-nighter done. Growth +${r2(g)}, burnout +24, form -0.10.`}],
+ ["Socials","Recovery + people. Burnout -14 · 3 clubmates relationship up · form -0.08.",()=>{addBurnout(-14);G.form-=.08;sample(G.roster,3).forEach(p=>addRel(p.name,7,"Socials"));return "Socials: burnout -14, relationships up, form -0.08."}],
+ ["Rest & sleep","Full recovery. Burnout -32 · form +0.08 · no growth.",()=>{addBurnout(-32);G.form+=.08;G.ill=false;return "Rested properly. Burnout -32, form +0.08."}],
 ];
 function sample(a,n){let b=[...a],o=[];while(b.length&&o.length<n)o.push(b.splice(Math.floor(rnd()*b.length),1)[0]);return o}
-function speakAvg(avg,partner,isYou){let sd=(isYou&&G.temp==="Volatile"?.85:.5);let chem=partner?clamp(relOf(partner.name)/250,-.2,.3):0;let own=isYou?G.form-burnoutPenalty():0;return clamp(avg+chem+own+gauss()*sd,65,90)}
-function burnoutPenalty(){return G.burnout>70?.45:G.burnout>45?.2:0}
+function speakAvg(avg,partner,isYou){let sd=(isYou&&G.temp==="Volatile"?.85:.5)+(isYou?burnoutSD():0);let chem=partner?clamp(relOf(partner.name)/250,-.2,.3):0;let own=isYou?G.form-burnoutPenalty():0;return clamp(avg+chem+own+gauss()*sd,65,90)}
 function runIV(name){
  let partner=pick(G.roster), rounds=5, pts=0, speaks=[];
  for(let i=0;i<rounds;i++){let mine=speakAvg(G.avg,partner,true), theirs=speakAvg(partner.avg,null,false);speaks.push(mine);
@@ -256,7 +265,7 @@ function playRoom(room,judge,strat,countPts){
   t.speakers.forEach(sp=>{let own=sp.you?(G.form-burnoutPenalty()):0;
    let chem=t.you?clamp(relOf(t.speakers.find(x=>!x.you).name)/250,-.2,.3):0;
    let stratShift=t.you?(strat==="All-in"?.12:strat==="Safe"?.03:0):0;
-   sp.speak=r2(clamp(sp.avg+own+chem+stratShift+gauss()*(sp.you&&G.temp==="Volatile"?.85:sd),65,90));
+   sp.speak=r2(clamp(sp.avg+own+chem+stratShift+gauss()*(sp.you?((G.temp==="Volatile"?.85:sd)+burnoutSD()):sd),65,90));
    if(countPts)sp.total=r2(sp.total+sp.speak)});
   t.roundSpk=r2(t.speakers.reduce((a,x)=>a+x.speak,0)+(t.you&&strat==="Coinflip"?gauss()*.8:0));
   if(countPts)t.spk=r2(t.spk+t.roundSpk)});
@@ -324,9 +333,9 @@ function runPrep(name){
  let perf=res.yourAvg-G.avg,g=growth(perf*.6);
  addRel(partner.name,res.rank<=res.breakSize?10:res.pts>=7?4:-3,`${name} ${G.year}: ${res.finish}`);
  G.form=clamp(G.form+(res.pts-7.5)*.025,-.5,.5);
- G.prep.push(res);
+ addBurnout(9);G.prep.push(res);let illMsg=checkIllness(name);
  let line=`${name}: with ${partner.name} · <span class="green">${res.pts} pts</span> · rank ${res.rank}/${res.field} · ${res.finish} · growth +${r2(g)}`;
- G.seasonLog.push(line);G.log.push(line.replace(/<[^>]+>/g,""));return res;
+ line+=` · burnout +9 (now ${Math.round(G.burnout)}, ${burnoutTier()[0]})`+(illMsg?` · ${illMsg}`:"");G.seasonLog.push(line);G.log.push(line.replace(/<[^>]+>/g,""));return res;
 }
 function normName(n){return String(n).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 function histNames(key){ // speakers who actually went to this major for this club this year (tab data)
@@ -412,7 +421,7 @@ function failureActivity(kind,label){
   let g=growth(.25);G.form=clamp(G.form+.15,-.5,.5);
   return `${label}: you spectate rounds, casefile open. Growth +${r2(g)}, form +0.15, selected speakers notice you showed up.`}
  // train
- G.burnout+=12;let g=growth(.55);G.prove=.25;
+ addBurnout(12);let g=growth(.55);G.prove=.25;
  return `${label}: you train instead. Growth +${r2(g)}, burnout up, +0.25 trial score next season.`;
 }
 function endSeason(){
@@ -420,7 +429,7 @@ function endSeason(){
  let degreeYears=G.region==="Europe"?3:4;
  G.history.push({who:"Season",why:`${G.year} ${G.club[0]} avg ${r1(G.avg)} legacy ${G.legacy}`,year:G.year});
  if(G.season>=6){G.retired=true;G.stage="retired";save();render();return}
- if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.appNames=[];G.offerNames=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.majors=[];G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.prep=[];G.seasonLog=[];pin(null);save();tab="menu";render();return}
+ if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.appNames=[];G.offerNames=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.majors=[];G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.prep=[];G.prepTarget=4;G.seasonLog=[];pin(null);save();tab="menu";render();return}
  G.year++;G.season++;startSeason();tab="season";render();
 }
 /* ---------- rendering ---------- */
@@ -433,12 +442,14 @@ document.addEventListener("click",e=>{let b=e.target.closest?e.target.closest("[
  if(act==="action")doAction(+b.dataset.i);
  else if(act==="train-with"){let p=G.roster[+b.dataset.i];if(p)trainWith(p.name)}
  else if(act==="failure")chooseFailure(b.dataset.key,b.dataset.k);
- else if(act==="run-trial")runOneTrial(b.dataset.key)});
+ else if(act==="run-trial")runOneTrial(b.dataset.key);
+ else if(act==="toggle-train"){trainOpen=!trainOpen;render()}
+ else if(act==="prep-count"){G.prepTarget=clamp(Math.max(G.prep.length,+b.dataset.n),0,4);save();render()}});
 function pin(label,fn){let p=$("#pin");if(!label){p.hidden=true;p.onclick=null;return}p.hidden=false;p.textContent=label;p.onclick=fn}
 function header(){if(!G||!G.club)return"";return `<div class="sticky"><div class="headbar">
  <div class="card"><b>${esc(G.name||"You")}</b> · ${esc(G.club[0])} ${G.year}</div>
  <div class="card">Avg <span class="green">${r1(G.avg)}</span></div><div class="card">Ceiling ${effAttrs().ceil}</div>
- <div class="card">Likeability ${effAttrs().like}</div><div class="card">Burnout ${Math.round(G.burnout)}</div>
+ <div class="card">Likeability ${effAttrs().like}</div><div class="card">${burnoutMeter()}</div>
  <div class="card">Legacy <span class="green">${G.legacy}</span></div>
  <div class="card">Eligibility W ${G.elig.worlds}/4 · ${G.region==="Europe"?"Euros":"ABP"} ${G.elig.region}/4</div></div></div>`}
 function render(){
@@ -446,7 +457,7 @@ function render(){
  if(G){G.background=G.background||{name:"No background",base:0,ceil:0,like:0,desc:"A blank slate."};G.rerolls=G.rerolls||{base:3,ceil:3,like:3,bg:3};if(G.rerolls.bg===undefined)G.rerolls.bg=3;G.prep=G.prep||[]}
  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
  ["menu","career","season"].forEach(t=>$("#tab-"+t).hidden=t!==tab);
- if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v7 · audit fixes</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
+ if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v8 · audit fixes</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
  renderMenu();renderCareer();renderSeason();if(tab==='career')pin(null);
  if(keepScroll&&tab==="season")scrollTo(0,keepScroll);
 }
@@ -454,7 +465,7 @@ function renderMenu(){
  let el=$("#tab-menu");
  if(G.phase==="create"){
   let ea=effAttrs(),resp=RESPINS[G.diff];
-  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v7</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
+  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v8</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
   <div class="card"><div class="row"><label>Name <input id="nm" value="${esc(G.name)}" placeholder="Your name"></label>
   <label>Region <select id="reg"><option ${G.region==="Asia"?"selected":""}>Asia</option><option ${G.region==="Europe"?"selected":""}>Europe</option></select></label>
   <label>Start year <select id="yr">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
@@ -477,7 +488,7 @@ function renderMenu(){
   ${G.offers.length?`<div class="card"><h2>Offers</h2><div class="row">${G.offers.map(i=>`<button class="btn-p" onclick="acceptOffer(${i})">${esc(clubs[i][0])}</button>`).join("")}</div></div>`:""}`;
   pin(G.offers.length?null:"Submit applications",G.offers.length?null:submitApps);return;
  }
- el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v7</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
+ el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v8</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
  <div class="card row"><button class="btn-o" onclick="setTab('career')">Career</button>
  <button class="btn-s" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></div>
  ${header()}`;
@@ -542,21 +553,22 @@ function renderSeason(){
  if(G.retired){body+=`<div class="card"><h2>Career card</h2><p>${esc(G.name)} · ${esc(G.club[0])} · final avg <span class="green">${r1(G.avg)}</span> · legacy <span class="green">${G.legacy}</span></p>
   <button class="btn-p" onclick="newGame()">New player</button></div>`;el.innerHTML=body;if(tab==="season")pin(null);return}
  if(G.stage==="train1"||G.stage==="train2"){
-  body+=`<div class="card"><h2>Training · ${G.ap} AP left</h2>${G.ap?"":'<p class="soft">No AP left this phase — use the button below to move on.</p>'}<div class="grid">${ACTIONS.map((a,i)=>`<div class="card"><h3>${a[0]}</h3><p class="soft small">${a[1]}</p>
+  body+=`<div class="card"><h2>Training · ${G.ap} AP left</h2>${burnoutMeter()}${G.ap?"":'<p class="soft">No AP left this phase — use the button below to move on.</p>'}<div class="grid">${ACTIONS.map((a,i)=>`<div class="card"><h3>${a[0]}</h3><p class="soft small">${a[1]}</p>
    <button class="btn-o" ${G.ap?"":"disabled"} data-act="action" data-i="${i}">Do it (1 AP)</button></div>`).join("")}</div>
-    <h3 style="margin-top:14px">Train with someone (1 AP)</h3><p class="soft small">Stronger speakers refuse more often; relationship and likeability help. Refusal still spends the AP.</p>
-    <div class="partnergrid">${G.roster.map((p,pi)=>{let ch=acceptChance(p),cls=ch>=70?"hi":ch>=45?"mid":"lo";
+</div><div class="card"><h3>Train with someone (1 AP)</h3><p class="soft small">Pick a clubmate to train with. Stronger speakers refuse more often; relationship and likeability help. Refusal still spends the AP.</p>
+    <button class="btn-o" data-act="toggle-train">${trainOpen?"Hide training partners ▲":"Choose who to train with ▼"}</button>
+    ${trainOpen?`<div class="partnergrid" style="margin-top:12px">${G.roster.map((p,pi)=>{let ch=acceptChance(p),cls=ch>=70?"hi":ch>=45?"mid":"lo";
      return `<div class="card" style="margin:0"><b>${esc(p.name)}</b><br><span class="soft small">Avg ${r1(p.avg)} · seniority ${p.senior} · relationship ${relOf(p.name)}</span><br>
-     <span class="accept ${cls}">${ch}% likely to accept</span><br><button class="btn-o" ${G.ap?"":"disabled"} data-act="train-with" data-i="${pi}">Ask to train</button></div>`}).join("")}</div>
+     <span class="accept ${cls}">${ch}% likely to accept</span><br><button class="btn-o" ${G.ap?"":"disabled"} data-act="train-with" data-i="${pi}">Ask to train</button></div>`}).join("")}</div>`:""}
 </div>`;
   el.innerHTML=body; if(tab==="season")pin(G.stage==="train1"?"Go to trials →":"Play majors →",nextStage); return;
  }
  if(G.stage==="prep"){
   let names=PREP[G.region];
-  body+=`<div class="card"><h2>Prep tournaments</h2><p>${names.map((n,k)=>`<span class="chip">${k<G.prep.length?"✓ ":""}${n}</span>`).join("")}</p>
-  <p class="soft small">52 teams · 5 power-paired rounds · break 16 to quarters · judged rooms, speaker tab. ${G.region==="Asia"?"Field drawn from actual Asian teams of the era.":"Field drawn from actual European teams of the era."}</p>
+  body+=`<div class="card"><h2>Prep tournaments</h2><p>${names.map((n,k)=>`<span class="chip">${k<G.prep.length?"✓ ":k>=G.prepTarget?"✕ ":""}${n}</span>`).join("")}</p>
+  <p><b>How many prep tourneys?</b> Each costs burnout +9 and gives growth/form/relationship. Fewer = fresher for majors.</p><div class="row">${[0,1,2,3,4].map(n=>`<button class="${G.prepTarget===n?"btn-p":"btn-o"}" ${n<G.prep.length?"disabled":""} data-act="prep-count" data-n="${n}">${n}${n===0?" (skip)":""}</button>`).join("")}</div>${burnoutMeter()}<p class="soft small">52 teams · 5 power-paired rounds · break 16 to quarters · judged rooms, speaker tab. ${G.region==="Asia"?"Field drawn from actual Asian teams of the era.":"Field drawn from actual European teams of the era."}</p>
   <p>${G.seasonLog.join("<br>")||"Trials are done. Now prove it on the circuit."}</p></div>${tourneyCard(G.prep[G.prep.length-1])}`;
-  el.innerHTML=body; if(tab==="season")pin(G.prep.length<4?`Play ${names[G.prep.length]} →`:"Mid-season training →",nextStage); return;
+  el.innerHTML=body; if(tab==="season")pin(G.prep.length<G.prepTarget?`Play ${names[G.prep.length]} →`:"Mid-season training →",nextStage); return;
  }
  if(G.stage==="trials"){
   if(!G.trials)G.trials={region:null,worlds:null};
@@ -597,17 +609,17 @@ function renderSeason(){
 function stageLabel(){return {train1:"Pre-season training",prep:"Prep tournaments",train2:"Mid-season training",trials:"Trials",majors:"Majors",retired:"Retired"}[G.stage]||G.stage}
 function acceptChance(p){let gap=p.avg-G.avg;return Math.round(clamp(58+relOf(p.name)*.45+effAttrs().like*2-Math.max(0,gap)*9+Math.min(0,gap)*2-(p.senior>=4?6:0),5,95))}
 function trainWith(name){if(G.phase!=="career"||!G.ap)return;let p=G.roster.find(x=>x.name===name);if(!p)return;G.ap--;let ch=acceptChance(p);
- if(rnd()*100<ch){addRel(p.name,12,"Trained together");let g=growth(p.avg>G.avg?.35:.15);G.burnout+=G.background.name==="Athlete"?4:7;
+ if(rnd()*100<ch){addRel(p.name,12,"Trained together");let g=growth(p.avg>G.avg?.35:.15);addBurnout(7);
   G.log.push(`${p.name} accepted (${ch}%): trained together, relationship up, growth +${r2(g)}.`)}
  else{addRel(p.name,-2,"Training request refused");G.log.push(`${p.name} refused (${ch}% accept chance). AP spent; try someone closer to your level or build the relationship first.`)}
  G.burnout=clamp(G.burnout,0,100);save();render();toast(G.log[G.log.length-1])}
-function doAction(i){if(G.phase!=="career"||!G.ap)return;G.ap--;let before=G.burnout;let msg=ACTIONS[i][2]();if(G.background.name==="Athlete"&&G.burnout>before)G.burnout=before+(G.burnout-before)*.7;G.burnout=clamp(G.burnout,0,100);G.form=clamp(G.form,-.5,.5);G.log.push(msg);save();render();toast(msg+` (${G.ap} AP left)`)}
+function doAction(i){if(G.phase!=="career"||!G.ap)return;G.ap--;let msg=ACTIONS[i][2]();G.burnout=clamp(G.burnout,0,100);G.form=clamp(G.form,-.5,.5);let ill=checkIllness(ACTIONS[i][0]);if(ill)msg+=" "+ill;G.log.push(msg);save();render();toast(msg+` (${G.ap} AP left)`)}
 function chooseFailure(key,k){G.failureChoices[key]=k;G.log.push('Missed '+(key==='worlds'?'Worlds':(G.region==='Europe'?'Euros':'ABP'))+' selection — chose: '+({judge:'Judge majors',spectate:'Spectate rounds',train:'Train'}[k])+'.');save();render()}
 function nextStage(){
  if(G.phase!=="career"||G.retired)return;
  if(G.stage==="train1"){runTrials()}
  else if(G.stage==="trials"){if(!G.trials.region)runOneTrial("region");else if(!G.trials.worlds)runOneTrial("worlds");else G.stage="prep"}
- else if(G.stage==="prep"){let names=PREP[G.region];if(G.prep.length<4)runPrep(names[G.prep.length]);else{G.stage="train2";G.ap=3}}
+ else if(G.stage==="prep"){let names=PREP[G.region];if(G.prep.length<G.prepTarget)runPrep(names[G.prep.length]);else{G.stage="train2";G.ap=3}}
  else if(G.stage==="train2"){G.stage="majors"}
  else if(G.stage==="majors"){
    ["region","worlds"].forEach(key=>{let el2=$("#strat-"+key);if(el2)G["strat_"+key]=el2.value});
