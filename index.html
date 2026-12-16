@@ -1520,12 +1520,12 @@ function teamsSim(slots,sim){
     return Object.assign(t,f,{sp,aura:st.aura||0,line:`Tab: ${ordn(st.rank)} · ${st.pts} pts · ${st.spk.toFixed(1)} speaks`});
   });
 }
-function standings(sim,upto){
+function standings(sim,upto){upto=Math.min(upto,sim.rounds.length-1);
   const T=sim.T,acc=T.map(t=>({id:t.id,pts:0,spk:0,res:[]}));
   for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r])rm.t.forEach((id,pi)=>{const a=acc[id];a.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];a.spk=Math.round((a.spk+rm.tot[pi])*10)/10;a.res.push([rm.r[pi],pi]);});
   return acc.sort((a,b)=>b.pts-a.pts||b.spk-a.spk||T[b.id].coin-T[a.id].coin);
 }
-function spkStand(sim,upto){
+function spkStand(sim,upto){upto=Math.min(upto,sim.rounds.length-1);
   const T=sim.T,L=[];
   T.forEach(t=>t.sp.forEach((p,k)=>L.push({t,p,tot:0,c:Math.random()})));
   const m=new Map(L.map(x=>[x.t.id+":"+x.p.name,x]));
@@ -1541,7 +1541,7 @@ function roomCard(sim,rm,title,elim,fin,hide){
   return `<div class="room ${me?"me":""}"><h4>${esc(title)}</h4><div class="rg">${[0,1,2,3].map(cell).join("")}</div>${judgeFooter(rm.judges)}</div>`;
 }
 function curSim(){const s=A();if(s.simOn&&s.sim)return s.sim;if(CAREER()){const C=TS().career;if(C.view!=null&&C.sims&&C.sims[C.view])return C.sims[C.view];}return null;}
-function spTot(sim,id,upto){const t=[0,0];for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r]){const pi=rm.t.indexOf(id);if(pi>=0){t[0]+=rm.s[pi][0];t[1]+=rm.s[pi][1];}}return t;}
+function spTot(sim,id,upto){upto=Math.min(upto,sim.rounds.length-1);const t=[0,0];for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r]){const pi=rm.t.indexOf(id);if(pi>=0){t[0]+=rm.s[pi][0];t[1]+=rm.s[pi][1];}}return t;}
 function expRow(sim,id,cols,upto,show){const t=sim.T[id],tt=spTot(sim,id,upto);
   return `<tr class="exp"><td colspan="${cols}"><div class="exsp">${t.sp.map((p,k)=>`<span><b>${spN(p.name)}</b> · ${esc(dy(p.y))} · ${esc(p.inst)}${show?` · ${tt[k].toFixed(1)} (${(tt[k]/(upto+1)).toFixed(2)} avg)`:""}</span>`).join("")}${t.chem?`<span>Chemistry +${t.chem.toFixed(1)}</span>`:""}</div></td></tr>`;}
 /* Rounds bar: chips are rebuilt every renderSim, which resets the bar's
