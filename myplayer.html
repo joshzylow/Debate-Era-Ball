@@ -29,7 +29,7 @@ dialog::backdrop{background:#0008}.sheet{padding:18px;max-height:82dvh;overflow:
 .accept{font-weight:800}.accept.hi{color:var(--ok)}.accept.mid{color:light-dark(#b8860b,#e3b341)}.accept.lo{color:var(--bad)}
 .subtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.subtabs button{white-space:nowrap}.chairc{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%;font-size:10px;font-weight:800;vertical-align:middle;transform:translateY(-1px);margin-right:4px}
 .scrollx{overflow-x:auto}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:124px;z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px #0004;max-width:92vw;text-align:center}.pos{display:inline-block;background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;font-weight:800}tr.me td{background:var(--okb)}tr.breakline td{border-bottom:3px solid var(--ok)}.scrollx table{min-width:620px}
-.headbar .card{margin:0;padding:8px 12px;white-space:nowrap}.log{white-space:pre-line}.sel{outline:3px solid var(--pri)}
+.headbar .card{margin:0;padding:8px 12px;white-space:nowrap}.roomgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.room{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--fill)}.room.me{outline:3px solid var(--ok);background:var(--okb)}.room h4{margin:0 0 8px}.cellp{border-top:1px solid var(--line);padding:6px 0}.cellp.me{font-weight:800}.sv{display:flex;justify-content:space-between;gap:8px}.arr{font-weight:800}.sgrp{border-top:1px solid var(--line);padding:10px 0}.sopt{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.sopt small{display:block;color:var(--soft)}.sopt input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}.dis{opacity:.5}.presetmodes{display:flex}.presetmodes button{flex:1}.log{white-space:pre-line}.sel{outline:3px solid var(--pri)}
 @media(min-width:701px){nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}body{padding-top:56px;padding-bottom:90px}#pin{left:auto;right:max(16px,4vw);bottom:18px;min-width:320px}}
 .burnbar{height:12px;background:var(--fill);border:1px solid var(--line);border-radius:99px;overflow:hidden;min-width:140px}.burnbar i{display:block;height:100%}.partnergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 @media(min-width:900px){body{padding:64px 0 110px}.wrap{max-width:1240px}nav.tabs{top:0;bottom:auto;height:52px;border-top:0;border-bottom:1px solid var(--line);padding:0 max(16px,4vw)}nav.tabs button{flex:0 0 180px;font-size:17px}nav.tabs button.on{box-shadow:inset 0 -3px var(--pri)}#pin{left:auto;right:max(24px,4vw);width:360px;bottom:24px}.grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.partnergrid{grid-template-columns:repeat(3,1fr)}.headbar{overflow:visible;flex-wrap:wrap}.headbar .card{margin:0}.hero{padding:34px}.card{padding:20px}}
@@ -41,10 +41,7 @@ dialog::backdrop{background:#0008}.sheet{padding:18px;max-height:82dvh;overflow:
 <nav class="tabs" aria-label="Tabs">
 <button data-tab="menu">☰ Menu</button><button data-tab="career">🎓 Career</button><button data-tab="season">🏆 Season</button>
 </nav>
-<dialog id="settings"><div class="sheet"><h2>⚙ Settings</h2>
-<p><label>Bot difficulty<br><select id="set-diff"><option>Easy</option><option>Normal</option><option>Hard</option><option>Elite</option></select></label></p>
-<p class="soft small">Difficulty shifts trial, prep and majors field strength, and respins at creation (Easy ∞, Normal 3, Hard 2, Elite 1). Offline only. No shop.</p>
-<div class="sheetfoot"><button class="btn-s" id="set-cancel">Cancel</button><button class="btn-p" id="set-done">Done</button></div></div></dialog>
+<dialog id="settings"><div class="sheet"><h2>⚙ Settings</h2><div id="setbody"></div><div class="sheetfoot"><button class="btn-s" id="set-cancel">Cancel</button><button class="btn-p" id="set-done">Done</button></div></div></dialog>
 
 <script>
 "use strict";
@@ -174,7 +171,7 @@ function save(){try{if(G)G.v=8;localStorage.setItem("myplayer-v1",JSON.stringify
 function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:8,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
  attrs:{base:rollBase(),ceil:rollCeil(),like:rollLike()},background:rollBackground(),rerolls:{base:RESPINS[prevDiff],ceil:RESPINS[prevDiff],like:RESPINS[prevDiff],bg:RESPINS[prevDiff]},respinUsed:{base:0,ceil:0,like:0,bg:0},appNames:[],offerNames:[],clubName:null,style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
  apps:[],offers:[],club:null,avg:0,form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,goals:[],elig:{worlds:0,region:0},degreeDone:false,masters:false,
- stage:"train1",log:[],seasonLog:[],prep:[],prepTarget:4,ill:false,trials:null,teams:{region:null,worlds:null},failureChoices:{},majors:[],diff:prevDiff,prove:0,retired:false};G.avg=effAttrs().base;save();render()}
+ stage:"train1",log:[],seasonLog:[],prep:[],prepTarget:4,ill:false,trials:null,teams:{region:null,worlds:null},failureChoices:{},majors:[],live:null,set:{preset:'default',theme:'system',fast:false,show:false,ext:true,extOxf:true,extPri:false,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:false,adv:true,botDiff:prevDiff.toLowerCase(),var:1,chem:false,strat:true,stratIn:true,riv:false,teamDiff:false,era:true,yf:2020,yt:2026,shop:false,judges:true,bridge:true,cap:true,mem:true},diff:prevDiff,prove:0,retired:false};G.avg=effAttrs().base;save();render()}
 function rollBase(){return r1(clamp(76+gauss()*2.5,70,83))} function rollCeil(){return r1(clamp(82+gauss()*2.6,78,88))} function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
 function baseline(club){return r1(70.5+(club[1]-76)*1.65)} // top schools are a genuinely hard admit
 function appStrength(){return Math.max(effAttrs().base,G.avg||0)}
@@ -198,7 +195,7 @@ function addRel(n,d,why){let like=effAttrs().like;let mult=d>0?(0.7+like/12)*(G.
 function relLabel(v){return v>=60?"Hard preference":v>=30?"Friend":v>=10?"Acquaintance":v<=-40?"Rival":"—"}
 function coach(){return G.coach||COACHES[0]}
 function startSeason(){
- G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.seasonLog=[];G.prep=[];G.prepTarget=4;G.ill=false;
+ G.live=null;G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.seasonLog=[];G.prep=[];G.prepTarget=4;G.ill=false;
  G.roster=clubRoster(G.club,G.year); if(!G.coach||rnd()<.25)G.coach=pick(COACHES); if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.log=[`${G.year} · ${G.club[0]} · Coach: ${coach()[0]}. ${coach()[1]}`];save();
 }
@@ -259,20 +256,76 @@ function botTeam(clubs,used,clubCount,strength){
   return{name:c[0]+" "+"ABCDEFGH"[(clubCount[c[0]]-1)%8],inst:c[0],you:false,pts:0,spk:0,res:[],
    speakers:two.map(x=>({name:x.name,avg:r2((strength==="major"?78.2:77.6)+(x.avg-80)*.72+DIFF[G.diff]),you:false,total:0}))}}
  return null}
-function playRoom(room,judge,strat,countPts){
- let sd=clamp(.5+(5.5-judge.skill)*.055,.28,.85); // strong panel steadies, weak panel swings (hidden)
- room.forEach((t,i)=>{t.pos=POS[i];
-  t.speakers.forEach(sp=>{let own=sp.you?(G.form-burnoutPenalty()):0;
-   let chem=t.you?clamp(relOf(t.speakers.find(x=>!x.you).name)/250,-.2,.3):0;
-   let stratShift=t.you?(strat==="All-in"?.12:strat==="Safe"?.03:0):0;
-   sp.speak=r2(clamp(sp.avg+own+chem+stratShift+gauss()*(sp.you?((G.temp==="Volatile"?.85:sd)+burnoutSD()):sd),65,90));
-   if(countPts)sp.total=r2(sp.total+sp.speak)});
-  t.roundSpk=r2(t.speakers.reduce((a,x)=>a+x.speak,0)+(t.you&&strat==="Coinflip"?gauss()*.8:0));
-  if(countPts)t.spk=r2(t.spk+t.roundSpk)});
- [...room].sort((a,b)=>b.roundSpk-a.roundSpk).forEach((t,i)=>{t.roundPts=3-i;if(countPts){t.pts+=3-i;t.res.push(3-i)}});
+const SGL={na:"N/A",risk:"1st or 4th",safe:"Safe 2nd",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku",chaos:"Chaos",shutout:"Shut out",aurafarm:"Aura farm"};
+const SGDESC={na:"No strategy.",risk:"+0.3 variance. Boom or bust.",safe:"-0.3 variance. Not in final.",knife:"Closing: bet opening on your side loses to other opening. +0.4/-0.2.",closing:"Closing: bet other closing beats both openings. +0.4/-0.2.",tophalf:"Opening: bet other opening beats both closings. +0.4/-0.2.",longx:"OG/CO cross bet. +0.4/-0.2.",shortx:"OO/CG cross bet. +0.4/-0.2.",runup:"+0.3 each on a 1st.",govbench:"Bet gov bench-mate beats both opp. +0.4/-0.2.",oppbench:"Bet opp bench-mate beats both gov. +0.4/-0.2.",rest:"-0.5 now, +0.3 next round. Not final/carry.",allin:"+0.3 now, -0.5 next round. Not final/carry.",seppuku:"Capped at lowest opposing speaker; room variance +2 SD.",chaos:"If another team Seppukus, your variance +2 SD.",shutout:"Bets referencing your team pay bettor -0.4 on success.",aurafarm:"Majors final only: -1 speak, +1 legacy."};
+function availStrats(pi,final,inround,carry,major){
+ if(!G.set.strat||(inround&&!G.set.stratIn))return["na"];
+ return["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku","chaos","shutout"],final&&major?["aurafarm"]:[]);
+}
+function trigOf(k,pi,pr){
+ if(k==="knife"&&pi>=2){let same=pi===2?0:1;return pr[same]>pr[1-same]}
+ if(k==="closing"&&pi>=2){let o=pi===2?3:2;return pr[o]<pr[0]&&pr[o]<pr[1]}
+ if(k==="tophalf"&&pi<2){let o=1-pi;return pr[o]<pr[2]&&pr[o]<pr[3]}
+ if(k==="longx")return pi===0?pr[0]<pr[1]:pr[3]<pr[2];
+ if(k==="shortx")return pi===1?pr[1]<pr[0]:pr[2]<pr[3];
+ if(k==="govbench"&&pi%2===0){let m=pi===0?2:0;return pr[m]<pr[1]&&pr[m]<pr[3]}
+ if(k==="oppbench"&&pi%2===1){let m=pi===1?3:1;return pr[m]<pr[0]&&pr[m]<pr[2]}
+ return null;
+}
+function betRefs(k,pi){
+ return {knife:[pi===2?0:1,pi===2?1:0],closing:[pi===2?3:2,0,1],tophalf:[1-pi,2,3],longx:pi===0?[0,1]:[3,2],shortx:pi===1?[1,0]:[2,3],govbench:[pi===0?2:0,1,3],oppbench:[pi===1?3:1,0,2]}[k]||[];
+}
+function botStrat(t,pi,final,inround,major){
+ let av=availStrats(pi,final,inround,t.carry,major);if(av.length===1)return"na";
+ let q={Easy:.35,Normal:.6,Hard:.8,Elite:.95}[G.diff]||.6;
+ if(rnd()>q)return"na";
+ let pool=av.filter(k=>k!=="seppuku"||rnd()<.12);
+ return pick(pool);
+}
+function playRoom(room,judge,strats,countPts,opts){
+ opts=opts||{};
+ let judgeSD=G.set.judges?clamp((5.5-judge.skill)*.11,-.5,.5):0;
+ let anySep=strats.includes("seppuku");
+ room.forEach((t,i)=>{t.pos=POS[i];t.strat=strats[i]||"na";
+  let carry=t.carry||0;t.carryNext=t.strat==="rest"?.3:t.strat==="allin"?-.5:0;
+  let flat=carry+(t.strat==="rest"?-.5:t.strat==="allin"?.3:t.strat==="aurafarm"?-1:0);
+  let xv=(t.strat==="risk"?.3:t.strat==="safe"?-.3:0)+(anySep?2:0)+(t.strat==="chaos"&&strats.some((k,j)=>j!==i&&k==="seppuku")?2:0);
+  let riv=0;
+  if(G.set.riv&&G.live&&G.live.riv){for(let j=0;j<4;j++){if(j===i)continue;let key=[t.name,room[j].name].sort().join("|");let h=G.live.riv[key];if(h&&h.n>=2&&h.w)riv=.3}}
+  t.riv=!!riv;
+  t.speakers.forEach(sp=>{
+   let own=sp.you?(G.form-burnoutPenalty()):0;
+   let chem=0;
+   if(t.you&&G.set.chem)chem=.2;
+   else if(t.you)chem=clamp(relOf(t.speakers.find(x=>!x.you).name)/250,-.2,.3);
+   let diffAdj=0;
+   if(G.set.teamDiff){let other=t.speakers.find(x=>x!==sp);let gap=sp.avg-other.avg;diffAdj=gap>0?-Math.min(.3,gap*.06):Math.min(.45,-gap*.09)}
+   let sd=Math.max(.1,.5*(G.set.var||1)+judgeSD+xv+riv+(opts.elim?.2:0)+(sp.you?burnoutSD()+(G.temp==="Volatile"?.35:0):0));
+   sp.speak=r2(clamp(sp.avg+own+chem+flat+diffAdj+gauss()*sd,65,90));
+  });
+  t.roundSpk=r2(t.speakers.reduce((a,x)=>a+x.speak,0));
+ });
+ let prov=[...room].sort((a,b)=>b.roundSpk-a.roundSpk);let pr=room.map(t=>prov.indexOf(t));
+ room.forEach((t,i)=>{let k=t.strat,adj=0;t.trig=null;
+  if(["knife","closing","tophalf","longx","shortx","govbench","oppbench"].includes(k)){
+   t.trig=trigOf(k,i,pr);
+   let shut=betRefs(k,i).some(j=>j!==i&&room[j].strat==="shutout");
+   adj=t.trig?(shut?-.4:.4):(shut?0:-.2);
+  }else if(k==="runup"){t.trig=pr[i]===0;adj=t.trig?.3:0}
+  if(adj)t.speakers.forEach(sp=>sp.speak=r2(clamp(sp.speak+adj,65,90)));
+  t.roundSpk=r2(t.speakers.reduce((a,x)=>a+x.speak,0));
+ });
+ room.forEach((t,i)=>{if(t.strat!=="seppuku")return;
+  let low=Math.min(...room.filter((x,j)=>j!==i).flatMap(x=>x.speakers.map(sp=>sp.speak)));
+  t.speakers.forEach(sp=>sp.speak=r2(Math.min(sp.speak,low)));
+  t.roundSpk=r2(t.speakers.reduce((a,x)=>a+x.speak,0));});
+ [...room].sort((a,b)=>b.roundSpk-a.roundSpk).forEach((t,i)=>{t.roundPts=3-i;t.roundRank=i+1;
+  if(countPts){t.pts+=3-i;t.res.push(3-i);t.spk=r2(t.spk+t.roundSpk);t.speakers.forEach(sp=>sp.total=r2(sp.total+sp.speak))}});
+ room.forEach(t=>{t.carry=t.carryNext||0;delete t.carryNext;
+  if(G.live&&G.set.riv){room.forEach(o=>{if(o===t)return;let key=[t.name,o.name].sort().join("|");G.live.riv=G.live.riv||{};let h=G.live.riv[key]||{n:0,w:null};if(t.roundRank<o.roundRank){h.n=h.w===t.name?h.n+1:1;h.w=t.name}G.live.riv[key]=h})}});
 }
 function roomView(room,judge){return{judges:judge.names,room:room.map(t=>({pos:t.pos,name:t.name,you:!!t.you,pts:t.roundPts,totalPts:t.pts,spk:t.roundSpk,
- speakers:(t.speakers||[]).map(sp=>({name:sp.name,speak:sp.speak,you:!!sp.you}))}))}}
+ strat:t.strat||'na',trig:t.trig,riv:!!t.riv,speakers:(t.speakers||[]).map(sp=>({name:sp.name,speak:sp.speak,avg:sp.avg,you:!!sp.you}))}))}}
 function elimName(count,fmt,first){if(first&&fmt.partial)return fmt.partial;
  return count>=32?"Octofinals":count>=16?"Quarterfinals":count>=8?"Semifinals":"Grand final"}
 function runTournament(name,fmtKey,partner,opts){
@@ -326,16 +379,144 @@ function runTournament(name,fmtKey,partner,opts){
   standings:standings.slice(0,Math.max(20,fmt.brk)).map(t=>({rank:t.rank,name:t.name,pts:t.pts,spk:t.spk,you:!!t.you,res:t.res})),
   speakerTab:[...speakerTab.slice(0,15),...(yourSpeaker.rank>15?[yourSpeaker]:[])].map(x=>({rank:x.rank,name:x.name,team:x.team,avg:x.avg,you:x.you}))};
 }
+/* ---- Live Era Ball tournament: draw -> strategy -> simulate -> results -> standings -> break -> elims ---- */
+let liveView="draw";
+function standingsOf(teams){let st=[...teams].sort((a,b)=>b.pts-a.pts||b.spk-a.spk);st.forEach((t,i)=>t.rank=i+1);return st}
+function speakerTabOf(L){let tab=L.teams.flatMap(t=>t.speakers.map(sp=>({name:sp.name,team:t.name,you:!!sp.you,total:sp.total,avg:r2(sp.total/Math.max(1,L.roundsPlayed||1))}))).sort((a,b)=>b.total-a.total);tab.forEach((x,i)=>x.rank=i+1);return tab}
+function startLive(kind,name,fmtKey,partner,opts){
+ opts=opts||{};let fmt=FMT[fmtKey];
+ let clubs=opts.worlds?[...CLUBS.Europe,...CLUBS.Asia]:CLUBS[G.region];
+ let used=new Set([G.name||"You",partner.name]),clubCount={};
+ let you={name:G.club[0]+" "+(opts.tier||"A"),inst:G.club[0],you:true,pts:0,spk:0,res:[],carry:0,
+  speakers:[{name:G.name||"You",avg:G.avg,you:true,total:0},{name:partner.name,avg:partner.avg,you:false,total:0}]};
+ let teams=[you];while(teams.length<fmt.N){let t=botTeam(clubs,used,clubCount,opts.major?"major":"prep");if(!t)break;t.carry=0;teams.push(t)}
+ G.live={kind,name,fmtKey,partner:partner.name,partnerAvg:partner.avg,tier:opts.tier||"A",major:!!opts.major,worlds:!!opts.worlds,
+  teams,round:0,roundsPlayed:0,phase:"draw",rooms:[],judges:[],history:[],bracket:[],alive:[],bye:[],elimStage:"",finish:"",riv:{},strat:"na",applied:false,eligKey:opts.eligKey||null};
+ makeDraw();liveView="draw";save();render();
+ if(!G.set.adv){while(G.live&&G.live.phase!=="done"){if(G.live.phase==="draw"||G.live.phase==="elimDraw")simLiveRound();else advanceLive()} }
+}
+function makeDraw(){
+ let L=G.live,fmt=FMT[L.fmtKey];L.round++;
+ let order=L.round===1?sample(L.teams,L.teams.length):[...standingsOf(L.teams)];
+ L.rooms=[];L.judges=[];
+ for(let i=0;i<order.length;i+=4){let room=sample(order.slice(i,i+4),Math.min(4,order.length-i));
+  room.forEach((t,j)=>t.pos=POS[j]);
+  L.rooms.push(room.map(t=>L.teams.indexOf(t)));L.judges.push(judgePanel(L.major?3:1))}
+ L.phase="draw";L.strat="na";
+}
+function yourSeat(L){for(let r=0;r<L.rooms.length;r++){let j=L.rooms[r].findIndex(i=>L.teams[i].you);if(j>=0)return{room:r,seat:j}}return null}
+function strongerYou(L){return G.avg>=L.partnerAvg}
+function stratAllowed(L){
+ if(!G.set.strat)return false;
+ let inround=L.phase==="draw";
+ if(inround&&!G.set.stratIn)return false;
+ return true;
+}
+function simLiveRound(){
+ let L=G.live;if(!L)return;
+ let elim=L.phase==="elimDraw",final=elim&&L.elimStage==="Grand final";
+ let sel=document.querySelector("#live-strat");if(sel)L.strat=sel.value;
+ let views=[];
+ L.rooms.forEach((idxs,ri)=>{
+  let room=idxs.map(i=>L.teams[i]);
+  let strats=room.map((t,pi)=>{
+   if(t.you){
+    if(!stratAllowed(L))return"na";
+    if(strongerYou(L))return availStrats(pi,final,!elim,t.carry,L.major).includes(L.strat)?L.strat:"na";
+    return botStrat(t,pi,final,!elim,L.major); // partner stronger: they pick
+   }
+   return botStrat(t,pi,final,!elim,L.major);
+  });
+  playRoom(room,L.judges[ri],strats,!elim,{elim,final});
+  views.push(roomView(room,L.judges[ri]));
+ });
+ if(!elim){
+  L.roundsPlayed++;
+  let st=standingsOf(L.teams);
+  L.history.push({r:L.round,rooms:views,standings:st.map(t=>({rank:t.rank,name:t.name,pts:t.pts,spk:t.spk,you:!!t.you,res:[...t.res]})),
+   speakers:speakerTabOf(L).slice(0,20).map(x=>({...x}))});
+  L.phase="result";
+ }else{
+  let next=[];
+  views.forEach((v,ri)=>{let room=L.rooms[ri].map(i=>L.teams[i]);
+   let ranked=[...room].sort((a,b)=>b.roundSpk-a.roundSpk);
+   next.push(...(final?ranked.slice(0,1):ranked.slice(0,2)))});
+  L.bracket.push({stage:L.elimStage,rooms:views});
+  let you=L.teams.find(t=>t.you);
+  if(next.includes(you))L.finish=final?"Champions":L.elimStage;
+  else if(L.alive.includes(L.teams.indexOf(you)))L.finish=L.elimStage;
+  L.alive=[...L.bye,...next.map(t=>L.teams.indexOf(t))].sort((a,b)=>L.teams[a].rank-L.teams[b].rank);
+  L.bye=[];L.phase="elimResult";L.elimDone=final||L.alive.length<4;
+ }
+ liveView="result";save();render();
+}
+function advanceLive(){
+ let L=G.live;if(!L)return;let fmt=FMT[L.fmtKey];
+ if(L.phase==="result"){
+  if(L.round<fmt.R){makeDraw();liveView="draw"}
+  else{let st=standingsOf(L.teams);let you=L.teams.find(t=>t.you);
+   L.broke=you.rank<=fmt.brk;L.phase="break";liveView="standings";
+   if(!L.broke)L.finish="Did not break";}
+ }else if(L.phase==="break"){
+  if(!L.broke){finishLive();return}
+  let st=standingsOf(L.teams);let alive=st.slice(0,fmt.brk);
+  L.bye=fmt.bye?alive.slice(0,fmt.bye).map(t=>L.teams.indexOf(t)):[];
+  L.alive=(fmt.bye?alive.slice(fmt.bye):alive).map(t=>L.teams.indexOf(t));
+  makeElimDraw(true);liveView="draw";
+ }else if(L.phase==="elimResult"){
+  if(L.elimDone){finishLive();return}
+  makeElimDraw(false);liveView="draw";
+ }
+ save();render();
+}
+function makeElimDraw(first){
+ let L=G.live,fmt=FMT[L.fmtKey];
+ let count=L.alive.length+L.bye.length;
+ L.elimStage=elimName(count,fmt,first&&fmt.bye>0);
+ let playing=L.alive.map(i=>L.teams[i]);let nRooms=playing.length/4;
+ L.rooms=[];L.judges=[];
+ let panel=L.elimStage==="Grand final"?(L.major?9:5):L.elimStage==="Semifinals"?(L.major?7:3):(L.major?5:3);
+ for(let i=0;i<nRooms;i++){let room=[];for(let j=0;j<4;j++){let idx=j%2===0?j*nRooms+i:(j+1)*nRooms-1-i;if(playing[idx])room.push(playing[idx])}
+  room=sample(room,room.length);room.forEach((t,j)=>t.pos=POS[j]);
+  L.rooms.push(room.map(t=>L.teams.indexOf(t)));L.judges.push(judgePanel(panel))}
+ L.phase="elimDraw";L.strat="na";
+}
+function finishLive(){
+ let L=G.live,fmt=FMT[L.fmtKey];let you=L.teams.find(t=>t.you);standingsOf(L.teams);
+ if(!L.finish)L.finish=L.broke?elimName(fmt.brk,fmt,fmt.bye>0):"Did not break";
+ let tab=speakerTabOf(L);let ys=tab.find(x=>x.you);
+ let legacy=0;
+ if(L.major){legacy=L.finish==="Champions"?10:L.finish==="Grand final"?7:L.finish==="Semifinals"?5:L.finish==="Quarterfinals"?3:L.finish==="Octofinals"?2:L.finish.startsWith("Partial")?1:0;
+  if(ys.rank===1)legacy+=5;else if(ys.rank<=3)legacy+=3;else if(ys.rank<=10)legacy+=1;
+  if(you.strat==="aurafarm"&&L.finish==="Champions")legacy+=1;}
+ else legacy=L.finish==="Champions"?2:L.finish==="Grand final"?1:0;
+ L.result={name:L.name,format:L.fmtKey,partner:L.partner,pts:you.pts,rank:you.rank,field:L.teams.length,roundsCount:fmt.R,breakSize:fmt.brk,
+  finish:L.finish,legacy,rounds:L.history.map(h=>({r:h.r,...(h.rooms.find(v=>v.room.some(t=>t.you))||h.rooms[0])})),
+  bracket:L.bracket,yourAvg:ys.avg,speakerRank:ys.rank,
+  standings:standingsOf(L.teams).slice(0,Math.max(20,fmt.brk)).map(t=>({rank:t.rank,name:t.name,pts:t.pts,spk:t.spk,you:!!t.you,res:t.res})),
+  speakerTab:[...tab.slice(0,15),...(ys.rank>15?[ys]:[])].map(x=>({rank:x.rank,name:x.name,team:x.team,avg:x.avg,you:x.you}))};
+ L.phase="done";liveView="result";save();render();
+}
+function continueLive(){
+ let L=G.live;if(!L||L.phase!=="done")return;let res=L.result;
+ if(L.kind==="prep"){
+  G.legacy+=res.legacy;let perf=res.yourAvg-G.avg,g=growth(perf*.6);
+  addRel(L.partner,res.rank<=res.breakSize?10:res.pts>=7?4:-3,`${L.name} ${G.year}: ${res.finish}`);
+  G.form=clamp(G.form+(res.pts-7.5)*.025,-.5,.5);addBurnout(9);G.prep.push(res);
+  let illMsg=checkIllness(L.name);
+  let line=`${L.name}: with ${L.partner} · <span class="green">${res.pts} pts</span> · rank ${res.rank}/${res.field} · ${res.finish} · growth +${r2(g)} · burnout +9 (now ${Math.round(G.burnout)}, ${burnoutTier()[0]})`+(illMsg?` · ${illMsg}`:"");
+  G.seasonLog.push(line);G.log.push(line.replace(/<[^>]+>/g,""));
+ }else{
+  G.legacy+=res.legacy;addRel(L.partner,res.rank<=res.breakSize?14:-3,`${L.name} ${G.year}: ${res.finish}`);growth(res.yourAvg-G.avg);
+  res.strat=strongerYou(L)?"your picks":"partner's picks";res.stronger=strongerYou(L);
+  res.line=`${L.name}: ${G.club[0]} ${L.tier} with ${L.partner} · ${res.strat} · <span class="green">${res.pts} pts</span> · rank ${res.rank}/${res.field} · ${res.finish} · your avg <span class="green">${res.yourAvg}</span> (speaker #${res.speakerRank}) · legacy +${res.legacy}`;
+  G.majors.push(res);G.log.push(res.line.replace(/<[^>]+>/g,""));
+ }
+ G.live=null;save();render();
+}
 function runPrep(name){
  let pt=G.teams&&(G.teams.region||G.teams.worlds);let partner=pt?{name:pt.partner,avg:pt.partnerAvg}:pick(G.roster);
- let res=runTournament(name,"prep",partner,{tier:pt?pt.tier:"A"});
- G.legacy+=res.legacy;
- let perf=res.yourAvg-G.avg,g=growth(perf*.6);
- addRel(partner.name,res.rank<=res.breakSize?10:res.pts>=7?4:-3,`${name} ${G.year}: ${res.finish}`);
- G.form=clamp(G.form+(res.pts-7.5)*.025,-.5,.5);
- addBurnout(9);G.prep.push(res);let illMsg=checkIllness(name);
- let line=`${name}: with ${partner.name} · <span class="green">${res.pts} pts</span> · rank ${res.rank}/${res.field} · ${res.finish} · growth +${r2(g)}`;
- line+=` · burnout +9 (now ${Math.round(G.burnout)}, ${burnoutTier()[0]})`+(illMsg?` · ${illMsg}`:"");G.seasonLog.push(line);G.log.push(line.replace(/<[^>]+>/g,""));return res;
+ startLive("prep",name,"prep",partner,{tier:pt?pt.tier:"A"});
 }
 function normName(n){return String(n).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 function histNames(key){ // speakers who actually went to this major for this club this year (tab data)
@@ -401,17 +582,11 @@ function runOneTrial(key){
  save();render();toast(`${label} trials: ranked ${you.rank}/${G.trials[key].cands.length}`);
 }
 function simMajor(name,eligKey,team){
- if(G.elig[eligKey]>=4)return {name,blocked:true,line:`${name}: eligibility used up (4 years). You judge instead.`};
+ if(G.elig[eligKey]>=4){G.majors.push({name,blocked:true,line:`${name}: eligibility used up (4 years). You judge instead.`});save();render();return}
  G.elig[eligKey]++;
  let partner={name:team.partner,avg:team.partnerAvg};
- let stronger=G.avg>=partner.avg;let strat=stronger?(G["strat_"+eligKey]||"Balanced"):pick(["Balanced","Balanced","Safe","All-in","Coinflip"]);
  let fmtKey=eligKey==="worlds"?"WUDC":(G.region==="Europe"?"EUDC":"ABP");
- let res=runTournament(name,fmtKey,partner,{major:true,worlds:eligKey==="worlds",tier:team.tier,strat});
- G.legacy+=res.legacy;addRel(partner.name,res.rank<=res.breakSize?14:-3,`${name} ${G.year}: ${res.finish}`);
- growth(res.yourAvg-G.avg);
- res.strat=strat;res.stronger=stronger;
- res.line=`${name}: ${G.club[0]} ${team.tier} with ${partner.name} · ${stronger?"your":"partner's"} strategy ${strat} · <span class="green">${res.pts} pts</span> · rank ${res.rank}/${res.field} · ${res.finish} · your avg <span class="green">${res.yourAvg}</span> (speaker #${res.speakerRank}) · legacy +${res.legacy}`;
- return res;
+ startLive(eligKey,name,fmtKey,partner,{major:true,worlds:eligKey==="worlds",tier:team.tier,eligKey});
 }
 function failureActivity(kind,label){
  if(kind==="judge"){sample(G.roster,3).forEach(p=>addRel(p.name,6,`Judged ${label}`));G.legacy+=1;G.form=clamp(G.form+.1,-.5,.5);
@@ -429,7 +604,7 @@ function endSeason(){
  let degreeYears=G.region==="Europe"?3:4;
  G.history.push({who:"Season",why:`${G.year} ${G.club[0]} avg ${r1(G.avg)} legacy ${G.legacy}`,year:G.year});
  if(G.season>=6){G.retired=true;G.stage="retired";save();render();return}
- if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.appNames=[];G.offerNames=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.majors=[];G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.prep=[];G.prepTarget=4;G.seasonLog=[];pin(null);save();tab="menu";render();return}
+ if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.appNames=[];G.offerNames=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.prep=[];G.prepTarget=4;G.seasonLog=[];pin(null);save();tab="menu";render();return}
  G.year++;G.season++;startSeason();tab="season";render();
 }
 /* ---------- rendering ---------- */
@@ -444,6 +619,10 @@ document.addEventListener("click",e=>{let b=e.target.closest?e.target.closest("[
  else if(act==="failure")chooseFailure(b.dataset.key,b.dataset.k);
  else if(act==="run-trial")runOneTrial(b.dataset.key);
  else if(act==="toggle-train"){trainOpen=!trainOpen;render()}
+ else if(act==="live-sim")simLiveRound();
+ else if(act==="live-next")advanceLive();
+ else if(act==="live-continue")continueLive();
+ else if(act==="live-view"){liveView=b.dataset.v;render()}
  else if(act==="prep-count"){G.prepTarget=clamp(Math.max(G.prep.length,+b.dataset.n),0,4);save();render()}});
 function pin(label,fn){let p=$("#pin");if(!label){p.hidden=true;p.onclick=null;return}p.hidden=false;p.textContent=label;p.onclick=fn}
 function header(){if(!G||!G.club)return"";return `<div class="sticky"><div class="headbar">
@@ -457,7 +636,7 @@ function render(){
  if(G){G.background=G.background||{name:"No background",base:0,ceil:0,like:0,desc:"A blank slate."};G.rerolls=G.rerolls||{base:3,ceil:3,like:3,bg:3};if(G.rerolls.bg===undefined)G.rerolls.bg=3;G.prep=G.prep||[]}
  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
  ["menu","career","season"].forEach(t=>$("#tab-"+t).hidden=t!==tab);
- if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v8 · audit fixes</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
+ if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v9 · round-by-round Era Ball sim</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
  renderMenu();renderCareer();renderSeason();if(tab==='career')pin(null);
  if(keepScroll&&tab==="season")scrollTo(0,keepScroll);
 }
@@ -465,7 +644,7 @@ function renderMenu(){
  let el=$("#tab-menu");
  if(G.phase==="create"){
   let ea=effAttrs(),resp=RESPINS[G.diff];
-  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v8</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
+  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v9</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
   <div class="card"><div class="row"><label>Name <input id="nm" value="${esc(G.name)}" placeholder="Your name"></label>
   <label>Region <select id="reg"><option ${G.region==="Asia"?"selected":""}>Asia</option><option ${G.region==="Europe"?"selected":""}>Europe</option></select></label>
   <label>Start year <select id="yr">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
@@ -488,7 +667,7 @@ function renderMenu(){
   ${G.offers.length?`<div class="card"><h2>Offers</h2><div class="row">${G.offers.map(i=>`<button class="btn-p" onclick="acceptOffer(${i})">${esc(clubs[i][0])}</button>`).join("")}</div></div>`:""}`;
   pin(G.offers.length?null:"Submit applications",G.offers.length?null:submitApps);return;
  }
- el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v8</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
+ el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v9</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
  <div class="card row"><button class="btn-o" onclick="setTab('career')">Career</button>
  <button class="btn-s" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></div>
  ${header()}`;
@@ -498,7 +677,7 @@ function captureCreateInputs(){if(G&&G.phase==="create"){let nm=$("#nm"),reg=$("
 function setCreateDiff(d){if(spinning)return;captureCreateInputs();G.diff=d;G.respinUsed=G.respinUsed||{base:0,ceil:0,like:0,bg:0};for(const k of["base","ceil","like","bg"])G.rerolls[k]=Math.max(0,RESPINS[d]-(G.respinUsed[k]||0));save();render()}
 function spinReel(k,finalText,done){let el=document.querySelector("#reel-"+k);if(!el){done();return}el.classList.add("spinning");let box=el.firstElementChild,t=0;
  let iv=setInterval(()=>{t++;box.textContent=k==="bg"?pick(BACKGROUNDS)[0]:k==="like"?1+Math.floor(Math.random()*10):r1(72+Math.random()*14);
-  if(t>=11){clearInterval(iv);el.classList.remove("spinning");done()}},55)}
+  if(t>=11){clearInterval(iv);el.classList.remove("spinning");done()}},G.set&&G.set.fast?18:55)}
 function reroll(k){if(spinning||!G.rerolls[k])return;captureCreateInputs();spinning=true;G.rerolls[k]--;G.respinUsed=G.respinUsed||{base:0,ceil:0,like:0,bg:0};G.respinUsed[k]=(G.respinUsed[k]||0)+1;render();
  spinReel(k,"",()=>{spinning=false;if(k==="bg")G.background=rollBackground();else G.attrs[k]=k==="base"?rollBase():k==="ceil"?rollCeil():rollLike();
   G.avg=effAttrs().base;save();render()})}
@@ -546,9 +725,95 @@ function tourneyCard(res){
   <div class="scrollx"><table><tr><th>Pos</th><th>Team · speaks</th><th>Pts</th><th>Team spk</th></tr>${roomRows(rv)}</table></div>`).join("")}`).join("")}`:""}
  </div>`;
 }
+function judgeLine(j){if(!G.set.judges)return"";return `<span class="small soft"><span class="chairc">C</span>${j.names.map(esc).join(", ")}</span>`}
+function drawRoomCard(L,ri){
+ let room=L.rooms[ri].map(i=>L.teams[i]);let mine=room.some(t=>t.you);
+ return `<div class="room ${mine?"me":""}"><h4>Room ${ri+1}${mine?" · your room":""} ${judgeLine(L.judges[ri])}</h4>
+ ${room.map((t,pi)=>`<div class="cellp ${t.you?"me":""}"><span class="pos">${POS[pi]}</span> ${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""} <span class="soft small">${t.pts} pts</span>
+  ${t.speakers.map(sp=>`<div class="sv"><span>${sp.you?"<b>":""}${esc(sp.name)}${sp.you?"</b>":""}</span><span>${G.set.show?`<span class="green">${r1(sp.avg)}</span>`:""}</span></div>`).join("")}</div>`).join("")}
+ ${mine?stratPicker(L):""}</div>`;
+}
+function stratPicker(L){
+ if(!stratAllowed(L))return `<p class="soft small">Strategies ${G.set.strat?"are off in inrounds (Settings)":"off (Settings)"}.</p>`;
+ let seat=yourSeat(L);if(!seat)return"";
+ let you=L.teams.find(t=>t.you);let final=L.phase==="elimDraw"&&L.elimStage==="Grand final";
+ if(!strongerYou(L))return `<p class="soft small">${esc(L.partner)} is stronger — they pick the strategy this round.</p>`;
+ let av=availStrats(seat.seat,final,L.phase==="draw",you.carry,L.major);
+ return `<label><b>Your strategy</b> (${POS[seat.seat]})<br><select id="live-strat" onchange="G.live.strat=this.value;save()">
+ ${av.map(k=>`<option value="${k}" ${L.strat===k?"selected":""}>${SGL[k]} — ${SGDESC[k]}</option>`).join("")}</select></label>
+ ${you.carry?`<p class="soft small">Carry this round: ${you.carry>0?"+":""}${you.carry} speaks each.</p>`:""}`;
+}
+function resultRoomsTable(views){
+ const arr=p=>["1st","2nd","3rd","4th"][p]||"";
+ return `<div class="scrollx"><table><tr><th>Room</th>${POS.map(x=>`<th>${x}</th>`).join("")}${G.set.judges?"<th>⚖</th>":""}</tr>
+ ${views.map((v,ri)=>`<tr class="${v.room.some(t=>t.you)?"me":""}"><td>${ri+1}</td>
+  ${v.room.map(t=>`<td><span class="arr">${arr(3-t.pts)}</span> ${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""} <span class="green">${t.spk}</span>
+   ${t.strat&&t.strat!=="na"?`<span class="chip" title="${esc(SGDESC[t.strat]||"")}">${SGL[t.strat]}${t.trig===true?" ✓":t.trig===false?" ✗":""}</span>`:""}${t.riv?'<span class="chip">🔥 rivalry</span>':""}
+   <br><span class="small soft">${t.speakers.map(sp=>`${sp.you?"<b>":""}${esc(sp.name)} <span class="green">${sp.speak}</span>${sp.you?"</b>":""}`).join(" · ")}</span></td>`).join("")}
+  ${G.set.judges?`<td class="small"><span class="chairc">C</span>${v.judges.map(esc).join(", ")}</td>`:""}</tr>`).join("")}</table></div>`;
+}
+function standingsTable(rows,brk){
+ return `<div class="scrollx"><table><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th><th>Rounds</th></tr>
+ ${rows.map(t=>`<tr class="${t.you?"me":""} ${t.rank===brk?"breakline":""}"><td>${t.rank}</td><td>${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""}</td><td class="green">${t.pts}</td><td>${t.spk}</td><td class="small">${(t.res||[]).join(" ")}</td></tr>`).join("")}</table></div>
+ <p class="soft small">Green line marks the break (${brk}).</p>`;
+}
+function speakersTable(rows){
+ return `<div class="scrollx"><table><tr><th>#</th><th>Speaker</th><th>Team</th><th>Avg</th><th>Total</th></tr>
+ ${rows.map(x=>`<tr class="${x.you?"me":""}"><td>${x.rank}</td><td>${x.you?"<b>":""}${esc(x.name)}${x.you?"</b>":""}</td><td>${esc(x.team)}</td><td class="green">${x.avg}</td><td>${r1(x.total)}</td></tr>`).join("")}</table></div>`;
+}
+function liveCard(){
+ let L=G.live,fmt=FMT[L.fmtKey];let you=L.teams.find(t=>t.you);
+ let stageTxt=L.phase==="draw"?`Round ${L.round} draw`:L.phase==="result"?`Round ${L.round} results`:L.phase==="break"?"The break":L.phase==="elimDraw"?`${L.elimStage} draw`:L.phase==="elimResult"?`${L.elimStage} results`:"Final result";
+ let views=[["draw","Draw"],["result","Results"],["standings","Standings"],["speakers","Speaker tab"]];
+ let h=`<div class="card"><h2>${esc(L.name)} · ${stageTxt}</h2>
+ <p>${L.teams.length} teams · ${fmt.R} power-paired rounds · break ${fmt.brk} · with <b>${esc(L.partner)}</b><br>
+ Your team <b>${esc(you.name)}</b> · <span class="green">${you.pts} pts</span>${L.roundsPlayed?` · rank ${you.rank||"-"}/${L.teams.length}`:""}${L.finish&&L.phase!=="draw"?` · <b>${esc(L.finish)}</b>`:""}</p>
+ <div class="subtabs">${views.map(([v,l])=>`<button class="${liveView===v?"btn-p":"btn-s"}" data-act="live-view" data-v="${v}">${l}</button>`).join("")}
+ <button class="btn-s" onclick="openSettings()">⚙ Settings</button></div></div>`;
+ if(liveView==="standings"){
+  let rows=L.history.length?L.history[L.history.length-1].standings:standingsOf(L.teams).map(t=>({rank:t.rank,name:t.name,pts:t.pts,spk:t.spk,you:!!t.you,res:t.res}));
+  h+=`<div class="card"><h3>Standings${L.roundsPlayed?` after round ${L.roundsPlayed}`:""}</h3>${standingsTable(rows,fmt.brk)}</div>`;
+ }else if(liveView==="speakers"){
+  let rows=speakerTabOf(L);let ys=rows.find(x=>x.you);
+  h+=`<div class="card"><h3>Speaker tab</h3>${speakersTable([...rows.slice(0,20),...(ys&&ys.rank>20?[ys]:[])])}</div>`;
+ }else if(liveView==="result"&&(L.phase==="result"||L.phase==="elimResult"||L.phase==="done"||L.phase==="break")){
+  if(L.phase==="elimResult"||L.phase==="done"){
+   let b=L.bracket[L.bracket.length-1];
+   if(b)h+=`<div class="card"><h3>${esc(b.stage)} results</h3>${resultRoomsTable(b.rooms)}</div>`;
+  }
+  if(L.history.length){let last=L.history[L.history.length-1];
+   h+=`<div class="card"><h3>Round ${last.r} results — all rooms</h3>${resultRoomsTable(last.rooms)}</div>
+   <div class="card"><h3>Standings after round ${last.r}</h3>${standingsTable(last.standings,fmt.brk)}</div>`}
+  if(L.bracket.length>1||(L.phase==="done"&&L.bracket.length))h+=`<div class="card"><h3>Bracket</h3>${L.bracket.map(b=>`<p><b>${esc(b.stage)}</b></p>${resultRoomsTable(b.rooms)}`).join("")}</div>`;
+  if(L.phase==="done"&&L.result)h+=`<div class="card"><h3>${esc(L.name)} — ${esc(L.result.finish)}</h3><p><span class="green">${L.result.pts} pts</span> · rank ${L.result.rank}/${L.result.field} · your avg <span class="green">${L.result.yourAvg}</span> (speaker #${L.result.speakerRank}) · legacy +${L.result.legacy}</p></div>`;
+ }else{ // draw view
+  if(L.phase==="draw"||L.phase==="elimDraw"){
+   let seat=yourSeat(L);
+   h+=`<div class="card"><h3>${L.phase==="elimDraw"?esc(L.elimStage):"Round "+L.round} draw</h3>
+   ${seat?`<div class="roomgrid">${drawRoomCard(L,seat.room)}</div>`:`<p class="soft">Your team is not in this draw${L.bye.length?" (bye / eliminated)":""} — simulate to see who advances.</p>`}
+   <h3 style="margin-top:14px">All rooms</h3><div class="scrollx"><table><tr><th>Room</th>${POS.map(x=>`<th>${x}</th>`).join("")}${G.set.judges?"<th>⚖</th>":""}</tr>
+   ${L.rooms.map((idxs,ri)=>`<tr class="${idxs.some(i=>L.teams[i].you)?"me":""}"><td>${ri+1}</td>${idxs.map(i=>{let t=L.teams[i];return `<td>${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""} <span class="soft small">${t.pts} pts</span><br><span class="small soft">${t.speakers.map(sp=>esc(sp.name)+(G.set.show?` <span class="green">${r1(sp.avg)}</span>`:"")).join(" · ")}</span></td>`}).join("")}
+   ${G.set.judges?`<td class="small"><span class="chairc">C</span>${L.judges[ri].names.map(esc).join(", ")}</td>`:""}</tr>`).join("")}</table></div></div>`;
+  }else if(L.phase==="break"){
+   h+=`<div class="card"><h3>${L.broke?"You broke! 🎉":"You did not break"}</h3><p>Rank ${you.rank}/${L.teams.length} · break ${fmt.brk}.</p>${standingsTable(L.history[L.history.length-1].standings,fmt.brk)}</div>`;
+  }else{h+=`<div class="card"><p>Use Results / Standings / Speaker tab above.</p></div>`}
+ }
+ return h;
+}
+function livePin(){
+ let L=G.live,fmt=FMT[L.fmtKey];
+ if(L.phase==="draw")pin(`Simulate round ${L.round} →`,simLiveRound);
+ else if(L.phase==="result")pin(L.round<fmt.R?`Round ${L.round+1} draw →`:"See the break →",advanceLive);
+ else if(L.phase==="break")pin(L.broke?"Start elimination rounds →":"Finish tournament →",advanceLive);
+ else if(L.phase==="elimDraw")pin(`Simulate ${L.elimStage} →`,simLiveRound);
+ else if(L.phase==="elimResult")pin(L.elimDone?"Finish tournament →":"Next elimination draw →",advanceLive);
+ else if(L.phase==="done")pin("Continue →",continueLive);
+ else pin(null);
+}
 function renderSeason(){
  let el=$("#tab-season"); if(G.phase!=="career"){el.innerHTML=`<div class="card">${G.phase==="apply"?"Applications are open — pick your five universities in the Menu tab.":"Create your player in the Menu tab first."}</div>`;if(tab==="season")pin(null);return}
  if(!G.club){el.innerHTML=`<div class="card">No club yet.</div>`;if(tab==="season")pin(null);return}
+ if(G.live){el.innerHTML=header()+liveCard();if(tab==="season")livePin();return}
  let body=`${header()}<div class="card"><h2>${G.year} season · ${stageLabel()}</h2><p class="log">${G.log.slice(-14).join("\n")}</p></div>`;
  if(G.retired){body+=`<div class="card"><h2>Career card</h2><p>${esc(G.name)} · ${esc(G.club[0])} · final avg <span class="green">${r1(G.avg)}</span> · legacy <span class="green">${G.legacy}</span></p>
   <button class="btn-p" onclick="newGame()">New player</button></div>`;el.innerHTML=body;if(tab==="season")pin(null);return}
@@ -600,7 +865,7 @@ function renderSeason(){
   [["region",regionLabel],["worlds","Worlds"]].map(([key,label])=>{let team=G.teams[key];
    if(!team)return `<p><b>${label}:</b> no team — you will ${{judge:"judge",spectate:"spectate rounds",train:"train"}[G.failureChoices[key]||"spectate"]}.</p>`;
    return `<p><b>${label}:</b> ${esc(G.club[0])} ${team.tier} with <b>${esc(team.partner)}</b> (${r1(team.partnerAvg)}). ${G.avg>=team.partnerAvg?"You are stronger — you pick strategy.":"Partner is stronger — they pick strategy."}
-   ${G.avg>=team.partnerAvg?`<label>Strategy <select id="strat-${key}">${["Balanced","All-in","Safe","Coinflip"].map(x=>`<option ${G["strat_"+key]===x?"selected":""}>${x}</option>`).join("")}</select></label>`:""}</p>`}).join("")+
+ Strategy is picked round by round in the draw${G.avg>=team.partnerAvg?" (you pick — you're stronger)":" (partner picks — they're stronger)"}.</p>`}).join("")+
   `<p>${G.majors.map(m=>m.line).join("<br>")}</p></div>${G.majors.map(m=>tourneyCard(m)).join("")}`;
   el.innerHTML=body; if(tab==="season")pin(G.majors.length<2?(G.majors.length?"Play Worlds →":`Play ${regionLabel} →`):"End season →",nextStage); return;
  }
@@ -619,22 +884,83 @@ function nextStage(){
  if(G.phase!=="career"||G.retired)return;
  if(G.stage==="train1"){runTrials()}
  else if(G.stage==="trials"){if(!G.trials.region)runOneTrial("region");else if(!G.trials.worlds)runOneTrial("worlds");else G.stage="prep"}
- else if(G.stage==="prep"){let names=PREP[G.region];if(G.prep.length<G.prepTarget)runPrep(names[G.prep.length]);else{G.stage="train2";G.ap=3}}
+ else if(G.stage==="prep"){let names=PREP[G.region];if(G.prep.length<G.prepTarget){runPrep(names[G.prep.length]);return}else{G.stage="train2";G.ap=3}}
  else if(G.stage==="train2"){G.stage="majors"}
  else if(G.stage==="majors"){
-   ["region","worlds"].forEach(key=>{let el2=$("#strat-"+key);if(el2)G["strat_"+key]=el2.value});
    let regionLabel=G.region==="Europe"?"Euros":"ABP";
-   if(G.majors.length===0){G.majors.push(G.teams.region?simMajor(regionLabel,"region",G.teams.region)
-     :{line:failureActivity(G.failureChoices.region||"spectate",regionLabel)});G.log.push(G.majors[0].line.replace(/<[^>]+>/g,""))}
-   else if(G.majors.length===1){G.majors.push(G.teams.worlds?simMajor("Worlds","worlds",G.teams.worlds)
-     :{line:failureActivity(G.failureChoices.worlds||"spectate","Worlds")});G.log.push(G.majors[1].line.replace(/<[^>]+>/g,""))}
+   if(G.majors.length===0){if(G.teams.region){simMajor(regionLabel,"region",G.teams.region);return}
+     G.majors.push({line:failureActivity(G.failureChoices.region||"spectate",regionLabel)});G.log.push(G.majors[0].line.replace(/<[^>]+>/g,""))}
+   else if(G.majors.length===1){if(G.teams.worlds){simMajor("Worlds","worlds",G.teams.worlds);return}
+     G.majors.push({line:failureActivity(G.failureChoices.worlds||"spectate","Worlds")});G.log.push(G.majors[1].line.replace(/<[^>]+>/g,""))}
    else{endSeason();return}
  }
  save();render();
 }
-function openSettings(){$("#set-diff").value=G?G.diff:"Normal";$("#settings").showModal()}
+const PRESETS={casual:{fast:false,adv:false,show:true,era:true,chem:false,strat:false,riv:false,teamDiff:false,var:1,bridge:true,cap:true,mem:true},
+default:{fast:false,adv:true,show:false,era:true,chem:false,strat:true,stratIn:true,riv:false,teamDiff:false,var:1,bridge:true,cap:true,mem:true,judges:true},
+advanced:{fast:true,adv:true,show:false,era:true,chem:true,strat:true,stratIn:true,riv:true,teamDiff:true,var:1,bridge:true,cap:true,mem:true,judges:true}};
+function applyTheme(){document.documentElement.style.colorScheme=G&&G.set.theme==="light"?"light":G&&G.set.theme==="dark"?"dark":"light dark"}
+function renderSettings(){
+ let S=G.set,lk=!!G.live;
+ const cb=(k,t,d,dis)=>`<label class="sopt ${dis?"dis":""}"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${dis?"disabled":""}><span><b>${t}</b><small>${d}</small></span></label>`;
+ $("#setbody").innerHTML=`
+ <div class="sgrp"><h3>Preset</h3><div class="sopt"><span style="flex:1"><b>${S.preset[0].toUpperCase()+S.preset.slice(1)}</b>
+ <small>Casual: results straight off averages, scores shown. Default: advanced round-by-round sim, strategies + judges. Advanced: chemistry, rivalry, team diff, faster spins.</small>
+ <span class="presetmodes">${["casual","default","advanced"].map(n=>`<button type="button" class="${S.preset===n?"btn-p":"btn-s"}" data-preset="${n}" ${lk?"disabled":""}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div>
+ <div class="sgrp"><h3>Appearance</h3><div class="sopt"><span><b>Colour theme</b><small>Light or dark palette. System follows your device.</small>
+ <select data-set="theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${S.theme===v?"selected":""}>${l}</option>`).join("")}</select></span></div></div>
+ <div class="sgrp"><h3>Draft / creation</h3>
+ ${cb("fast","Faster spins","Speeds attribute/background reels to about a third of normal time. Independent of preset.",false)}
+ ${cb("show","Show scores","Shows each speaker's base score in draws before you play.",false)}</div>
+ <div class="sgrp"><h3>Extended season</h3>
+ ${cb("ext","Extended season mode","MyPlayer always runs an extended season: prep IVs, then regional major, then Worlds. Choose how many prep tourneys (0-4) in the Season tab; each adds burnout.",false)}
+ ${cb("extCam","Cambridge IV / Osaka IV","First prep slot.",false)}${cb("extOxf","Oxford IV / KIDA Open","Second prep slot.",false)}
+ ${cb("extPri","Princeton IV","Not in MyPlayer's regional prep calendar.",true)}
+ ${cb("extEudc","EUDC","Regional major for Europe (separate trials).",false)}${cb("extAbp","ABP","Regional major for Asia (separate trials).",false)}
+ ${cb("extWudc","WUDC","Worlds, full format, full legacy.",false)}
+ ${cb("extHws","HWS Round Robin","Not offered in MyPlayer (invitational field is main-game only).",true)}</div>
+ <div class="sgrp"><h3>Simulation</h3>
+ ${cb("adv","Advanced simulation","Play round by round: draw, strategy, results, standings, break, elims. Off = whole tournament resolves at once (Casual).",lk)}
+ <div class="sopt ${lk?"dis":""}"><span><b>Bot difficulty</b><small>Bot strength and strategy quality; also respins at creation (Easy ∞, Normal 3, Hard 2, Elite 1).</small>
+ <select data-set="botDiff" ${lk?"disabled":""}>${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div>
+ <label class="sopt ${lk?"dis":""}"><span><b>Scoring variance: <output>${S.var}</output></b><small>How far speakers stray from base each round. 1 default; 3 chaotic. Normal curve, cap 90.</small>
+ <input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${lk?"disabled":""}></span></label>
+ ${cb("chem","Chemistry bonus","Clubmate partner chemistry +0.2 each. Off = relationship-based chemistry.",lk)}
+ ${cb("strat","Team strategy","Pick a strategy each round from the draw (Knife, Closing, Top half, crosses, benches, Rest/All-in, Seppuku, Chaos, Shut out, Aura farm...). Only if you're stronger than your partner; otherwise they pick. Bots pick too.",lk)}
+ ${S.strat?cb("stratIn","Strategies in inrounds","On: strategies in preliminary rounds too. Off: elimination rounds only.",lk):""}
+ ${cb("riv","Rivalry","Same team won your last two meetings: both +0.3 variance that round.",lk)}
+ ${cb("teamDiff","Team diff","Stronger speaker underspeaks, weaker overspeaks (lift bigger than drop).",lk)}</div>
+ <div class="sgrp"><h3>Speaks and years</h3>
+ ${cb("era","Era-adjusted speaks","Field ratings are era-normalised to the 2020-26 spread.",lk)}
+ <div class="sopt"><span><b>Year range</b><small>MyPlayer careers start 2020-2026 (hard cap 2026 start).</small>
+ <select data-set="yf">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===S.yf?"selected":""}>${y}</option>`).join("")}</select> to
+ <select data-set="yt">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===S.yt?"selected":""}>${y}</option>`).join("")}</select></span></div></div>
+ <div class="sgrp"><h3>Shop &amp; judges</h3>
+ ${cb("shop","🛒 Shop","N/A in MyPlayer — no legacy shop (your call).",true)}
+ ${cb("judges","⚖ Judges","Real speakers judge each room (chair circled-C). Strong panels steady scoring; weak panels swing it. Judge skill never shown.",lk)}</div>
+ <div class="sgrp"><h3>Career mode</h3>
+ ${cb("bridge","Bridge gap years","Rosters supplement thin years with real clubmates from adjacent tabs.",false)}
+ ${cb("cap","Four-season cap","Worlds/Euros-ABP eligibility capped at 4 years each; degree 3y Europe / 4y Asia, then masters move.",false)}
+ ${cb("mem","Simulation memory","Relationships, rivalries and history carry across seasons.",false)}</div>
+ ${lk?`<p class="soft small">🔒 Scoring settings locked during a live tournament — finish it to change them. Faster spins, Show scores and theme stay adjustable.</p>`:""}
+ <div class="sgrp"><h3>Reset</h3><div class="sopt"><span><b>New player</b><small>Clears this career. Settings are kept.</small>
+ <button type="button" class="btn-s" onclick="if(confirm('Start over?')){document.querySelector('#settings').close();newGame()}">New player</button></span></div></div>`;
+ $("#setbody").querySelectorAll("[data-set]").forEach(el=>el.onchange=()=>{
+  let k=el.dataset.set;
+  if(el.type==="checkbox")S[k]=el.checked;
+  else if(k==="var")S[k]=+el.value;
+  else if(k==="yf"||k==="yt")S[k]=+el.value;
+  else S[k]=el.value;
+  if(k==="botDiff")setCreateDiff(S.botDiff[0].toUpperCase()+S.botDiff.slice(1));
+  if(k==="theme")applyTheme();
+  S.preset="custom";save();renderSettings();render();
+ });
+ $("#setbody").querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{
+  Object.assign(S,PRESETS[b.dataset.preset]);S.preset=b.dataset.preset;save();renderSettings();render();});
+}
+function openSettings(){if(!G)newGame();renderSettings();$("#settings").showModal()}
 $("#set-cancel").onclick=()=>$("#settings").close();
-$("#set-done").onclick=()=>{if(G)setCreateDiff($("#set-diff").value); $("#settings").close();render()};
-normalizeSave();
+$("#set-done").onclick=()=>{$("#settings").close();render()};
+normalizeSave();if(G)applyTheme();
 render();
 </script></body></html>
