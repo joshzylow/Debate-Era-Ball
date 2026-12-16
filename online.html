@@ -483,7 +483,7 @@ const nextYear=y=>{const k=`${tourOf(y)} ${+yrOf(y)+1}`;return DATA[k]?k:undefin
 const yy=y=>(G.t==="ALL"&&TL().length>1?tourOf(y)+" ":"")+"’"+yrOf(y).slice(2);
 
 function start(saved){
-  G={v:3,t:"ALL",tours:["WUDC"],mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),ALL:freshT()}};try{G.theme=localStorage.getItem("erb-theme")||"system";}catch(e){G.theme="system";}
+  G={v:3,t:"ALL",tours:["WUDC"],mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),SG:freshT(),HWS:freshT(),ALL:freshT()}};try{G.theme=localStorage.getItem("erb-theme")||"system";}catch(e){G.theme="system";}
   renderAll(true);
 }
 
@@ -1924,7 +1924,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v49 · 16 Dec";
+const BUILD="v50 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
