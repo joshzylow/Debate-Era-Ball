@@ -190,7 +190,7 @@ code{font-size:.92em}
 <section id="page-menu" class="page" role="tabpanel" aria-label="Menu">
  <header class="hero">
   <h1><span class="heroBall" aria-hidden="true"></span>League Era Ball — Online</h1>
-  <p class="sub">League Online v2 · Worlds teams only, 2013–2025 · serpentine 5-role draft · ratings are estimated draft data</p>
+  <p class="sub">League Online v3 · Worlds teams only, 2013–2025 · serpentine 5-role draft · ratings are estimated draft data</p>
   <p class="intro">Draft Top / Jungle / Mid / ADC / Support from spun Worlds teams, then watch the regular
   season, playoffs, optional MSI and Worlds play out from one shared seed — identical on every device.</p>
  </header>
@@ -218,7 +218,7 @@ code{font-size:.92em}
  <div id="menuRoom"></div>
  <div class="row sbRow"><button class="ghost" id="sbToggle" aria-expanded="false">🏆 All-time scoreboard ▸</button></div>
  <div class="card" id="sbCard" hidden><h2>🏆 All-time League scoreboard</h2><div id="sbBody"><p class="hint">Loading…</p></div></div>
- <p class="hint foot">League Online v2 · room data in <code>leagueRooms</code>, scoreboard in <code>leagueScoreboard</code>.
+ <p class="hint foot">League Online v3 · room data in <code>leagueRooms</code>, scoreboard in <code>leagueScoreboard</code>.
  If results ever differ between devices, check everyone has refreshed to the same version — the sim
  hash shown in-game should match on every client.</p>
 </section>
@@ -460,7 +460,7 @@ function simulate(input){
 // __PURE_END__
 
 /* ================= app ================= */
-const VERSION=2;
+const VERSION=3;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toArr=v=>Array.isArray(v)?v.filter(x=>x!=null):v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(x=>x!=null):[];
@@ -532,7 +532,7 @@ function setRoomListener(code){
 function heartbeat(){if(demo||!roomRef||!myPlayer(room))return;
  db.ref("leagueRooms/"+roomCode+"/players/"+me).update({online:true,lastSeen:Date.now()}).catch(()=>{});}
 let lastActing=false;
-setInterval(()=>{heartbeat();const a=actingHost(room);if(room&&a!==lastActing){lastActing=a;render();}},20000);
+setInterval(()=>{heartbeat();const a=actingHost(room);if(room&&a!==lastActing){lastActing=a;render();scheduleBots();}},20000);
 const CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const mkCode=()=>Array.from({length:5},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join("");
 async function createRoom(){
