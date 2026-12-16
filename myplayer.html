@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=33;
+const SAVE_KEY="myplayer-v1", VER=34;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -230,12 +230,13 @@ const RL=()=>G.region==="Europe"?"Euros":"ABP";
 const KEYLABEL=k=>k==="worlds"?"Worlds":RL();
 /* Season order: Asia ABP then Worlds; Europe Worlds then Euros (EUDC). */
 const majorOrder=()=>G.region==="Europe"?["worlds","region"]:["region","worlds"];
-/* Region is locked by the university you accept: initial applications span
-   Europe and Asia; masters applications stay in the locked region. */
+/* Applications always span Europe and Asia: your degree university locks
+   your region for the degree, but masters applications have no region lock —
+   accepting a masters offer in the other region switches your regional
+   major, prep IVs and major order for the masters year. */
 const clubId=(region,i)=>region+":"+i;
 const clubById=id=>{let m=String(id).match(/^(Europe|Asia):(\d+)$/);return m?{region:m[1],i:+m[2],id:clubId(m[1],+m[2]),club:CLUBS[m[1]][+m[2]]}:null};
-const appPool=()=>G.applyKind==="masters"?CLUBS[G.region].map((club,i)=>({region:G.region,i,club,id:clubId(G.region,i)}))
- :["Europe","Asia"].flatMap(region=>CLUBS[region].map((club,i)=>({region,i,club,id:clubId(region,i)})));
+const appPool=()=>["Europe","Asia"].flatMap(region=>CLUBS[region].map((club,i)=>({region,i,club,id:clubId(region,i)})));
 const PRESETS={
  Casual:{numbers:false,fast:true,adv:false,var:1,strat:false,judges:false,riv:false,teamDiff:false,chem:false},
  Default:{numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:false,teamDiff:false,chem:true},
@@ -1032,7 +1033,7 @@ function submitApps(){if(G.offers.length||G.apps.length!==5)return;
  G.offers=G.apps.filter(id=>rnd()<offerChance(clubById(id).club));
  if(!G.offers.length)G.offers=[G.apps.reduce((a,b)=>baseline(clubById(a).club)<baseline(clubById(b).club)?a:b)];save();render();scrollTo(0,0)}
 function acceptOffer(id){if(G.phase!=="apply"||!G.offers.includes(id))return;let q=clubById(id);if(!q||!q.club)return;
- /* The university you accept locks your region for the whole career. */
+ /* The university you accept sets your region (masters can switch it). */
  G.region=q.region;G.club=q.club;G.clubName=q.club[0];G.phase="career";G.apps=[];G.offers=[];
  G.mastersYear=G.applyKind==="masters";
  G.clubsHistory=G.clubsHistory||[];G.clubsHistory.push({club:G.clubName,region:G.region,year:G.year,kind:G.applyKind});
@@ -1126,11 +1127,11 @@ function setDiff(d){if(spinning||!DIFF.hasOwnProperty(d)||d===G.diff){render();r
 
 /* ---------- applications ---------- */
 function renderApply(){let pool=appPool(),order=[...pool].sort((a,b)=>baseline(b.club)-baseline(a.club));
- if(G.offers.length){pin(null);return `<div class="card" style="margin-top:16px"><h2>Offers</h2><p class="soft small">Pick where you'll debate${G.applyKind==="masters"?" for your masters":" — the university you accept locks your region (Europe or Asia) for your whole career"}.</p>
+ if(G.offers.length){pin(null);return `<div class="card" style="margin-top:16px"><h2>Offers</h2><p class="soft small">Pick where you'll debate${G.applyKind==="masters"?" for your masters — accepting in the other region switches your regional major and prep IVs":" — the university you accept locks your region (Europe or Asia) for your degree"}.</p>
   <div class="list">${G.offers.map(id=>{let q=clubById(id);return `<div class="li"><div class="main"><div class="nm">${esc(q.club[0])}</div><div class="sub">${q.region} · ${clubTier(q.club)} club</div></div><button class="btn-p btn-sm" data-act="accept" data-i="${id}">Accept</button></div>`}).join("")}</div></div>`}
  pin(G.apps.length===5?"Submit applications →":`Pick ${5-G.apps.length} more`,submitApps,G.apps.length!==5);
  return `<div class="card" style="margin-top:16px"><h2>${G.applyKind==="masters"?"Masters applications":"Apply to five universities"}</h2>
- <p class="soft small">${G.applyKind==="masters"?`Your region is locked to ${G.region} by your degree university. One masters year, then your career ends.`:"Apply across Europe and Asia — no region to pick up front. The university you accept locks your region, degree length and regional major."} Top clubs are hard admits, but a strong rating gets you in. The weakest five always take you, and you're guaranteed one offer.</p>${(()=>{let b=admissionBoost(),bits=[];if(b.bg)bits.push(`${esc(G.background.name)} +${Math.round(b.bg*100)}%`);if(b.like)bits.push(`likeability ${b.like>0?"+":""}${Math.round(b.like*100)}%`);if(b.pot)bits.push(`potential +${Math.round(b.pot*100)}%`);if(b.trait)bits.push(`traits +${Math.round(b.trait*100)}%`);return bits.length?`<p class="small">Your offer boost: <b>${b.total>0?"+":""}${Math.round(b.total*100)}%</b> <span class="soft">(${bits.join(" · ")})</span></p>`:""})()}<p class="small"><b>${G.apps.length}/5</b> selected</p>
+ <p class="soft small">${G.applyKind==="masters"?`No region lock for masters: apply across Europe and Asia. Accepting in the other region switches your regional major, prep IVs and major order. One masters year, then your career ends.`:"Apply across Europe and Asia — no region to pick up front. The university you accept locks your region, degree length and regional major for your degree (masters applications are open to both regions)."} Top clubs are hard admits, but a strong rating gets you in. The weakest five always take you, and you're guaranteed one offer.</p>${(()=>{let b=admissionBoost(),bits=[];if(b.bg)bits.push(`${esc(G.background.name)} +${Math.round(b.bg*100)}%`);if(b.like)bits.push(`likeability ${b.like>0?"+":""}${Math.round(b.like*100)}%`);if(b.pot)bits.push(`potential +${Math.round(b.pot*100)}%`);if(b.trait)bits.push(`traits +${Math.round(b.trait*100)}%`);return bits.length?`<p class="small">Your offer boost: <b>${b.total>0?"+":""}${Math.round(b.total*100)}%</b> <span class="soft">(${bits.join(" · ")})</span></p>`:""})()}<p class="small"><b>${G.apps.length}/5</b> selected</p>
  <div class="list">${order.map(q=>{let c=q.club,ok=appEligible(q.id),sel=G.apps.includes(q.id),ch=offerChance(c);
   let lbl=ch>=.8?'<span class="ok">strong chance</span>':ch>=.6?'<span class="ok">good chance</span>':ch>=.4?"coin flip":'<span class="bad">long shot</span>';
   return `<div class="li ${sel?"me":""} ${ok?"":"dim"}"><div class="main"><div class="nm">${esc(c[0])}</div><div class="sub">${q.region} · ${clubTier(c)}${ok?` · ${lbl} · ~${Math.round(ch*100)}% offer chance`:" · out of reach"}</div></div>
