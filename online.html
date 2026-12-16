@@ -60,6 +60,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .modes{display:inline-flex;gap:4px}
 .modes button{background:transparent;color:var(--soft);padding:0 16px;font-weight:600}
 .modes button[aria-pressed=true]{background:var(--pri);color:#fff}
+.presetmodes{justify-content:center;width:100%}.presetmodes button{flex:1;text-align:center}
 .advl{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer;color:var(--ink)}
 .advl input{width:20px;height:20px;accent-color:#5f2f9e;margin:0}
 .advl:has(input:disabled){opacity:.55;cursor:not-allowed}
@@ -316,6 +317,13 @@ dialog#sgd{border:1px solid var(--line);border-radius:10px;padding:0;max-width:5
 .tpb{padding:9px 12px;border-bottom:1px solid var(--line)}.tpb:last-child{border-bottom:none}.tpb small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .tprec{color:var(--pri);text-decoration:none}.trec{margin:6px 0 0;padding-left:18px;font-size:13px}.trec li{margin:2px 0}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5f2f9e">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Era Ball">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -1237,13 +1245,15 @@ function roomCard(sim,rm,title,elim,fin){
 }
 function renderSim(){
   const s=A(),sim=s.sim,sec=$("sim");
-  if(!sim||!s.simOn){sec.hidden=true;return;}
+  if(!sim||!s.simOn){sec.hidden=true;window.__mSimState=null;return;}
   sec.hidden=false;
   const Fm=FMT[sim.fk],R=Fm.R,NO=Fm.outs.length;
   const T=sim.T,st=sim.st,isIn=st<R;
   $("stitle").textContent=`${Fm.title} simulation · ${st<R?"Round "+(st+1):st===R?"The break":Fm.outs[st-R-1].n}`;
   const desc=`${Fm.N} teams, ${R} rounds, ${Fm.brk}-team break`;
   $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(ON.ext&&sim.extDef?extCalHTML(ON.ext.list,ON.ext.idx,ON.ext.results):"");
+  const mMob=!!(window.matchMedia&&window.matchMedia("(max-width:700px)").matches);
+  window.__mSimState={st,shown:sim.shown,n:sim.n,R,tab:sim.tab,atBreak:st===R,isDraw:!!(sim.pend&&st===sim.played&&sim.pend.st===st),hasMine:T.some(t=>t.mine),sg:{rows:SGROWS,labels:SGL,icons:SGI}};
   $("snext").hidden=sim.shown>=sim.n;$("sskip").hidden=sim.shown>=sim.n;
   $("snext").textContent=sim.shown<R?`Next round (R${sim.shown+1})`:sim.shown===R?"Next: The break":`Next: ${(Fm.outs[sim.shown-R-1]||{n:""}).n}`;
   $("sdone").hidden=sim.shown<sim.n;
@@ -1252,41 +1262,57 @@ function renderSim(){
   const S=standings(sim,upto),pos=new Map(S.map((a,i)=>[a.id,i+1]));
   {const byPl=new Map();
     for(const t of T.filter(t=>t.mine||t.pl!=null)){const k=t.pl!=null?t.pl:"me";if(!byPl.has(k))byPl.set(k,[]);byPl.get(k).push(t);}
-    const tailOf=t=>{const a=S.find(x=>x.id===t.id);
-      let tail=`Seed #${pos.get(t.id)} · ${a.pts} pts`;
+    const tailOf=(t,compact)=>{const a=S.find(x=>x.id===t.id);
+      let tail=compact?`${ordn(pos.get(t.id))} · ${a.pts} pts`:`Seed #${pos.get(t.id)} · ${a.pts} pts`;
       if(sim.shown>R){const rev=sim.shown-R-1;
-        if(t.rank>Fm.brk)tail=`Missed break · seed ${t.rank} · ${a.pts} pts`;
+        if(t.rank>Fm.brk)tail=compact?`Out · #${t.rank}`:`Missed break · seed ${t.rank} · ${a.pts} pts`;
         else{let stt=null;for(let i=0;i<rev&&!stt;i++){const rm=(sim.out[i]||[]).find(x=>x.t.includes(t.id));if(!rm)continue;const pi=rm.t.indexOf(t.id),last=i===NO-1;
             if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
-          tail=(stt||(rev===0?"Broke":"Alive"))+` · seed ${t.rank} · ${a.pts} pts`;}}
+          tail=compact?((stt===Fm.champ?"Champs":stt)||(rev===0?`Broke · #${t.rank}`:`Alive · #${t.rank}`)):(stt||(rev===0?"Broke":"Alive"))+` · seed ${t.rank} · ${a.pts} pts`;}}
       return tail;};
     $("schips").className="pgrid";
     $("schips").innerHTML=[...byPl.entries()].map(([k,ts])=>{
       const e=ON.g&&ON.g.teams?ON.g.teams[k]:null,pp=e?e.p:null;
       const name=e?e.n:"You";
-      return `<div class="pblock ${pp===ON.me||k==="me"?"me":""}"><h4>${esc(name)}${pp===ON.me?" (you)":""}${pp?grpBadge(pp):""}</h4><div class="tcards">${ts.map((t,j)=>`<div class="tcard"><b>Team ${"ABC"[j]}</b><span class="inst" title="${esc(t.sp.map(p=>p.name).join(" & "))}">${esc(t.sp[0].inst)} ${esc(dy(t.sp[0].y))}</span><span class="seed">${esc(tailOf(t))}</span></div>`).join("")}</div></div>`;}).join("")+legacyStripHTML(sim);}
+      return `<div class="pblock ${pp===ON.me||k==="me"?"me":""}"><h4>${esc(name)}${pp===ON.me?" (you)":""}${pp?grpBadge(pp):""}</h4><div class="tcards">${ts.map((t,j)=>`<div class="tcard"><b>Team ${"ABC"[j]}</b><span class="inst" title="${esc(t.sp.map(p=>p.name).join(" & "))}">${esc(t.sp[0].inst)} ${esc(dy(t.sp[0].y))}</span><span class="seed">${esc(tailOf(t))}</span></div>`).join("")}</div></div>`;}).join("")+legacyStripHTML(sim);
+    window.__mSimState.label=`${ON.g&&ON.g.settings.career?`S${ON.g.season} `:""}${sim.extDef?sim.extDef.label:sim.fk} ${st<R?"R"+(st+1):st===R?"Break":({"Semis":"SF"})[Fm.outs[st-R-1].sh]||Fm.outs[st-R-1].sh}`;
+    window.__mSimState.teams=T.filter(t=>t.mine).map(t=>({id:t.id,name:t.t?"Team "+t.t:t.name,full:t.name,tail:tailOf(t,true),pts:S.find(x=>x.id===t.id).pts,rank:pos.get(t.id),seed:t.rank||null}));}
   {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&(G.stratIn||ns>R)&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
     ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1)?ON.myStrat:{k:g?g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1):"",v:{}};
     nx.forEach(t=>{if(!availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).includes(ON.myStrat.v[t.id]||"na"))ON.myStrat.v[t.id]="na";});
     $("sstrat").innerHTML=nx.length?`<span class="stl">Strategy for ${ns<R?"R"+(ns+1):Fm.outs[ns-R-1].n}:</span>`+nx.map(t=>{const pi=pendSeat(sim,t.id);return `<span>${esc(t.name)} <span class="rp">${POS[pi]}</span> <select data-strat="${t.id}">${availFor(pi,!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${(ON.myStrat.v[t.id]||"na")===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select> <button type="button" class="qbtn" data-sgguide="${ON.myStrat.v[t.id]||'na'}" aria-label="What does this strategy do?">?</button></span>`;}).join("")+`<small style="color:var(--soft)">Locked in when you press Ready. Tap the highlighted stage to see the draw.</small>`:"";
-    $("sstrat").hidden=!nx.length;}
+    $("sstrat").hidden=!nx.length;window.__mSimState.stratIds=nx.map(t=>t.id);}
   $("sstages").innerHTML=[...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join("");
   if(sim.pend&&st===sim.played&&sim.pend.st===st){
-    $("ssubt").innerHTML="";
-    const rooms=sim.pend.rooms,mineRooms=rooms.filter(seat=>seat.some(id=>T[id].mine));
+    const rooms=sim.pend.rooms,hasMine=T.some(t=>t.mine),spec=mMob&&!hasMine;
+    const mineRooms=rooms.filter(seat=>seat.some(id=>T[id].mine));
+    const yourRooms=spec?rooms.filter(seat=>seat.some(id=>T[id].pl!=null)):mineRooms;
+    if(mMob&&sim.tab!=="mine"&&sim.tab!=="all")sim.tab="mine";
+    $("ssubt").innerHTML=mMob?[["mine",hasMine?"Your rooms":"Player rooms"],["all","All rooms"]].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join(""):"";
     const card=(seat,title)=>`<div class="room ${seat.some(id=>T[id].mine)?"me":""}"><h4>${esc(title)}</h4><div class="rg">${seat.map((id,pi)=>`<div class="cellp ${T[id].mine?"me":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk"></span></div><div class="tn"><span class="tpl" data-tid="${id}">${esc(T[id].name)}</span></div>${T[id].sp.map(p=>`<div class="sv"><span>${esc(p.name)}</span><span></span></div>`).join("")}<div class="tt"><span>${T[id].pts} pt${T[id].pts===1?"":"s"} so far</span><span></span></div></div>`).join("")}</div></div>`;
-    $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when everyone is ready.</p><div class="rooms">${mineRooms.map(seat=>card(seat,`${seat.filter(id=>T[id].mine).map(id=>T[id].name).join(", ")} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`)).join("")||"<p>None of your teams is in this round.</p>"}</div>`;
+    const yourCard=seat=>card(seat,`${seat.filter(id=>spec?T[id].pl!=null:T[id].mine).map(id=>T[id].name).join(", ")} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
+    const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
+    $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when everyone is ready.</p>`+(mMob?(sim.tab==="all"?`<div class="rooms">${rooms.map(allCard).join("")}</div>`:`<div class="rooms mswipe">${yourRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`):`<div class="rooms">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`);
+    updSimOnline();
     return;
   }
-  const tabs=isIn?[["mine","Your rooms"],["all","Round results"],["teams","Team standings"],["spk","Speaker standings"]]:st===R?[["brk","Breaking teams"],["teams","Final team tab"],["spk","Final speaker tab"]]:[["mine","Rooms"],["teams","Final team tab"],["spk","Final speaker tab"]];
+  const hasMine=T.some(t=>t.mine),atFinal=st===sim.n-1;
+  const tabs=mMob?(isIn?[["mine",hasMine?"Your rooms":"Player rooms"],["all","All rooms"],["teams","Team standings"]]:st===R?[["brk","Breaking teams"],["teams","Team tab"]]:[["mine",hasMine?"Your rooms":"Player rooms"],["all","All rooms"],["teams","Team tab"]].concat(atFinal?[["spk","Speaker tab"]]:[])):(isIn?[["mine","Your rooms"],["all","Round results"],["teams","Team standings"],["spk","Speaker standings"]]:st===R?[["brk","Breaking teams"],["teams","Final team tab"],["spk","Final speaker tab"]]:[["mine","Rooms"],["teams","Final team tab"],["spk","Final speaker tab"]]);
   if(!tabs.some(x=>x[0]===sim.tab))sim.tab=tabs[0][0];
   $("ssubt").innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join("");
   let h="";
   const r=Math.min(st,R-1);
   if(sim.tab==="mine"&&isIn){
     const rooms=sim.rounds[st];
-    h=`<div class="rooms">${T.filter(t=>T.some(x=>x.mine)?t.mine:t.pl!=null).map(t=>{const rm=rooms.find(x=>x.t.includes(t.id));return roomCard(sim,rm,`${t.name} · ${rname(rooms,rooms.indexOf(rm))}`,false);}).join("")}</div>`;
+    if(mMob){const mine=rooms.filter(rm=>rm.t.some(id=>hasMine?T[id].mine:T[id].pl!=null));
+      h=`<div class="rooms mswipe">${mine.map(rm=>roomCard(sim,rm,`${rm.t.filter(id=>hasMine?T[id].mine:T[id].pl!=null).map(id=>T[id].name).join(", ")} · ${rname(rooms,rooms.indexOf(rm))}`,false)).join("")}</div>`;}
+    else h=`<div class="rooms">${T.filter(t=>T.some(x=>x.mine)?t.mine:t.pl!=null).map(t=>{const rm=rooms.find(x=>x.t.includes(t.id));return roomCard(sim,rm,`${t.name} · ${rname(rooms,rooms.indexOf(rm))}`,false);}).join("")}</div>`;
   }else if(sim.tab==="mine"){
+    const rooms=sim.out[st-R-1];
+    if(mMob){const mine=rooms.filter(rm=>rm.t.some(id=>hasMine?T[id].mine:T[id].pl!=null));
+      h=`<div class="rooms mswipe">${mine.map(rm=>roomCard(sim,rm,rooms.length>1?`Room ${rooms.indexOf(rm)+1}`:"Grand final",true,st===sim.n-1)).join("")||"<p>None of your teams is in this round.</p>"}</div>`;}
+    else h=`<div class="rooms">${rooms.map((rm,i)=>roomCard(sim,rm,rooms.length>1?`Room ${i+1}`:"Grand final",true,st===sim.n-1)).join("")}</div>`;
+  }else if(sim.tab==="all"&&!isIn){
     const rooms=sim.out[st-R-1];
     h=`<div class="rooms">${rooms.map((rm,i)=>roomCard(sim,rm,rooms.length>1?`Room ${i+1}`:"Grand final",true,st===sim.n-1)).join("")}</div>`;
   }else if(sim.tab==="brk"){
@@ -1898,7 +1924,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v47 · 16 Dec";
+const BUILD="v48 · 16 Dec";
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
@@ -1912,6 +1938,7 @@ function renderLobby(){
   const el=$("lob");if(!el)return;
   const g=ON.g;
   const gw=$("gamewrap");if(gw)gw.hidden=!onGame();
+  window.__mOnlineState={phase:!ON.R?"out":!g?"joining":g.phase,inGame:onGame(),player:!!(g&&g.players.includes(ON.me)),host:!!(g&&actingHost()),serp:(typeof serpOn==="function"&&serpOn())?{stage:serpStage(),myTurn:serpMyTurn()}:null};
   if(ON.room===undefined){setH(el,`<h2>Connecting…</h2><p>Setting up online play.</p>`);return;}
   if(ON.room===null){setH(el,`<h2>Online play isn't available here</h2><p>Online rooms aren't configured on this copy yet. The host needs to add the Firebase config (see FIREBASE_CONFIG in the page source).</p>`);return;}
   const err=ON.err?`<p class="lerr">${esc(ON.err)}</p>`:"";
@@ -1937,7 +1964,7 @@ function renderLobby(){
 <div class="opts"><label><input type="radio" name="mode" value="classic" ${g.settings.career?"":"checked"} ${host?"":"disabled"}> Classic</label><label><input type="radio" name="mode" value="career" ${g.settings.career?"checked":""} ${host?"":"disabled"}> Career (5 seasons)</label></div>
 ${(()=>{const S=Object.assign(SDEF(),g.settings),d=host?"":"disabled",cb=(k,t,x,hide)=>hide?"":`<label class="sopt"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${d}><span><b>${t}</b><small>${x}</small></span></label>`,yo=v=>ALLYRS.map(y=>`<option ${y===v?"selected":""}>${y}</option>`).join("");
 const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
-return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes" style="display:flex;margin-top:6px">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
+return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
@@ -2421,5 +2448,624 @@ renderLobby();
 }
 </script>
 <dialog id="spd" aria-label="Speaker record"><form method="dialog" id="spf"><div class="sdh"><span></span><button value="close" class="sx" aria-label="Close">✕</button></div><div id="spbody"></div></form></dialog>
+<!-- ===== Mobile layer (online.html; adapted from draft v32) ===== -->
+<style id="mobile-online">
+#mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,.mlab{display:none}
+@media(max-width:700px){
+ html{overflow-anchor:none;scroll-behavior:auto}
+ body{font-size:16px;padding-bottom:calc(58px + env(safe-area-inset-bottom));overflow-x:clip;overflow-anchor:none}
+ body.msheetlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+ body.mhasaction{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+ .wrap{padding:0 12px}
+ button,select,input{min-height:44px;font-size:16px}
+ /* ===== Menu tab: hero header + lobby (host/join/name/groups/settings/
+    scoreboard/history). Header lives only here. ===== */
+ body.mlayer header.nav{display:none}
+ body.mlayer[data-mtab="menu"] header.nav{display:block;margin:12px 12px 0;padding:20px 16px 16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,var(--prib),var(--card) 72%)}
+ body.mlayer[data-mtab="menu"] header.nav .wrap{padding:0}
+ body.mlayer[data-mtab="menu"] .ttl{flex-direction:column;align-items:stretch;gap:0}
+ body.mlayer[data-mtab="menu"] header.nav h1{font-size:30px;letter-spacing:-.01em}
+ body.mlayer[data-mtab="menu"] #intro{display:block;margin:8px 0 0;font-size:15px;line-height:1.55;color:var(--soft)}
+ body.mlayer[data-mtab="menu"] #mmenucta{display:block;width:100%;min-height:52px;margin:14px 0 0;border:0;border-radius:14px;background:var(--ok);color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+ body.mlayer[data-mtab="menu"] #mmenucta[hidden]{display:none!important}
+ body.mlayer .credit{display:none}
+ body.mlayer[data-mtab="menu"] .credit{display:block;position:static;text-align:center;margin:12px 0 6px;font-size:12px;background:none;color:var(--soft);padding:0}
+ /* true tab views: only the active tab's content is shown */
+ body.mlayer[data-mtab="menu"] #gamewrap,body.mlayer[data-mtab="menu"] #sim,body.mlayer[data-mtab="menu"] #results{display:none!important}
+ body.mlayer[data-mtab="draft"] #lob,body.mlayer[data-mtab="draft"] #verline,body.mlayer[data-mtab="draft"] #sim,body.mlayer[data-mtab="draft"] #results{display:none!important}
+ body.mlayer[data-mtab="rooms"] #lob,body.mlayer[data-mtab="rooms"] #verline,body.mlayer[data-mtab="rooms"] #gamewrap{display:none!important}
+ /* lobby / menu content */
+ #lob{padding:16px 14px;margin-top:12px;border-radius:14px}
+ #lob h2{font-size:21px}
+ .code-big{text-align:center}
+ #lobwho{text-align:center}
+ .lrow{gap:8px}
+ .lrow input[type=text]{flex:1 1 100%;min-height:52px;border-radius:12px}
+ .lrow input.code{flex:1 1 0;min-height:52px}
+ .lrow button{min-height:52px;border-radius:12px;padding:0 16px}
+ #host{flex:1 1 100%}
+ #join{flex:0 0 auto;min-width:96px}
+ .plist{display:flex;flex-wrap:wrap;gap:8px}
+ .pl{flex:1 1 140px;min-width:0;border-radius:10px;padding:8px 10px}
+ .opts{gap:6px 14px}
+ .opts label{min-height:48px}
+ .sopt{padding:10px 0}
+ .sopt>span{flex:1;min-width:0}
+ .sopt select{min-height:44px;max-width:100%}
+ .sopt input[type=range]{width:100%}
+ /* preset buttons: centered, full-width row, equal flex buttons */
+ #lob .modes{display:flex;width:100%;justify-content:center;gap:6px;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:5px;margin-top:8px}
+ #lob .modes button{flex:1 1 0;min-height:50px;border-radius:10px;font-size:16px;padding:0 6px}
+ #verline{text-align:center;padding:0 8px}
+ .fincard{max-width:100%}
+ /* ===== Draft tab: machine + pick + roster (incl. serpentine) ===== */
+ .game{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 0 20px}
+ .machine,.roster,.pick{padding:14px;border-radius:14px}
+ .reels{grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:8px}
+ .reels.three{grid-template-columns:minmax(0,.75fr) minmax(0,.6fr) minmax(0,1.5fr)}
+ .reel{height:156px;border-radius:12px}
+ .cell{height:52px;font-size:clamp(17px,5.2vw,24px);padding:0 6px}
+ .reel label{font-size:11px;top:4px;left:6px}
+ .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:static;margin-top:12px}
+ .controls #spin{grid-column:1/-1;min-height:56px;border-radius:12px}
+ .controls .re{min-height:56px;font-size:15px;border-radius:12px;padding:8px}
+ #scout{grid-column:1/-1}
+ #serpbar{border-radius:12px}
+ #serpbar button{width:100%;min-height:52px;border-radius:12px;background:var(--pri);color:#fff}
+ .names{grid-template-columns:1fr;max-height:none}
+ .names button{min-height:52px;font-size:16px;border-radius:12px}
+ #teams{display:block;padding:0}
+ #teams .team{flex:none;margin-top:10px;border-radius:14px}
+ .slot{min-height:56px}
+ #go{min-height:56px;border-radius:12px}
+ /* single pinned primary: the original is hidden only while it is pinned,
+    so e.g. the ghost "Locked in · tap to unlock" stays in flow */
+ body.mlayer[data-mpin="spin"] #spin,body.mlayer[data-mpin="go"] #go,body.mlayer[data-mpin="snext"] #snext,body.mlayer[data-mpin="next"] #next,body.mlayer[data-mpin="again"] #again,body.mlayer[data-mpin="start"] #start,body.mlayer[data-mpin="again2"] #again2,body.mlayer[data-mpin="cuts"] #serpbar button{display:none!important}
+ /* ===== Simulation tab ===== */
+ #sim{padding:12px 0 20px}
+ #sim>.wrap>.card,#results>.wrap>.card{padding:14px;border-radius:14px}
+ #results{padding:12px 0 24px}
+ /* sticky bar replaces the sim header + strategy picker block (no
+    duplicates); the all-players grid below it is retained and labelled.
+    The extended-season calendar chips inside #ssub stay in flow under
+    the sticky bar (title/timer/buttons are covered by mbar + pin). */
+ body.mlayer #sstrat{display:none!important}
+ body.mlayer #sim .shead{display:block}
+ body.mlayer #sim .shead h2,body.mlayer #stimer,body.mlayer #sim .sbtns{display:none!important}
+ body.mlayer #ssub{font-size:0;margin:0}
+ body.mlayer #ssub .chips{font-size:13px;margin:8px 0 0!important}
+ #mbar{display:block;position:sticky;top:0;z-index:35;background:var(--card);padding:4px 0 8px;border-bottom:1px solid var(--line)}
+ #mtop{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+ #mlabel{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pri)}
+ #mtimer{font-size:13px;font-weight:700;color:var(--soft);white-space:nowrap}
+ #mteams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
+ .mteam{min-height:62px;padding:8px 10px;border:1px solid var(--line);background:var(--fill);border-radius:10px;text-align:left;color:var(--ink)}
+ .mteam .tnm{display:block;font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .mteam .ttail{display:block;font-size:16px;font-weight:800;line-height:1.3;margin-top:1px}
+ .mteam .ic{float:right;font-size:11px;line-height:1.2;margin-left:3px}
+ .mteam .ic.none{opacity:.45;font-weight:400}
+ .mteam.has{border-color:var(--pri);background:var(--prib)}
+ .mteam:disabled{opacity:1;cursor:default}
+ #mhint{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:13px;color:var(--soft)}
+ #mguide{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-size:15px;font-weight:800;line-height:1}
+ #schips{margin-top:12px}
+ #schips::before{content:"All players";grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+ .pgrid{grid-template-columns:minmax(0,1fr)}
+ .pblock{border-radius:12px}
+ .rooms{grid-template-columns:minmax(0,1fr)}
+ .rooms.mswipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .rooms.mswipe::-webkit-scrollbar{display:none}
+ .rooms.mswipe .room{flex:0 0 94%;scroll-snap-align:start}
+ .tabw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .tabw table{font-size:15px}
+ .stages{width:100%;overflow-x:auto;scrollbar-width:none}
+ .stages::-webkit-scrollbar{display:none}
+ .stages button{min-height:48px;padding:0 16px}
+ /* internal sim sub-tabs: ONE row, scrollable, never wrapping */
+ #ssubt{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+ #ssubt::-webkit-scrollbar{display:none}
+ #ssubt button{flex:0 0 auto;min-height:42px;padding:0 11px;font-size:14px;white-space:nowrap}
+ .rgrid{grid-template-columns:minmax(0,1fr)}
+ .share{grid-template-columns:minmax(0,1fr)}
+ .next button{min-height:56px;border-radius:12px;width:100%}
+ #mempty{margin:16px 12px;padding:22px 18px;border-radius:14px;text-align:center}
+ #mempty h2{margin:0 0 8px;font-size:22px}
+ #mempty p{margin:0;color:var(--soft);line-height:1.45}
+ body.mlayer[data-mtab="draft"]:not(.mgame) #mempty{display:block}
+ body.mlayer[data-mtab="rooms"]:not(.msim):not(.mresults) #mempty{display:block}
+ body.mlayer[data-mtab="rooms"].msim #mroompos.on{display:block;text-align:center;color:var(--soft);font-size:14px;font-weight:700;margin-top:2px}
+ .tip,.tpop{max-width:calc(100vw - 24px)}
+ /* pinned primary + skinny bottom tab bar */
+ #maction{position:fixed;left:12px;right:12px;bottom:calc(54px + env(safe-area-inset-bottom));z-index:60}
+ #maction.on{display:block}
+ #maction button{width:100%;min-height:56px;font-size:20px;font-weight:900;background:var(--ok);color:#fff;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+ #maction button:disabled{background:var(--fill);color:var(--soft);border:1px solid var(--line);box-shadow:none;opacity:1}
+ #mtabs{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--nav);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ #mtabs button{background:none;border:0;border-radius:0;min-height:46px;padding:0 4px;font-size:14px;font-weight:800;color:var(--soft);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px}
+ #mtabs button .ic{font-size:16px;line-height:1}
+ #mtabs button[aria-selected=true]{color:var(--pri);box-shadow:inset 0 2px 0 var(--pri)}
+ /* fullscreen strategy sheet, sticky Cancel */
+ #msheet{display:none;position:fixed;inset:0;z-index:80}
+ #msheet.on{display:block}
+ #msheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+ #msheet .sheet{position:absolute;inset:0;height:100dvh;overflow:hidden;background:var(--card);color:var(--ink);border-radius:0;padding:0;display:flex;flex-direction:column}
+ #msheet .sheet-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+ #msheet .sheet-foot{flex:none;position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+ #msheet h3{font-size:20px;margin:2px 0 10px}
+ #msheet .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;min-height:60px;color:var(--ink)}
+ #msheet .row.cur{border:2px solid var(--pri);background:var(--prib)}
+ #msheet .row .ic{font-size:26px;flex:none}
+ #msheet .row b{display:block;font-size:17px}
+ #msheet .row small{display:block;color:var(--soft);font-size:14px;line-height:1.35;margin-top:2px}
+ #msheet .grow{display:flex;gap:12px;align-items:flex-start;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+ #msheet .grow .ic{font-size:24px;flex:none}
+ #msheet .grow b{display:block;font-size:16px}
+ #msheet .grow small{display:block;color:var(--soft);font-size:14px;line-height:1.4;margin-top:2px}
+ #msheet .close{width:100%;min-height:52px;background:var(--pri);color:#fff;border-radius:14px;font-size:17px;margin:0}
+}
+</style>
+<div id="mempty" class="card"><h2></h2><p></p></div>
+<div id="mbar"><div id="mtop"><span id="mlabel"></span><span id="mtimer"></span></div><div id="mteams"></div><div id="mhint"><span>Your teams — tap a team for strategy</span><button type="button" id="mguide" aria-label="List all strategies">?</button></div></div>
+<div id="mroompos" aria-live="polite"></div>
+<div id="maction"><button type="button"></button></div>
+<nav id="mtabs" aria-label="Sections">
+ <button type="button" data-mtab="menu" aria-selected="true"><span class="ic">☰</span>Menu</button>
+ <button type="button" data-mtab="draft" aria-selected="false"><span class="ic">🎰</span>Draft</button>
+ <button type="button" data-mtab="rooms" aria-selected="false"><span class="ic">🏆</span>Simulation</button>
+</nav>
+<div id="msheet" role="dialog" aria-modal="true" aria-label="Choose strategy"><div class="scrim"></div><div class="sheet"></div></div>
+<script>
+(function(){
+"use strict";
+var mq=window.matchMedia("(max-width:700px)");
+var $=function(id){return document.getElementById(id)};
+if(mq.matches)document.body.classList.add("mlayer");
+var tab="menu",init=false;
+var tabScroll={draft:0,rooms:0,menu:0},tabSeen={draft:false,rooms:false,menu:false};
+function curScroll(){return {x:window.scrollX||0,y:window.scrollY||0};}
+function restoreScroll(pos){
+  if(!pos)return;
+  var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  window.scrollTo(pos.x,Math.max(0,Math.min(pos.y,maxY)));
+}
+function scheduleRestore(pos){
+  restoreScroll(pos);
+  requestAnimationFrame(function(){restoreScroll(pos);});
+  setTimeout(function(){restoreScroll(pos);},50);
+}
+/* Keep a control (sub-tab/stage bar) at the same viewport offset across a
+   re-render that replaces the clicked button: removing the focused button
+   is what made the browser jump to the top. */
+function anchorPos(el){
+  var pos=curScroll();
+  pos.anchorTop=el?el.getBoundingClientRect().top:null;
+  return pos;
+}
+function scheduleAnchorRestore(pos,sel){
+  function fix(){
+    var el=sel?document.querySelector(sel):null;
+    if(el&&pos.anchorTop!=null){
+      var dy=el.getBoundingClientRect().top-pos.anchorTop;
+      if(dy)window.scrollTo(window.scrollX,(window.scrollY||0)+dy);
+    }else restoreScroll(pos);
+  }
+  requestAnimationFrame(fix);setTimeout(fix,50);
+}
+function phase(){return window.__mOnlineState||null;}
+function simOn(){var s=$("sim");return !!(s&&!s.hidden);}
+function resultsOn(){var r=$("results");return !!(r&&r.classList.contains("on"));}
+function gameOn(){var g=$("gamewrap");return !!(g&&!g.hidden);}
+function state(){return window.__mSimState||null;}
+document.body.dataset.mtab=tab;
+function syncChrome(){
+  var st=state(),so=simOn(),ro=resultsOn(),ph=phase(),p=ph?ph.phase:"out";
+  document.body.classList.toggle("msim",so);
+  document.body.classList.toggle("mresults",ro);
+  document.body.classList.toggle("mgame",gameOn());
+  document.body.classList.toggle("mbreak",!!(so&&st&&st.atBreak));
+  document.body.classList.toggle("mdraw",!!(so&&st&&st.isDraw));
+  var eh=$("mempty").querySelector("h2"),ep=$("mempty").querySelector("p"),h="",q="";
+  if(tab==="draft"&&!gameOn()){
+    if(p==="draft"){h="You're watching";q="This draft belongs to the players in the room — see who's drafting in the Menu tab. The simulation will appear in the Simulation tab.";}
+    else if(p==="lobby"||p==="joining"){h="Waiting to start";q="The host starts the draft from the Menu tab. Settings, groups and the room code are there too.";}
+    else if(p==="sim"||p==="results"||p==="end"){h="Draft finished";q="Teams are locked in. Head to the Simulation tab for the tournament, or Menu for the scoreboard.";}
+    else{h="No draft yet";q="Host a game or join with a room code in the Menu tab, then draft your three teams here.";}
+  }else if(tab==="rooms"&&!so&&!ro){
+    if(p==="draft"){h="No simulation yet";q="Finish drafting and lock in your teams in the Draft tab — the simulation starts when everyone has locked in.";}
+    else if(p==="end"){h="Game over";q="Final standings and the summary card are in the Menu tab.";}
+    else{h="No simulation yet";q="Host or join a game in the Menu tab and draft your contingent — results will play out here round by round.";}
+  }
+  if(eh.textContent!==h)eh.textContent=h;
+  if(ep.textContent!==q)ep.textContent=q;
+  var swipe=document.querySelector("#sbody .rooms.mswipe"),pos=$("mroompos");
+  if(!pos){pos=document.createElement("div");pos.id="mroompos";pos.setAttribute("aria-live","polite");} /* sbody re-renders wipe it; recreate */
+  var n=swipe?swipe.querySelectorAll(".room").length:0;
+  var on=tab==="rooms"&&so&&n>1;
+  pos.classList.toggle("on",!!on);
+  if(on){
+    if(pos.previousElementSibling!==swipe)swipe.after(pos);
+    if(!swipe.dataset.mbound){swipe.dataset.mbound="1";swipe.addEventListener("scroll",function(){syncRoomPos(swipe);},{passive:true});}
+    syncRoomPos(swipe);
+  }
+  syncMbar();
+  decorateMenu();
+}
+/* Menu hero CTA into the live phase. The lobby itself (host/join/settings/
+   groups/scoreboard/history) is the original #lob, shown on Menu only. */
+function decorateMenu(){
+  var head=document.querySelector("header.nav .wrap"),ph=phase(),p=ph?ph.phase:"out";
+  if(!head)return;
+  if(!$("mmenucta")){
+    var cta=document.createElement("button");cta.type="button";cta.id="mmenucta";
+    cta.addEventListener("pointerdown",function(e){e.preventDefault();});
+    cta.addEventListener("click",function(){
+      var pp=phase()?phase().phase:"out";
+      setTab(pp==="draft"?"draft":"rooms",false);
+    });
+    head.appendChild(cta);
+  }
+  var ctaEl=$("mmenucta"),lbl=null;
+  if(p==="draft"&&ph.inGame)lbl="Go to Draft →";
+  else if(p==="sim"||p==="results")lbl="Go to Simulation →";
+  else if(p==="end")lbl="Go to results →";
+  ctaEl.hidden=!lbl;
+  if(lbl&&ctaEl.textContent!==lbl)ctaEl.textContent=lbl;
+}
+function syncRoomPos(swipe){
+  var rooms=swipe.querySelectorAll(".room"),pos=$("mroompos");
+  if(!rooms.length)return;
+  var w=rooms[0].getBoundingClientRect().width+12;
+  var i=w>0?Math.round(swipe.scrollLeft/w)+1:1;
+  i=Math.max(1,Math.min(rooms.length,i));
+  var t="Room "+i+" of "+rooms.length+" · swipe";
+  if(pos.textContent!==t)pos.textContent=t;
+}
+/* sticky bar: slim tournament/round label + ready count/timer, your team
+   status chips (3-up), tap-for-strategy hint with a ? guide. The
+   all-players grid (#schips) stays below it, labelled "All players", so
+   own-team chips here are the strategy controls, not a duplicate block.
+   Rebuilt only when its signature changes, so it never fights scroll. */
+var mbarSig="";
+function stratSel(id){return document.querySelector('select[data-strat="'+id+'"]');}
+function sgData(){
+  var st=state();
+  if(st&&st.sg)return st.sg;
+  var rows=[],labels={},icons={};
+  try{rows=SGROWS;}catch(e){}
+  try{labels=SGL;}catch(e){}
+  try{icons=SGI;}catch(e){}
+  return {rows:rows,labels:labels,icons:icons};
+}
+function iconFor(key){var ic=sgData().icons[key];return (ic&&ic[1])||"•";}
+function syncMbar(){
+  var bar=$("mbar");if(!bar)return;
+  var st=state();
+  if(!mq.matches||!simOn()||!st||!st.teams){bar.style.display="none";mbarSig="";return;}
+  var card=document.querySelector("#sim .card");
+  if(card&&bar.parentElement!==card)card.insertBefore(bar,card.firstChild);
+  bar.style.display="";
+  var timer=$("stimer"),mt=$("mtimer"),tt=timer?timer.textContent.trim():"";
+  if(mt.textContent!==tt)mt.textContent=tt;
+  var teams=st.teams.map(function(c){
+    var sel=(st.stratIds||[]).indexOf(c.id)>=0?stratSel(c.id):null;
+    return {c:c,sel:sel,key:sel?sel.value:null};
+  });
+  var anySel=teams.some(function(x){return !!x.sel;});
+  var sig=(st.label||"")+"|"+anySel+"|"+teams.map(function(x){return x.c.id+":"+x.c.name+":"+(x.c.full||"")+":"+x.c.tail+":"+(x.key||"-");}).join("|");
+  if(sig===mbarSig)return;
+  mbarSig=sig;
+  $("mlabel").textContent=st.label||"";
+  $("mhint").style.display=anySel?"":"none";
+  var wrap=$("mteams");wrap.innerHTML="";
+  wrap.style.display=teams.length?"":"none";
+  teams.forEach(function(x){
+    var b=document.createElement("button");b.type="button";
+    b.className="mteam"+(x.key&&x.key!=="na"?" has":"");
+    var nm=document.createElement("span");nm.className="tnm";nm.textContent=x.c.name;
+    if(x.sel){
+      var ic=document.createElement("span");
+      ic.className="ic"+(x.key==="na"?" none":"");
+      ic.textContent=x.key==="na"?"＋":iconFor(x.key);
+      ic.setAttribute("aria-hidden","true");
+      nm.appendChild(ic);
+    }
+    var tail=document.createElement("span");tail.className="ttail";tail.textContent=x.c.tail;
+    b.appendChild(nm);b.appendChild(tail);
+    var full=x.c.full||x.c.name;
+    if(x.sel){
+      var stratName=sgData().labels[x.key]||x.key;
+      b.title=full+" — "+x.c.tail+". Strategy: "+stratName+". Tap to change strategy.";
+      b.dataset.mteam=x.c.id;
+    }else{
+      b.disabled=true;
+      b.title=full+" — "+x.c.tail;
+    }
+    b.setAttribute("aria-label",b.title);
+    wrap.appendChild(b);
+  });
+}
+$("mbar").addEventListener("pointerdown",function(e){
+  if(e.target.closest&&e.target.closest("button"))e.preventDefault(); /* no focus, no focus-scroll */
+});
+$("mbar").addEventListener("click",function(e){
+  if(!mq.matches)return;
+  if(e.target.closest&&e.target.closest("#mguide")){openGuide();return;}
+  var b=e.target.closest?e.target.closest(".mteam[data-mteam]"):null;
+  if(!b)return;
+  var sel=stratSel(b.dataset.mteam);
+  if(sel)openSheet(sel);
+});
+function setTab(t,auto,mode){
+  if(t===tab&&init&&!auto)return; /* re-tapping current tab: stay put */
+  if(init&&t!==tab){tabScroll[tab]=curScroll().y;tabSeen[tab]=true;}
+  tab=t;
+  document.body.dataset.mtab=t;
+  document.querySelectorAll("#mtabs [data-mtab]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.mtab===t?"true":"false");});
+  syncChrome();syncAction();
+  if(mode==="none")return; /* caller/core is already scrolling (phase edge) */
+  if(mode==="top"){window.scrollTo(0,0);return;}
+  /* restore this tab's own scroll position (top only on first visit) */
+  scheduleRestore({x:0,y:tabSeen[t]?tabScroll[t]:0});
+}
+document.querySelectorAll("#mtabs [data-mtab]").forEach(function(btn){
+  btn.addEventListener("pointerdown",function(e){e.preventDefault();});
+  btn.addEventListener("click",function(){setTab(btn.dataset.mtab,false);});
+});
+/* Sub-tab / stage clicks: the core handler re-renders #sim, replacing the
+   clicked button. Capture scroll + bar position first (capture phase,
+   before the core bubble handler runs), stop the button taking focus,
+   then put the bar back at the same viewport offset after the render. */
+document.addEventListener("pointerdown",function(e){
+  if(!mq.matches)return;
+  var b=e.target.closest?e.target.closest("#ssubt button,#sstages button"):null;
+  if(b)e.preventDefault();
+},true);
+document.addEventListener("click",function(e){
+  if(!mq.matches)return;
+  var b=e.target.closest?e.target.closest("#ssubt button,#sstages button"):null;
+  if(!b||b.disabled)return;
+  var bar=b.closest("#ssubt")?"#ssubt":"#sstages";
+  scheduleAnchorRestore(anchorPos(document.querySelector(bar)),bar);
+},true);
+/* Single pinned primary action, appropriate to tab + phase. The pinned
+   button clicks the original control (re-resolved at tap time, since the
+   lobby/sim re-render), and the original is hidden only while pinned —
+   never two copies. Ambiguous pairs (Host/Join) stay in flow on Menu;
+   the ghost unlock button stays in flow in the roster. A disabled
+   Ready/waiting state is pinned disabled so the wait is visible. */
+var actionWrap=$("maction"),actionBtn=actionWrap.querySelector("button"),current=null;
+function shown(el){ /* visible by phase: no hidden ancestor (own CSS hiding ignored) */
+  if(!el||!el.textContent.trim())return false;
+  for(var n=el;n&&n!==document.body;n=n.parentElement){if(n.hidden)return false;}
+  return true;
+}
+function resolveAction(id){
+  if(id==="cuts")return document.querySelector("#serpbar button");
+  return $(id);
+}
+function pickAction(){
+  var ph=phase(),p=ph?ph.phase:"out",el;
+  if(tab==="menu"){
+    if(p==="lobby"){el=$("start");if(shown(el))return "start";}
+    if(p==="end"){el=$("again2");if(shown(el)&&!el.disabled)return "again2";}
+    return null;
+  }
+  if(tab==="draft"){
+    el=resolveAction("cuts");
+    if(shown(el)&&!el.disabled)return "cuts";
+    el=$("go");
+    if(shown(el)&&!el.disabled&&el.textContent.indexOf("Locked in")!==0)return "go";
+    el=$("spin");
+    if(shown(el)&&(!el.disabled||/^(Waiting for your turn|Cuts phase|Pick made)/.test(el.textContent.trim())))return "spin";
+    return null;
+  }
+  /* Simulation tab */
+  if(simOn()){el=$("snext");if(shown(el))return "snext";}
+  if(resultsOn()){
+    el=$("next");if(shown(el))return "next";
+    el=$("again");if(shown(el)&&!el.disabled)return "again";
+  }
+  return null;
+}
+function syncAction(){
+  current=mq.matches?pickAction():null;
+  var el=current?resolveAction(current):null;
+  if(current&&!el)current=null;
+  var on=!!current;
+  if(actionWrap.classList.contains("on")!==on)actionWrap.classList.toggle("on",on);
+  if(document.body.classList.contains("mhasaction")!==on)document.body.classList.toggle("mhasaction",on);
+  if(current){if(document.body.dataset.mpin!==current)document.body.dataset.mpin=current;}
+  else if(document.body.dataset.mpin)delete document.body.dataset.mpin;
+  if(el){
+    var lbl=el.textContent.trim();
+    if(actionBtn.textContent!==lbl)actionBtn.textContent=lbl;
+    if(actionBtn.disabled!==!!el.disabled)actionBtn.disabled=!!el.disabled;
+  }
+}
+function ensureMachineVisible(){
+  var m=document.querySelector(".machine");if(!m)return;
+  var r=m.getBoundingClientRect();
+  if(r.top<0||r.bottom>window.innerHeight-122)m.scrollIntoView({behavior:"auto",block:"start"});
+}
+actionBtn.addEventListener("click",function(){
+  if(!current)return;
+  var el=resolveAction(current);
+  if(!el||el.disabled)return;
+  if(current==="spin")ensureMachineVisible();
+  el.click();setTimeout(syncAll,60);
+});
+/* respins are in-flow: keep reels in view so their animation is seen */
+["ry-b","ri-b"].forEach(function(id){var b=$(id);if(b)b.addEventListener("click",function(){if(mq.matches)ensureMachineVisible();});});
+/* strategy sheet — explicit open/close state machine (as draft).
+   The opening tap must never close it: sheet clicks only count after a
+   fresh pointerdown on the sheet itself, at least 250ms after opening.
+   Re-renders replace the <select>, so the live select is re-resolved by
+   data-strat id at selection time; writing it + dispatching change runs
+   the exact existing online sync (ON.myStrat + pubStrat). */
+var sheet=$("msheet"),sheetBody=sheet.querySelector(".sheet");
+var sheetState={open:false,id:null,openedAt:0,closedAt:0,armed:false,scrollY:0};
+function descFor(label){
+  var rows=sgData().rows;
+  for(var i=0;i<rows.length;i++)if(rows[i][0]===label)return rows[i][1];
+  return "";
+}
+function lockScroll(){
+  sheetState.scrollY=curScroll().y;
+  document.body.style.top=(-sheetState.scrollY)+"px";
+  document.body.classList.add("msheetlock");
+}
+function unlockScroll(){
+  if(!document.body.classList.contains("msheetlock"))return;
+  document.body.classList.remove("msheetlock");
+  document.body.style.top="";
+  scheduleRestore({x:0,y:sheetState.scrollY});
+}
+function closeSheet(){
+  if(!sheetState.open)return;
+  sheetState.open=false;sheetState.armed=false;sheetState.closedAt=Date.now();
+  sheet.classList.remove("on");
+  unlockScroll();
+}
+function sheetClickAllowed(){
+  var ok=sheetState.open&&sheetState.armed&&Date.now()-sheetState.openedAt>250;
+  sheetState.armed=false; /* one fresh press, one click decision */
+  return ok;
+}
+function beginSheet(id){
+  if(sheetState.open)return false; /* already open: never re-open/rebuild */
+  if(Date.now()-sheetState.closedAt<350)return false; /* ghost tap just after a close */
+  sheetState.open=true;sheetState.armed=false;sheetState.openedAt=Date.now();
+  sheetState.id=id;
+  return true;
+}
+function finishSheet(html){
+  sheetBody.innerHTML='<div class="sheet-scroll">'+html+'</div><div class="sheet-foot"></div>';
+  var closeBtn=sheetBody.querySelector(".close");
+  if(closeBtn)sheetBody.querySelector(".sheet-foot").appendChild(closeBtn);
+  lockScroll();sheet.classList.add("on");
+  if(closeBtn)closeBtn.addEventListener("click",function(){
+    if(sheetClickAllowed())closeSheet();
+  });
+}
+function escM(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function openGuide(){
+  if(!beginSheet(null))return;
+  var sg=sgData(),byLabel={};
+  Object.keys(sg.labels).forEach(function(k){byLabel[sg.labels[k]]=k;});
+  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Tap a team in the sticky bar to pick its strategy for the next round.</p>";
+  sg.rows.forEach(function(r){
+    var key=byLabel[r[0]];
+    html+='<div class="grow"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
+  });
+  html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus. It locks in when you press Ready.</p><button type="button" class="close">Cancel</button>';
+  finishSheet(html);
+}
+function openSheet(sel){
+  if(!beginSheet(sel.dataset?sel.dataset.strat:null))return;
+  var parts=[],pos="";
+  if(sel.parentElement)[].slice.call(sel.parentElement.childNodes).forEach(function(n){
+    if(n===sel)return;
+    if(n.nodeType===1&&(n.tagName==="SELECT"||n.tagName==="BUTTON"))return;
+    var t=(n.textContent||"").replace(/\s+/g," ").trim();
+    if(!t)return;
+    if(n.nodeType===1&&n.classList&&n.classList.contains("rp"))pos=t;else parts.push(t);
+  });
+  var teamLabel=parts.join(" ")+(pos?" · "+pos:"");
+  var html="<h3>Strategy"+(teamLabel?" — "+escM(teamLabel):"")+"</h3>";
+  [].slice.call(sel.options).forEach(function(opt){
+    var label=opt.textContent.trim();
+    var base=label.replace(/\s*\([+−-][0-9.]+\)\s*$/,"");
+    html+='<button type="button" class="row'+(opt.value===sel.value?" cur":"")+'" data-val="'+opt.value+'"><span class="ic">'+iconFor(opt.value)+'</span><span><b>'+escM(label)+"</b><small>"+escM(descFor(base))+"</small></span></button>";
+  });
+  html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus. It locks in when you press Ready.</p><button type="button" class="close">Cancel</button>';
+  finishSheet(html);
+  if(sel.blur)sel.blur();
+  sheetBody.querySelectorAll(".row").forEach(function(row){
+    row.addEventListener("click",function(){
+      if(!sheetClickAllowed())return;
+      var live=document.querySelector('select[data-strat="'+sheetState.id+'"]')||sel;
+      var keepY=sheetState.scrollY;
+      live.value=row.dataset.val;
+      live.dispatchEvent(new Event("change",{bubbles:true}));
+      closeSheet();syncAll();
+      scheduleRestore({x:0,y:keepY});
+    });
+  });
+}
+sheet.addEventListener("pointerdown",function(e){
+  if(sheetState.open&&Date.now()-sheetState.openedAt>250)sheetState.armed=true;
+  if(e.target.closest&&e.target.closest("button"))e.preventDefault(); /* no focus, no focus-scroll */
+},true);
+sheet.querySelector(".scrim").addEventListener("click",function(){
+  if(sheetClickAllowed())closeSheet();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&sheetState.open)closeSheet();
+});
+/* swallow the whole tap on the select: open once on pointerdown, and stop
+   the following pointerup/click/focus from reaching the native picker */
+["pointerdown","pointerup","click"].forEach(function(type){
+  document.addEventListener(type,function(e){
+    if(!mq.matches)return;
+    var sel=e.target.closest?e.target.closest("select[data-strat]"):null;
+    if(!sel)return;
+    e.preventDefault();e.stopPropagation();
+    if(type==="pointerdown")openSheet(sel);
+  },true);
+});
+document.addEventListener("focusin",function(e){
+  if(!mq.matches)return;
+  var sel=e.target.closest?e.target.closest("select[data-strat]"):null;
+  if(sel&&sel.blur)sel.blur();
+},true);
+var prev={phase:null,sim:false,results:false,myTurn:false};
+function syncAll(){
+  if(!mq.matches){syncAction();return;}
+  var ph=phase(),p=ph?ph.phase:"out",so=simOn(),ro=resultsOn();
+  var myTurn=!!(ph&&ph.serp&&ph.serp.myTurn);
+  if(!init){
+    init=true;prev={phase:p,sim:so,results:ro,myTurn:myTurn};
+    /* Menu first when not in a game; land on the live phase otherwise */
+    setTab(p==="draft"&&ph&&ph.inGame?"draft":(so||ro)?"rooms":"menu",true,"top");
+  }else{
+    var was=prev;
+    prev={phase:p,sim:so,results:ro,myTurn:myTurn};
+    if(p!==was.phase){
+      if(p==="draft"){if(ph&&ph.inGame)setTab("draft",true,"top");}
+      else if(p==="sim")setTab("rooms",true,"top");
+      else if(p==="results"){if(tab!=="rooms")setTab("rooms",true,"top");}
+      else if(p==="end")setTab("menu",true,"top"); /* final board + summary live in Menu */
+      else if(p==="lobby"||p==="out"||p==="joining")setTab("menu",true,"top");
+    }else if(myTurn&&!was.myTurn&&p==="draft"&&tab!=="draft"){
+      setTab("draft",true,"top"); /* serpentine clock: bring the picker to the machine */
+    }else if(so&&!was.sim&&p!=="draft")setTab("rooms",true,"top");
+  }
+  syncChrome();syncAction();
+}
+mq.addEventListener&&mq.addEventListener("change",function(){
+  document.body.classList.toggle("mlayer",mq.matches);
+  if(mq.matches){init=false;}
+  else closeSheet();
+  syncAll();
+});
+function isMobileNode(node){
+  var el=node&&node.nodeType===1?node:(node?node.parentElement:null);
+  return !!(el&&el.closest&&el.closest("#mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,.mlab"));
+}
+new MutationObserver(function(muts){
+  var rel=muts.some(function(m){return m.target!==document.body&&!isMobileNode(m.target);});
+  if(rel)syncAll();
+}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","disabled","class"]});
+setInterval(syncAll,500);
+syncAll();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
