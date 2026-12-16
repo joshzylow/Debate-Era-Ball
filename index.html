@@ -455,7 +455,8 @@ const yy=y=>(MULTI()?tourOf(y)+" ":"")+"’"+yrOf(y).slice(2);
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
 function start(saved){
-  G=(saved&&saved.v===4)?saved:{v:4,t:"WUDC",mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),SG:freshT(),ALL:freshT(),ATM:freshT()}};
+  G=(saved&&saved.v===4)?saved:{v:4,t:"WUDC",mode:"classic",adv:true,st:{WUDC:freshT(),ABP:freshT(),EUDC:freshT(),SG:freshT(),HWS:freshT(),ALL:freshT(),ATM:freshT()}};
+  G.st=G.st||{};for(const k of[...TOURS,"ALL","ATM"])if(!G.st[k]||!G.st[k].classic||!G.st[k].career)G.st[k]=freshT();if(![...TOURS,"ALL","ATM"].includes(G.t))G.t="WUDC";
   const D0={ext:false,extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true,adv:true,bridge:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,cap:true,mem:true,diff:false,fast:false,show:false,riv:false,strat:false,stratIn:true,theme:"system"};for(const k in D0)if(G[k]==null)G[k]=D0[k];
   if(G.dv!==2&&G.dv!==3){G.bridge=true;G.cap=true;G.mem=true;G.era=true;G.yt=YMAX;}if(G.dv!==3){G.yf=2009;G.dv=3;}
   window.claude?.hot?.snapshot?.(()=>G);
@@ -1627,7 +1628,7 @@ else{
  body.mlayer[data-mtab="menu"] #intro{display:block;margin:8px 0 0;font-size:15px;line-height:1.55;color:var(--soft)}
  .mlab{display:none}
  body.mlayer[data-mtab="menu"] .mlab{display:block;margin:18px 0 6px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
- body.mlayer[data-mtab="menu"] #tour{width:100%;min-height:52px;border-radius:12px;font-size:17px}
+ body.mlayer[data-mtab="menu"] #tour{width:100%;min-height:52px;border-radius:12px;font-size:17px;position:relative;z-index:2;pointer-events:auto;appearance:auto;-webkit-appearance:menulist}
  body.mlayer[data-mtab="menu"] .moderow{display:block;margin:0}
  body.mlayer[data-mtab="menu"] .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:5px}
  body.mlayer[data-mtab="menu"] .modes button{min-height:50px;border-radius:10px;font-size:16px;padding:0 8px}
@@ -1813,7 +1814,7 @@ function decorateMenu(){
   var head=document.querySelector("header.nav"),tour=$("tour"),row=document.querySelector(".moderow");
   if(!head||!tour||!row)return;
   if(!$("mmenucta")){
-    var lt=document.createElement("div");lt.className="mlab";lt.textContent="Tournament";
+    var lt=document.createElement("label");lt.className="mlab";lt.htmlFor="tour";lt.textContent="Tournament";
     tour.parentNode.insertBefore(lt,tour);
     var lm=document.createElement("div");lm.className="mlab";lm.textContent="Mode";
     row.parentNode.insertBefore(lm,row);
