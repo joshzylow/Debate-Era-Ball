@@ -48,6 +48,10 @@ header.nav{background:var(--nav);color:var(--ink);padding:16px 0 14px;border-bot
 .pl .okk{color:var(--ok);font-weight:700}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--ok)}
+.renbtn{background:none;border:0;padding:2px 6px;min-height:0;color:var(--soft);font-size:14px;cursor:pointer}
+.renbtn:hover{color:var(--pri)}
+.renrow{display:flex;gap:6px;align-items:center}
+.renrow input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 .rlog{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--ink)}
 .lerr{color:var(--bad);font-weight:600}
 .countd{font-weight:700;color:var(--bad)}
@@ -133,10 +137,10 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .shead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
 .shead p{margin:2px 0 0;color:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#schips[hidden]{display:none} /* only the legacy strip lives here now */
 .chip{background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-size:13px;color:var(--soft)}
 .chip b{display:block;color:var(--ink);font-size:16px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:12px}
-#schips.pgrid::before{content:"All players";grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .pblock{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--card)}
 .pblock.me{border-color:var(--pri)}
 .pblock h4{margin:0 0 8px;font-size:15px}
@@ -151,6 +155,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .sbtns{display:flex;flex-wrap:wrap;gap:8px}
 .sbtns button{padding:0 16px;background:var(--card);color:var(--soft);border-color:var(--line)}
 .sbtns button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.sbtns button.pri.isready,.next button.isready{background:var(--okb);color:var(--ok);border-color:var(--ok)}
 .stages{display:flex;gap:0;overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:4px;width:max-content;max-width:100%}
 .stages button{flex:none;background:var(--card);color:var(--pri);padding:0 12px;border-radius:0;border-right:1px solid var(--line);font-weight:400}
 .stages button:last-child{border-right:0}
@@ -1350,20 +1355,20 @@ function renderSim(){
             if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
           tail=compact?((stt===Fm.champ?"Champs":stt)||(rev===0?`Broke · #${t.rank}`:`Alive · #${t.rank}`)):(stt||(rev===0?"Broke":"Alive"))+` · seed ${t.rank} · ${a.pts} pts`;}}
       return tail;};
-    $("schips").className="pgrid";
-    $("schips").innerHTML=[...byPl.entries()].map(([k,ts])=>{
-      const e=ON.g&&ON.g.teams?ON.g.teams[k]:null,pp=e?e.p:null;
-      const name=e?e.n:"You";
-      return `<div class="pblock ${pp===ON.me||k==="me"?"me":""}"><h4>${esc(name)}${pp===ON.me?" (you)":""}${pp?grpBadge(pp):""}</h4><div class="tcards">${ts.map((t,j)=>`<div class="tcard"><b>Team ${"ABC"[j]}</b><span class="inst" title="${esc(t.sp.map(p=>p.name).join(" & "))}">${esc(t.sp[0].inst)} ${esc(dy(t.sp[0].y))}</span><span class="seed">${esc(tailOf(t))}</span></div>`).join("")}</div></div>`;}).join("")+legacyStripHTML(sim);
+    /* Team results live ONLY in the sticky compact header (one group
+       per player) — no duplicated all-players grid below it. The
+       legacy strip at tournament end stays here; full detail is in
+       the rooms/tables and the lobby scoreboard. */
+    {const leg=legacyStripHTML(sim);$("schips").className="";$("schips").innerHTML=leg;$("schips").hidden=!leg;}
     window.__mSimState.label=`${ON.g&&ON.g.settings.career?`S${ON.g.season} `:""}${sim.extDef?sim.extDef.label:sim.fk} ${st<R?"R"+(st+1):st===R?"Break":({"Semis":"SF"})[Fm.outs[st-R-1].sh]||Fm.outs[st-R-1].sh}`;
     window.__mSimState.teams=T.filter(t=>t.mine).map(t=>({id:t.id,name:t.t?"Team "+t.t:t.name,full:t.name,tail:tailOf(t,true),pts:S.find(x=>x.id===t.id).pts,rank:pos.get(t.id),seed:t.rank||null}));
-    /* sticky-bar player groups: every player, own group first (pinned
-       left in the bar), then the rest in team order; spectators get no
+    /* sticky-bar player groups: every player, own group first, then
+       the rest in team order; spectators get no
        own group. Presentation data only — no strategy info for other
        players is included here. */
     window.__mSimState.players=[...byPl.entries()].map(([k,ts])=>{
       const e=ON.g&&ON.g.teams?ON.g.teams[k]:null,pp=e?e.p:null;
-      return {name:e?e.n:"You",you:pp===ON.me||k==="me",
+      return {name:e?e.n:"You",you:pp===ON.me||k==="me",grp:pp?grpOf(pp):null,
         teams:ts.map((t,j)=>({id:t.id,letter:"ABC"[j]||String(j+1),full:t.name,tail:tailOf(t,true),pts:S.find(x=>x.id===t.id).pts,rank:pos.get(t.id),seed:t.rank||null}))};
     }).sort((a,b)=>(b.you?1:0)-(a.you?1:0));}
   {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&(G.stratIn||ns>R)&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
@@ -1442,8 +1447,10 @@ function updSimOnline(){
     const mine=myReady();
     const last=ON.g.stage>=nStages(ON.g)-1;
     $("snext").hidden=!pl||ON.g.phase!=="sim";
-    $("snext").disabled=mine>=ON.g.stage;
-    $("snext").textContent=mine>=ON.g.stage?"Ready · waiting for the others":last?"Ready for results":"Ready for the next round";
+    $("snext").disabled=false;
+    $("snext").classList.toggle("isready",mine>=ON.g.stage);
+    $("snext").setAttribute("aria-pressed",mine>=ON.g.stage?"true":"false");
+    $("snext").textContent=mine>=ON.g.stage?"✓ Ready · tap to unready":last?"Ready for results":"Ready for the next round";
     renderTimer();
   }
 }
@@ -1507,7 +1514,7 @@ function onlineResults(){
   if(!onGame())return;
   $("againw").hidden=true;
   const C=TS().career;
-  if(CAREER()&&C.phase==="season"){const more=ON.g.season<5;$("nextw").hidden=!more;$("next").disabled=myReady()>=99;$("next").textContent=myReady()>=99?"Ready · waiting for the others":`Ready for season ${ON.g.season+1}`;}
+  if(CAREER()&&C.phase==="season"){const more=ON.g.season<5,rdy=myReady()>=99;$("nextw").hidden=!more;$("next").disabled=false;$("next").classList.toggle("isready",rdy);$("next").setAttribute("aria-pressed",rdy?"true":"false");$("next").textContent=rdy?"✓ Ready · tap to unready":`Ready for season ${ON.g.season+1}`;}
 }
 function showShare(draw){$("sharew").hidden=false;$("againw").hidden=false;$("smsg").textContent="";draw();}
 
@@ -1709,13 +1716,48 @@ try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}
 const onGame=()=>!!(ON.R&&ON.g&&ON.g.phase!=="lobby"&&ON.g.players.includes(ON.me));
 const PMAP=()=>{const m={};for(const p of ON.peers)if(p.kind==="viewer")m[p.peer]=p.presence||{};return m;};
 const present=()=>new Set(ON.peers.filter(p=>p.kind==="viewer").map(p=>p.peer));
-const nickOf=pp=>{const v=(PMAP()[pp]||{}).nick;return typeof v==="string"&&v.trim()?v.trim().slice(0,24):"Player";};
+const rawNick=pp=>{const v=(PMAP()[pp]||{}).nick;return typeof v==="string"&&v.trim()?v.trim().slice(0,24):"Player";};
+/* Host-set display names live in g.names (peer -> name) and sync with
+   the room state, so every client, the sim team names, the final card
+   and the scoreboard use them. Blank rename clears the override. */
+const nickOf=pp=>{const o=ON.g&&ON.g.names&&typeof ON.g.names[pp]==="string"?ON.g.names[pp].trim():"";return o?o.slice(0,24):rawNick(pp);};
+function renamePlayer(pp,raw){
+  const g=ON.g;if(!g||!actingHost()||!g.players.includes(pp))return;
+  let name=String(raw||"").replace(/\s+/g," ").trim().slice(0,24);
+  const names={...(g.names||{})};
+  if(!name)delete names[pp];
+  else{const taken=new Set(g.players.filter(x=>x!==pp).map(x=>nickOf(x).toLowerCase()));
+    if(taken.has(name.toLowerCase())){let i=2;while(taken.has((name+" "+i).toLowerCase()))i++;name=(name+" "+i).slice(0,24);}
+    names[pp]=name;}
+  const shown=name||rawNick(pp);
+  const teams=g.teams?g.teams.map(e=>e.p===pp?{...e,n:shown}:e):g.teams;
+  ON.renaming=null;ON.renameVal="";
+  setG({...g,names,teams});
+}
+/* Patch already-built sim/board names in place after a rename, so the
+   sim is never rebuilt (stage/view preserved) on any client. */
+function patchNames(g){
+  if(!g||!g.teams)return;
+  const byP={};for(const e of g.teams)byP[e.p]=e.n;
+  for(const b of ON.board)for(const r of b.rows)if(byP[r.p])r.n=byP[r.p];
+  const sims=[];const s=A();if(s&&s.sim)sims.push(s.sim);if(ON.ext)for(const x of ON.ext.sims)if(!sims.includes(x))sims.push(x);
+  for(const sim of sims){const cnt={};for(const t of sim.T){if(t.pl==null)continue;const e=g.teams[t.pl];if(!e)continue;const j=cnt[t.pl]=(cnt[t.pl]||0)+1;t.name=`${e.n} ${t.t||"ABC"[j-1]||j}`;}}
+}
 const pres=patch=>ON.R?ON.R.presence(patch).catch(e=>{ON.err=e&&e.message?String(e.message):"Couldn't update the room.";renderLobby();}):null;
 const randCode=()=>Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
 function myReady(){const r=(PMAP()[ON.me]||{}).r;return ON.g&&r&&r.gid===ON.g.gid&&r.s===ON.g.season?Number(r.st):-1;}
 function pubStrat(){const g=ON.g;if(!g||!ON.myStrat)return;pres({sg:{gid:g.gid,s:g.season,st:g.stage+1,v:ON.myStrat.v}});}
-function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([ON.ext?ON.ext.idx:-1,ON.board,ON.ext?ON.ext.results.map(r=>[r.label,r.champ,r.per]):null,sim.T.map(t=>[t.name,t.sp.map(p=>p.name)]),sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),(sim.tab_||[]),sim.T.map(t=>[t.fin,t.rank,t.sp.map(p=>p.sr||0)])]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
-function readyUp(st){if(!ON.g)return;const patch={r:{gid:ON.g.gid,s:ON.g.season,st:st==null?ON.g.stage:st,h:simHash()}};if(G.strat&&ON.g.phase==="sim"&&ON.myStrat)patch.sg={gid:ON.g.gid,s:ON.g.season,st:ON.g.stage+1,v:ON.myStrat.v};pres(patch);setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
+function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([ON.ext?ON.ext.idx:-1,ON.board,ON.ext?ON.ext.results.map(r=>[r.label,r.champ,r.per]):null,sim.T.map(t=>t.sp.map(p=>p.name)),sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot])),(sim.tab_||[]),sim.T.map(t=>[t.fin,t.rank,t.sp.map(p=>p.sr||0)])]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
+/* Ready is a toggle: pressing again before the round advances
+   unreadies (presence r.st drops below the stage), so the host's
+   all-ready check and countdown both see it. Own presence is updated
+   optimistically so the button flips instantly and a quick second
+   tap toggles back instead of re-sending Ready. */
+function readyUp(st){if(!ON.g)return;const need=st==null?ON.g.stage:st,un=myReady()>=need;
+  const patch={r:{gid:ON.g.gid,s:ON.g.season,st:un?need-1:need,h:simHash()}};
+  if(!un&&G.strat&&ON.g.phase==="sim"&&ON.myStrat)patch.sg={gid:ON.g.gid,s:ON.g.season,st:ON.g.stage+1,v:ON.myStrat.v};
+  const me=ON.peers.find(p=>p.isMe&&p.sameTab);if(me)me.presence={...(me.presence||{}),...patch};
+  pres(patch);setTimeout(()=>{renderSim();onlineResults();renderLobby();},50);}
 const presetOf=tl=>tl.length===TOURS.length?"atm":(tl.length===3&&MAJ.every(t=>tl.includes(t)))?"maj":"single";
 const tourLabel=tl=>({atm:"All-time",maj:"Majors"})[presetOf(tl)]||tl.join(", ");
 function extListS(S){const m={oxf:S.extOxf,pri:S.extPri,cam:S.extCam,eudc:S.extEudc,abp:S.extAbp&&!S.extEudc,wudc:S.extWudc,hws:S.extHws};const l=extListFrom(k=>m[k]);return l.length?l:[EXT_DEFS.find(d=>d.k==="wudc")];}
@@ -1758,8 +1800,8 @@ async function enter(code){
 }
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
 async function goJoin(code){code=String(code||"").trim().toUpperCase();if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}if(!/^[A-Z0-9]{4,8}$/.test(code)){ON.err="Enter the room code your host gave you.";return renderLobby();}await enter(code);renderLobby();}
-function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
-function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number");}
+function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",renaming:null,renameVal:"",dlSeen:null,cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
+function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number")&&(!x.names||(typeof x.names==="object"&&!Array.isArray(x.names)));}
 function sync(){
   if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({gid:null,phase:"lobby",players:[ON.me],settings:{...SDEF(),fast:!!G.fast},season:0,seed:0,stage:0,dl:0,teams:null});return;}
   let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(validG(x)&&(!best||x.ver>best.ver||(x.ver===best.ver&&String(x.host)>String(best.host))))best=x;}
@@ -1775,7 +1817,7 @@ function hostTick(){
     const viewers=ON.peers.filter(p=>p.kind==="viewer"&&p.presence&&typeof p.presence.nick==="string").map(p=>p.peer);
     let pl=g.players.filter(x=>pr.has(x));for(const v of viewers)if(!pl.includes(v)&&pl.length<MAXP)pl.push(v);
     if(!pl.includes(ON.me))pl.unshift(ON.me);
-    if(pl.join()!==g.players.join()){const grp={};for(const pp of pl)if(g.grp&&g.grp[pp])grp[pp]=g.grp[pp];setG({...g,players:pl,grp});}
+    if(pl.join()!==g.players.join()){const grp={},names={};for(const pp of pl){if(g.grp&&g.grp[pp])grp[pp]=g.grp[pp];if(g.names&&g.names[pp])names[pp]=g.names[pp];}setG({...g,players:pl,grp,names});}
     return;
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
@@ -1793,15 +1835,24 @@ function hostTick(){
   if(g.phase!=="sim"&&g.phase!=="results")return;
   if(g.phase==="results"&&!(g.settings.career&&g.season<5)){setG({...g,phase:"end",dl:0});return;}
   const rd=act.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;});
+  /* Track the most ready seen for this stage (host-local; a migrated
+     host re-seeds from the current count). A drop means someone
+     unreadied (or left): cancel the pending countdown advance. If
+     others are still ready a fresh 60s countdown starts next tick;
+     if nobody is ready it stays cancelled until someone readies. */
+  const dlKey=[g.gid,g.season,g.phase,g.stage].join(":");
+  if(!ON.dlSeen||ON.dlSeen.key!==dlKey)ON.dlSeen={key:dlKey,max:rd.length};
   const go=()=>{
     if(g.phase==="sim"){if(g.stage<nStages(g)-1){const ns=g.stage+1,m={};const extHwsStage=(()=>{if(!g.settings.ext)return false;let acc=0;for(const d of extListS(Object.assign(SDEF(),g.settings))){const f=FMT[d.fk],n=f.R+1+f.outs.length;if(ns<acc+n)return d.k==="hws";acc+=n;}return false;})();
       act.forEach((pp,ki)=>{const q=P[pp].sg;if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object")for(const k in q.v)if(Object.keys(SGL).includes(q.v[k])&&(extHwsStage||[3*ki,3*ki+1,3*ki+2].includes(+k)))m[k]=q.v[k];});
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m}});}else setG({...g,phase:"results",dl:0});}
     else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
   };
-  if(rd.length===act.length)return go();
+  if(rd.length===act.length){ON.dlSeen=null;return go();}
+  if(g.dl&&rd.length<ON.dlSeen.max){ON.dlSeen.max=rd.length;return setG({...g,dl:0});}
+  ON.dlSeen.max=Math.max(ON.dlSeen.max,rd.length);
   if(rd.length&&!g.dl)return setG({...g,dl:Date.now()+60000});
-  if(g.dl&&Date.now()>=g.dl)return go();
+  if(g.dl&&Date.now()>=g.dl){ON.dlSeen=null;return go();}
 }
 function simTeams(g){
   return (g.teams||[]).flatMap((e,k)=>{
@@ -1814,6 +1865,7 @@ function simTeams(g){
 }
 function applyG(){
   const g=ON.g;if(!g){renderLobby();return;}
+  patchNames(g);
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
   {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws"])G[k]=!!S[k];G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
@@ -1827,7 +1879,7 @@ function applyG(){
     const C=TS().career;
     if(C.si+1<g.season){if(C.simOn||C.phase==="sim")finishSim(true);if(C.phase==="season"){advance();C.lock=false;reels=true;}}
   }
-  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",")+":"+(()=>{let h=0;const str=JSON.stringify([g.teams,g.settings]);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;})();
+  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",")+":"+(()=>{let h=0;const str=JSON.stringify([(g.teams||[]).map(e=>({p:e.p,sl:e.sl,ch:e.ch})),g.settings]);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;})(); /* names excluded: host rename patches in place, never rebuilds the sim */
   if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==simKey){
     if(g.settings.ext){ON.ext={list:extListS(Object.assign(SDEF(),g.settings)),idx:0,sims:[],results:[],off:0};
       s.sim=extOnlineSim(g,0,[]);}
@@ -2008,7 +2060,7 @@ async function drawFinal(){
   ON.finURL=cv.toDataURL("image/png");ON.finBlob=await new Promise(r=>cv.toBlob(r,"image/png"));renderLobby();
 }
 function finalHTML(){
-  const key=ON.g.gid+":"+ON.board.length;
+  const key=ON.g.gid+":"+ON.board.length+":"+JSON.stringify(ON.g.names||{});
   if(ON.finKey!==key){ON.finKey=key;ON.finURL=null;setTimeout(drawFinal,30);}
   return `<div class="finw"><h2 style="margin-top:18px">Final summary</h2>${ON.finURL?`<img class="fincard" src="${ON.finURL}" alt="Final standings card for the room">`:`<p>Drawing the summary…</p>`}<div class="lrow"><button class="btn-s" id="fsave" ${dl?"":"hidden"}>Save image</button><button class="btn-s" id="fcopy">Copy image</button><span id="fmsg" style="color:var(--soft);font-size:13px"></span></div></div>`;
 }
@@ -2043,16 +2095,24 @@ function renderTimer(){
   el.textContent=t;
 }
 function setH(el,h){if(el&&el._h!==h){el._h=h;el.innerHTML=h;}}
+/* Re-render the player list without stealing focus from an open host
+   rename input when an external room update lands mid-edit. */
+function setPlist(){const el=$("plistw");if(!el)return;const inp=$("renamein"),was=inp&&document.activeElement===inp,ss=was?inp.selectionStart:null,se=was?inp.selectionEnd:null;
+  setH(el,roomHTML());
+  if(was){const n=$("renamein");if(n){n.focus();try{n.setSelectionRange(ss,se);}catch(e){}}}}
 function roomHTML(){
   const g=ON.g,pr=present(),players=g?g.players:[];
-  const chips=players.map(pp=>{const here=pr.has(pp),st=statusOf(pp);return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===g.host&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
+  const canRename=!!(g&&actingHost());
+  const chips=players.map(pp=>{const here=pr.has(pp),st=statusOf(pp);
+    if(canRename&&ON.renaming===pp)return `<div class="pl ${pp===ON.me?"me":""}"><span class="renrow"><input type="text" id="renamein" maxlength="24" value="${esc(ON.renameInit||"")}" aria-label="New name for ${esc(nickOf(pp))}"><button type="button" class="btn-s" data-rensave="${esc(pp)}">Save</button><button type="button" class="btn-s" data-rencancel="1">Cancel</button></span><small>Host rename — blank resets to their own name (${esc(rawNick(pp))}).</small></div>`;
+    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===g.host&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
   const others=ON.peers.filter(p=>p.kind==="viewer"&&!players.includes(p.peer));
   const oth=others.map(p=>{const n=p.presence&&typeof p.presence.nick==="string"&&p.presence.nick.trim()?p.presence.nick.trim().slice(0,24):"Someone (joining…)";return `<div class="pl"><b><span class="dot on"></span>${esc(n)}${p.isMe?" (you)":""}</b><small>${g&&g.phase!=="lobby"?"Watching":players.length>=MAXP?"Room full · watching":"Joining"}</small></div>`;}).join("");
   const n=ON.peers.filter(p=>p.kind==="viewer").length;
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v58 · 16 Dec";
+const BUILD="v60 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2080,7 +2140,7 @@ function renderLobby(){
     return;
   }
   el._state="in";
-  if(!g){setH(el,`<h2>Room ${esc(ON.code)}</h2><p>Connected. Waiting for the host's game to appear… If nobody shows up, check the code with your host.</p><div id="plistw"></div><div class="lrow"><button class="btn-s" id="leave">Leave</button></div>${err}${sbHistHTML()}`);setH($("plistw"),roomHTML());return;}
+  if(!g){setH(el,`<h2>Room ${esc(ON.code)}</h2><p>Connected. Waiting for the host's game to appear… If nobody shows up, check the code with your host.</p><div id="plistw"></div><div class="lrow"><button class="btn-s" id="leave">Leave</button></div>${err}${sbHistHTML()}`);setPlist();return;}
   const host=actingHost();
   const tl=g.settings.tours;
   if(g.phase==="lobby"){
@@ -2110,7 +2170,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
     setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
-    setH($("plistw"),roomHTML());
+    setPlist();
     setH($("sbhistw"),sbHistHTML());
     return;
   }
@@ -2119,12 +2179,15 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
   setH(el,`<div class="lrow" style="margin-top:0;justify-content:space-between"><div id="lobhead"></div><div id="lobctl"></div></div><div id="plistw"></div><div id="boardw"></div>`);
   setH($("lobhead"),`<h2 style="margin:0">${esc(ph)}</h2><p>Room ${esc(ON.code)} · ${esc(tourLabel(tl))} · ${g.settings.career?`Career${g.settings.bridge?" · bridging gap years":""}`:"Classic"}${g.settings.era?" · era-adjusted":""}${g.players.includes(ON.me)?"":" · you're watching"}${buildMismatch().length?` · <b style="color:var(--bad,#c0392b)">⚠ version mismatch (${buildMismatch().map(pp=>esc(nickOf(pp))).join(", ")} on a different build) — results may differ; everyone refresh to ${BUILD}</b>`:""}</p>`);
   setH($("lobctl"),`<div class="lrow" style="margin-top:0">${host&&g.phase==="end"?`<button class="btn-p" id="again2">New game</button>`:""}<button class="btn-s" id="leave">Leave</button></div>${err}`);
-  setH($("plistw"),roomHTML());
+  setPlist();
   setH($("boardw"),(g.phase==="results"||g.phase==="end"||ON.board.length)?boardHTML()+(g.phase==="end"?sbHistHTML():""):"");
 }
 $("lob").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const nk=$("nick");if(nk)ON.nick=nk.value.slice(0,24);
+  if(b.dataset.rename&&ON.g&&actingHost()){ON.renaming=b.dataset.rename;ON.renameInit=nickOf(b.dataset.rename);ON.renameVal=ON.renameInit;renderLobby();const inp=$("renamein");if(inp){inp.focus();inp.select();}return;}
+  if(b.dataset.rensave){renamePlayer(b.dataset.rensave,ON.renameVal!=null?ON.renameVal:($("renamein")?$("renamein").value:""));return;}
+  if(b.dataset.rencancel){ON.renaming=null;ON.renameVal="";renderLobby();return;}
   if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset],{fast:b.dataset.preset==="advanced"});try{localStorage.setItem("erb-fast",S.fast?"1":"0");}catch(x){}setG({...ON.g,settings:S});return;}
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
@@ -2154,8 +2217,9 @@ $("lob").addEventListener("click",async e=>{
   if(e.target.id==="fcopy"){try{await navigator.clipboard.write([new ClipboardItem({"image/png":ON.finBlob})]);$("fmsg").textContent="Copied.";}catch(x){$("fmsg").textContent="Copy isn't allowed here. Right-click or long-press the image.";}}
 });
 $("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el||!ON.myStrat)return;ON.myStrat.v[el.dataset.strat]=el.value;if(window.__mSimState&&window.__mSimState.stratVals)window.__mSimState.stratVals[el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;pubStrat();});
-$("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);});
-$("lob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jcode")goJoin(e.target.value);});
+$("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);if(e.target.id==="renamein")ON.renameVal=e.target.value.slice(0,24);});
+$("lob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jcode")goJoin(e.target.value);
+  if(e.target.id==="renamein"&&ON.renaming){if(e.key==="Enter")renamePlayer(ON.renaming,e.target.value);else if(e.key==="Escape"){ON.renaming=null;ON.renameVal="";renderLobby();}}});
 
 /* ---------- serpentine draft (host-authoritative via g.sd) ---------- */
 const SERP_MS=30000,SERP_PICKS=6;
@@ -2590,8 +2654,9 @@ renderLobby();
 /* Sticky compact header (both widths): tournament/round label left,
    ready/timer, then one group per player — name + 3 mini team chips
    (A/B/C, seed/status, points). Groups scroll horizontally; your own
-   group is first and pinned left. The all-players grid (#schips)
-   stays in flow below, labelled, with institutions. Desktop is the
+   group is first. No duplicated all-players grid below it (removed:
+   team results live only in this header; #schips now carries only
+   the end-of-tournament legacy strip). Desktop is the
    same bar, roomier, with the single .sbtns node moved into it
    (Ready/Skip/Done — moved, never duplicated). */
 #mbar{display:block;position:sticky;top:0;z-index:35;background:var(--card);padding:6px 0 10px;border-bottom:1px solid var(--line)}
@@ -2600,18 +2665,17 @@ renderLobby();
 #mtimer{font-size:13px;font-weight:700;color:var(--soft);white-space:nowrap}
 #mtop .sbtns{margin-left:auto;flex:none}
 #mtop .sbtns button{padding:0 14px;font-size:14px}
-#mteams{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px;margin-top:2px}
-#mteams::-webkit-scrollbar{display:none}
-.mpgroup{flex:none;border:1px solid var(--line);border-radius:10px;background:var(--fill);padding:6px 8px 8px}
-.mpgroup.you{position:sticky;left:0;z-index:2;border-color:var(--pri);background:var(--prib);box-shadow:10px 0 14px -10px rgba(0,0,0,.35)}
+#mteams{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:2px 2px 4px;margin-top:2px}
+.mpgroup{flex:none;scroll-snap-align:start;border:1px solid var(--line);border-radius:10px;background:var(--fill);padding:6px 8px 8px}
+.mpgroup.you{border-color:var(--pri);background:var(--prib)} /* first, NOT sticky-pinned: pinning covered the strip and blocked swiping to other players */
 .mpname{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;margin-bottom:5px}
 .mpgroup.you .mpname{color:var(--pri)}
 .mpchips{display:flex;gap:6px}
 .mpchip{flex:none;width:104px;min-height:46px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;line-height:1.3}
 .mpgroup.you .mpchip{width:118px;font-size:14px}
 .mpchip .lt{font-weight:900;color:var(--pri);margin-right:5px}
-.mpchip .tt{font-weight:700}
-.mpchip .pp{display:block;font-size:12px;color:var(--soft);font-weight:600}
+.mpchip .tt{font-weight:800;color:var(--ok)} /* score in green, as the old grid seed line was */
+.mpchip .pp{display:block;font-size:12px;color:var(--ok);font-weight:700}
 .mpchip .ic{float:right;font-size:12px;line-height:1.3;margin-left:4px}
 .mpchip .ic.none{opacity:.45}
 .mpchip.has{border-color:var(--pri)}
@@ -2699,7 +2763,7 @@ renderLobby();
  #sim>.wrap>.card,#results>.wrap>.card{padding:14px;border-radius:14px}
  #results{padding:12px 0 24px}
  /* sticky bar replaces the sim header + strategy picker block (no
-    duplicates); the all-players grid below it is retained and labelled.
+    duplicates); no all-players grid below it any more.
     The extended-season calendar chips inside #ssub stay in flow under
     the sticky bar (title/timer/buttons are covered by mbar + pin). */
  body.mlayer #sstrat{display:none!important}
@@ -2707,7 +2771,7 @@ renderLobby();
  body.mlayer #sim .shead h2,body.mlayer #stimer,body.mlayer #sim .sbtns{display:none!important}
  body.mlayer #ssub{font-size:0;margin:0}
  body.mlayer #ssub .chips{font-size:13px;margin:8px 0 0!important}
- /* mobile sticky bar: own group full/readable and pinned left, other
+ /* mobile sticky bar: own group full/readable and first, other
     players compact in the horizontal scroll — same height as before */
  #mbar{padding:4px 0 8px}
  #mtop{justify-content:space-between;min-height:34px}
@@ -2751,6 +2815,7 @@ renderLobby();
  #maction.on{display:block}
  #maction button{width:100%;min-height:56px;font-size:20px;font-weight:900;background:var(--ok);color:#fff;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
  #maction button:disabled{background:var(--fill);color:var(--soft);border:1px solid var(--line);box-shadow:none;opacity:1}
+ #maction button.isready{background:var(--okb);color:var(--ok);border:1px solid var(--ok);box-shadow:none}
  #mtabs{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--nav);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
  #mtabs button{background:none;border:0;border-radius:0;min-height:46px;padding:0 4px;font-size:14px;font-weight:800;color:var(--soft);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px}
  #mtabs button .ic{font-size:16px;line-height:1}
@@ -2911,10 +2976,11 @@ function syncRoomPos(swipe){
 /* Sticky compact header (mobile + desktop): tournament/round label
    left, ready count/timer, then one group per player (name + 3 mini
    team chips: A/B/C, seed/status, points), horizontally scrollable
-   with your own group first and pinned left. The strategy icon shows
+   with your own group first (not pinned — pinning blocked swiping
+   to the other players). The strategy icon shows
    ONLY on your own teams that have a picker in the draw — other
-   players' picks are never read or shown here. The all-players grid
-   (#schips) stays in flow below, labelled "All players". On desktop
+   players' picks are never read or shown here. Team results live
+   only in this header — no duplicated grid below. On desktop
    the single .sbtns node (Ready/Skip/Done) moves into the bar; on
    mobile it moves back to the sim header (hidden there, mirrored by
    the pinned action) — moved, never duplicated. Rebuilt only when
@@ -2945,14 +3011,14 @@ function syncMbar(){
   if(mt.textContent!==tt)mt.textContent=tt;
   var stratIds=st.stratIds||[],stratVals=st.stratVals||{};
   var players=st.players.map(function(pl){
-    return {name:pl.name,you:!!pl.you,teams:(pl.teams||[]).map(function(c){
+    return {name:pl.name,you:!!pl.you,grp:pl.grp||null,teams:(pl.teams||[]).map(function(c){
       /* strategy state is attached to OWN teams only */
       var sel=!!pl.you&&stratIds.indexOf(c.id)>=0;
       return {c:c,sel:sel,key:sel?(stratVals[c.id]||"na"):null};
     })};
   });
   var sig=(st.label||"")+"|"+players.map(function(pl){
-    return (pl.you?"*":"")+pl.name+":"+pl.teams.map(function(x){
+    return (pl.you?"*":"")+pl.name+"~"+(pl.grp||"")+":"+pl.teams.map(function(x){
       return x.c.id+":"+x.c.letter+":"+(x.c.full||"")+":"+x.c.tail+":"+x.c.pts+":"+(x.key||"-");
     }).join(",");
   }).join("|");
@@ -2966,7 +3032,7 @@ function syncMbar(){
     var g=document.createElement("div");
     g.className="mpgroup"+(pl.you?" you":"");
     var nm=document.createElement("div");nm.className="mpname";
-    nm.textContent=pl.name+(pl.you&&pl.name!=="You"?" (you)":"");
+    nm.textContent=pl.name+(pl.you&&pl.name!=="You"?" (you)":"")+(pl.grp?" \u00b7 Group "+pl.grp:"");
     nm.title=nm.textContent;
     g.appendChild(nm);
     var chips=document.createElement("div");chips.className="mpchips";
@@ -3036,8 +3102,8 @@ document.addEventListener("click",function(e){
    button clicks the original control (re-resolved at tap time, since the
    lobby/sim re-render), and the original is hidden only while pinned —
    never two copies. Ambiguous pairs (Host/Join) stay in flow on Menu;
-   the ghost unlock button stays in flow in the roster. A disabled
-   Ready/waiting state is pinned disabled so the wait is visible. */
+   the ghost unlock button stays in flow in the roster. The Ready
+   toggle pins in both states so Unready is always reachable. */
 var actionWrap=$("maction"),actionBtn=actionWrap.querySelector("button"),current=null;
 function shown(el){ /* visible by phase: no hidden ancestor (own CSS hiding ignored) */
   if(!el||!el.textContent.trim())return false;
@@ -3085,6 +3151,9 @@ function syncAction(){
     var lbl=el.textContent.trim();
     if(actionBtn.textContent!==lbl)actionBtn.textContent=lbl;
     if(actionBtn.disabled!==!!el.disabled)actionBtn.disabled=!!el.disabled;
+    actionBtn.classList.toggle("isready",el.classList.contains("isready"));
+    var ap=el.getAttribute("aria-pressed");
+    if(actionBtn.getAttribute("aria-pressed")!==ap){if(ap)actionBtn.setAttribute("aria-pressed",ap);else actionBtn.removeAttribute("aria-pressed");}
   }
 }
 function ensureMachineVisible(){
