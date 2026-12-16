@@ -1429,12 +1429,12 @@ function teamsSim(slots,sim){
     return Object.assign(t,f,{sp,aura:st.aura||0,line:`Tab: ${ordn(st.rank)} · ${st.pts} pts · ${st.spk.toFixed(1)} speaks`});
   });
 }
-function standings(sim,upto){
+function standings(sim,upto){upto=Math.min(upto,sim.rounds.length-1);
   const T=sim.T,acc=T.map(t=>({id:t.id,pts:0,spk:0,res:[]}));
   for(let r=0;r<=upto;r++)for(const rm of sim.rounds[r])rm.t.forEach((id,pi)=>{const a=acc[id];a.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];a.spk=Math.round((a.spk+rm.tot[pi])*10)/10;a.res.push([rm.r[pi],pi]);});
   return acc.sort((a,b)=>b.pts-a.pts||b.spk-a.spk||T[b.id].coin-T[a.id].coin);
 }
-function spkStand(sim,upto){
+function spkStand(sim,upto){upto=Math.min(upto,sim.rounds.length-1);
   const T=sim.T,L=[];
   T.forEach(t=>t.sp.forEach((p,k)=>L.push({t,p,tot:0,c:Math.random()})));
   const m=new Map(L.map(x=>[x.t.id+":"+x.p.name,x]));
@@ -1566,7 +1566,7 @@ function renderSim(){
         teams:ts.map((t,j)=>({id:t.id,letter:"ABC"[j]||String(j+1),full:t.name,tail:tailOf(t,true),pts:S.find(x=>x.id===t.id).pts,rank:pos.get(t.id),seed:t.rank||null}))};
     }).sort((a,b)=>(b.you?1:0)-(a.you?1:0));}
   {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&(G.stratIn||ns>R)&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
-    ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1)?ON.myStrat:{k:g?g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1):"",v:{},v2:{}};
+    ON.myStrat=ON.myStrat&&g&&ON.myStrat.k===g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1)?ON.myStrat:{k:g?g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1):"solo",v:{},v2:{}};
     ON.myStrat.v2=ON.myStrat.v2||{};
     const dualOn=shopOn()&&shopCount("dual")>0&&ns>R; /* Dual licence: outrounds only */
     nx.forEach(t=>{const av=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t));
@@ -1904,8 +1904,9 @@ $("sim").onclick=e=>{const s=A(),sim=s.sim;if(!sim)return;const tl=e.target.clos
   if(b.dataset.st!=null){sim.st=+b.dataset.st;}
   else if(b.dataset.tab){sim.tab=b.dataset.tab;}
   else if(b.id==="snext"&&sim.online){readyUp();return;}
-  else if(b.id==="snext"){sim.shown=Math.min(sim.n,sim.shown+1);sim.st=sim.shown-1;}
-  else if(b.id==="sskip"){sim.shown=sim.n;sim.st=sim.n-1;sim.tab="mine";}
+  else if(b.id==="snext"){if(sim.played<sim.n&&sim.shown>=sim.played)simPlay(sim);sim.shown=Math.min(sim.played,sim.shown+1);sim.st=sim.shown-1;}
+  else if(b.id==="sskip"&&sim.online){return;}
+  else if(b.id==="sskip"){while(sim.played<sim.n)simPlay(sim);sim.shown=sim.n;sim.st=sim.n-1;sim.tab="mine";}
   else if(b.id==="sdone")return simDone();
   else return;
   renderSim();};
@@ -2568,7 +2569,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v70 · 16 Dec";
+const BUILD="v71 · 17 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
