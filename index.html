@@ -931,7 +931,7 @@ function buildField(mine,opt){
   return T;
 }
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
-const sp1=(a,shift,xv)=>{const z=Math.max(-3,Math.min(3,gauss()));return Math.min(90,Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10);}; /* individual speaks capped at 90 */
+const sp1=(a,shift,xv)=>{let z=gauss();while(z>3||z<-3)z=gauss();z*=1.0136;return Math.min(90,Math.round((a+(shift||0)+z*0.5*((G.var||1)+(xv||0)))*10)/10);}; /* bell-shaped: truncated normal |z|<=3 resampled (no tail pile-up at extremes), x1.0136 restores SD; speaks capped at 90 */
 let RIV=null;const tkey=t=>t.sp.map(p=>p.name).sort().join("&");
 const rivOn=(a,b)=>{const h=RIV&&RIV[[a,b].sort().join("||")];return !!h&&h.length>=2&&h[h.length-1]===h[h.length-2];};
 const ownKey=t=>t.pl!=null?"p"+t.pl:t.mine?"me":null; /* owner of a team: player index online, "me" single, null for bots */
@@ -941,7 +941,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk){
   const sg=(sgs||seat.map(()=>"na")).map((k,pi)=>availFor(pi,!!final,!!T[seat[pi]].carry,!!inr,{team:!!own[pi]&&own.some((o,pj)=>pj!==pi&&o===own[pi]),major:MAJ.includes(fk)}).includes(k)?k:"na");
   const sepXv=sg.includes("seppuku")?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
-    let shift=carry,xv=sepXv+(out?0.6:0)+(sg[pi]==="chaos"&&sg.some((k,pj)=>pj!==pi&&k==="seppuku")?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.3 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */
+    let shift=carry,xv=sepXv+(out?0.4:0)+(sg[pi]==="chaos"&&sg.some((k,pj)=>pj!==pi&&k==="seppuku")?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.2 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */
     if(sg[pi]==="teamplay")shift+=-0.5;
     if(sg[pi]==="aurafarm"){shift+=-1;t.aura=(t.aura||0)+1;}
     shift+=0.3*sg.filter((k,pj)=>k==="teamplay"&&pj!==pi&&own[pj]&&own[pj]===own[pi]).length; /* Team play: +0.3 to each other own team in room */
