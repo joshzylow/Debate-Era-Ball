@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=35;
+const SAVE_KEY="myplayer-v1", VER=36;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -359,7 +359,7 @@ function normalizeSave(){
    note:String(t.note||""),msgs:arr(t.msgs).map(String),out:arr(t.out).map(String),capped:!!t.capped,
    lineup:arr(t.lineup).filter(l=>l&&l.a&&l.b).map(l=>({tier:String(l.tier||"C"),a:String(l.a)==="You"?pname():String(l.a),b:String(l.b)==="You"?pname():String(l.b),aAvg:num(l.aAvg,77),bAvg:num(l.bAvg,77),you:!!l.you,tag:String(l.tag||"")})),
    team:t.team&&t.team.partner?{tier:String(t.team.tier||"C"),partner:String(t.team.partner),partnerAvg:num(t.team.partnerAvg,77)}:null,
-   ranking:arr(t.ranking).filter(c=>c&&c.name).map((c,i)=>{let ro=G.roster.find(x=>x.name===c.name);return{rank:Math.max(1,Math.round(num(c.rank,i+1))),name:c.you?pname():String(c.name),avg:clamp(num(c.avg,c.you?G.avg:ro?ro.avg:77),65,90),score:num(c.score,0),trial:num(c.trial,0),you:!!c.you,hist:!!c.hist}})};
+   ranking:arr(t.ranking).filter(c=>c&&c.name).map((c,i)=>{let ro=G.roster.find(x=>x.name===c.name);return{rank:Math.max(1,Math.round(num(c.rank,i+1))),name:c.you?pname():String(c.name),avg:clamp(num(c.avg,c.you?G.avg:ro?ro.avg:77),65,90),score:num(c.score,0),trial:num(c.trial,0),noise:num(c.noise,0),why:String(c.why||""),you:!!c.you,hist:!!c.hist}})};
   G.trials[k]=t}
  G.prefs=obj(G.prefs);{const normPref=x=>{x=obj(x);return{want:[...new Set(arr(x.want).map(String))].slice(0,3),avoid:x.avoid?String(x.avoid):null}};
   // old saves had one shared prefs object: copy it to both majors
@@ -909,7 +909,10 @@ function goingPeople(key){let names=new Set(ensureGoing(key));return tierOrder(G
 function cleanPrefs(key){let names=new Set(ensureGoing(key)),P=G.prefs[key];
  P.want=[...new Set(P.want)].filter(n=>names.has(n)).slice(0,3);
  if(P.avoid&&!names.has(P.avoid))P.avoid=null;return P}
-function speakTrial(avg,isYou){let sd=(isYou&&G.temp==="Volatile"?.85:.5)+(isYou?burnoutSD():0);return clamp(avg+(isYou?G.form-burnoutPenalty():0)+gauss()*sd,65,90)}
+/* Trials are not determinative: each trial speech is noisy (SD 0.9, Volatile
+   1.25), your form shifts your trial mean and burnout both drags it down and
+   widens the variance. Selector noise is added in runTrialsFor. */
+function speakTrial(avg,isYou){let sd=(isYou&&G.temp==="Volatile"?1.25:.9)+(isYou?burnoutSD():0);return clamp(avg+(isYou?G.form-burnoutPenalty():0)+gauss()*sd,65,90)}
 function runTrialsFor(key){
  let label=KEYLABEL(key),hist=new Set(histNames(key));
  let going=new Set(ensureGoing(key));
@@ -918,7 +921,20 @@ function runTrialsFor(key){
  pool.push({name:pname(),avg:G.avg,senior:G.season,you:true});
  pool.forEach(c=>{let a=c.avg+(c.you?0:DIFF[G.diff]),t=(speakTrial(a,c.you)+speakTrial(a,c.you)+speakTrial(a,c.you))/3;
   let ca=coach()[0]==="Old guard"?(c.senior-2)*.25:coach()[0]==="Talent spotter"&&c.you?.3:0;
-  c.trial=r1(t);c.score=r2(t*.65+c.avg*.35+ca+(c.hist?.25:0)+(c.you?G.prove:0))});
+  /* Selector noise: taste/politics on the day, SD 0.35 — enough for a
+     borderline speaker to jump a slightly stronger rival, not to leapfrog
+     someone a full point better very often. */
+  let noise=gauss()*.35,expected=a+(c.you?G.form-burnoutPenalty():0),delta=t-expected,why=[];
+  if(delta>=.45)why.push("hot trial day");else if(delta<=-.45)why.push("cold trial day");
+  if(noise>=.25)why.push("selectors loved the style");else if(noise<=-.25)why.push("selectors weren't sold");
+  if(c.hist)why.push("went historically");
+  if(ca>=.2)why.push("coach's favour");else if(ca<=-.2)why.push("coach favours seniors");
+  if(c.you){if(Math.abs(G.form)>=.04)why.push(`form ${G.form>0?"+":""}${r2(G.form)}`);
+   if(burnoutPenalty()>0)why.push(`burnout −${r2(burnoutPenalty())} (${burnWord().toLowerCase()}), variance up`);
+   if(G.ill)why.push("ill on trial day");
+   if(G.prove>0)why.push("prove-them-wrong boost")}
+  c.trial=r1(t);c.noise=r2(noise);c.why=why.join(" · ");
+  c.score=r2(t*.65+c.avg*.25+noise+ca+(c.hist?.2:0)+(c.you?G.prove:0))});
  pool.sort((a,b)=>b.score-a.score);pool.forEach((c,i)=>c.rank=i+1);
  let you=pool.find(c=>c.you),n=Math.min(3,Math.floor(pool.length/2)),sel=pool.slice(0,n*2),chooser=null,note="";
  if(!sel.includes(you)&&you.rank<=n*2+3){chooser=sel.find(c=>relOf(c.name)>=60)||null;if(chooser){sel=sel.slice(0,n*2-1);sel.push(you);note=`${chooser.name} pushed for you — selectors agreed.`}}
@@ -936,10 +952,11 @@ function runTrialsFor(key){
   else{Y=win.find(y=>!avoid(X,y)&&!(chooser&&(y===chooser||y===you)))||win[0];tag="ranked pairing"}
   if(!Y)break;lineup.push({tier:"ABC"[lineup.length],a:X.name,b:Y.name,aAvg:X.avg,bAvg:Y.avg,you:!!(X.you||Y.you),tag});rem=rem.filter(c=>c!==X&&c!==Y)}
  let mine=lineup.find(t=>t.you),team=null,msgs=[];
+ msgs.push(`Your trial: form ${G.form>0?"+":""}${r2(G.form)}${burnoutPenalty()>0?`, burnout −${r2(burnoutPenalty())} (${burnWord().toLowerCase()}) and wider variance`:", fresh — no burnout drag"}${G.ill?", ill":""}; selectors ${you.noise>=.25?"loved your style":you.noise<=-.25?"weren't sold on your style":"were neutral on your style"}. Trial day and selector taste move the ranking — rating alone doesn't decide it.`);
  if(mine){let pn=mine.a===(pname())?mine.b:mine.a,pa=mine.a===(pname())?mine.bAvg:mine.aAvg;team={tier:mine.tier,partner:pn,partnerAvg:pa};
   if(P.want.length&&!P.want.includes(pn)){let w=P.want.map((n,i)=>{let t=lineup.find(l=>l.a===n||l.b===n);return `${ord(i+1)}: ${n} ${t?`went with ${t.a===n?t.b:t.a}`:"wasn't selected"}`});msgs.push("Your ranked preferences — "+w.join("; ")+".")}
   if(P.want.includes(pn))msgs.push(`You got your ${ord(P.want.indexOf(pn)+1)} preference: ${pn}.`)}
- return{key,label,lineup,team,rank:you.rank,size:pool.length,note,msgs,ranking:pool.map(c=>({rank:c.rank,name:c.name,avg:c.avg,score:c.score,trial:c.trial,you:!!c.you,hist:!!c.hist})),out}}
+ return{key,label,lineup,team,rank:you.rank,size:pool.length,note,msgs,ranking:pool.map(c=>({rank:c.rank,name:c.name,avg:c.avg,score:c.score,trial:c.trial,noise:c.noise,why:c.why,you:!!c.you,hist:!!c.hist})),out}}
 function runOneTrial(key){
  if(!G.trials)G.trials={region:null,worlds:null};if(G.trials[key])return;
  if(G.elig[key]>=4){G.trials[key]={key,label:KEYLABEL(key),capped:true,team:null,rank:0,size:0,note:"",msgs:[],lineup:[],ranking:[],out:[]};G.teams[key]=null;
@@ -1199,7 +1216,7 @@ function prefCard(key){let P=cleanPrefs(key),label=KEYLABEL(key),going=goingPeop
    <button class="${w?"btn-p":"btn-o"} btn-sm" data-act="pref" data-key="${key}" data-n="${esc(p.name)}">${w?"✓ "+ord(P.want.indexOf(p.name)+1)+" preference":"Pick"}</button>
    <button class="${a?"btn-p":"btn-s"} btn-sm" data-act="avoid" data-key="${key}" data-n="${esc(p.name)}" title="Avoid">${a?"✕ Avoid":"✕"}</button></div>`}).join("")}</div></div>`}
 function trialsView(){let T=G.trials||{},h="";
- h+=`<div class="card"><h2>Trials</h2><p class="small">Separate selections and partner preferences for ${majorOrder().map(KEYLABEL).join(" and ")}, in that order. Rank decides who's in; preferences shape the pairings.</p></div>`;
+ h+=`<div class="card"><h2>Trials</h2><p class="small">Separate selections and partner preferences for ${majorOrder().map(KEYLABEL).join(" and ")}, in that order. Rank decides who's in; preferences shape the pairings. Trials are noisy — trial-day form, your form and burnout, and selector taste all move the ranking, so the strongest rating doesn't always win.</p></div>`;
  for(const key of majorOrder()){if(T[key])h+=trialCard(T[key],key);else if(G.elig[key]>=4)h+=cappedCard(key);else h+=prefCard(key)}
  let pending=majorOrder().find(k=>!T[k]&&G.elig[k]<4),cappedPending=majorOrder().find(k=>!T[k]&&G.elig[k]>=4),missing=majorOrder().filter(k=>T[k]&&!T[k].team&&!T[k].capped&&!G.failureChoices[k]);
  if(pending)pin(`Run ${KEYLABEL(pending)} trials →`,()=>runOneTrial(pending));
@@ -1218,8 +1235,8 @@ function trialCard(t,key){if(t.capped)return cappedCard(key);let mine=t.team;
  <div class="list">${t.lineup.map(l=>`<div class="li ${l.you?"me":""}"><b style="width:22px">${l.tier}</b><div class="main"><div class="nm">${nm(l.a)} & ${nm(l.b)}</div></div><span class="chip ${l.tag==="ranked pairing"?"g":""}">${esc(l.tag)}</span></div>`).join("")}</div>
  ${!mine?(G.failureChoices[key]?`<p class="small">Instead you'll <b>${{judge:"judge",spectate:"watch the rounds",train:"train"}[G.failureChoices[key]]}</b> at ${esc(t.label)}.</p>`
   :`<p class="small"><b>What will you do at ${esc(t.label)} instead?</b></p><div class="row">${[["judge","Judge",attrFx("rel",1)+" "+attrFx("leg",1)],["spectate","Watch the rounds",attrFx("rat",1)+" "+attrFx("form",1)],["train","Train",attrFx("rat",2)+" "+attrFx("burn",1)+' <span class="soft tiny">trials boost</span>']].map(([k,l,d])=>`<button class="btn-o" data-act="fail" data-key="${key}" data-k="${k}">${l} ${d}</button>`).join("")}</div>`):""}
- <details class="more"><summary>Full trial ranking</summary><div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th class="n">Trial</th>${G.set.numbers?'<th class="n">Score</th>':""}</tr></thead><tbody>
- ${t.ranking.map(c=>`<tr class="${c.you?"me":""}"><td>${c.rank}</td><td>${esc(c.name)}${c.you?"":" "+tierVal(c.avg)}${c.hist?' <span class="soft tiny">went historically</span>':""}</td><td class="n">${ratingVal(c.trial)}</td>${G.set.numbers?`<td class="n">${c.you?c.score:"—"}</td>`:""}</tr>`).join("")}</tbody></table></div>
+ <details class="more"><summary>Full trial ranking</summary><div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th class="n">Trial</th><th>Why</th>${G.set.numbers?'<th class="n">Score</th>':""}</tr></thead><tbody>
+ ${t.ranking.map(c=>`<tr class="${c.you?"me":""}"><td>${c.rank}</td><td>${esc(c.name)}${c.you?"":" "+tierVal(c.avg)}${c.hist?' <span class="soft tiny">went historically</span>':""}</td><td class="n">${ratingVal(c.trial)}</td><td class="soft tiny">${esc(c.why||"—")}</td>${G.set.numbers?`<td class="n">${c.you?c.score:"—"}</td>`:""}</tr>`).join("")}</tbody></table></div>
  ${t.out.length?`<p class="soft tiny">Sat out: ${tierOrder(t.out.map(n=>G.roster.find(p=>p.name===n)||{name:n,avg:0})).map(p=>esc(p.name)).join(", ")}</p>`:""}</details></div>`}
 function prepView(){let names=PREP[G.region],done=G.prep.length,left=names.length-done,h="";
  h+=`<div class="card"><h2>Prep IVs</h2><p class="small">Decide one at a time — after each IV you choose whether to go to the next or rest instead.</p>
