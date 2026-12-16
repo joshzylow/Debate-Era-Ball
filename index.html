@@ -333,11 +333,10 @@ dialog#shopd .sx{background:none;border:0;color:var(--soft);font-size:20px;line-
 .jfoot{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;padding:7px 12px;background:var(--fill);border-top:1px solid var(--line);font-size:12.5px;color:var(--soft);line-height:1.45;overflow-wrap:anywhere}
 .jfoot .jlab{font-weight:800;color:var(--ink);white-space:nowrap}
 .jfoot .jname{white-space:normal}
-.jfoot .jq{margin-left:auto;font-weight:800;color:var(--pri);white-space:nowrap}
-.chairc{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9.5px;font-weight:900;line-height:1;vertical-align:-2px;margin-right:3px}
+.chairc{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:15px;height:15px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;vertical-align:middle;transform:translateY(-1px);padding-top:1px;margin-right:4px;flex:none}
 .jchip{display:inline-block;background:var(--prib);color:var(--pri);border:1px solid var(--pri);border-radius:999px;padding:1px 8px;font-weight:800;white-space:nowrap;font-size:12.5px}
 @media(max-width:820px){dialog#shopd{width:100%;max-width:none;margin:auto 0 0;border-radius:14px 14px 0 0;max-height:90dvh}#shopbody{max-height:calc(90dvh - 70px)}}
-@media(max-width:700px){.jfoot{font-size:11.5px;padding:6px 10px;gap:2px 6px}.jfoot .jq{margin-left:0}.shopitem .sic{font-size:20px}}
+@media(max-width:700px){.jfoot{font-size:11.5px;padding:6px 10px;gap:2px 6px}.shopitem .sic{font-size:20px}}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5f2f9e">
@@ -1023,13 +1022,12 @@ function assignJudges(sim,rooms,stage){
     return {m:m.map(p=>({name:p.name,inst:p.inst,skill:p.skill})),q:Math.round(q*100)/100,d:Math.round(d*1000)/1000};
   });
 }
-const judgeDeltaLab=d=>`Δ ${d>=0?"+":"−"}${Math.abs(d).toFixed(2)} SD`;
 function judgeFooter(panel){
   if(!panel||!panel.m||!panel.m.length)return "";
-  const names=panel.m.map((p,i)=>`<span class="jname">${i===0?`<span class="chairc" title="Chair">C</span>`:""}${esc(p.name)} <b>${p.skill}</b></span>`).join(", ");
-  return `<div class="jfoot"><span class="jlab">⚖ Panel</span><span>${names}</span><span class="jq">Q ${panel.q.toFixed(1)} · ${judgeDeltaLab(panel.d)}</span></div>`;
+  const names=panel.m.map((p,i)=>`<span class="jname">${i===0?`<span class="chairc" title="Chair">C</span>`:""}${esc(p.name)}</span>`).join(", ");
+  return `<div class="jfoot"><span class="jlab">⚖ Panel</span><span>${names}</span></div>`;
 }
-const judgeChip=panel=>panel&&panel.m&&panel.m.length?`<span class="jchip" title="Judge panel quality Q ${panel.q.toFixed(1)} · variance ${judgeDeltaLab(panel.d)} · chair ${esc(panel.m[0].name)}">⚖${panel.q.toFixed(1)}</span>`:"";
+const judgeChip=panel=>panel&&panel.m&&panel.m.length?`<span class="jchip" title="Chair: ${esc(panel.m[0].name)}">⚖</span>`:"";
 
 /* ---------- extended season ---------- */
 const EXT_DEFS=[
@@ -1664,7 +1662,7 @@ function renderSim(){
   }else if(sim.tab==="all"){
     const rooms=sim.rounds[st];
     const hasJ=rooms.some(rm=>rm.judges);
-    h=`<div class="tabw"><table><thead><tr><th>Room</th>${POS.map(p=>`<th>${p}</th>`).join("")}${hasJ?`<th title="Judge panel quality">⚖</th>`:""}</tr></thead><tbody>${rooms.map((rm,ri)=>`<tr class="${rm.t.some(id=>T[id].mine)?"me":""}"><td>${rname(rooms,ri)}</td>${rm.t.map((id,pi)=>`<td>${arr(rm.r[pi])} <span class="tm tpl ${rm.r[pi]===0?"w":""}" data-tid="${id}">${esc(T[id].name)}</span> <span class="rp">${rm.tot[pi].toFixed(1)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}</td>`).join("")}${hasJ?`<td>${judgeChip(rm.judges)}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record.</p>`;
+    h=`<div class="tabw"><table><thead><tr><th>Room</th>${POS.map(p=>`<th>${p}</th>`).join("")}${hasJ?`<th title="Judges">⚖</th>`:""}</tr></thead><tbody>${rooms.map((rm,ri)=>`<tr class="${rm.t.some(id=>T[id].mine)?"me":""}"><td>${rname(rooms,ri)}</td>${rm.t.map((id,pi)=>`<td>${arr(rm.r[pi])} <span class="tm tpl ${rm.r[pi]===0?"w":""}" data-tid="${id}">${esc(T[id].name)}</span> <span class="rp">${rm.tot[pi].toFixed(1)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}</td>`).join("")}${hasJ?`<td>${judgeChip(rm.judges)}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record.</p>`;
   }else if(sim.tab==="teams"){
     const SS=standings(sim,r);
     h=`<div class="tabw"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record. The speaker tab is released at the grand final.</p>${r===R-1?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under ${ordn(Fm.brk)} marks the break.</p>`:""}`;
@@ -1999,7 +1997,7 @@ ${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) 
 </div>
 <div class="sgrp"><h3>Shop &amp; judges</h3>
 ${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.",lk)}
-${cb("judges","⚖ Judges","Real speakers judge each room (skill 1–10). Strong panels steady scoring; weak panels swing it. Chair counts double.",lk)}
+${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.",lk)}
 </div>
 <div class="sgrp"><h3>Career mode</h3>
 ${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke at any tournament that year, scored on the average of those tournaments.",!c)}
