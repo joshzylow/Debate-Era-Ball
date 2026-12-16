@@ -221,14 +221,14 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=24;
+const SAVE_KEY="myplayer-v1", VER=25;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
 const RL=()=>G.region==="Europe"?"Euros":"ABP";
 const KEYLABEL=k=>k==="worlds"?"Worlds":RL();
-/* Season order: Europe Euros then Worlds; Asia Worlds then ABP. */
-const majorOrder=()=>G.region==="Europe"?["region","worlds"]:["worlds","region"];
+/* Season order: Asia ABP then Worlds; Europe Worlds then Euros (EUDC). */
+const majorOrder=()=>G.region==="Europe"?["worlds","region"]:["region","worlds"];
 const PRESETS={
  Casual:{numbers:false,fast:true,adv:false,var:1,strat:false,judges:false,riv:false,teamDiff:false,chem:false},
  Default:{numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:false,teamDiff:false,chem:true},
