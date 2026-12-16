@@ -1974,7 +1974,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v54 · 16 Dec";
+const BUILD="v55 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2659,6 +2659,21 @@ renderLobby();
  #msheet .grow b{display:block;font-size:16px}
  #msheet .grow small{display:block;color:var(--soft);font-size:14px;line-height:1.4;margin-top:2px}
  #msheet .close{width:100%;min-height:52px;background:var(--pri);color:#fff;border-radius:14px;font-size:17px;margin:0}
+ /* team-name popover: proper bottom sheet above the pinned action and
+    tab bar (was absolutely positioned under the tapped name at near-full
+    width, covering the strategy row and the pinned Next button).
+    Inline left/top/width from showTeamPop are overridden. */
+ .tpop{position:fixed!important;left:12px!important;right:12px!important;top:auto!important;bottom:calc(58px + env(safe-area-inset-bottom));width:auto!important;max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:70;border-radius:14px;box-shadow:0 -6px 32px rgba(0,0,0,.35)}
+ body.mhasaction .tpop{bottom:calc(122px + env(safe-area-inset-bottom))}
+ .tph{position:sticky;top:0;z-index:1;padding:10px 14px}
+ .tpx{min-width:44px;min-height:44px;font-size:20px}
+ .tpb{padding:12px 14px}
+ /* strategy row under the room box: full height inside the swipe card,
+    clear of the pinned action when scrolled to */
+ .rooms.mswipe{align-items:flex-start;padding-bottom:16px}
+ .room .sctl{margin:10px;border-radius:10px}
+ .sctl select{min-height:48px}
+ .sctl .qbtn{width:44px;min-height:48px}
 }
 </style>
 <div id="mempty" class="card"><h2></h2><p></p></div>
