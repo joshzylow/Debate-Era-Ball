@@ -221,7 +221,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=23;
+const SAVE_KEY="myplayer-v1", VER=24;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -263,7 +263,7 @@ function attr(k,val,cls){let a=ATTRS[k];return `<span class="attr ${k} ${cls||""
 function attrFx(k,lvl,sign){return attr(k,(sign||"+").repeat(Math.max(1,lvl||1)))}
 function attrLabel(k){let a=ATTRS[k];return `<span class="attr ${k}" data-act="attrinfo" data-k="${k}" role="button" tabindex="0" title="What is ${a[1]}?" aria-label="What is ${a[1]}?">${ico(k)}${a[1]}</span>`}
 const ATTRINFO={
- rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; 80 is strong and 82+ is elite.",
+ rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; even 79 is a strong start and 80+ is exceptional.",
  pot:"Your ceiling: rating can't grow past potential. Some training and tournament results can raise the ceiling itself — unless you're Cooked or worse, when development stops entirely.",
  like:"How much people warm to you. Higher likeability makes relationships grow faster, partners more likely to accept you, and admissions committees slightly keener.",
  burn:"How cooked you are. Fresh costs nothing; Tired, Strained, Cooked and Fried progressively drag your speaks down, widen your variance, slow rating growth and raise illness risk. Training and prep IVs add burnout; rest and socials remove it. It carries between seasons, easing off over the break.",
@@ -344,7 +344,7 @@ function normalizeSave(){
  G.v=VER;
 }
 function save(){try{if(G){G.v=VER;localStorage.setItem(SAVE_KEY,JSON.stringify(G))}}catch(e){}}
-function normRoll(mu,sd){let x;do{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();x=mu+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*sd}while(x<70||x>90);return r1(x)} function rollBase(){return normRoll(77,2.5)} function rollCeil(){return normRoll(80,2.5)} function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
+function normRoll(mu,sd){let x;do{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();x=mu+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*sd}while(x<70||x>90);return r1(x)} function rollBase(){return normRoll(77,1.1)} // tight pull to 77: >80 is a ~0.3% raw roll (~0.8% after background bonus) function rollCeil(){return normRoll(80,2.5)} function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
 function newGame(){
  seed=(Date.now()%2147483647)||1;let d=G&&DIFF[G.diff]!==undefined?G.diff:"Normal",set=G&&G.set?{...DEFSET,...G.set}:{...DEFSET};
  G={v:VER,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2020,year:2020,season:1,diff:d,
@@ -889,7 +889,7 @@ function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  <p class="small" style="margin:8px 0 0">Style <b>${G.style}</b> · Seat <b>${G.pos}</b> · Temperament <b>${G.temp}</b>${admissionBoost().trait?` <span class="chip okc">+${Math.round(admissionBoost().trait*100)}% offers</span>`:""}</p></div>`}
 function capCreate(){let nm=$("#nm"),reg=$("#reg"),yr=$("#yr");if(nm)G.name=nm.value.trim();if(reg)G.region=reg.value;if(yr){G.startYear=+yr.value;G.year=G.startYear}}
 function reroll(k){if(spinning||!G.rerolls[k])return;capCreate();spinning=true;G.rerolls[k]--;G.respinUsed[k]++;render();
- let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span>${1+Math.floor(Math.random()*10)}<span class="soft" style="font-size:15px">/10</span></span>`:(72+Math.random()*14).toFixed(1);
+ let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span>${1+Math.floor(Math.random()*10)}<span class="soft" style="font-size:15px">/10</span></span>`:(k==="base"?77+(Math.random()+Math.random()+Math.random()-1.5)*1.6:80+(Math.random()+Math.random()+Math.random()-1.5)*3.4).toFixed(1);
   if(n>=11){clearInterval(iv);spinning=false;if(k==="bg")G.background=rollBackground();else G.attrs[k]=k==="base"?rollBase():k==="ceil"?rollCeil():rollLike();G.avg=effAttrs().base;G.pot=effAttrs().ceil;save();render()}},G.set.fast?20:55)}
 function setDiff(d){if(spinning||!DIFF.hasOwnProperty(d)||d===G.diff){render();return}capCreate();G.diff=d;
  // Anti-cheese: changing difficulty rerolls every creation stat, so infinite Easy
