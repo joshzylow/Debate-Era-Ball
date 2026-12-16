@@ -3,96 +3,239 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>League Era Ball — Online</title><meta name="theme-color" content="#5f2f9e">
 <meta name="claude:search" content="Online multiplayer League Era Ball: room-code lobby, serpentine five-role draft from Worlds teams 2013-2025, seeded regular season, playoffs, MSI and Worlds simulation, groups A-D and an all-time scoreboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
-:root{--bg:#17102a;--card:#241843;--card2:#2e2054;--ink:#f2eefc;--mut:#b7a9dd;--acc:#8a5cc9;--ok:#57d977;--gold:#f5c542;--bad:#ff7a7a;--line:#3d2c6e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:880px;margin:0 auto;padding:14px 12px 70px}
-h1{font-size:26px;margin:6px 0 2px}h2{margin:4px 0 10px}h3{margin:14px 0 6px}
-.sub,.hint{color:var(--mut);font-size:13px}.sub{margin-bottom:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
-.banner{border:1px solid var(--gold);background:#33240d;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
-.banner.err{border-color:var(--bad);background:#3a1420}.banner.ok{border-color:var(--ok);background:#12301c}
-button.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;width:100%}
-button.btn:disabled{opacity:.45;cursor:default}
-button.ghost{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer}
-button.ghost:disabled{opacity:.45}button.small{padding:5px 9px;font-size:13px;border-radius:8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.noflex{flex:0 0 auto}
-input[type=text]{background:#120b24;color:var(--ink);border:1px solid #4a3780;border-radius:10px;padding:12px;font-size:16px;width:100%}
-input.code{text-transform:uppercase;letter-spacing:.25em;font-weight:800;text-align:center}
-select{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:8px;padding:8px;max-width:100%}
-label.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-label.set:last-child{border-bottom:0}input[type=checkbox],input[type=range]{accent-color:var(--acc)}
-.seg{display:flex;gap:6px}.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid #4a3780;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer}
-.seg button.on{background:var(--acc);color:#fff}.seg button:disabled{opacity:.5}
-.plist{display:grid;gap:8px}.prow{background:var(--card2);border:1px solid #4a3780;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.prow.me{border-color:var(--gold)}.prow.turn{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
-.prow .nm{font-weight:800}.prow .meta{color:var(--mut);font-size:12px}
-.badge{display:inline-block;border:1px solid #6a52a8;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
-.badge.gold{color:var(--gold);border-color:var(--gold)}.badge.ok{color:var(--ok);border-color:var(--ok)}
-.badge.off{color:var(--bad);border-color:var(--bad)}button.badge{background:none;color:var(--ink);cursor:pointer}
-.codebig{font-size:34px;font-weight:900;letter-spacing:.3em;text-align:center;color:var(--gold)}
-.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-@media(max-width:640px){.slots{grid-template-columns:repeat(2,1fr)}.slots .slot:last-child{grid-column:span 2}}
-.slot{background:var(--card2);border:2px solid #4a3780;border-radius:12px;padding:10px;min-height:92px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
-.slot.filled{border-color:var(--acc)}.slot.pickable{border-color:var(--gold)}
-.slot .role{font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
-.slot .nm{font-weight:700;font-size:16px;margin:3px 0}.slot .meta{font-size:12px;color:var(--mut)}
-.pen{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:700}
-.reels{display:flex;gap:10px;margin:10px 0}.reel{flex:1;background:#120b24;border:1px solid #4a3780;border-radius:12px;padding:14px;text-align:center;font-size:22px;font-weight:800;min-height:60px;overflow-wrap:anywhere}
-.reel small{display:block;font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
-.pl{background:var(--card2);border:2px solid #4a3780;color:var(--ink);border-radius:12px;padding:10px;text-align:left;cursor:pointer}
-.pl.sel{border-color:var(--gold)}.pl:disabled{opacity:.4;cursor:default}
-.pl .nm{font-weight:700}.pl .meta{font-size:12px;color:var(--mut)}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
-td.r,th.r{text-align:right}tr.me td{color:var(--gold);font-weight:700}
-.tabw{overflow-x:auto}.log{font-size:14px;line-height:1.55}.log b{color:#d9c8ff}
-.final{background:linear-gradient(160deg,#3a2568,#241843);border:2px solid var(--gold);border-radius:16px;padding:18px;text-align:center}
-.final .big{font-size:28px;font-weight:900}.legacy{font-size:20px;color:var(--gold);font-weight:800}
-.order{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.order .badge{opacity:.75}.order .badge.now{opacity:1;color:var(--ok);border-color:var(--ok)}
-details{margin-top:10px}summary{cursor:pointer;font-weight:700}
-pre{background:#120b24;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;font-size:12px}
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fa,#121417);--card:light-dark(#fff,#1d2024);--ink:light-dark(#212529,#e9ecef);--soft:light-dark(#6c757d,#adb5bd);--line:light-dark(#dee2e6,#343a40);--fill:light-dark(#f8f9fa,#262a2f);--pri:light-dark(#5f2f9e,#9b6ddb);--prib:light-dark(#f2ecfa,#2a1d3d);--ok:light-dark(#28a745,#4cc46a);--okb:light-dark(#e6f4ea,#173a22);--bad:light-dark(#dc3545,#ff6b78);--badb:light-dark(#fde8ea,#3a1420);--gold:light-dark(#9a6b00,#f5c542);--warnb:light-dark(#fff4d6,#33240d);--nav:light-dark(#fff,#1d2024);--navh:67px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+body.sheetLock{overflow:hidden}
+h1,h2,h3,h4{line-height:1.15;margin:0;font-weight:700}
+button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:4px;min-height:44px;font-weight:700;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b99be3;outline-offset:1px}
+button:disabled{opacity:.5;cursor:not-allowed}
 [hidden]{display:none!important}
-</style></head><body><div class="wrap">
-<h1>🏆 League Era Ball — Online</h1>
-<div class="sub">League Online v1 · Worlds teams only, 2013–2025 · serpentine 5-role draft · ratings are estimated draft data</div>
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(16px,4vw)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px #0000000d;padding:16px;margin-top:16px}
+.sub,.hint{color:var(--soft);font-size:14px}
+.hint{margin:8px 0}
+.score{color:var(--ok);font-weight:800}
+.pen{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:700}
+/* ===== tab nav: desktop sticky segmented top, mobile skinny bottom ===== */
+#tabs{position:sticky;top:0;z-index:50;background:var(--nav);border-bottom:1px solid var(--line)}
+.tabsInner{max-width:1180px;margin:0 auto;padding:8px max(16px,4vw);display:flex;gap:4px}
+.tabsInner .segWrap{display:flex;gap:4px;flex:1;background:var(--fill);border:1px solid var(--line);border-radius:10px;padding:4px}
+#tabs button{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;background:transparent;color:var(--soft);border-radius:7px;font-size:15px;font-weight:800}
+#tabs button .ic{font-size:16px;line-height:1}
+#tabs button[aria-selected=true]{background:var(--pri);color:#fff}
+.page{padding:20px 0 48px}
+/* ===== menu hero ===== */
+.hero{margin-top:4px;padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,var(--prib),var(--card) 72%)}
+.hero h1{font-size:clamp(28px,5vw,38px);font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+.heroBall{content:"";display:block;flex:none;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86)}
+.hero .sub{margin:8px 0 0;font-size:14px;font-weight:600}
+.hero .intro{margin:8px 0 0;color:var(--soft);max-width:70ch;font-size:15px;line-height:1.55}
+.banner{border:1px solid var(--gold);background:var(--warnb);border-radius:6px;padding:10px 12px;margin:14px 0 0;font-size:14px}
+.banner.err{border-color:var(--bad);background:var(--badb)}.banner.ok{border-color:var(--ok);background:var(--okb)}
+button.btn{background:var(--pri);color:#fff;border-color:var(--pri);border-radius:6px;padding:0 18px;min-height:52px;font-size:17px;font-weight:800;width:100%}
+button.ghost{background:var(--card);color:var(--pri);border:1px solid var(--pri);border-radius:6px;padding:0 16px;min-height:48px;font-weight:700}
+button.ghost.small{min-height:36px;padding:0 10px;font-size:13px;border-color:var(--line);color:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.row>*{flex:1}.row>.noflex{flex:0 0 auto}
+input[type=text]{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);width:100%}
+input.code{flex:1 1 0;text-transform:uppercase;letter-spacing:.18em;font-weight:800;text-align:center}
+select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 10px;min-height:44px;max-width:100%}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+label.set:last-child{border-bottom:0}
+input[type=checkbox]{width:22px;height:22px;accent-color:#5f2f9e;margin:0;flex:none}
+input[type=range]{accent-color:#5f2f9e;min-height:32px}
+.seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;padding:0 10px;min-height:48px;border-radius:6px;border:1px solid var(--line);background:var(--fill);color:var(--soft);font-weight:700}
+.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.plist{display:grid;gap:8px;margin-top:12px}
+.prow{background:var(--fill);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prow.me{border-color:var(--pri);background:var(--prib)}.prow.turn{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.prow .nm{font-weight:800}.prow .meta{color:var(--soft);font-size:13px}
+.badge{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;color:var(--soft)}
+.badge.gold{color:var(--gold);border-color:var(--gold)}.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.off{color:var(--bad);border-color:var(--bad)}button.badge{color:var(--pri);cursor:pointer;min-height:32px}
+.codebig{font-size:clamp(34px,6vw,48px);font-weight:800;letter-spacing:.14em;text-align:center;color:var(--pri);line-height:1.1}
+.cardTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cardTop h2{font-size:22px}
+.sbRow{margin-top:16px}.sbRow button{flex:0 1 auto}
+.foot{margin:16px 2px 0;font-size:13px}
+/* ===== compact sticky header (draft / simulation) ===== */
+.compactHead{position:sticky;top:calc(var(--navh) + 8px);z-index:35;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px #0000000d;padding:8px 12px 6px}
+.headTop{display:flex;align-items:center;gap:10px;min-height:34px}
+.headLabel{font-weight:800;font-size:17px;color:var(--pri);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.headMeta{margin-left:auto;font-size:13px;font-weight:700;color:var(--soft);white-space:nowrap}
+.chipsStrip{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;overscroll-behavior-x:contain;padding:4px 2px 6px}
+.pchip{flex:none;min-width:122px;border:1px solid var(--line);border-radius:10px;background:var(--fill);padding:6px 9px}
+.pchip.you{border-color:var(--pri);background:var(--prib)}
+.pchip.turn{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.pchip .pname{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.pchip.you .pname{color:var(--pri)}
+.pchip .pscore{display:block;font-size:15px;line-height:1.3}
+.pchip .psub{display:block;font-size:12px;color:var(--soft);font-weight:600;line-height:1.3}
+/* one-row sub-tabs, scrollable overflow, never wrapping */
+.subt{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:1px solid var(--line);margin-top:2px}
+.subt::-webkit-scrollbar{display:none}
+.subt button{flex:0 0 auto;white-space:nowrap;background:transparent;color:var(--pri);border:1px solid transparent;border-radius:4px 4px 0 0;padding:0 14px;min-height:42px;font-weight:600}
+.subt button[aria-pressed=true]{background:var(--fill);color:var(--ink);border-color:var(--line);font-weight:800}
+/* ===== draft ===== */
+.draftGrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+.draftGrid>.card{margin-top:16px}
+@media(max-width:820px){.draftGrid{grid-template-columns:minmax(0,1fr)}}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.slot{background:var(--fill);border:2px solid var(--line);border-radius:8px;padding:10px;min-height:96px;text-align:left;color:var(--ink);width:100%;font-weight:400}
+.slot.filled{border-color:var(--pri);background:var(--card)}.slot.pickable{border-color:var(--gold)}
+.slot .role{font-size:11px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase;font-weight:700}
+.slot .nm{font-weight:700;font-size:16px;margin:3px 0;line-height:1.25}.slot .meta{font-size:12px;color:var(--soft);line-height:1.4}
+.sctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;padding:10px 12px;background:var(--prib);border-radius:6px;font-size:15px}
+.sctl .stln{font-weight:700;white-space:nowrap}.sctl select{flex:1;min-width:0;min-height:44px}
+.reels{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:10px;margin-top:12px}
+.reel{background:var(--fill);border:1px solid var(--line);border-radius:6px;padding:14px 10px;text-align:center;font-size:24px;font-weight:800;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-wrap:anywhere;line-height:1.2}
+.reel small{display:block;font-size:11px;color:var(--soft);letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
+.pl{background:var(--card);border:2px solid var(--line);color:var(--ink);border-radius:8px;padding:10px;text-align:left;font-weight:400}
+.pl.sel{border-color:var(--gold);background:var(--prib)}
+.pl .nm{font-weight:700}.pl .meta{font-size:13px;color:var(--soft)}
+.order{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.order .badge{opacity:.8}.order .badge.now{opacity:1;color:var(--ok);border-color:var(--ok)}
+.rosterCard{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px;background:var(--card)}
+.rosterCard.me{border-color:var(--pri)}
+.log{font-size:14px;line-height:1.55;margin-top:6px}
+/* ===== tables / sim ===== */
+.tabw{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:4px;-webkit-overflow-scrolling:touch}
+.tabw table{border-collapse:collapse;width:100%;font-size:14px}
+.tabw th{text-align:left;font-weight:700;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap;background:var(--card)}
+.tabw td{padding:6px 8px;border-top:1px solid var(--line)}
+.tabw tbody tr:nth-child(odd) td{background:var(--fill)}
+.tabw tr.me td{background:var(--prib);font-weight:700}
+td.r,th.r{text-align:right}
+.final{background:linear-gradient(160deg,var(--prib),var(--card) 75%);border:2px solid var(--pri);border-radius:14px;padding:22px 16px;text-align:center;margin-top:16px}
+.final .big{font-size:clamp(26px,5vw,36px);font-weight:900;line-height:1.1}
+.final .legacy{font-size:22px;margin-top:4px}
+.placeholder{padding:28px 18px;text-align:center;margin-top:16px}
+.placeholder h2{font-size:22px;margin-bottom:8px}.placeholder p{color:var(--soft);margin:0 auto 14px;max-width:52ch;line-height:1.5}
+.placeholder button{width:auto;min-width:220px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:32px}
+pre{background:var(--fill);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;font-size:12px}
+code{font-size:.92em}
+/* ===== sheets (settings modal / strategy picker) ===== */
+.sheetOverlay{position:fixed;inset:0;z-index:80}
+.sheetOverlay .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.sheetScroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px}
+.sheetScroll h2{font-size:21px;margin-bottom:6px}
+.sheetFoot{flex:none;position:sticky;bottom:0;display:flex;gap:10px;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.sheetFoot button{flex:1;min-height:52px}
+.stratRow{display:block;width:100%;text-align:left;background:var(--fill);border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0;min-height:60px;color:var(--ink);font-weight:400}
+.stratRow.cur{border:2px solid var(--pri);background:var(--prib)}
+.stratRow b{display:block;font-size:16px}.stratRow small{display:block;color:var(--soft);font-size:14px;line-height:1.4;margin-top:2px}
+/* pinned primary: mobile only */
+#pinWrap{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== mobile ===== */
+@media(max-width:700px){
+ html{overflow-anchor:none;scroll-behavior:auto}
+ body{padding-bottom:calc(58px + env(safe-area-inset-bottom));overflow-anchor:none}
+ body.hasPin{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+ .wrap{padding:0 12px}
+ button,select,input{min-height:44px}
+ /* skinny bottom tab bar: 46px + safe area, icon + label, Menu first */
+ #tabs{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:61;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ .tabsInner{padding:0}
+ .tabsInner .segWrap{display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:none;border:0;border-radius:0;padding:0}
+ #tabs button{min-height:46px;padding:0 4px;font-size:14px;color:var(--soft);border-radius:0}
+ #tabs button[aria-selected=true]{background:none;color:var(--pri);box-shadow:inset 0 2px 0 var(--pri)}
+ .page{padding:12px 0 24px}
+ .hero{margin-top:0;padding:20px 16px 16px}
+ .hero h1{font-size:30px}
+ .card{border-radius:14px;padding:16px 14px;margin-top:12px}
+ input[type=text]{min-height:52px;border-radius:12px}
+ .row button,.row input{min-height:52px;border-radius:12px}
+ button.btn,button.ghost{border-radius:12px}
+ .codebig{text-align:center}
+ .slots{grid-template-columns:repeat(2,1fr)}.slots .slot:last-child{grid-column:span 2}
+ .slot{min-height:84px;border-radius:12px}
+ .roster{grid-template-columns:1fr}
+ .pl{min-height:52px;border-radius:12px;font-size:16px}
+ .reel{border-radius:12px;min-height:88px;font-size:21px}
+ .compactHead{top:0;border-radius:0 0 12px 12px;padding:6px 10px 4px;margin:0 -2px}
+ .headLabel{font-size:15px}.headMeta{font-size:12px}
+ .pchip{min-width:98px;padding:5px 8px}.pchip .pscore{font-size:14px}
+ .subt button{min-height:42px;padding:0 11px;font-size:14px}
+ .sctl select{min-height:48px}
+ .tabw table{font-size:15px}
+ /* single pinned primary above the tab bar; original hidden while pinned */
+ #pinWrap{position:fixed;left:12px;right:12px;bottom:calc(54px + env(safe-area-inset-bottom));z-index:60}
+ #pinWrap.on{display:block}
+ #pinWrap button{width:100%;min-height:56px;padding:6px 12px;font-size:20px;line-height:1.15;font-weight:900;background:var(--ok);color:#fff;border:0;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+ #pinWrap button:disabled{background:var(--fill);color:var(--soft);border:1px solid var(--line);box-shadow:none;opacity:1}
+ body[data-pin="createBtn"] #createBtn,body[data-pin="startBtn"] #startBtn,body[data-pin="spinBtn"] #spinBtn,body[data-pin="advanceBtn"] #advanceBtn,body[data-pin="againBtn"] #againBtn{display:none!important}
+ /* full-screen sheets, sticky footer */
+ .sheet{left:0;top:0;transform:none;width:100%;height:100dvh;max-height:none;border:0;border-radius:0}
+ .sheetScroll{padding:calc(16px + env(safe-area-inset-top)) 16px 16px}
+ .sheetFoot{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+}
+</style></head><body>
+<nav id="tabs" aria-label="Sections"><div class="tabsInner"><div class="segWrap" role="tablist">
+<button type="button" data-tab="menu" aria-selected="true"><span class="ic">☰</span>Menu</button>
+<button type="button" data-tab="draft" aria-selected="false"><span class="ic">🎰</span>Draft</button>
+<button type="button" data-tab="sim" aria-selected="false"><span class="ic">🏆</span>Simulation</button>
+</div></div></nav>
+<main class="wrap">
 <div id="banner"></div>
-
-<div class="card" id="homeCard">
- <h2>Play with friends</h2>
- <label class="hint" for="nick">Your name</label>
- <input type="text" id="nick" maxlength="24" autocomplete="nickname" placeholder="Your name">
- <div class="row" style="margin-top:10px">
-  <button class="btn" id="createBtn">Create room</button>
+<section id="page-menu" class="page" role="tabpanel" aria-label="Menu">
+ <header class="hero">
+  <h1><span class="heroBall" aria-hidden="true"></span>League Era Ball — Online</h1>
+  <p class="sub">League Online v2 · Worlds teams only, 2013–2025 · serpentine 5-role draft · ratings are estimated draft data</p>
+  <p class="intro">Draft Top / Jungle / Mid / ADC / Support from spun Worlds teams, then watch the regular
+  season, playoffs, optional MSI and Worlds play out from one shared seed — identical on every device.</p>
+ </header>
+ <div class="card" id="homeCard">
+  <h2>Play with friends</h2>
+  <label class="hint" for="nick">Your name</label>
+  <input type="text" id="nick" maxlength="24" autocomplete="nickname" placeholder="Your name">
+  <div class="row"><button class="btn" id="createBtn">Create room</button></div>
+  <div class="row">
+   <input type="text" id="joinCode" class="code" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Room code">
+   <button class="ghost noflex" id="joinBtn">Join room</button>
+  </div>
+  <div class="row"><button class="ghost" id="demoBtn">▶ Local demo (you + 3 bots, no Firebase)</button></div>
+  <p class="hint" id="fbStatus">Connecting to Firebase…</p>
+  <details><summary>How it works</summary>
+  <p class="hint">Host creates a room and shares the code (up to 8 players; host can add bots).
+  Everyone drafts Top / Jungle / Mid / ADC / Support in serpentine order — on your turn you spin a
+  Worlds year + team, then pick one player into an empty slot. Off-role picks take a rating penalty,
+  and a drafted player (name + year) is gone from the pool for everyone. Then the whole season —
+  regular season, playoffs, optional MSI, Worlds — is simulated from one shared seed, so every
+  client sees identical results. Career-lite runs 3 seasons with the same roster. Groups A–D sum
+  their members' legacy points. Finished online games record once to the all-time scoreboard.</p>
+  </details>
  </div>
- <div class="row" style="margin-top:10px">
-  <input type="text" id="joinCode" class="code" maxlength="6" placeholder="CODE" autocomplete="off">
-  <button class="ghost" id="joinBtn" style="padding:12px">Join room</button>
- </div>
- <div class="row" style="margin-top:10px">
-  <button class="ghost" id="demoBtn">▶ Local demo (you + 3 bots, no Firebase)</button>
- </div>
- <p class="hint" id="fbStatus">Connecting to Firebase…</p>
- <details><summary>How it works</summary>
- <p class="hint">Host creates a room and shares the code (up to 8 players; host can add bots).
- Everyone drafts Top / Jungle / Mid / ADC / Support in serpentine order — on your turn you spin a
- Worlds year + team, then pick one player into an empty slot. Off-role picks take a rating penalty,
- and a drafted player (name + year) is gone from the pool for everyone. Then the whole season —
- regular season, playoffs, optional MSI, Worlds — is simulated from one shared seed, so every
- client sees identical results. Career-lite runs 3 seasons with the same roster. Groups A–D sum
- their members' legacy points. Finished online games record once to the all-time scoreboard.</p>
- </details>
+ <div id="menuRoom"></div>
+ <div class="row sbRow"><button class="ghost" id="sbToggle" aria-expanded="false">🏆 All-time scoreboard ▸</button></div>
+ <div class="card" id="sbCard" hidden><h2>🏆 All-time League scoreboard</h2><div id="sbBody"><p class="hint">Loading…</p></div></div>
+ <p class="hint foot">League Online v2 · room data in <code>leagueRooms</code>, scoreboard in <code>leagueScoreboard</code>.
+ If results ever differ between devices, check everyone has refreshed to the same version — the sim
+ hash shown in-game should match on every client.</p>
+</section>
+<section id="page-draft" class="page" role="tabpanel" aria-label="Draft" hidden><div id="draftBody"></div></section>
+<section id="page-sim" class="page" role="tabpanel" aria-label="Simulation" hidden><div id="simBody"></div></section>
+</main>
+<div id="pinWrap"><button type="button" id="pinBtn"></button></div>
+<div id="settingsSheet" class="sheetOverlay" role="dialog" aria-modal="true" aria-label="Settings" hidden>
+ <div class="scrim" data-close-settings></div>
+ <div class="sheet"><div class="sheetScroll" id="settingsBody"></div>
+ <div class="sheetFoot"><button type="button" class="ghost" id="settingsCancel">Cancel</button><button type="button" class="btn" id="settingsDone">Done</button></div></div>
 </div>
-
-<div class="card" id="roomCard" hidden></div>
-<div class="card" id="sbCard"><h2>🏆 All-time League scoreboard</h2><div id="sbBody"><p class="hint">Loading…</p></div></div>
-<p class="hint">League Online v1 · room data in <code>leagueRooms</code>, scoreboard in <code>leagueScoreboard</code>.
-If results ever differ between devices, check everyone has refreshed to the same version — the sim
-hash shown in-game should match on every client.</p>
+<div id="stratSheet" class="sheetOverlay" role="dialog" aria-modal="true" aria-label="Choose strategy" hidden>
+ <div class="scrim" data-close-strat></div>
+ <div class="sheet"><div class="sheetScroll" id="stratBody"></div>
+ <div class="sheetFoot"><button type="button" class="ghost" id="stratCancel">Cancel</button></div></div>
 </div>
-
 <script>
 "use strict";
 /* ================= pure core (no DOM / Firebase) ================= */
@@ -317,7 +460,7 @@ function simulate(input){
 // __PURE_END__
 
 /* ================= app ================= */
-const VERSION=1;
+const VERSION=2;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toArr=v=>Array.isArray(v)?v.filter(x=>x!=null):v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(x=>x!=null):[];
@@ -334,6 +477,15 @@ if(!me){me="p"+Math.random().toString(36).slice(2,10);sessionStorage.setItem("le
 $("nick").value=localStorage.getItem("league-nick")||"";
 let room=null,roomCode=null,demo=false,roomRef=null,selPlayer=null,busy=false;
 let sbState="loading",sbRows=[],sbErr="",recMsg="",botTimer=null,simCache={key:"",res:null};
+/* presentation state: separate Menu|Draft|Simulation pages at all widths */
+let tab="menu",lastPhase=null,draftSub="draft",simSub="stages",sbOpen=false;
+let settingsOpen=false,settingsDraft=null,stratSheetOpen=false;
+const tabScroll={menu:0,draft:0,sim:0};
+const mqMobile=window.matchMedia("(max-width:700px)");
+const STRAT_DESC={none:"No adjustment — your team rating plays as drafted.",
+ aggro:"+0.4 rating, but results swing more (variance ×1.4).",
+ safe:"+0.15 rating, steadier results (variance ×0.7).",
+ scaling:"−0.15 in the regular season, +0.45 late (playoffs, MSI and Worlds)."};
 const nick=()=>($("nick").value.trim()||"Player").slice(0,24);
 function banner(msg,kind){$("banner").innerHTML=msg?`<div class="banner ${kind||""}">${msg}</div>`:"";}
 function playersArr(r){return Object.entries((r&&r.players)||{}).map(([id,p])=>({id,...p}))
@@ -437,6 +589,7 @@ function startDemo(){
  render();scheduleBots();
 }
 function leaveRoom(){
+ closeSettings(false);closeStratSheet();
  if(demo){room=null;roomCode=null;demo=false;banner("","");render();return;}
  const code=roomCode;
  mutate(r=>{if(r.phase==="lobby"&&r.players)delete r.players[me];
@@ -445,19 +598,30 @@ function leaveRoom(){
   if(roomRef)roomRef.off();room=null;roomCode=null;roomRef=null;banner("Left room "+esc(code||"")+".","");render();});
 }
 function renderHome(){
+ $("homeCard").hidden=!!room;
  $("createBtn").disabled=busy||!!room;$("joinBtn").disabled=busy||!!room;$("demoBtn").disabled=busy||!!room;
  $("fbStatus").textContent=db
   ?"Firebase connected (debate-era-ball-online). Rooms use the leagueRooms node — if creating/joining is denied, the rules below still need publishing."
   :"Firebase unavailable ("+fbErr+"). Local demo still works.";
+ $("sbCard").hidden=!sbOpen;
+ const tgl=$("sbToggle");
+ tgl.setAttribute("aria-expanded",sbOpen?"true":"false");
+ tgl.textContent=sbOpen?"▾ Hide scoreboard":"🏆 All-time scoreboard ▸";
+ syncPin();
 }
-
+/* Settings live ONLY in the settings sheet (never inline in the lobby).
+   Edits stage into settingsDraft; Done commits, Cancel discards. */
 function settingsHTML(r){
- const S={...defaultSettings(),...r.settings},host=actingHost(r),dis=host&&r.phase==="lobby"?"":"disabled";
- return `<h3>Settings ${host?"":"(host only)"}</h3>
+ const S=settingsDraft||{...defaultSettings(),...r.settings},host=actingHost(r);
+ const canEdit=host&&r.phase==="lobby",dis=canEdit?"":"disabled";
+ const note=canEdit?"Changes apply when you tap Done. Settings lock once the draft starts."
+  :host?"Settings are locked — the game has started."
+  :"Host only — you can view the current settings here.";
+ return `<h2>⚙ Settings</h2><p class="hint">${note}</p>
  <div class="seg" id="modeSeg">
-  <button data-mode="classic" class="${S.mode==="classic"?"on":""}" ${dis}>Classic</button>
-  <button data-mode="career" class="${S.mode==="career"?"on":""}" ${dis}>Career-lite (3 seasons)</button></div>
- <label class="set">Variance <span><input type="range" id="setVar" min="0.5" max="2" step="0.1" value="${S.variance}" ${dis}> <b>${(+S.variance).toFixed(1)}</b></span></label>
+  <button type="button" data-mode="classic" class="${S.mode==="classic"?"on":""}" ${dis}>Classic</button>
+  <button type="button" data-mode="career" class="${S.mode==="career"?"on":""}" ${dis}>Career-lite (3 seasons)</button></div>
+ <label class="set">Variance <span><input type="range" id="setVar" min="0.5" max="2" step="0.1" value="${S.variance}" ${dis}> <b class="score" id="setVarVal">${(+S.variance).toFixed(1)}</b></span></label>
  <label class="set">Bot difficulty <select id="setDiff" ${dis}>
   ${[[-0.6,"Easy"],[0,"Normal"],[0.4,"Hard"],[0.8,"Elite"]].map(([v,l])=>`<option value="${v}" ${+S.diff===v?"selected":""}>${l}</option>`).join("")}</select></label>
  <label class="set">Strategies <input type="checkbox" id="setStrat" ${S.strat?"checked":""} ${dis}></label>
@@ -472,34 +636,114 @@ function playerRowHTML(r,p,opts){
   opts.turn?'<span class="badge ok">drafting…</span>':"",
   p.ready?'<span class="badge ok">ready ✓</span>':""].join(" ");
  const groupBtn=host&&r.phase==="lobby"&&!opts.noGroup
-  ?`<button class="badge" data-group="${p.id}" title="Cycle group">Group ${esc(p.group||"A")} ↻</button>`
+  ?`<button type="button" class="badge" data-group="${p.id}" title="Cycle group">Group ${esc(p.group||"A")} ↻</button>`
   :`<span class="badge">Group ${esc(p.group||"A")}</span>`;
- const stratSel=mine&&r.settings&&r.settings.strat&&r.phase!=="sim"&&r.phase!=="end"
-  ?`<select data-strat aria-label="Your strategy">${Object.entries(STRATS).map(([k,v])=>`<option value="${k}" ${p.strat===k?"selected":""}>${esc(v.label)}</option>`).join("")}</select>`:"";
- const rename=(host||mine)&&!p.bot&&(r.phase==="lobby"||r.phase==="draft")?`<button class="ghost small" data-rename="${p.id}">Rename</button>`:"";
- const kick=host&&r.phase==="lobby"&&!mine?`<button class="ghost small" data-kick="${p.id}">Remove</button>`:"";
+ const rename=(host||mine)&&!p.bot&&(r.phase==="lobby"||r.phase==="draft")?`<button type="button" class="ghost small" data-rename="${p.id}">Rename</button>`:"";
+ const kick=host&&r.phase==="lobby"&&!mine?`<button type="button" class="ghost small" data-kick="${p.id}">Remove</button>`:"";
  return `<div class="prow ${mine?"me":""} ${opts.turn?"turn":""}">
   <span class="nm">${esc(p.name)}</span>${badges}${groupBtn}
-  <span style="flex:1"></span>${stratSel}${rename}${kick}
+  <span style="flex:1"></span>${rename}${kick}
   ${opts.extra||""}</div>`;
+}
+/* The one strategy dropdown: under your team slots in Draft, once in the
+   lobby. Never in player rows. Mobile opens the full-screen sheet. */
+function strategyHTML(r){
+ const mine=myPlayer(r);
+ if(!mine||!(r.settings&&r.settings.strat)||r.phase==="sim"||r.phase==="end")return "";
+ return `<div class="sctl"><span class="stln">Strategy</span>
+  <select data-strat aria-label="Your strategy">${Object.entries(STRATS).map(([k,v])=>`<option value="${k}" ${mine.strat===k?"selected":""}>${esc(v.label)}</option>`).join("")}</select></div>`;
 }
 function lobbyHTML(r){
  const ps=playersArr(r),host=actingHost(r),mine=myPlayer(r);
  const allReady=ps.length>0&&ps.every(p=>p.bot||p.ready);
- return `<h2>Lobby</h2>
+ return `<div class="card">
+ <div class="cardTop"><h2>Lobby</h2><button type="button" class="ghost" id="settingsBtn">⚙ Settings</button></div>
  <div class="codebig">${esc(roomCode||"")}</div>
  <p class="hint" style="text-align:center">${demo?"Local demo room":"Share this code — friends join from this page."} ${ps.length}/8 players.</p>
  <div class="plist">${ps.map(p=>playerRowHTML(r,p)).join("")}</div>
- ${settingsHTML(r)}
- <div class="row" style="margin-top:12px">
-  ${mine?`<button class="ghost" id="readyBtn">${mine.ready?"Unready":"Ready ✓"}</button>`:""}
-  ${host?`<button class="ghost" id="addBotBtn" ${ps.length>=8?"disabled":""}>+ Add bot</button>`:""}
+ ${strategyHTML(r)}
+ <div class="row">
+  ${mine?`<button type="button" class="ghost" id="readyBtn">${mine.ready?"Unready":"Ready ✓"}</button>`:""}
+  ${host?`<button type="button" class="ghost" id="addBotBtn" ${ps.length>=8?"disabled":""}>+ Add bot</button>`:""}
  </div>
- ${host?`<button class="btn" id="startBtn" style="margin-top:10px" ${ps.length?"":"disabled"}>
-   ${allReady?"▶ Start serpentine draft":"▶ Start draft anyway (not everyone is ready)"}</button>
+ ${host?`<div class="row"><button type="button" class="btn" id="startBtn" ${ps.length?"":"disabled"}>
+   ${allReady?"▶ Start serpentine draft":"▶ Start draft anyway (not everyone is ready)"}</button></div>
   <p class="hint">Draft order is shuffled from the game seed; 5 rounds, serpentine. Settings lock once the draft starts.</p>`:
   `<p class="hint">Waiting for the host to start…</p>`}
- <div class="row" style="margin-top:10px"><button class="ghost" id="leaveBtn">Leave room</button></div>`;
+ <div class="row"><button type="button" class="ghost" id="leaveBtn">Leave room</button></div>
+ </div>`;
+}
+/* Menu while a game is live: room status + scoreboard live here; the game
+   itself is on the Draft / Simulation page (no duplicated controls). */
+function menuStatusHTML(r){
+ const ps=playersArr(r),done=r.phase==="end";
+ const res=done?simResult(r):null;
+ const label=r.phase==="draft"?"Draft in progress":done?"Game over":"Season simulation";
+ const extra=p=>{
+  if(done)return `<span class="score">${(res.totals[p.id]||0)} legacy</span>`;
+  const filled=ROLES.filter(x=>picksOf(r,p.id)[x]).length,rating=ratingOf(r,p.id);
+  return rating?`<span class="score">${rating.toFixed(1)} rating</span>`
+               :`<span class="score">${filled}/5 drafted</span>`;};
+ return `<div class="card">
+ <div class="cardTop"><h2>${label}</h2><button type="button" class="ghost" id="settingsBtn">⚙ Settings</button></div>
+ <div class="codebig">${esc(roomCode||"")}</div>
+ <p class="hint" style="text-align:center">${demo?"Local demo room":"Room code"} · ${ps.length}/8 players</p>
+ <div class="plist">${ps.map(p=>playerRowHTML(r,p,{noGroup:true,extra:extra(p)})).join("")}</div>
+ <div class="row"><button type="button" class="btn" data-goto="${r.phase==="draft"?"draft":"sim"}">${r.phase==="draft"?"Go to Draft →":done?"Go to results →":"Go to Simulation →"}</button></div>
+ <div class="row"><button type="button" class="ghost" id="leaveBtn">Leave room</button></div>
+ </div>`;
+}
+function placeholderHTML(kind){
+ const phase=room?room.phase:"home";
+ let h="",q="",go="menu",goLabel="Go to Menu";
+ if(kind==="draft"){
+  if(phase==="lobby"){h="Waiting to start";q="The host starts the draft from the Menu tab. Settings, groups and the room code are there too.";}
+  else if(phase==="sim"||phase==="end"){h="Draft finished";q="Teams are locked in. Head to the Simulation tab for the season, or Menu for the scoreboard.";go="sim";goLabel="Go to Simulation";}
+  else{h="No draft yet";q="Create a room or join with a room code in the Menu tab, then draft your five-role team here.";}
+ }else{
+  if(phase==="draft"){h="No simulation yet";q="Finish drafting in the Draft tab — the season simulation starts when every team is complete.";go="draft";goLabel="Go to Draft";}
+  else if(phase==="lobby"){h="No simulation yet";q="The host starts the draft from the Menu tab; results will play out here stage by stage.";}
+  else{h="No simulation yet";q="Create or join a game in the Menu tab and draft your team — results will play out here stage by stage.";}
+ }
+ return `<div class="card placeholder"><h2>${h}</h2><p>${q}</p>
+ <button type="button" class="btn" data-goto="${go}">${goLabel}</button></div>`;
+}
+/* Compact sticky header chips: own player first, horizontal scroll,
+   scores in green (rating / legacy / ready). */
+function chipsHTML(r,mode){
+ const ps=playersArr(r).slice().sort((a,b)=>((b.id===me)-(a.id===me)));
+ const curId=mode==="draft"?serpentine(orderOf(r),r.draft.turn||0):null;
+ const res=mode==="end"?simResult(r):null;
+ return ps.map(p=>{
+  let score,sub;
+  if(mode==="end"){score=(res.totals[p.id]||0)+" legacy";sub=ratingOf(r,p.id).toFixed(1)+" rating";}
+  else if(mode==="sim"){score=ratingOf(r,p.id).toFixed(1)+" rating";
+   sub=p.online===false?"offline":p.ready?"ready ✓":"not ready";}
+  else{const filled=ROLES.filter(x=>picksOf(r,p.id)[x]).length,rating=ratingOf(r,p.id);
+   score=rating?rating.toFixed(1)+" rating":filled+"/5 drafted";
+   sub=p.id===curId?"drafting…":"Group "+(p.group||"A");}
+  return `<div class="pchip ${p.id===me?"you":""} ${p.id===curId?"turn":""}">
+   <div class="pname">${esc(p.name)}${p.id===me?" (you)":""}${r.host===p.id?" · host":""}${p.bot?" · bot":""}</div>
+   <span class="pscore score">${esc(score)}</span>
+   <span class="psub ${sub==="ready ✓"||sub==="drafting…"?"score":""}">${esc(sub)}</span></div>`;}).join("");
+}
+function compactHeadHTML(r,label,meta,mode,subs,current){
+ return `<div class="compactHead">
+  <div class="headTop"><span class="headLabel">${esc(label)}</span><span class="headMeta">${esc(meta)}</span></div>
+  <div class="chipsStrip">${chipsHTML(r,mode)}</div>
+  <nav class="subt" aria-label="Views">${subs.map(([k,n])=>`<button type="button" data-subtab="${k}" aria-pressed="${k===current}">${n}</button>`).join("")}</nav>
+ </div>`;
+}
+function rostersHTML(r){
+ return playersArr(r).map(p=>{
+  const picks=picksOf(r,p.id),filled=ROLES.filter(x=>picks[x]).length;
+  const lines=ROLES.map(role=>picks[role]
+   ?`${RL[role]}: <b>${esc(picks[role].name)}</b> <span class="hint">(${esc(picks[role].team)} ${picks[role].year}, eff <span class="score">${eff(picks[role],role).toFixed(1)}</span>)</span>`
+   :`${RL[role]}: <span class="hint">—</span>`).join("<br>");
+  return `<div class="rosterCard ${p.id===me?"me":""}"><b>${esc(p.name)}</b>
+   <span class="badge">Group ${esc(p.group||"A")}</span>
+   <span class="hint">${filled}/5${filled===5?' · rating <span class="score">'+ratingOf(r,p.id).toFixed(1)+"</span>":""}</span>
+   <div class="log">${lines}</div></div>`;}).join("");
 }
 function picksOf(r,pid){return (r.draft&&r.draft.picks&&r.draft.picks[pid])||{};}
 function ratingOf(r,pid){return teamRating(picksOf(r,pid));}
@@ -510,10 +754,10 @@ function slotsHTML(r,pid,interactive){
   if(p){const pen=penalty(p,role);
    meta=`${esc(p.team)} ${p.year} · ${RL[p.role]}${p.flex?" ★":""} · `+
     (pen?`<span class="pen">−${pen} off-role</span>`:`<span class="good">in role</span>`)+
-    ` · eff ${eff(p,role).toFixed(1)}`;}
+    ` · eff <span class="score">${eff(p,role).toFixed(1)}</span>`;}
   else if(interactive&&selPlayer){const pen=penalty(selPlayer,role);
-   meta=pen?`<span class="pen">−${pen} off-role → eff ${eff(selPlayer,role).toFixed(1)}</span>`
-           :`<span class="good">in role → eff ${eff(selPlayer,role).toFixed(1)}</span>`;}
+   meta=pen?`<span class="pen">−${pen} off-role</span> → eff <span class="score">${eff(selPlayer,role).toFixed(1)}</span>`
+           :`<span class="good">in role</span> → eff <span class="score">${eff(selPlayer,role).toFixed(1)}</span>`;}
   return `<button class="slot ${p?"filled":""} ${interactive&&!p&&selPlayer?"pickable":""}"
    data-slot="${role}" ${interactive&&!p?"":"disabled"}>
    <div class="role">${RL[role]}</div><div class="nm">${p?esc(p.name):"—"}</div>
@@ -524,6 +768,11 @@ function draftHTML(r){
  const total=order.length*5,curId=serpentine(order,turn);
  const cur=ps.find(p=>p.id===curId),myTurn=curId===me,spin=r.draft.spin;
  const taken=r.draft.taken||{},takenCount=Object.keys(taken).length;
+ const head=compactHeadHTML(r,"Draft · pick "+Math.min(turn+1,total)+" of "+total,
+  cur?(myTurn?"Your turn":cur.name+" drafting"):"","draft",
+  [["draft","Draft"],["rosters","Rosters"]],draftSub);
+ if(draftSub==="rosters")
+  return head+`<div class="card"><h2>All rosters</h2>${rostersHTML(r)}</div>`;
  const orderStrip=order.map(id=>{const p=ps.find(x=>x.id===id);
   return `<span class="badge ${id===curId?"now":""}">${esc(p?p.name:id)}</span>`;}).join("");
  let spinHTML="";
@@ -537,37 +786,31 @@ function draftHTML(r){
    ${allTaken?" Everyone on this team is already taken — free respin.":""}</p>
    <div class="roster">${roster.map((p,i)=>{const gone=taken[p.name+"|"+p.year];
      const goneName=gone?(ps.find(x=>x.id===gone)||{}).name:"";
-     return `<button class="pl ${selPlayer&&selPlayer.name===p.name&&selPlayer.year===p.year?"sel":""}"
+     return `<button type="button" class="pl ${selPlayer&&selPlayer.name===p.name&&selPlayer.year===p.year?"sel":""}"
       data-pick="${i}" ${myTurn&&!gone?"":"disabled"}>
       <div class="nm">${esc(p.name)}${p.flex?" ★":""}</div>
-      <div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${p.rating}${gone?" · taken by "+esc(goneName||"someone"):""}</div></button>`;}).join("")}</div>
-   ${myTurn?`<div class="row" style="margin-top:10px">
-     <button class="ghost" id="respinBtn" ${allTaken||(myPlayer(r)&&myPlayer(r).respins>0)?"":"disabled"}>
+      <div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating <span class="score">${p.rating}</span>${gone?" · taken by "+esc(goneName||"someone"):""}</div></button>`;}).join("")}</div>
+   ${myTurn?`<div class="row"><button type="button" class="ghost" id="respinBtn" ${allTaken||(myPlayer(r)&&myPlayer(r).respins>0)?"":"disabled"}>
       ↻ Respin ${allTaken?"(free)":"("+((myPlayer(r)||{}).respins||0)+" left)"}</button></div>`:""}`;
  }else{
   spinHTML=`<div class="reels"><div class="reel"><small>Year</small>—</div>
    <div class="reel"><small>Team</small>—</div></div>
-   ${myTurn?`<button class="btn" id="spinBtn">🎰 Spin year + team</button>`
+   ${myTurn?`<div class="row"><button type="button" class="btn" id="spinBtn">🎰 Spin year + team</button></div>`
            :`<p class="hint">Waiting for ${esc(cur?cur.name:"…")} to spin…${cur&&cur.bot?" (host's device drives bots)":""}</p>`}`;
  }
- const rosters=ps.map(p=>{
-  const picks=picksOf(r,p.id),filled=ROLES.filter(x=>picks[x]).length;
-  const lines=ROLES.map(role=>picks[role]
-   ?`${RL[role]}: <b>${esc(picks[role].name)}</b> <span class="hint">(${esc(picks[role].team)} ${picks[role].year}, eff ${eff(picks[role],role).toFixed(1)})</span>`
-   :`${RL[role]}: <span class="hint">—</span>`).join("<br>");
-  return `<div class="card" style="margin:8px 0"><b>${esc(p.name)}</b>
-   <span class="badge">Group ${esc(p.group||"A")}</span>
-   <span class="hint">${filled}/5${filled===5?" · rating "+ratingOf(r,p.id).toFixed(1):""}</span>
-   <div class="log" style="margin-top:6px">${lines}</div></div>`;}).join("");
- return `<h2>Draft — pick ${Math.min(turn+1,total)} of ${total}</h2>
+ const myRating=ratingOf(r,me);
+ const teamBox=myPlayer(r)
+  ?`<div class="card"><h2>Your team${myRating?' · <span class="score">'+myRating.toFixed(1)+" rating</span>":""}</h2>
+    ${slotsHTML(r,me,myTurn&&!!spin)}${strategyHTML(r)}</div>`
+  :`<div class="card"><h2>Spectating</h2><p class="hint">This draft belongs to the players in the room — the simulation will appear in the Simulation tab.</p></div>`;
+ return head+`<div class="draftGrid">${teamBox}
+ <div class="card"><h2>Spin &amp; pick</h2>
  <p class="hint">Serpentine order (reverses each round). Taken pool: ${takenCount} player${takenCount===1?"":"s"} gone.
  ${r.draft.lastPick?esc(r.draft.lastPick):""}</p>
  <div class="order">${orderStrip}</div>
- ${myPlayer(r)?`<h3>Your team${ratingOf(r,me)?" · rating "+ratingOf(r,me).toFixed(1):""}</h3>${slotsHTML(r,me,myTurn&&!!spin)}`:"<p class='hint'>Spectating.</p>"}
  ${spinHTML}
- ${actingHost(r)&&cur&&cur.id!==me?`<div class="row" style="margin-top:10px"><button class="ghost" id="forcePickBtn">🤖 Auto-pick for ${esc(cur.name)} (host)</button></div>`:""}
- <h3>All rosters</h3>${rosters}
- <div class="row" style="margin-top:10px"><button class="ghost" id="leaveBtn">Leave room</button></div>`;
+ ${actingHost(r)&&cur&&cur.id!==me?`<div class="row"><button type="button" class="ghost" id="forcePickBtn">🤖 Auto-pick for ${esc(cur.name)} (host)</button></div>`:""}
+ </div></div>`;
 }
 function simInput(r){
  return{seed:r.seed,settings:{...defaultSettings(),...r.settings},
@@ -582,7 +825,7 @@ function stageList(res){const list=[];
  res.seasons.forEach(s=>s.stages.forEach(st=>list.push(
   {title:(res.seasons.length>1?"Season "+s.season+" — ":"")+st.title,stage:st})));
  return list;}
-function standingsHTML(r,res,uptoSeason){
+function standingsHTML(r,res){
  const ps=playersArr(r);
  const rows=ps.map(p=>({p,pts:res.totals[p.id]||0,tit:res.titles[p.id]||0,
   notes:(res.notes[p.id]||[]).join(" · ")}))
@@ -594,79 +837,233 @@ function standingsHTML(r,res,uptoSeason){
  return `<div class="tabw"><table><tr><th>#</th><th>Player</th><th>Group</th><th class="r">Legacy</th><th>Notes</th></tr>
  ${rows.map((x,i)=>`<tr class="${x.p.id===me?"me":""}"><td>${i+1}</td>
   <td>${esc(x.p.name)}${i===0?" 🏆":""}</td><td>${esc(x.p.group||"A")}</td>
-  <td class="r"><b>${x.pts}</b></td><td class="hint">${esc(x.notes)}</td></tr>`).join("")}</table></div>
- ${groupRows.length>1?`<h3>Group standings</h3><div class="tabw"><table>
+  <td class="r score">${x.pts}</td><td class="hint">${esc(x.notes)}</td></tr>`).join("")}</table></div>
+ ${groupRows.length>1?`<h3 style="margin-top:16px">Group standings</h3><div class="tabw"><table>
   <tr><th>Group</th><th class="r">Legacy</th><th>Members</th></tr>
-  ${groupRows.map(([g,v])=>`<tr><td><b>${esc(g)}</b></td><td class="r">${v.pts}</td>
+  ${groupRows.map(([g,v])=>`<tr><td><b>${esc(g)}</b></td><td class="r score">${v.pts}</td>
    <td class="hint">${esc(v.members.join(", "))}</td></tr>`).join("")}</table></div>`:""}`;
+}
+function simPlayersHTML(r,res,done){
+ return playersArr(r).map(p=>{
+  const picks=picksOf(r,p.id);
+  const lines=ROLES.map(role=>picks[role]
+   ?`${RL[role]}: <b>${esc(picks[role].name)}</b> <span class="hint">(${esc(picks[role].team)} ${picks[role].year}, eff <span class="score">${eff(picks[role],role).toFixed(1)}</span>)</span>`
+   :`${RL[role]}: <span class="hint">—</span>`).join("<br>");
+  const badges=[p.bot?'<span class="badge">bot</span>':"",
+   r.host===p.id?'<span class="badge gold">host</span>':"",
+   p.online===false?'<span class="badge off">offline</span>':"",
+   !done&&p.ready?'<span class="badge ok">ready ✓</span>':""].join(" ");
+  return `<div class="rosterCard ${p.id===me?"me":""}"><b>${esc(p.name)}</b> ${badges}
+   <span class="badge">Group ${esc(p.group||"A")}</span>
+   <span class="score">${ratingOf(r,p.id).toFixed(1)} rating</span>${done?' · <span class="score">'+(res.totals[p.id]||0)+" legacy</span>":""}
+   <div class="log">${lines}</div></div>`;}).join("");
 }
 function simHTML(r){
  const res=simResult(r),stages=stageList(res),step=r.simStep||0;
  const ps=playersArr(r),host=actingHost(r),mine=myPlayer(r);
+ const done=step>=stages.length;
  const diverged=r.simHash&&r.simHash!==res.hash;
+ const readyCount=ps.filter(p=>p.bot||p.online===false||p.ready).length;
+ const stageLabel=done?"Final":step===0?"Draft complete":stages[step-1].title;
+ const head=compactHeadHTML(r,(done?"Final":"Simulation")+" · "+stageLabel,
+  done?stages.length+" stages":step+" of "+stages.length+" stages · "+readyCount+"/"+ps.length+" ready",
+  done?"end":"sim",[["stages","Stages"],["standings","Standings"],["players","Players"]],simSub);
  let body="";
- if(step===0){
-  body=`<p class="hint">Draft complete. The season is simulated from the shared seed —
-   every client computes the same results (sim hash <code>${esc(res.hash)}</code>).
+ if(diverged)body+=`<div class="banner err">⚠ Divergence: this device computed sim hash <code>${esc(res.hash)}</code>
+   but the host recorded <code>${esc(r.simHash)}</code>. Someone is on a different version — everyone refresh and rejoin;
+   trust the majority / host hash.</div>`;
+ if(simSub==="standings"){
+  body+=done?`<div class="card"><h2>Final standings</h2>${standingsHTML(r,res)}${recMsg?`<p class="hint">${esc(recMsg)}</p>`:""}</div>`
+   :`<div class="card placeholder"><h2>Standings reveal at the end</h2>
+     <p>${step} of ${stages.length} stages shown so far. Legacy points are tallied as stages reveal and
+     the full table lands here after the final stage — no spoilers.</p></div>`;
+ }else if(simSub==="players"){
+  body+=`<div class="card"><h2>Players</h2>${simPlayersHTML(r,res,done)}</div>`;
+ }else if(step===0){
+  body+=`<div class="card"><h2>Draft complete</h2>
+   <p class="hint">The season is simulated from the shared seed — every client computes the same
+   results (sim hash <code>${esc(res.hash)}</code>).
    ${r.settings&&r.settings.strat?"Strategies are locked now.":""}</p>
    <div class="plist">${ps.map(p=>playerRowHTML(r,p,{noGroup:true,
-     extra:`<span class="hint">rating ${ratingOf(r,p.id).toFixed(1)}</span>`})).join("")}</div>`;
+     extra:`<span class="score">${ratingOf(r,p.id).toFixed(1)} rating</span>`})).join("")}</div></div>`;
  }else{
-  const shown=stages.slice(0,step);
-  body=shown.map(({title,stage})=>`<h3>${esc(title)}</h3>
+  body+=stages.slice(0,step).map(({title,stage})=>`<div class="card"><h2>${esc(title)}</h2>
    ${stage.table?`<div class="tabw"><table><tr><th>#</th><th>Team</th><th class="r">W–L</th><th class="r">Rating</th></tr>
      ${stage.table.map((t,i)=>`<tr class="${t.owner===me?"me":""}"><td>${i+1}</td>
-      <td>${esc(t.name)}${t.owner?" ⭐":""}</td><td class="r">${t.w}–${t.l}</td>
-      <td class="r">${t.rating.toFixed(1)}</td></tr>`).join("")}</table></div>`:""}
+      <td>${esc(t.name)}${t.owner?" ⭐":""}</td><td class="r score">${t.w}–${t.l}</td>
+      <td class="r score">${t.rating.toFixed(1)}</td></tr>`).join("")}</table></div>`:""}
    <p class="log">${stage.log.map(esc).join("<br>")}</p>
-   ${stage.champ?`<p><b>Champions: ${esc(stage.champ)}</b></p>`:""}`).join("");
-  if(step>=stages.length){
-   const winner=ps.map(p=>({p,pts:res.totals[p.id]||0}))
-    .sort((a,b)=>b.pts-a.pts)[0];
+   ${stage.champ?`<p><b>Champions: ${esc(stage.champ)}</b></p>`:""}</div>`).join("");
+  if(done){
+   const winner=ps.map(p=>({p,pts:res.totals[p.id]||0})).sort((a,b)=>b.pts-a.pts)[0];
    body+=`<div class="final"><div class="big">🏆 ${esc(winner?winner.p.name:"")}</div>
-    <div class="legacy">${winner?winner.pts:0} legacy points</div>
+    <div class="legacy score">${winner?winner.pts:0} legacy points</div>
     <p class="hint">${r.settings&&r.settings.mode==="career"?"Career-lite · 3 seasons":"Classic"} ·
-    sim hash <code>${esc(res.hash)}</code></p></div>
-    <h3>Final standings</h3>${standingsHTML(r,res)}
-    ${recMsg?`<p class="hint">${esc(recMsg)}</p>`:""}`;
+    sim hash <code>${esc(res.hash)}</code></p>
+    ${recMsg?`<p class="hint">${esc(recMsg)}</p>`:""}</div>`;
   }
  }
  const allReady=ps.every(p=>p.bot||p.online===false||p.ready);
- const done=step>=stages.length;
- return `<h2>${done?"Final":"Season simulation"}</h2>
- ${diverged?`<div class="banner err">⚠ Divergence: this device computed sim hash <code>${esc(res.hash)}</code>
-   but the host recorded <code>${esc(r.simHash)}</code>. Someone is on a different version — everyone refresh and rejoin;
-   trust the majority / host hash.</div>`:""}
- ${body}
- ${!done?`<div class="plist" style="margin-top:12px">${ps.map(p=>playerRowHTML(r,p,{noGroup:true})).join("")}</div>
- <div class="row" style="margin-top:10px">
-  ${mine?`<button class="ghost" id="readyBtn">${mine.ready?"Unready":"Ready ✓"}</button>`:""}
-  ${host?`<button class="btn" id="advanceBtn" style="flex:2">${step===0?"▶ Start regular season":allReady?"▶ Next stage":"▶ Next stage anyway"}</button>`:""}
- </div>${host?"":'<p class="hint">Host advances when everyone is ready.</p>'}`:""}
- <div class="row" style="margin-top:10px">
-  ${host&&done?`<button class="ghost" id="againBtn">↻ Back to lobby (same room)</button>`:""}
-  <button class="ghost" id="leaveBtn">Leave room</button></div>`;
+ if(!done){
+  body+=`<div class="row" style="margin-top:16px">
+   ${mine?`<button type="button" class="ghost" id="readyBtn">${mine.ready?"Unready":"Ready ✓"}</button>`:""}
+   ${host?`<button type="button" class="btn" id="advanceBtn" style="flex:2">${step===0?"▶ Start regular season":allReady?"▶ Next stage":"▶ Next stage anyway"}</button>`:""}
+  </div>${host?"":'<p class="hint">Host advances when everyone is ready. Ready is secondary — it stays here in the flow.</p>'}`;
+ }else if(host){
+  body+=`<div class="row" style="margin-top:16px"><button type="button" class="btn" id="againBtn">↻ Back to lobby (same room)</button></div>`;
+ }
+ return head+body;
 }
-function render(){
+/* Manual tab switch: remember where each page was scrolled to. */
+function setTab(t){
+ if(t===tab)return;
+ tabScroll[tab]=window.scrollY||0;
+ tab=t;
+ render("restore",tabScroll[t]||0);
+}
+/* render() never resets scroll on its own: ordinary re-renders preserve the
+   current position; only a phase change (auto-switch, scroll to top) or a
+   manual tab switch (restore that tab's position) may move it. Auto-switch
+   happens only when the phase itself changes. */
+function render(scrollMode,scrollY){
+ const phase=room?room.phase:"home";
+ const phaseTab=phase==="draft"?"draft":(phase==="sim"||phase==="end")?"sim":"menu";
+ const prevY=window.scrollY||0;
+ if(lastPhase===null){lastPhase=phase;}
+ else if(phase!==lastPhase){
+  lastPhase=phase;
+  if(phase==="draft")draftSub="draft";
+  if(phase==="sim")simSub="stages";
+  if(tab!==phaseTab){tabScroll[tab]=prevY;tab=phaseTab;}
+  tabScroll[tab]=0;scrollMode="top";
+ }
  renderHome();
- const card=$("roomCard");
- if(!room){card.hidden=true;card.innerHTML="";return;}
- card.hidden=false;
- let html="";
- if(room.v>VERSION)html+=`<div class="banner err">⚠ This room was created by a newer version (v${room.v}) than yours (v${VERSION}) — refresh the page before playing, or results may diverge.</div>`;
- if(room.phase==="lobby")html+=lobbyHTML(room);
- else if(room.phase==="draft")html+=draftHTML(room);
- else html+=simHTML(room);
- /* avoid clobbering an open settings slider drag / select */
- const ae=document.activeElement;
- if(ae&&card.contains(ae)&&ae.type==="range"&&room.phase==="lobby")return;
- card.innerHTML=html;
+ document.body.dataset.tab=tab;
+ document.querySelectorAll("#tabs [data-tab]").forEach(b=>
+  b.setAttribute("aria-selected",b.dataset.tab===tab?"true":"false"));
+ ["menu","draft","sim"].forEach(t=>{$("page-"+t).hidden=t!==tab;});
+ const warn=room&&room.v>VERSION
+  ?`<div class="banner err">⚠ This room was created by a newer version (v${room.v}) than yours (v${VERSION}) — refresh the page before playing, or results may diverge.</div>`:"";
+ /* Only the active page's dynamic content is rendered, so buttons and IDs
+    can never duplicate across pages. */
+ $("menuRoom").innerHTML=tab==="menu"&&room
+  ?warn+(room.phase==="lobby"?lobbyHTML(room):menuStatusHTML(room)):"";
+ $("draftBody").innerHTML=tab!=="draft"?""
+  :(room&&room.phase==="draft"?warn+draftHTML(room):placeholderHTML("draft"));
+ $("simBody").innerHTML=tab!=="sim"?""
+  :(room&&(room.phase==="sim"||room.phase==="end")?warn+simHTML(room):placeholderHTML("sim"));
  wireRoom();
+ renderSettingsSheet();
+ syncPin();
+ const target=scrollMode==="top"?0:scrollMode==="restore"?(scrollY||0):prevY;
+ const maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+ const y=Math.max(0,Math.min(target,maxY));
+ if((window.scrollY||0)!==y)window.scrollTo(0,y);
+ requestAnimationFrame(()=>{
+  const m=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  const yy=Math.max(0,Math.min(target,m));
+  if(Math.abs((window.scrollY||0)-yy)>1)window.scrollTo(0,yy);});
 }
-
+/* Single pinned primary action on mobile, mirroring the in-flow button
+   (which is hidden while pinned — never two copies). Ready stays in flow. */
+function syncPin(){
+ const wrap=$("pinWrap"),btn=$("pinBtn");if(!wrap||!btn)return;
+ let id=null;
+ if(tab==="menu"&&!room)id="createBtn";
+ else if(tab==="menu"&&room&&room.phase==="lobby")id="startBtn";
+ else if(tab==="draft"&&room&&room.phase==="draft")id="spinBtn";
+ else if(tab==="sim"&&room&&room.phase==="sim")id="advanceBtn";
+ else if(tab==="sim"&&room&&room.phase==="end")id="againBtn";
+ const el=id?$(id):null;
+ if(!el){wrap.classList.remove("on");document.body.classList.remove("hasPin");
+  delete document.body.dataset.pin;return;}
+ wrap.classList.add("on");document.body.classList.add("hasPin");
+ document.body.dataset.pin=id;
+ const lbl=el.textContent.trim();
+ if(btn.textContent!==lbl)btn.textContent=lbl;
+ btn.disabled=!!el.disabled;
+ btn.setAttribute("aria-label",lbl);
+}
+/* ===== settings sheet ===== */
+function openSettings(){
+ if(!room)return;
+ settingsDraft={...defaultSettings(),...room.settings};
+ settingsOpen=true;
+ $("settingsSheet").hidden=false;
+ document.body.classList.add("sheetLock");
+ renderSettingsSheet(true);
+ const done=$("settingsDone");if(done)done.focus();
+}
+function closeSettings(commit){
+ if(!settingsOpen)return;
+ const draft=settingsDraft;
+ settingsOpen=false;settingsDraft=null;
+ $("settingsSheet").hidden=true;$("settingsBody").innerHTML="";
+ if(!stratSheetOpen)document.body.classList.remove("sheetLock");
+ const btn=$("settingsBtn");if(btn)btn.focus();
+ if(commit&&draft&&room&&actingHost(room)&&room.phase==="lobby"){
+  const s=clone(draft);
+  mutate(x=>{x.settings=s;return true;});
+ }
+}
+function renderSettingsSheet(force){
+ if(!settingsOpen)return;
+ const body=$("settingsBody");if(!body)return;
+ const ae=document.activeElement;
+ /* don't clobber an in-progress slider drag / open select on re-render */
+ if(!force&&ae&&body.contains(ae)&&(ae.type==="range"||ae.tagName==="SELECT"))return;
+ const keepScroll=body.scrollTop,focusId=ae&&body.contains(ae)?ae.id:null;
+ body.innerHTML=room?settingsHTML(room):"<h2>⚙ Settings</h2><p class=\"hint\">No room.</p>";
+ body.scrollTop=keepScroll;
+ const seg=$("modeSeg");
+ if(seg)seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  if(!settingsDraft)return;settingsDraft.mode=b.dataset.mode;
+  seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
+ const varEl=$("setVar");
+ if(varEl)varEl.oninput=()=>{if(!settingsDraft)return;
+  settingsDraft.variance=+varEl.value;
+  const v=$("setVarVal");if(v)v.textContent=(+varEl.value).toFixed(1);};
+ const diffEl=$("setDiff");
+ if(diffEl)diffEl.onchange=()=>{if(settingsDraft)settingsDraft.diff=+diffEl.value;};
+ const stratEl=$("setStrat");
+ if(stratEl)stratEl.onchange=()=>{if(settingsDraft)settingsDraft.strat=stratEl.checked;};
+ const extEl=$("setExt");
+ if(extEl)extEl.onchange=()=>{if(settingsDraft)settingsDraft.ext=extEl.checked;};
+ if(focusId){const f=$(focusId);if(f)f.focus();}
+}
+/* ===== strategy sheet (mobile) ===== */
+function openStratSheet(sel){
+ if(stratSheetOpen||!room)return;
+ const cur=sel.value;
+ $("stratBody").innerHTML=`<h2>Strategy</h2>
+  <p class="hint">Pick one strategy for your team. It locks when the simulation starts.</p>
+  ${Object.entries(STRATS).map(([k,v])=>`<button type="button" class="stratRow ${k===cur?"cur":""}" data-stratval="${k}">
+   <b>${esc(v.label)}${k===cur?" ✓":""}</b><small>${esc(STRAT_DESC[k]||"")}</small></button>`).join("")}`;
+ stratSheetOpen=true;
+ $("stratSheet").hidden=false;
+ document.body.classList.add("sheetLock");
+ document.querySelectorAll("[data-stratval]").forEach(b=>b.onclick=()=>{
+  const val=b.dataset.stratval;
+  closeStratSheet();
+  mutate(x=>{if(x.players&&x.players[me])x.players[me].strat=val;return true;});});
+ const cancel=$("stratCancel");if(cancel)cancel.focus();
+}
+function closeStratSheet(){
+ if(!stratSheetOpen)return;
+ stratSheetOpen=false;
+ $("stratSheet").hidden=true;$("stratBody").innerHTML="";
+ if(!settingsOpen)document.body.classList.remove("sheetLock");
+ const sel=document.querySelector("[data-strat]");if(sel)sel.focus();
+}
 function wireRoom(){
- const r=room;if(!r)return;
+ const r=room;
  const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn;};
+ document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>setTab(b.dataset.goto));
+ document.querySelectorAll("[data-subtab]").forEach(b=>b.onclick=()=>{
+  if(tab==="draft")draftSub=b.dataset.subtab;else if(tab==="sim")simSub=b.dataset.subtab;
+  render();});
+ if(!r)return;
+ on("settingsBtn",openSettings);
  on("leaveBtn",leaveRoom);
  on("readyBtn",()=>mutate(x=>{if(x.players&&x.players[me])x.players[me].ready=!x.players[me].ready;return true;}));
  on("addBotBtn",()=>mutate(x=>{const ps=playersArr(x);if(ps.length>=8)return false;
@@ -719,15 +1116,6 @@ function wireRoom(){
  document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{
   if(!selPlayer)return;const slot=b.dataset.slot,p=clone(selPlayer);selPlayer=null;
   mutate(x=>applyPick(x,me,p,slot));});
- const seg=$("modeSeg");
- if(seg)seg.querySelectorAll("button").forEach(b=>b.onclick=()=>mutate(x=>{
-  x.settings={...defaultSettings(),...x.settings,mode:b.dataset.mode};return true;}));
- const bindSet=(id,fn)=>{const el=$(id);if(el)el.onchange=()=>mutate(x=>{
-  x.settings={...defaultSettings(),...x.settings};fn(x.settings,el);return true;});};
- bindSet("setVar",(s,el)=>s.variance=+el.value);
- bindSet("setDiff",(s,el)=>s.diff=+el.value);
- bindSet("setStrat",(s,el)=>s.strat=el.checked);
- bindSet("setExt",(s,el)=>s.ext=el.checked);
 }
 function randomSpin(r){
  const year=YEARS[Math.floor(Math.random()*YEARS.length)];
@@ -872,7 +1260,7 @@ function renderScoreboard(){
  if(sbState==="ready"&&sbRows.length){
   html+=`<div class="tabw"><table><tr><th>#</th><th>Player</th><th class="r">Legacy</th><th class="r">Games</th><th class="r">Titles</th></tr>
   ${sbRows.slice(0,20).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td>
-   <td class="r"><b>${r.pts}</b></td><td class="r">${r.games}</td><td class="r">${r.titles}</td></tr>`).join("")}</table></div>`;
+   <td class="r score">${r.pts}</td><td class="r">${r.games}</td><td class="r">${r.titles}</td></tr>`).join("")}</table></div>`;
  }else if(sbState==="ready"){
   html+=`<p class="hint">No online games recorded yet — finish a room game to get on the board.</p>`;
  }else if(sbState==="unavailable"){
@@ -884,7 +1272,7 @@ function renderScoreboard(){
   if(local.length)html+=`<h3>This device (demo games)</h3><div class="tabw"><table>
    <tr><th>#</th><th>Player</th><th class="r">Legacy</th><th class="r">Games</th><th class="r">Titles</th></tr>
    ${local.slice(0,10).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td>
-    <td class="r"><b>${r.pts}</b></td><td class="r">${r.games}</td><td class="r">${r.titles}</td></tr>`).join("")}</table></div>`;
+    <td class="r score">${r.pts}</td><td class="r">${r.games}</td><td class="r">${r.titles}</td></tr>`).join("")}</table></div>`;
  }catch(e){}
  el.innerHTML=html;
 }
@@ -902,6 +1290,39 @@ $("createBtn").onclick=createRoom;
 $("joinBtn").onclick=()=>joinRoom($("joinCode").value);
 $("joinCode").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom($("joinCode").value);});
 $("demoBtn").onclick=startDemo;
+$("sbToggle").onclick=()=>{sbOpen=!sbOpen;renderHome();};
+document.querySelectorAll("#tabs [data-tab]").forEach(btn=>{
+ btn.addEventListener("pointerdown",e=>e.preventDefault());
+ btn.addEventListener("click",()=>setTab(btn.dataset.tab));});
+$("pinBtn").onclick=()=>{
+ const id=document.body.dataset.pin,el=id?$(id):null;
+ if(el&&!el.disabled)el.click();};
+$("settingsCancel").onclick=()=>closeSettings(false);
+$("settingsDone").onclick=()=>closeSettings(true);
+document.querySelector("[data-close-settings]").onclick=()=>closeSettings(false);
+$("stratCancel").onclick=closeStratSheet;
+document.querySelector("[data-close-strat]").onclick=closeStratSheet;
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Escape")return;
+ if(stratSheetOpen)closeStratSheet();
+ else if(settingsOpen)closeSettings(false);});
+/* Mobile strategy select: swallow the tap and open the full-screen sheet
+   instead of the native picker. Desktop keeps the native dropdown. */
+["pointerdown","pointerup","click"].forEach(type=>{
+ document.addEventListener(type,e=>{
+  if(!mqMobile.matches)return;
+  const sel=e.target.closest?e.target.closest("select[data-strat]"):null;
+  if(!sel)return;
+  e.preventDefault();e.stopPropagation();
+  if(type==="pointerdown")openStratSheet(sel);
+ },true);});
+document.addEventListener("focusin",e=>{
+ if(!mqMobile.matches)return;
+ const sel=e.target.closest?e.target.closest("select[data-strat]"):null;
+ if(sel&&sel.blur)sel.blur();},true);
+if(mqMobile.addEventListener)mqMobile.addEventListener("change",()=>{
+ if(!mqMobile.matches)closeStratSheet();
+ syncPin();});
 const params=new URLSearchParams(location.search);
 if(params.get("room"))$("joinCode").value=params.get("room").toUpperCase();
 render();loadScoreboard();
