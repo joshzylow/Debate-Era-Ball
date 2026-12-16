@@ -32,9 +32,58 @@ dialog::backdrop{background:#0008}.sheet{padding:18px;max-height:82dvh;overflow:
 .headbar .card{margin:0;padding:8px 12px;white-space:nowrap}.roomgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.room{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--fill)}.room.me{outline:3px solid var(--ok);background:var(--okb)}.room h4{margin:0 0 8px}.cellp{border-top:1px solid var(--line);padding:6px 0}.cellp.me{font-weight:800}.sv{display:flex;justify-content:space-between;gap:8px}.arr{font-weight:800}.sgrp{border-top:1px solid var(--line);padding:10px 0}.sopt{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.sopt small{display:block;color:var(--soft)}.sopt input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}.dis{opacity:.5}.presetmodes{display:flex}.presetmodes button{flex:1}.log{white-space:pre-line}.sel{outline:3px solid var(--pri)}
 @media(min-width:701px){nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}body{padding-top:56px;padding-bottom:90px}#pin{left:auto;right:max(16px,4vw);bottom:18px;min-width:320px}}
 .burnbar{height:12px;background:var(--fill);border:1px solid var(--line);border-radius:99px;overflow:hidden;min-width:140px}.burnbar i{display:block;height:100%}.partnergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-@media(min-width:900px){body{padding:64px 0 110px}.wrap{max-width:1240px}nav.tabs{top:0;bottom:auto;height:52px;border-top:0;border-bottom:1px solid var(--line);padding:0 max(16px,4vw)}nav.tabs button{flex:0 0 180px;font-size:17px}nav.tabs button.on{box-shadow:inset 0 -3px var(--pri)}#pin{left:auto;right:max(24px,4vw);width:360px;bottom:24px}.grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.partnergrid{grid-template-columns:repeat(3,1fr)}.headbar{overflow:visible;flex-wrap:wrap}.headbar .card{margin:0}.hero{padding:34px}.card{padding:20px}}
+header.nav{display:none}
+@media(min-width:900px){
+ body{padding:0 0 40px}
+ nav.tabs{display:none}
+ header.nav{display:block;background:var(--nav);border-bottom:1px solid var(--line);padding:16px 0 14px}
+ header.nav .ttl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+ header.nav h1{font-size:36px;font-weight:800;display:flex;align-items:center;gap:12px}
+ header.nav h1 .eye{display:block;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none}
+ header.nav p{margin:4px 0 0;color:var(--soft);font-size:15px}
+ .moderow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+ .moderow .spacer{flex:1}
+ #desk-status{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+ #pin{position:static;width:auto;min-width:280px;min-height:48px;box-shadow:none}
+ .wrap{max-width:1320px}
+ .deskgrid{display:grid;gap:20px;align-items:start;padding:20px 0 40px}
+ .deskgrid>section{min-width:0}
+ .deskgrid>section>.card{margin:0 0 16px}
+ .deskgrid .grid>.card{margin:0}
+ body[data-phase="create"] .deskgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"menu"}
+ body[data-phase="create"] #tab-career,body[data-phase="create"] #tab-season{display:none}
+ body[data-phase="apply"][data-club="0"] .deskgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"menu"}
+ body[data-phase="apply"][data-club="0"] #tab-career,body[data-phase="apply"][data-club="0"] #tab-season{display:none}
+ body[data-phase="apply"][data-club="1"] .deskgrid{grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);grid-template-areas:"menu career"}
+ body[data-phase="apply"][data-club="1"] #tab-season{display:none}
+ body[data-phase="career"] .deskgrid{grid-template-columns:minmax(0,1.45fr) minmax(360px,1fr);grid-template-areas:"season career"}
+ body[data-phase="career"] #tab-menu{display:none}
+ #tab-menu{grid-area:menu}#tab-career{grid-area:career}#tab-season{grid-area:season}
+ .hero{padding:22px 26px;margin:0 0 16px}.hero h1{font-size:34px}
+ .card{padding:18px}
+ body[data-phase="create"] #tab-menu .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body[data-phase="apply"] #tab-menu .grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+ #tab-career .grid{grid-template-columns:1fr}
+ #tab-season .grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+ .partnergrid{grid-template-columns:repeat(3,1fr)}
+ .roomgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sticky{display:none}
+ .subtabs{display:none}
+ .deskhide{display:none}
+ .livegrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);gap:16px;align-items:start}
+ .livegrid .card{margin:0 0 16px}
+ .tgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);gap:18px;align-items:start}
+ .scrollx table{min-width:0}
+ table{font-size:14.5px}
+ #toast{bottom:28px}
+}
 </style></head><body>
-<div class="wrap">
+<header class="nav"><div class="wrap">
+<div class="ttl"><h1><span class="eye"></span>MyPlayer Era Ball</h1><span class="soft small">v10</span></div>
+<p>One speaker. One club. Trials, politics, majors — round by round.</p>
+<div class="moderow"><span id="desk-status"></span><span class="spacer"></span><span id="desk-actions"></span><button class="btn-s" onclick="openSettings()">⚙ Settings</button></div>
+</div></header>
+<div class="wrap deskgrid">
 <section id="tab-menu"></section><section id="tab-career" hidden></section><section id="tab-season" hidden></section>
 </div>
 <button id="pin" class="btn-p" hidden></button><div id="toast" hidden></div>
@@ -165,10 +214,10 @@ function normalizeSave(){
  if(fresh){G.club=fresh;G.clubName=fresh[0]}
  if(G.phase==="career"&&!G.club)G.phase="create";
  if(!["create","apply","career"].includes(G.phase))G.phase=G.club?"career":"create";
- G.v=8;
+ G.v=10;
 }
-function save(){try{if(G)G.v=8;localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
-function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:8,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
+function save(){try{if(G)G.v=10;localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
+function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:10,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
  attrs:{base:rollBase(),ceil:rollCeil(),like:rollLike()},background:rollBackground(),rerolls:{base:RESPINS[prevDiff],ceil:RESPINS[prevDiff],like:RESPINS[prevDiff],bg:RESPINS[prevDiff]},respinUsed:{base:0,ceil:0,like:0,bg:0},appNames:[],offerNames:[],clubName:null,style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
  apps:[],offers:[],club:null,avg:0,form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,goals:[],elig:{worlds:0,region:0},degreeDone:false,masters:false,
  stage:"train1",log:[],seasonLog:[],prep:[],prepTarget:4,ill:false,trials:null,teams:{region:null,worlds:null},failureChoices:{},majors:[],live:null,set:{preset:'default',theme:'system',fast:false,show:false,ext:true,extOxf:true,extPri:false,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:false,adv:true,botDiff:prevDiff.toLowerCase(),var:1,chem:false,strat:true,stratIn:true,riv:false,teamDiff:false,era:true,yf:2020,yt:2026,shop:false,judges:true,bridge:true,cap:true,mem:true},diff:prevDiff,prove:0,retired:false};G.avg=effAttrs().base;save();render()}
@@ -608,6 +657,21 @@ function endSeason(){
  G.year++;G.season++;startSeason();tab="season";render();
 }
 /* ---------- rendering ---------- */
+const deskMQ=(typeof matchMedia!=="undefined")?matchMedia("(min-width:900px)"):{matches:false,addEventListener(){}};
+const isDesk=()=>deskMQ.matches;
+if(deskMQ.addEventListener)deskMQ.addEventListener("change",()=>render());
+function deskSummary(){
+ let el=$("#desk-status");if(!el)return;
+ if(!G){el.innerHTML=`<span class="chip">New player</span>`;return}
+ if(G.phase==="create"){el.innerHTML=`<span class="chip">Creation</span><span class="chip">${esc(G.region)}</span><span class="chip">Start ${G.startYear}</span><span class="chip">${esc(G.diff)}</span>`;return}
+ if(G.phase==="apply"){el.innerHTML=`<span class="chip">${G.applyKind==="masters"?"Masters applications":"University applications"}</span><span class="chip">Selected ${G.apps.length}/5</span><span class="chip">Strength <span class="green">${r1(appStrength())}</span></span>`;return}
+ el.innerHTML=`<span class="chip"><b>${esc(G.name||"You")}</b> · ${esc(G.club?G.club[0]:"")} ${G.year}</span><span class="chip">Season ${G.season} · ${stageLabel()}</span><span class="chip">Avg <span class="green">${r1(G.avg)}</span></span><span class="chip">Ceiling ${effAttrs().ceil}</span><span class="chip">Likeability ${effAttrs().like}</span><span class="chip">Burnout ${Math.round(G.burnout)}</span><span class="chip">Legacy <span class="green">${G.legacy}</span></span><span class="chip">Eligibility W ${G.elig.worlds}/4 · ${G.region==="Europe"?"Euros":"ABP"} ${G.elig.region}/4</span>`;
+}
+function placePin(){
+ let p=$("#pin");if(!p)return;
+ if(isDesk()){let a=$("#desk-actions");if(a&&p.parentNode!==a)a.appendChild(p)}
+ else if(p.parentNode!==document.body){document.body.insertBefore(p,$("#toast"))}
+}
 function setTab(t){scrolls[tab]=scrollY;tab=t;render();scrollTo(0,scrolls[t]||0)}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 let toastTimer=null;
@@ -635,21 +699,24 @@ function render(){
  let keepScroll=(typeof scrollY!=="undefined")?scrollY:0;
  if(G){G.background=G.background||{name:"No background",base:0,ceil:0,like:0,desc:"A blank slate."};G.rerolls=G.rerolls||{base:3,ceil:3,like:3,bg:3};if(G.rerolls.bg===undefined)G.rerolls.bg=3;G.prep=G.prep||[]}
  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
- ["menu","career","season"].forEach(t=>$("#tab-"+t).hidden=t!==tab);
- if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v9 · round-by-round Era Ball sim</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
- renderMenu();renderCareer();renderSeason();if(tab==='career')pin(null);
- if(keepScroll&&tab==="season")scrollTo(0,keepScroll);
+ document.body.dataset.phase=G?G.phase:"create";document.body.dataset.club=(G&&G.club)?"1":"0";
+ ["menu","career","season"].forEach(t=>$("#tab-"+t).hidden=isDesk()?false:t!==tab);
+ placePin();deskSummary();
+ if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v10 · round-by-round Era Ball sim</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
+ renderMenu();renderCareer();renderSeason();if(tab==='career'&&!isDesk())pin(null);
+ deskSummary();
+ if(keepScroll&&tab==="season"&&!isDesk())scrollTo(0,keepScroll);
 }
 function renderMenu(){
  let el=$("#tab-menu");
  if(G.phase==="create"){
   let ea=effAttrs(),resp=RESPINS[G.diff];
-  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v9</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
+  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v10</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
   <div class="card"><div class="row"><label>Name <input id="nm" value="${esc(G.name)}" placeholder="Your name"></label>
   <label>Region <select id="reg"><option ${G.region==="Asia"?"selected":""}>Asia</option><option ${G.region==="Europe"?"selected":""}>Europe</option></select></label>
   <label>Start year <select id="yr">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
   <label>Difficulty <select id="cdiff" ${spinning?"disabled":""} onchange="setCreateDiff(this.value)">${["Easy","Normal","Hard","Elite"].map(d=>`<option ${d===G.diff?"selected":""}>${d}</option>`).join("")}</select></label>
-  <button class="btn-s" onclick="openSettings()">⚙ Settings</button></div>
+  <button class="btn-s deskhide" onclick="openSettings()">⚙ Settings</button></div>
   <p class="soft small">Respins per attribute: <b>${resp>100?"∞ (Easy)":resp}</b>. Difficulty also shifts field strength.</p></div>
   <div class="grid">${[["base","Base talent",ea.base],["ceil","Growth ceiling",ea.ceil],["like","Likeability",ea.like]].map(([k,l,v])=>`
    <div class="card attrcard"><div class="soft">${l}</div><div class="reel" id="reel-${k}"><div class="big green">${v}</div></div><button class="btn-o" ${G.rerolls[k]&&!spinning?"":"disabled"} onclick="reroll('${k}')">🎰 Respin (${G.rerolls[k]>100?"∞":G.rerolls[k]+" left"})</button></div>`).join("")}
@@ -661,17 +728,17 @@ function renderMenu(){
  if(G.phase==="apply"){
   let clubs=CLUBS[G.region];
   el.innerHTML=`<div class="hero"><h1>${G.applyKind==="masters"?"Masters applications":"University applications"}</h1><p>Pick 5. The best schools are hard admits. The weakest five are always open, and one offer is guaranteed.</p></div>
-  <div class="card row spread"><span>Strength <span class="green">${r1(appStrength())}</span> · Selected ${G.apps.length}/5</span><span class="row"><button class="btn-s" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></span></div>
+  <div class="card row spread"><span>Strength <span class="green">${r1(appStrength())}</span> · Selected ${G.apps.length}/5</span><span class="row"><button class="btn-s deskhide" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></span></div>
   <div class="grid">${clubs.map((c,i)=>{let b=baseline(c),ok=appEligible(i),sel=G.apps.includes(i);return `<div class="card ${sel?"sel":""}"><h3>${esc(c[0])}</h3>
    <p class="soft small">${clubTier(c)} · application baseline ${b}${ok&&appStrength()<b?" · always open":""}</p><button class="${sel?"btn-p":"btn-o"}" ${ok&&!G.offers.length?"":"disabled"} onclick="toggleApp(${i})">${sel?"Selected":ok?"Apply":"Strength too low"}</button></div>`}).join("")}</div>
   ${G.offers.length?`<div class="card"><h2>Offers</h2><div class="row">${G.offers.map(i=>`<button class="btn-p" onclick="acceptOffer(${i})">${esc(clubs[i][0])}</button>`).join("")}</div></div>`:""}`;
   pin(G.offers.length?null:"Submit applications",G.offers.length?null:submitApps);return;
  }
- el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v9</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
+ el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v10</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
  <div class="card row"><button class="btn-o" onclick="setTab('career')">Career</button>
- <button class="btn-s" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></div>
+ <button class="btn-s deskhide" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></div>
  ${header()}`;
- pin(G.retired?"View career card →":"Go to Season →",()=>setTab("season"));
+ if(!isDesk())pin(G.retired?"View career card →":"Go to Season →",()=>setTab("season"));
 }
 function captureCreateInputs(){if(G&&G.phase==="create"){let nm=$("#nm"),reg=$("#reg"),yr=$("#yr");if(nm&&nm.value)G.name=nm.value.trim();if(reg&&reg.value)G.region=reg.value;if(yr&&yr.value){G.startYear=+yr.value;G.year=G.startYear}}}
 function setCreateDiff(d){if(spinning)return;captureCreateInputs();G.diff=d;G.respinUsed=G.respinUsed||{base:0,ceil:0,like:0,bg:0};for(const k of["base","ceil","like","bg"])G.rerolls[k]=Math.max(0,RESPINS[d]-(G.respinUsed[k]||0));save();render()}
@@ -693,7 +760,7 @@ function submitApps(){
 function acceptOffer(i){if(G.phase!=="apply"||!G.offers.includes(i))return;G.club=CLUBS[G.region][i];G.clubName=G.club[0];G.phase="career";G.apps=[];G.offers=[];G.appNames=[];G.offerNames=[];G.coach=pick(COACHES);startSeason();tab="season";render()}
 function renderCareer(){
  let el=$("#tab-career"); if(!G.club){el.innerHTML=`<div class="card">Create your player and accept a university offer first.</div>`;return}
- let applyBanner=G.phase==="apply"?`<div class="card"><b>Applications open.</b> Your next club is chosen in the Menu tab; the roster below is your previous club.</div>`:"";
+ let applyBanner=G.phase==="apply"?`<div class="card"><b>Applications open.</b> Pick your next club from the applications; the roster below is your previous club.</div>`:"";
  let rels=Object.entries(G.rel).sort((a,b)=>b[1]-a[1]);
  el.innerHTML=`${applyBanner}${header()}
  <div class="grid"><div class="card"><h2>Character</h2><p>Base ${effAttrs().base} · Ceiling ${effAttrs().ceil} · Likeability ${effAttrs().like}<br>Background: <b>${esc(G.background.name)}</b> — ${esc(G.background.desc)}<br>Current avg <span class="green">${r1(G.avg)}</span> · Form ${r2(G.form)} · Burnout ${Math.round(G.burnout)}</p>
@@ -713,14 +780,14 @@ function tourneyCard(res){
  return `<div class="card"><h2>${esc(res.name)} · Era Ball sim</h2>
  <p>${res.field} teams · ${res.roundsCount} power-paired rounds · break ${res.breakSize} · with <b>${esc(res.partner)}</b><br>
  <span class="green">${res.pts} pts</span> · rank ${res.rank}/${res.field} · <b>${esc(res.finish)}</b> · your avg <span class="green">${res.yourAvg}</span> (speaker #${res.speakerRank})${res.legacy?` · legacy +${res.legacy}`:""}</p>
- <h3>Your rooms</h3>${res.rounds.map(r=>`<p style="margin:12px 0 4px"><b>Round ${r.r}</b> <span class="small soft"><span class="chairc">C</span>${r.judges.map(esc).join(", ")}</span></p>
+ <div class="tgrid"><div><h3>Your rooms</h3>${res.rounds.map(r=>`<p style="margin:12px 0 4px"><b>Round ${r.r}</b> <span class="small soft"><span class="chairc">C</span>${r.judges.map(esc).join(", ")}</span></p>
   <div class="scrollx"><table><tr><th>Pos</th><th>Team · speaks</th><th>Pts</th><th>Team spk</th></tr>${roomRows(r)}</table></div>`).join("")}
- <h3>Standings</h3><div class="scrollx"><table><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th><th>Rounds</th></tr>
+ </div><div><h3>Standings</h3><div class="scrollx"><table><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th><th>Rounds</th></tr>
  ${(res.standings||[]).map(t=>`<tr class="${t.you?"me":""} ${t.rank===res.breakSize?"breakline":""}"><td>${t.rank}</td><td>${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""}</td><td class="green">${t.pts}</td><td>${t.spk}</td><td class="small">${(t.res||[]).join(" ")}</td></tr>`).join("")}</table></div>
  <p class="soft small">Green line marks the break (${res.breakSize}).</p>
  <h3>Speaker tab</h3><div class="scrollx"><table><tr><th>#</th><th>Speaker</th><th>Team</th><th>Avg</th></tr>
  ${(res.speakerTab||[]).map(x=>`<tr class="${x.you?"me":""}"><td>${x.rank}</td><td>${x.you?"<b>":""}${esc(x.name)}${x.you?"</b>":""}</td><td>${esc(x.team)}</td><td class="green">${x.avg}</td></tr>`).join("")}</table></div>
- ${res.bracket&&res.bracket.length?`<h3>Break bracket</h3>${res.bracket.map(b=>`<p style="margin:12px 0 4px"><b>${esc(b.stage)}</b></p>
+ </div></div>${res.bracket&&res.bracket.length?`<h3>Break bracket</h3>${res.bracket.map(b=>`<p style="margin:12px 0 4px"><b>${esc(b.stage)}</b></p>
   ${b.rooms.map(rv=>`<p class="small soft" style="margin:6px 0 2px"><span class="chairc">C</span>${rv.judges.map(esc).join(", ")}</p>
   <div class="scrollx"><table><tr><th>Pos</th><th>Team · speaks</th><th>Pts</th><th>Team spk</th></tr>${roomRows(rv)}</table></div>`).join("")}`).join("")}`:""}
  </div>`;
@@ -769,34 +836,43 @@ function liveCard(){
  <p>${L.teams.length} teams · ${fmt.R} power-paired rounds · break ${fmt.brk} · with <b>${esc(L.partner)}</b><br>
  Your team <b>${esc(you.name)}</b> · <span class="green">${you.pts} pts</span>${L.roundsPlayed?` · rank ${you.rank||"-"}/${L.teams.length}`:""}${L.finish&&L.phase!=="draw"?` · <b>${esc(L.finish)}</b>`:""}</p>
  <div class="subtabs">${views.map(([v,l])=>`<button class="${liveView===v?"btn-p":"btn-s"}" data-act="live-view" data-v="${v}">${l}</button>`).join("")}
- <button class="btn-s" onclick="openSettings()">⚙ Settings</button></div></div>`;
- if(liveView==="standings"){
-  let rows=L.history.length?L.history[L.history.length-1].standings:standingsOf(L.teams).map(t=>({rank:t.rank,name:t.name,pts:t.pts,spk:t.spk,you:!!t.you,res:t.res}));
-  h+=`<div class="card"><h3>Standings${L.roundsPlayed?` after round ${L.roundsPlayed}`:""}</h3>${standingsTable(rows,fmt.brk)}</div>`;
- }else if(liveView==="speakers"){
-  let rows=speakerTabOf(L);let ys=rows.find(x=>x.you);
-  h+=`<div class="card"><h3>Speaker tab</h3>${speakersTable([...rows.slice(0,20),...(ys&&ys.rank>20?[ys]:[])])}</div>`;
- }else if(liveView==="result"&&(L.phase==="result"||L.phase==="elimResult"||L.phase==="done"||L.phase==="break")){
-  if(L.phase==="elimResult"||L.phase==="done"){
-   let b=L.bracket[L.bracket.length-1];
-   if(b)h+=`<div class="card"><h3>${esc(b.stage)} results</h3>${resultRoomsTable(b.rooms)}</div>`;
-  }
+ <button class="btn-s deskhide" onclick="openSettings()">⚙ Settings</button></div></div>`;
+ let srows=L.history.length?L.history[L.history.length-1].standings:standingsOf(L.teams).map(t=>({rank:t.rank,name:t.name,pts:t.pts,spk:t.spk,you:!!t.you,res:t.res}));
+ let standCard=`<div class="card"><h3>Standings${L.roundsPlayed?` after round ${L.roundsPlayed}`:""}</h3>${standingsTable(srows,fmt.brk)}</div>`;
+ let spkRows=speakerTabOf(L);let ys=spkRows.find(x=>x.you);
+ let speakCard=`<div class="card"><h3>Speaker tab</h3>${speakersTable([...spkRows.slice(0,20),...(ys&&ys.rank>20?[ys]:[])])}</div>`;
+ let resultMain="";
+ if(L.phase==="elimResult"||L.phase==="done"){
+  let b=L.bracket[L.bracket.length-1];
+  if(b)resultMain+=`<div class="card"><h3>${esc(b.stage)} results</h3>${resultRoomsTable(b.rooms)}</div>`;
+ }
+ if(L.history.length){let last=L.history[L.history.length-1];
+  resultMain+=`<div class="card"><h3>Round ${last.r} results — all rooms</h3>${resultRoomsTable(last.rooms)}</div>`}
+ if(L.bracket.length>1||(L.phase==="done"&&L.bracket.length))resultMain+=`<div class="card"><h3>Bracket</h3>${L.bracket.map(b=>`<p><b>${esc(b.stage)}</b></p>${resultRoomsTable(b.rooms)}`).join("")}</div>`;
+ if(L.phase==="done"&&L.result)resultMain+=`<div class="card"><h3>${esc(L.name)} — ${esc(L.result.finish)}</h3><p><span class="green">${L.result.pts} pts</span> · rank ${L.result.rank}/${L.result.field} · your avg <span class="green">${L.result.yourAvg}</span> (speaker #${L.result.speakerRank}) · legacy +${L.result.legacy}</p></div>`;
+ let drawMain="";
+ if(L.phase==="draw"||L.phase==="elimDraw"){
+  let seat=yourSeat(L);
+  drawMain=`<div class="card"><h3>${L.phase==="elimDraw"?esc(L.elimStage):"Round "+L.round} draw</h3>
+  ${seat?`<div class="roomgrid">${drawRoomCard(L,seat.room)}</div>`:`<p class="soft">Your team is not in this draw${L.bye.length?" (bye / eliminated)":""} — simulate to see who advances.</p>`}
+  <h3 style="margin-top:14px">All rooms</h3><div class="scrollx"><table><tr><th>Room</th>${POS.map(x=>`<th>${x}</th>`).join("")}${G.set.judges?"<th>⚖</th>":""}</tr>
+  ${L.rooms.map((idxs,ri)=>`<tr class="${idxs.some(i=>L.teams[i].you)?"me":""}"><td>${ri+1}</td>${idxs.map(i=>{let t=L.teams[i];return `<td>${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""} <span class="soft small">${t.pts} pts</span><br><span class="small soft">${t.speakers.map(sp=>esc(sp.name)+(G.set.show?` <span class="green">${r1(sp.avg)}</span>`:"")).join(" · ")}</span></td>`}).join("")}
+  ${G.set.judges?`<td class="small"><span class="chairc">C</span>${L.judges[ri].names.map(esc).join(", ")}</td>`:""}</tr>`).join("")}</table></div></div>`;
+ }else if(L.phase==="break"){
+  drawMain=`<div class="card"><h3>${L.broke?"You broke! 🎉":"You did not break"}</h3><p>Rank ${you.rank}/${L.teams.length} · break ${fmt.brk}.</p>${isDesk()?"":standingsTable(L.history[L.history.length-1].standings,fmt.brk)}</div>`;
+ }
+ if(isDesk()){
+  let main=(L.phase==="draw"||L.phase==="elimDraw")?drawMain:(L.phase==="break"?drawMain+resultMain:resultMain||drawMain);
+  return h+`<div class="livegrid"><div>${main}</div><aside>${standCard}${speakCard}</aside></div>`;
+ }
+ if(liveView==="standings")h+=standCard;
+ else if(liveView==="speakers")h+=speakCard;
+ else if(liveView==="result"&&(L.phase==="result"||L.phase==="elimResult"||L.phase==="done"||L.phase==="break")){
+  h+=resultMain;
   if(L.history.length){let last=L.history[L.history.length-1];
-   h+=`<div class="card"><h3>Round ${last.r} results — all rooms</h3>${resultRoomsTable(last.rooms)}</div>
-   <div class="card"><h3>Standings after round ${last.r}</h3>${standingsTable(last.standings,fmt.brk)}</div>`}
-  if(L.bracket.length>1||(L.phase==="done"&&L.bracket.length))h+=`<div class="card"><h3>Bracket</h3>${L.bracket.map(b=>`<p><b>${esc(b.stage)}</b></p>${resultRoomsTable(b.rooms)}`).join("")}</div>`;
-  if(L.phase==="done"&&L.result)h+=`<div class="card"><h3>${esc(L.name)} — ${esc(L.result.finish)}</h3><p><span class="green">${L.result.pts} pts</span> · rank ${L.result.rank}/${L.result.field} · your avg <span class="green">${L.result.yourAvg}</span> (speaker #${L.result.speakerRank}) · legacy +${L.result.legacy}</p></div>`;
- }else{ // draw view
-  if(L.phase==="draw"||L.phase==="elimDraw"){
-   let seat=yourSeat(L);
-   h+=`<div class="card"><h3>${L.phase==="elimDraw"?esc(L.elimStage):"Round "+L.round} draw</h3>
-   ${seat?`<div class="roomgrid">${drawRoomCard(L,seat.room)}</div>`:`<p class="soft">Your team is not in this draw${L.bye.length?" (bye / eliminated)":""} — simulate to see who advances.</p>`}
-   <h3 style="margin-top:14px">All rooms</h3><div class="scrollx"><table><tr><th>Room</th>${POS.map(x=>`<th>${x}</th>`).join("")}${G.set.judges?"<th>⚖</th>":""}</tr>
-   ${L.rooms.map((idxs,ri)=>`<tr class="${idxs.some(i=>L.teams[i].you)?"me":""}"><td>${ri+1}</td>${idxs.map(i=>{let t=L.teams[i];return `<td>${t.you?"<b>":""}${esc(t.name)}${t.you?"</b>":""} <span class="soft small">${t.pts} pts</span><br><span class="small soft">${t.speakers.map(sp=>esc(sp.name)+(G.set.show?` <span class="green">${r1(sp.avg)}</span>`:"")).join(" · ")}</span></td>`}).join("")}
-   ${G.set.judges?`<td class="small"><span class="chairc">C</span>${L.judges[ri].names.map(esc).join(", ")}</td>`:""}</tr>`).join("")}</table></div></div>`;
-  }else if(L.phase==="break"){
-   h+=`<div class="card"><h3>${L.broke?"You broke! 🎉":"You did not break"}</h3><p>Rank ${you.rank}/${L.teams.length} · break ${fmt.brk}.</p>${standingsTable(L.history[L.history.length-1].standings,fmt.brk)}</div>`;
-  }else{h+=`<div class="card"><p>Use Results / Standings / Speaker tab above.</p></div>`}
+   h+=`<div class="card"><h3>Standings after round ${last.r}</h3>${standingsTable(last.standings,fmt.brk)}</div>`}
+ }else{
+  h+=drawMain||`<div class="card"><p>Use Results / Standings / Speaker tab above.</p></div>`;
  }
  return h;
 }
@@ -811,12 +887,12 @@ function livePin(){
  else pin(null);
 }
 function renderSeason(){
- let el=$("#tab-season"); if(G.phase!=="career"){el.innerHTML=`<div class="card">${G.phase==="apply"?"Applications are open — pick your five universities in the Menu tab.":"Create your player in the Menu tab first."}</div>`;if(tab==="season")pin(null);return}
- if(!G.club){el.innerHTML=`<div class="card">No club yet.</div>`;if(tab==="season")pin(null);return}
- if(G.live){el.innerHTML=header()+liveCard();if(tab==="season")livePin();return}
+ let el=$("#tab-season"); if(G.phase!=="career"){el.innerHTML=`<div class="card">${G.phase==="apply"?"Applications are open — pick your five universities.":"Create your player first."}</div>`;if(tab==="season"||(isDesk()&&G.phase==="career"))pin(null);return}
+ if(!G.club){el.innerHTML=`<div class="card">No club yet.</div>`;if(tab==="season"||(isDesk()&&G.phase==="career"))pin(null);return}
+ if(G.live){el.innerHTML=header()+liveCard();if(tab==="season"||isDesk())livePin();return}
  let body=`${header()}<div class="card"><h2>${G.year} season · ${stageLabel()}</h2><p class="log">${G.log.slice(-14).join("\n")}</p></div>`;
  if(G.retired){body+=`<div class="card"><h2>Career card</h2><p>${esc(G.name)} · ${esc(G.club[0])} · final avg <span class="green">${r1(G.avg)}</span> · legacy <span class="green">${G.legacy}</span></p>
-  <button class="btn-p" onclick="newGame()">New player</button></div>`;el.innerHTML=body;if(tab==="season")pin(null);return}
+  <button class="btn-p" onclick="newGame()">New player</button></div>`;el.innerHTML=body;if(tab==="season"||(isDesk()&&G.phase==="career"))pin(null);return}
  if(G.stage==="train1"||G.stage==="train2"){
   body+=`<div class="card"><h2>Training · ${G.ap} AP left</h2>${burnoutMeter()}${G.ap?"":'<p class="soft">No AP left this phase — use the button below to move on.</p>'}<div class="grid">${ACTIONS.map((a,i)=>`<div class="card"><h3>${a[0]}</h3><p class="soft small">${a[1]}</p>
    <button class="btn-o" ${G.ap?"":"disabled"} data-act="action" data-i="${i}">Do it (1 AP)</button></div>`).join("")}</div>
@@ -826,14 +902,14 @@ function renderSeason(){
      return `<div class="card" style="margin:0"><b>${esc(p.name)}</b><br><span class="soft small">Avg ${r1(p.avg)} · seniority ${p.senior} · relationship ${relOf(p.name)}</span><br>
      <span class="accept ${cls}">${ch}% likely to accept</span><br><button class="btn-o" ${G.ap?"":"disabled"} data-act="train-with" data-i="${pi}">Ask to train</button></div>`}).join("")}</div>`:""}
 </div>`;
-  el.innerHTML=body; if(tab==="season")pin(G.stage==="train1"?"Go to trials →":"Play majors →",nextStage); return;
+  el.innerHTML=body; if(tab==="season"||isDesk())pin(G.stage==="train1"?"Go to trials →":"Play majors →",nextStage); return;
  }
  if(G.stage==="prep"){
   let names=PREP[G.region];
   body+=`<div class="card"><h2>Prep tournaments</h2><p>${names.map((n,k)=>`<span class="chip">${k<G.prep.length?"✓ ":k>=G.prepTarget?"✕ ":""}${n}</span>`).join("")}</p>
   <p><b>How many prep tourneys?</b> Each costs burnout +9 and gives growth/form/relationship. Fewer = fresher for majors.</p><div class="row">${[0,1,2,3,4].map(n=>`<button class="${G.prepTarget===n?"btn-p":"btn-o"}" ${n<G.prep.length?"disabled":""} data-act="prep-count" data-n="${n}">${n}${n===0?" (skip)":""}</button>`).join("")}</div>${burnoutMeter()}<p class="soft small">52 teams · 5 power-paired rounds · break 16 to quarters · judged rooms, speaker tab. ${G.region==="Asia"?"Field drawn from actual Asian teams of the era.":"Field drawn from actual European teams of the era."}</p>
   <p>${G.seasonLog.join("<br>")||"Trials are done. Now prove it on the circuit."}</p></div>${tourneyCard(G.prep[G.prep.length-1])}`;
-  el.innerHTML=body; if(tab==="season")pin(G.prep.length<G.prepTarget?`Play ${names[G.prep.length]} →`:"Mid-season training →",nextStage); return;
+  el.innerHTML=body; if(tab==="season"||isDesk())pin(G.prep.length<G.prepTarget?`Play ${names[G.prep.length]} →`:"Mid-season training →",nextStage); return;
  }
  if(G.stage==="trials"){
   if(!G.trials)G.trials={region:null,worlds:null};
@@ -852,7 +928,7 @@ function renderSeason(){
      :`<div class="row">${[["judge","Judge majors","relationships + legacy"],["spectate","Spectate rounds","growth + form"],["train","Train","growth + trial boost, burnout up"]].map(([k,l,d])=>{if(!missed.includes(key))missed.push(key);return `<button class="btn-o" data-act="failure" data-key="${key}" data-k="${k}">${l}<br><span class="small soft">${d}</span></button>`}).join("")}</div>`):""}
    </div>`}
   el.innerHTML=body;
-  if(tab==="season"){
+  if(tab==="season"||isDesk()){
    if(pending)pin(`Run ${pending==="worlds"?"Worlds":regionLabel} trials →`,()=>runOneTrial(pending));
    else if(missed.length)pin(null);
    else pin("Play prep tournaments →",nextStage);
@@ -867,7 +943,7 @@ function renderSeason(){
    return `<p><b>${label}:</b> ${esc(G.club[0])} ${team.tier} with <b>${esc(team.partner)}</b> (${r1(team.partnerAvg)}). ${G.avg>=team.partnerAvg?"You are stronger — you pick strategy.":"Partner is stronger — they pick strategy."}
  Strategy is picked round by round in the draw${G.avg>=team.partnerAvg?" (you pick — you're stronger)":" (partner picks — they're stronger)"}.</p>`}).join("")+
   `<p>${G.majors.map(m=>m.line).join("<br>")}</p></div>${G.majors.map(m=>tourneyCard(m)).join("")}`;
-  el.innerHTML=body; if(tab==="season")pin(G.majors.length<2?(G.majors.length?"Play Worlds →":`Play ${regionLabel} →`):"End season →",nextStage); return;
+  el.innerHTML=body; if(tab==="season"||isDesk())pin(G.majors.length<2?(G.majors.length?"Play Worlds →":`Play ${regionLabel} →`):"End season →",nextStage); return;
  }
  el.innerHTML=body;
 }
