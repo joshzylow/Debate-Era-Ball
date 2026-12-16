@@ -832,7 +832,7 @@ const SHOP_ITEMS=[
  {k:"sweep",ic:"🎯",name:"Clean Sweep Wager",price:4,max:1,desc:"+12 if all three teams break (Extended: WUDC)."},
  {k:"doubler",ic:"✖️2",name:"Legacy Doubler",price:10,max:1,desc:"Next season's legacy doubled (bonus cap +20). Not season 5."},
  {k:"insurance",ic:"🛡️",name:"Break Insurance",price:3,max:1,desc:"+8 if no team breaks (Extended: WUDC)."},
- {k:"cryo",ic:"🧊",name:"Cryo Chamber",price:8,max:0,desc:"Seasons 2–5: a random retiree from last season returns."},
+ {k:"cryo",ic:"🧊",name:"Cryo Chamber",price:8,max:1,desc:"Seasons 2–5: a random retiree from last season returns."},
  {k:"steroids",ic:"💉",name:"Steroids",price:6,max:2,desc:"Advance one speaker a year. Not if retiring. Max 2/season."},
  {k:"trials",ic:"🧪",name:"Trials",price:3,max:1,desc:"See your six speakers' base speaks this season."}];
 const shopState=()=>ensureShop(A());
@@ -847,8 +847,8 @@ function bannedPair(a,b){
   const p=[a,b].sort().join("+");
   return p==="allin+rest"||p==="chaos+seppuku"||p==="risk+safe";
 }
-const cryoEligible=()=>{const C=TS().career,inSlots=new Set(C.slots.filter(Boolean).map(p=>norm(p.name)));
-  return (C.lastRetired||[]).filter(p=>p&&!inSlots.has(norm(p.name)));};
+const cryoEligible=()=>{const C=TS().career,slotSets=C.slots.filter(Boolean).map(p=>tokset(p.name)),banSets=(C.banned||[]).map(n=>tokset(n));
+  return (C.lastRetired||[]).filter(p=>{if(!p)return false;const ts=tokset(p.name);return !slotSets.some(u=>samePerson(u,ts))&&!banSets.some(u=>samePerson(u,ts));});};
 const steroidNext=p=>{if(!p||(G.cap&&(p.yrs||1)>=4))return null;let ny=nextYear(p.y),m=ny?lookup(ny,p.name):null,br=0;
   if(!m&&G.bridge){const y1=+yrOf(p.y)+1,b=(BRIDGE[p.name]||{})[y1];if(b){br=b[1];ny=`${tourOf(p.y)} ${y1}`;m={name:p.name,avg:b[0]/10,inst:p.inst};}}
   return m?{name:m.name,avg:m.avg,y:ny,inst:m.inst,bridge:br}:null;}; /* null = retiring next year */
@@ -862,6 +862,8 @@ function shopReason(it){
   if(!shopDraftPhase())return "Draft phase only";
   if(it.max&&n>=it.max)return it.max>1?`Max ${it.max} per season`:"Already owned this season";
   if(it.k==="dual"&&!G.strat)return "Requires Team strategy on (Settings)";
+  if(it.k==="dual"&&!G.adv&&!extOn())return "Needs Advanced sim or Extended season";
+  if((it.k==="reel"||it.k==="look")&&full())return "Roster full";
   if(["wager","sweep","insurance"].includes(it.k)&&extOn()&&!extList().some(d=>d.k==="wudc"))return "No WUDC stage this season";
   if(it.k==="look"&&G.show)return "Show scores is already on";
   if(it.k==="trials"&&G.show)return "Show scores is already on";
@@ -893,7 +895,7 @@ function shopOwned(it){
 let shopMsg="";
 function renderShop(){
   const c=CAREER(),C=TS().career,sh=shopState(),bank=shopBank();
-  const active=[sh.doublerActive&&"✖️2 Doubler active",sh.season.extraRespin&&`🎰 ${sh.season.extraRespin} respin token${sh.season.extraRespin===1?"":"s"}`,sh.season.dual&&"🧠 Dual",sh.season.wager&&"🏆 Wager",sh.season.sweep&&"🎯 Sweep",sh.season.insurance&&"🛡️ Insurance"].filter(Boolean);
+  const active=[sh.doublerActive&&"✖️2 Doubler active",sh.season.extraRespin&&`🎰 ${sh.season.extraRespin} respin token${sh.season.extraRespin===1?"":"s"}`,sh.season.dual&&"🧠 Dual",sh.season.wager&&"🏆 Wager",sh.season.sweep&&"🎯 Sweep",sh.season.insurance&&"🛡️ Insurance",sh.season.trials&&"🧪 Trials",sh.season.counts.cryo&&"🧊 Cryo",sh.season.steroids.length&&`💉 Steroids ×${sh.season.steroids.length}`].filter(Boolean);
   $("shopbody").innerHTML=
    `<div class="shopbank"><b>Bank: ${bank} pts</b> · Season ${C.si+1} of 5 · spent ${sh.totalSpent}${active.length?`<br>Active: ${active.join(" · ")}`:""}</div>`+
    `<p class="shopnote">Draft only. Spending comes off your final legacy.</p>`+
@@ -943,7 +945,7 @@ const shopTitleBrokeTeams=teams=>({title:teams.some(t=>t.ti===0),broke:teams.som
 function shopTitleBrokeExt(results){
   const main=(results||[]).find(r=>r.k==="wudc");
   const me=main&&main.per?main.per.me:null,det=(me&&me.det)||[];
-  return {title:!!(me&&me.title),broke:det.some(d=>d.ti<=5),allBreak:det.length===3&&det.every(d=>d.ti<=5)};
+  return {title:!!(me&&me.title),broke:!main||det.some(d=>d.ti<=5),allBreak:det.length===3&&det.every(d=>d.ti<=5)}; /* no WUDC stage: insurance must not auto-pay */
 }
 function shopPayouts(se,title,broke,allBreak,doublerBase){
   let adj=0;const notes=[];
@@ -994,7 +996,7 @@ function judgeBasePool(tours){
   const best=new Map();
   for(const p of ALLSP){
     if(!tours.includes(p.tour)||!inRange(p.y))continue;
-    const e=eff(p),n=norm(p.name),cur=best.get(n);
+    const e=p.avg,n=norm(p.name),cur=best.get(n); /* skill from base speaks */
     if(!cur||e>cur.avg)best.set(n,{name:p.name,inst:p.inst,avg:e,n});
   }
   const pool=[...best.values()].sort((a,b)=>a.avg-b.avg);
@@ -1008,7 +1010,7 @@ function judgePoolFor(sim){
   const field=new Set(),fl=new Set();
   for(const t of sim.T)for(const p of t.sp){const n=norm(p.name);field.add(n);const w=n.split(" ");if(w.length>1)fl.add(w[0]+"|"+w[w.length-1]);}
   const excl=base=>base.filter(p=>{if(field.has(p.n))return false;const w=p.n.split(" ");return !(w.length>1&&fl.has(w[0]+"|"+w[w.length-1]));});
-  pool=excl(judgeBasePool(TL()));
+  pool=excl(judgeBasePool(sim.tours||TL()));
   /* small pools (SG: ~96 unique speakers, nearly all in the field) cannot
      staff panels once the field is excluded — top up from all tours */
   if(pool.length<80)pool=excl(judgeBasePool(TOURS));
@@ -1049,10 +1051,11 @@ function assignJudges(sim,rooms,stage){
 }
 function judgeFooter(panel){
   if(!panel||!panel.m||!panel.m.length)return "";
-  const names=panel.m.map((p,i)=>`<span class="jname">${i===0?`<span class="chairc" title="Chair">C</span>`:""}${esc(p.name)}</span>`).join(", ");
+  const rest=panel.m.slice(1).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const names=[panel.m[0],...rest].map((p,i)=>`<span class="jname">${i===0?`<span class="chairc" title="Chair">C</span>`:""}${esc(p.name)}</span>`).join(", ");
   return `<div class="jfoot"><span class="jlab">⚖ Panel</span><span>${names}</span></div>`;
 }
-const judgeChip=panel=>panel&&panel.m&&panel.m.length?`<span class="jchip" title="Chair: ${esc(panel.m[0].name)}">⚖</span>`:"";
+const judgeChip=panel=>panel&&panel.m&&panel.m.length?`<span class="jchip" title="Panel: ${esc([panel.m[0],...panel.m.slice(1).slice().sort((a,b)=>a.name.localeCompare(b.name))].map(p=>p.name).join(", "))} (chair first)">⚖</span>`:"";
 
 /* ---------- extended season ---------- */
 const EXT_DEFS=[
@@ -1422,6 +1425,18 @@ function botElim(k,final){const x=Math.random(),q=botD().q;
   return [x<sc(0.45)?"safe":"na",x<sc(0.3)?"safe":x<sc(0.4)?"risk":"na",x<sc(0.45)?"risk":"na",x<sc(0.75)?"risk":"na"][k];}
 const advOf=rm=>rm.t.filter((_,pi)=>rm.r[pi]<2);
 /* plays the next unplayed stage: in-rounds, then the break, then each elimination round */
+const tStr=t=>(t.sp[0].avg+t.sp[1].avg)/2+(t.chem||0);
+function stratFor(sim,id,bot){const t=sim.T[id];if(!G.strat)return "na";if(t.mine||t.pl!=null)return (sim.strat&&sim.strat[id])||"na";return bot();}
+function strat2For(sim,id){const t=sim.T[id];if(!t.mine||!dualOwned())return "na";return (sim.strat2&&sim.strat2[id])||"na";} /* Dual licence: own teams only, bots single */
+/* elimination ladders: each stage is [groupsFn, finCode] */
+function elimDefs(fk){
+  const I=n=>[...Array(n).keys()];
+  if(fk==="WUDC")return [[(sd,o)=>I(8).map(i=>[17+i,32-i,33+i,48-i].map(sd)),5],[(sd,o,adv)=>I(8).map(i=>[sd(1+i),sd(16-i),...adv(o[0][i])]),4],[(sd,o,adv)=>I(4).map(j=>[...adv(o[1][j]),...adv(o[1][7-j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[2][j]),...adv(o[2][3-j])]),2],[(sd,o,adv)=>[[...adv(o[3][0]),...adv(o[3][1])]],1]];
+  if(fk==="ABP")return [[(sd)=>I(8).map(i=>[1+i,16-i,17+i,32-i].map(sd)),4],[(sd,o,adv)=>I(4).map(j=>[...adv(o[0][j]),...adv(o[0][7-j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[1][j]),...adv(o[1][3-j])]),2],[(sd,o,adv)=>[[...adv(o[2][0]),...adv(o[2][1])]],1]];
+  if(fk==="HWS")return [[(sd)=>[[sd(1),sd(2),sd(3),sd(4)]],1]];
+  if(fk==="SG"||fk==="OXF"||fk==="PRI"||fk==="CAM")return [[(sd)=>I(4).map(i=>[1+i,8-i,9+i,16-i].map(sd)),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[0][j]),...adv(o[0][3-j])]),2],[(sd,o,adv)=>[[...adv(o[1][0]),...adv(o[1][1])]],1]];
+  return [[(sd)=>I(4).map(i=>[9+i,16-i,17+i,24-i].map(sd)),5],[(sd,o,adv)=>I(4).map(j=>[sd(1+j),sd(8-j),...adv(o[0][j])]),3],[(sd,o,adv)=>I(2).map(j=>[...adv(o[1][j]),...adv(o[1][3-j])]),2],[(sd,o,adv)=>[[...adv(o[2][0]),...adv(o[2][1])]],1]];
+}
 function simPlay(sim){
   const Fm=FMT[sim.fk],R=Fm.R,T=sim.T,st=sim.played;RIV=sim.riv;
   if(st>=sim.n)return;
@@ -1483,7 +1498,7 @@ function runSim(mine,opt){
   const T=buildField(mine,opt);
   T.forEach(t=>t.key=tkey(t));
   const riv=CAREER()&&G.mem?(TS().career.h2h=TS().career.h2h||{}):{};
-  const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{},strat2:{}};
+  const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,tours:opt.tours||TL(),n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{},strat2:{}};
   T.filter(t=>t.mine).forEach(t=>{sim.strat[t.id]="na";sim.strat2[t.id]="na";});
   simPlay(sim);
   return sim;
@@ -1921,8 +1936,8 @@ async function drawCareer(C,T){
   x.fillStyle="#212529";x.font=`900 150px ${BS}`;x.fillText(String(bigCr),56,360);
   const nw=x.measureText(String(bigCr)).width;
   x.fillStyle="#5f2f9e";x.font=`900 56px ${BS}`;x.fillText(showShopCr?"LEGACY POINTS (NET)":"LEGACY POINTS",80+nw,300);
-  x.fillStyle="#6c757d";x.font=`500 24px ${WS}`;{const lt=T.per.reduce((a,p)=>a+(p.team||0),0),ls=T.per.reduce((a,p)=>a+(p.spk||0),0),la=T.per.reduce((a,p)=>a+(p.aura||0),0);
-    x.fillText(fit(`${lt} team · ${ls} speaker${la?` · +${la} aura farm`:""}${T.bonus?` · +${T.bonus} streak`:""}${showShopCr?` · gross ${T.pts} · spent ${spentCr} · net ${netCr}`:""} · ${T.total} accolades`,1000-80-nw,`500 24px ${WS}`),80+nw,340);}
+  x.fillStyle="#6c757d";x.font=`500 24px ${WS}`;{const lt=T.per.reduce((a,p)=>a+(p.team||0),0),ls=T.per.reduce((a,p)=>a+(p.spk||0),0),la=T.per.reduce((a,p)=>a+(p.aura||0),0),lsh=T.per.reduce((a,p)=>a+(p.shopAdj||0),0);
+    x.fillText(fit(`${lt} team · ${ls} speaker${la?` · +${la} aura farm`:""}${T.bonus?` · +${T.bonus} streak`:""}${lsh?` · +${lsh} shop payouts`:""}${showShopCr?` · gross ${T.pts} · spent ${spentCr} · net ${netCr}`:""} · ${T.total} accolades`,1000-80-nw,`500 24px ${WS}`),80+nw,340);}
   const cab=[["Titles",T.tiers[0]],["GFs",T.tiers[1]],["Semis",T.tiers[2]],["QFs",T.tiers[3]],["Octos",T.tiers[4]],[fkey()==="EUDC"?"P-Octos":"PDOs",T.tiers[5]],["Top 10",T.top10]];
   const cw=(W-120-6*10)/7;
   cab.forEach(([n,v],i)=>{const a=60+i*(cw+10);x.fillStyle="#ffffff";rr(x,a,390,cw,120,18);x.fill();
@@ -2002,7 +2017,7 @@ function renderSettings(){
   const yo=v=>ALLYRS.map(y=>`<option ${y===v?"selected":""}>${y}</option>`).join("");
   const pn=presetOf(),pv=pn==="casual"?0:pn==="advanced"?2:1;
   $("setbody").innerHTML=`
-<div class="sgrp"><h3>Preset</h3><div class="sopt"><span style="flex:1;min-width:0"><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: results straight off team averages, scores shown. Default: advanced simulation, era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}">${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div>
+<div class="sgrp"><h3>Preset</h3><div class="sopt"><span style="flex:1;min-width:0"><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: results straight off team averages, scores shown. Default: advanced simulation, era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" ${lk?"disabled":""} aria-pressed="${pn===n}">${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div>
 <div class="sgrp"><h3>Appearance</h3><div class="sopt"><span><b>Colour theme</b><small>Light or dark palette. System follows your device.</small>
 <select data-k="theme" aria-label="Colour theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${G.theme===v?"selected":""}>${l}</option>`).join("")}</select></span></div></div>
 <div class="sgrp"><h3>Draft</h3>
@@ -2054,7 +2069,7 @@ $("setd").addEventListener("change",e=>{
   else if(k==="yf"||k==="yt"){G[k]=+el.value;if(G.yf>G.yt){if(k==="yf")G.yt=G.yf;else G.yf=G.yt;}}
   renderSettings();renderAll(false);
 });
-$("setd").addEventListener("click",e=>{const pb=e.target.closest("[data-preset]");if(pb){Object.assign(G,PRESETS[pb.dataset.preset]);renderSettings();renderAll(false);return;}const b=e.target.closest("#resetb");if(!b)return;e.preventDefault();
+$("setd").addEventListener("click",e=>{const pb=e.target.closest("[data-preset]");if(pb){if(eraLocked())return;Object.assign(G,PRESETS[pb.dataset.preset]);renderSettings();renderAll(false);return;}const b=e.target.closest("#resetb");if(!b)return;e.preventDefault();
   if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tap again to clear everything";return;}
   for(const k in G.st)G.st[k]=freshT();blob=null;$("setd").close();renderAll(true);window.scrollTo({top:0,behavior:"smooth"});msg("Run reset. Pull the lever to start again.");});
 $("setd").addEventListener("input",e=>{if(e.target.dataset.k==="var")$("varo").textContent=e.target.value;});
