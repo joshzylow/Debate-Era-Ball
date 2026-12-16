@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=34;
+const SAVE_KEY="myplayer-v1", VER=35;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -274,7 +274,7 @@ const ATTRINFO={
  rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; even 79 is a strong start and 80+ is exceptional. Clubmates and other speakers are shown by tier only (S+ down to D), never their exact rating.",
  pot:"Your ceiling: rating can't grow past potential. It starts heavily centred on 80 and can never start above 82, background bonus included. Potential is never guaranteed to rise — development work and big results only give it a chance to move, it often stays put, and rough weeks, poor tournaments and burnout can make it fall. The higher it already is, the harder it is to raise further.",
  like:"How much people warm to you. Higher likeability makes relationships grow faster, partners more likely to accept you, and admissions committees slightly keener.",
- burn:"How cooked you are. Fresh costs nothing; Tired, Strained, Cooked and Fried progressively drag your speaks down, widen your variance, slow rating growth and raise illness risk. Training and prep IVs add burnout; rest and socials remove it. It carries between seasons, easing off over the break.",
+ burn:"How cooked you are. Fresh costs nothing; Tired, Strained, Cooked and Fried progressively drag your speaks down, widen your variance, raise illness risk and cut the effectiveness of stat boosts (rating, potential, form, relationships and clubmate boosts) to 90%, 75%, 55% and 35%. Recovery is unaffected. Training and prep IVs add burnout; rest and socials remove it. It carries between seasons, easing off over the break.",
  form:"Short-term sharpness, added to (or subtracted from) your speaks and trial scores. Training, results and illness move it; it resets each season.",
  leg:"Your career score, earned from major finishes, speaker awards, title streaks and judging. It never goes down.",
  rel:"Your relationships with clubmates. They feed partner chemistry, whether people accept your prep-IV asks, and trial pairings — a ride-or-die can push selectors to take you.",
@@ -452,7 +452,7 @@ function clubRoster(club,year){
 }
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return Math.abs(h)}
 function relOf(n){return G.rel[n]||0}
-function addRel(n,d,why){let like=effAttrs().like;let mult=d>0?(0.7+like/12)*(G.burnout>=75?.5:1)*(coach()[0]==="Technician"?.8:1):(1.25-like/20);G.rel[n]=clamp(Math.round(relOf(n)+d*mult),-100,100);if(why)G.history.push({who:n,why,year:G.year})}
+function addRel(n,d,why){let like=effAttrs().like;let mult=d>0?(0.7+like/12)*burnoutBoost()*(coach()[0]==="Technician"?.8:1):(1.25-like/20);G.rel[n]=clamp(Math.round(relOf(n)+d*mult),-100,100);if(why)G.history.push({who:n,why,year:G.year})}
 function coach(){let t=G.coach&&G.coach.type;return COACHES.find(c=>c[0]===t)||COACHES[5]}
 /* Named coach: randomly picked from your region's tab speakers averaging
    79+ (up to the current year), never a current clubmate. Coaching quality
@@ -473,13 +473,17 @@ function logp(s){G.log.push(s);if(G.log.length>80)G.log.splice(0,G.log.length-80
 /* ---------- burnout, rating, potential ---------- */
 function burnoutTier(){let b=G.burnout;return b>=90?["Fried",.6,.45,.35]:b>=75?["Cooked",.4,.3,.55]:b>=55?["Strained",.22,.15,.75]:b>=30?["Tired",.08,.05,.9]:["Fresh",0,0,1]}
 function burnoutPenalty(){return burnoutTier()[1]}function burnoutSD(){return burnoutTier()[2]}
+/* Stat boosts scale with burnout tier: Fresh 100% · Tired 90% · Strained 75% · Cooked 55% · Fried 35%. Recovery excluded. */
+function burnoutBoost(){return burnoutTier()[3]}function boostPct(){return Math.round(burnoutBoost()*100)}
+function boostNote(){return burnoutBoost()<1?`<span class="soft tiny">stat boosts at ${boostPct()}% (${burnWord()})</span>`:""}
+function gainForm(x){if(x>0)x*=burnoutBoost();G.form=clamp(G.form+x,-.5,.5);return x}
 function addBurnout(x){if(x>0&&G.background.name==="Athlete")x*=.7;if(x<0&&coach()[0]==="Motivator")x*=1.2;G.burnout=clamp(G.burnout+x,0,100)}
 function illnessRisk(){return G.burnout>=90?.35:G.burnout>=75?.22:G.burnout>=55?.08:0}
 function checkIllness(extra){let r=illnessRisk()+(extra||0);if(r&&rnd()<r){G.ill=true;G.form=clamp(G.form-.3,-.5,.5);addBurnout(-10);return true}return false}
 function roomFactor(){return clamp((G.pot-G.avg)/2.5,.1,1)}
-function gainRating(x){let b=G.avg;if(x>0)x*=roomFactor()*burnoutTier()[3]*(coach()[0]==="Technician"?1.2:1)*coachGrowth();
+function gainRating(x){let b=G.avg;if(x>0)x*=roomFactor()*burnoutBoost()*(coach()[0]==="Technician"?1.2:1)*coachGrowth();
  G.avg=r2(clamp(G.avg+x,68,Math.max(G.pot,b)));G.peak=Math.max(G.peak||0,G.avg);return r2(G.avg-b)}
-function gainPot(x){let b=G.pot;if(x>0){if(G.burnout>=75)return 0;x*=(coach()[0]==="Talent spotter"?1.3:1)*coachGrowth()*clamp(1-(G.pot-82)*.07,.3,1)}
+function gainPot(x){let b=G.pot;if(x>0){x*=burnoutBoost()*(coach()[0]==="Talent spotter"?1.3:1)*coachGrowth()*clamp(1-(G.pot-82)*.07,.3,1)}
  G.pot=r2(clamp(G.pot+x,Math.max(70,G.avg-1.5),90));return r2(G.pot-b)}
 /* Potential movement is a gamble, never a guarantee: it can rise, stay
    put, or fall. Boost shifts the odds (great week / big result up,
@@ -525,13 +529,13 @@ function rollOffers(){if(G.stage==="premajor"){let key=G.preMajor&&G.preMajor.ke
 
 let trainWithSel=null,trainWithCtx=null;
 function clubRank(){return 1+G.roster.filter(p=>p.avg>G.avg).length}
-function boostClubmate(p,amt){let b=p.avg;p.avg=r2(clamp(p.avg+amt,65,90));
+function boostClubmate(p,amt){if(amt>0)amt*=burnoutBoost();let b=p.avg;p.avg=r2(clamp(p.avg+amt,65,90));
  for(const k of["region","worlds"])if(G.teams&&G.teams[k]&&G.teams[k].partner===p.name)G.teams[k].partnerAvg=p.avg;
  return r2(p.avg-b)}
 function trainWith(name){
  if(G.phase!=="career"||!G.ap)return;let p=G.roster.find(x=>x.name===name);if(!p)return;G.ap--;
  G.trainWithCounts=G.trainWithCounts||{};let n=G.trainWithCounts[p.name]||0;G.trainWithCounts[p.name]=n+1;
- let roll=rnd(),mult,verdict,cls="";
+ let bnote=boostNote();let roll=rnd(),mult,verdict,cls="";
  if(roll<.15){mult=1.7;verdict="Great session";cls="good"}else if(roll<.3){mult=.45;verdict="Flat session"}else{mult=.85+rnd()*.35;verdict="Solid session"}
  // weaker clubmates gain most from you; repeats diminish
  let amt=Math.min(.35,.22*clamp(1+(G.avg-p.avg)*.08,.55,1.45)/(1+n*.7)*mult),dp=boostClubmate(p,amt);
@@ -540,6 +544,7 @@ function trainWith(name){
  if(rnd()<.5){let dr=gainRating(.04*mult);if(dr)ch.push("you "+attr("rat","+"+r2(dr)))} /* chance-based: chip never reveals stronger/weaker */
  let bo=G.burnout;addBurnout(6+rnd()*3);if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
  if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
+ if(bnote)ch.push(bnote);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
  G.trainLog.unshift({n:`Train with ${p.name}`,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
  logp(`Trained with ${p.name}: their speaks improved (${tierOf(p.avg)} tier).`);
@@ -547,7 +552,7 @@ function trainWith(name){
 }
 function clubLecture(){
  if(G.phase!=="career"||!G.ap||clubRank()>3||!G.roster.length)return;G.ap--;
- let n=G.lectureCount||0;G.lectureCount=n+1;
+ let bnote=boostNote();let n=G.lectureCount||0;G.lectureCount=n+1;
  let amt=.09/(1+n),gains=G.roster.map(p=>boostClubmate(p,amt));
  let avgGain=gains.length?r2(gains.reduce((a,b)=>a+b,0)/gains.length):0;
  G.roster.forEach(p=>addRel(p.name,3));G.legacy+=1;
@@ -555,6 +560,7 @@ function clubLecture(){
  let ch=[`every clubmate ${attrFx("rat",1)} <span class="soft tiny">speaks up</span>`,attrFx("rel",1)+" whole club",attr("leg","+1")];
  if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
  if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
+ if(bnote)ch.push(bnote);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
  G.trainLog.unshift({n:"Club lecture",verdict:n?"The club takes notes":"Packed room",cls:"good",ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
  logp(`Gave a club lecture: every clubmate's speaks improved.`);
@@ -562,7 +568,7 @@ function clubLecture(){
 }
 function doTrain(id){
  if(G.phase!=="career"||!G.ap||!G.offers4.includes(id))return;let t=TRAIN.find(x=>x.id===id);G.ap--;
- let roll=rnd(),mult,verdict,cls="";
+ let bnote=boostNote();let roll=rnd(),mult,verdict,cls="";
  if(roll<.15){mult=1.8;verdict="Great week";cls="good"}else if(roll<(t.risk?.45:.27)){mult=t.risk?-.6:.3;verdict=t.risk?"Rough week":"Flat week";cls=t.risk?"bad":""}else{mult=.7+rnd()*.5;verdict="Solid week"}
  let ch=[],dr=0,dp=0;
  if(t.r){dr=gainRating(.13*t.r*mult);if(dr)ch.push(attr("rat",(dr>0?"+":"")+r2(dr)))}
@@ -572,13 +578,14 @@ function doTrain(id){
  let bo=G.burnout;
  addBurnout(t.b?t.b*(6+rnd()*4):(t.rec?0:2));if(t.rec)addBurnout(-t.rec*(13+rnd()*4));
  let dB=G.burnout-bo;if(dB>=5)ch.push(attrFx("burn",Math.min(3,Math.round(dB/8)||1)));else if(dB<=-5)ch.push(attrFx("rec",Math.min(2,Math.round(-dB/14)||1)));
- if(t.f){G.form=clamp(G.form+.07*t.f*(mult>0?1:-.5),-.5,.5);ch.push(mult>0?attrFx("form",t.f):attrFx("form",1,"−"))}
+ if(t.f){gainForm(.07*t.f*(mult>0?1:-.5));ch.push(mult>0?attrFx("form",t.f):attrFx("form",1,"−"))}
  if(t.fd){G.form=clamp(G.form-.05,-.5,.5);ch.push(attrFx("form",1,"−"))}
  if(t.rel){let ppl=t.who==="partner"&&lastPartner()?[lastPartner()]:t.who==="senior"?sample(G.roster.filter(p=>p.senior>=3).map(p=>p.name),2):sample(G.roster.map(p=>p.name),2);
   ppl.forEach(n=>addRel(n,(t.who==="partner"?8:5)*t.rel*(mult>0?1:.4),t.n));if(ppl.length)ch.push(attrFx("rel",t.rel)+" "+ppl.map(esc).join(", "))}
  if(t.leg){G.legacy+=1;ch.push(attr("leg","+1"))}
  if(t.ill&&checkIllness(.08))ch.push(`<span class="bad">${attr("ill")} Got ill — form down, forced rest</span>`);
  else if(!t.ill&&t.b&&checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
+ if(bnote&&(t.r||t.p||t.f||t.rel))ch.push(bnote);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
  G.trainLog.unshift({n:t.n,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
  logp(`${t.n}: ${verdict.toLowerCase()}.`);
@@ -842,7 +849,7 @@ function continueLive(){
  if(L.kind==="prep"){
   res.dr=gainRating(clamp(.05+perf*.06,-.05,.2));res.dp=deep?rollPot(.1,.14):res.finish==="Did not break"?rollPot(.05,-.18):0;
   addRel(L.partner,res.rank<=res.breakSize?10:res.pts>=7?4:-3,`${L.name} ${G.year}: ${res.finish}`);
-  G.form=clamp(G.form+(res.pts-7.5)*.025,-.5,.5);addBurnout(9);res.ill=checkIllness(0);G.prep.push(res);G.ask=null;G.prepChoice="ask";
+  gainForm((res.pts-7.5)*.025);addBurnout(9);res.ill=checkIllness(0);G.prep.push(res);G.ask=null;G.prepChoice="ask";
  }else if(L.kind==="hws"){
   res.dr=gainRating(clamp(.1+perf*.08,0,.3));res.dp=res.finish==="Champions"?rollPot(.3,.24):deep?rollPot(.18,.14):res.finish==="Did not break"?rollPot(.06,-.18):0;
   addRel(L.partner,res.rank<=res.breakSize?14:-3,`${L.name} ${G.year}: ${res.finish}`);addBurnout(10);G.majors.push(res);G.hws.done=true;
@@ -990,9 +997,9 @@ function playHws(){
  startLive("hws","HWS Round Robin","HWS",{name:inv.partner,avg:inv.partnerAvg},
   {hws:true,worlds:true,tier:"A",teams:you=>hwsField(you,inv)})}
 function failureActivity(kind,key){let label=KEYLABEL(key),line;
- if(kind==="judge"){sample(G.roster,3).forEach(p=>addRel(p.name,6,`Judged ${label}`));G.legacy+=1;G.form=clamp(G.form+.1,-.5,.5);line="Judged — relationships up, legacy +1."}
- else if(kind==="spectate"){gainRating(.08);rollPot(.1,-.05);G.form=clamp(G.form+.15,-.5,.5);line="Watched the rounds — small growth, form up."}
- else{addBurnout(12);gainRating(.2);G.prove=.25;line="Trained instead — growth, and a trials boost next season."}
+ if(kind==="judge"){sample(G.roster,3).forEach(p=>addRel(p.name,6,`Judged ${label}`));G.legacy+=1;gainForm(.1);line="Judged — relationships up, legacy +1."}
+ else if(kind==="spectate"){gainRating(.08);rollPot(.1,-.05);gainForm(.15);line="Watched the rounds — small growth, form up."}
+ else{addBurnout(12);gainRating(.2);G.prove=.25*burnoutBoost();line="Trained instead — growth, and a trials boost next season."}
  G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line});logp(`${label}: ${line}`)}
 function startSeason(){
  G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;
@@ -1061,11 +1068,11 @@ function statsDialog(){if(!G||!G.club)return;let t=burnoutTier(),[lo,hi]=potRang
  openDlg(`<h2>${esc(pname())}</h2><p class="soft small">${esc(G.club[0])} · ${G.year} · season ${G.season} · coach: ${esc(coachLabel())}</p>
  <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${ratingVal(G.avg)} <span class="soft small">your speaks right now</span></dd>
  <dt>${attrLabel("pot")}</dt><dd>${potVal()} <span class="soft small">your ceiling — rating can't grow past it</span></dd>
- <dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${t[0]}</dd>
+ <dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${t[0]} <span class="soft small">stat boosts ${boostPct()}%</span></dd>
  <dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("like")}</dt><dd>${likeVal(effAttrs().like)}</dd>
  <dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd><dt>${attrLabel("elig")}</dt><dd>Worlds ${G.elig.worlds}/4 · ${RL()} ${G.elig.region}/4</dd></dl>
  <div class="bar" style="margin:12px 0 4px"><i style="width:${Math.round(G.burnout)}%;background:${burnCol()}"></i></div>
- <p class="soft small">Burnout carries between seasons. ${t[0]==="Fresh"?"You're fresh.":t[0]==="Tired"?"Slightly flatter speaks.":`Speaks down, more variance${G.burnout>=75?", no potential growth, illness risk":", illness risk"}.`}${G.ill?" <b>You're ill:</b> rest before competing.":""}</p>
+ <p class="soft small">Burnout carries between seasons. ${t[0]==="Fresh"?"You're fresh.":t[0]==="Tired"?"Slightly flatter speaks; stat boosts at 90%.":`Speaks down, more variance, stat boosts at ${boostPct()}%${G.burnout>=55?", illness risk":""}.`}${G.ill?" <b>You're ill:</b> rest before competing.":""}</p>
  ${G.set.numbers?`<p class="soft small">Burnout ${Math.round(G.burnout)}/100 · form ${G.form>=0?"+":""}${r2(G.form)}</p>`:""}
  <div class="sheetfoot"><button class="btn-p" data-act="close">Close</button></div>`)}
 
@@ -1139,7 +1146,7 @@ function renderApply(){let pool=appPool(),order=[...pool].sort((a,b)=>baseline(b
 /* ---------- side card (desktop) ---------- */
 function sideCard(){let p=lastPartner();
  return `<div class="card"><h3>${esc(pname())}</h3><p class="soft small">${esc(G.club[0])} · season ${G.season} · coach ${esc(coachLabel())}</p>
- <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${ratingVal(G.avg)}</dd><dt>${attrLabel("pot")}</dt><dd>${potVal()}</dd><dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${burnWord()}</dd><dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd>${p?`<dt>Partner</dt><dd>${nm(p)}</dd>`:""}</dl></div>
+ <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${ratingVal(G.avg)}</dd><dt>${attrLabel("pot")}</dt><dd>${potVal()}</dd><dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${burnWord()}${burnoutBoost()<1?` <span class="soft small">boosts ${boostPct()}%</span>`:""}</dd><dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd>${p?`<dt>Partner</dt><dd>${nm(p)}</dd>`:""}</dl></div>
  ${G.live?liveSide():`<div class="card"><h3>This season</h3><div class="small">${G.log.slice(-6).reverse().map(l=>`<div style="padding:4px 0;border-top:1px solid var(--line)">${esc(l)}</div>`).join("")}</div></div>`}`}
 
 /* ---------- season ---------- */
@@ -1162,6 +1169,7 @@ function recapCard(){let r=G.recap;return `<div class="card pop"><h3>${r.year} s
 function trainView(){let pm=G.stage==="premajor",key=pm&&G.preMajor&&G.preMajor.key,label=key?KEYLABEL(key):"",team=key&&G.teams[key];
  let h=`<div class="card"><div class="row spread"><h2>${pm?`Pre-${label} prep`:"Pre-season training"}</h2><span class="chip">${G.ap} session${G.ap===1?"":"s"} left</span></div>
  <p class="soft small">Coach: <b>${esc(coachLabel())}</b> · ${coachQuality()} coach · growth ×${coachGrowth().toFixed(2)} — ${esc(coach()[1])}</p>
+ ${burnoutBoost()<1?`<div class="res bad">${attr("burn")} <b>${burnWord()}</b> — stat boosts are at <b>${boostPct()}% effectiveness</b> (rating, potential, form, relationships, clubmate boosts). Rest to recover full gains.</div>`:""}
  ${pm?`<p class="small">Short prep season — <b>one activity</b> before ${label}.${team?` Your ${label} partner is <b>${esc(team.partner)}</b> (${esc(G.club[0])} ${team.tier}); partner prep is with them, not your other majors partner.`:` You're not selected for ${label}, so this is solo prep.`}</p>`:""}
  ${G.ill?`<div class="res bad">${attr("ill")} You're ill. Rest up — illness clears at the next tournament or with a week off.</div>`:""}
  ${G.trainLog.map(r=>`<div class="res ${r.cls} pop"><b>${esc(r.n)}</b> — ${r.verdict}<br><span class="small">${r.ch||"No change."}</span></div>`).join("")}
