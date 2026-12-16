@@ -221,7 +221,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=22;
+const SAVE_KEY="myplayer-v1", VER=23;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -229,7 +229,12 @@ const RL=()=>G.region==="Europe"?"Euros":"ABP";
 const KEYLABEL=k=>k==="worlds"?"Worlds":RL();
 /* Season order: Europe Euros then Worlds; Asia Worlds then ABP. */
 const majorOrder=()=>G.region==="Europe"?["region","worlds"]:["worlds","region"];
-const DEFSET={theme:"system",numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:true,teamDiff:true,chem:true};
+const PRESETS={
+ Casual:{numbers:false,fast:true,adv:false,var:1,strat:false,judges:false,riv:false,teamDiff:false,chem:false},
+ Default:{numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:false,teamDiff:false,chem:true},
+ Advanced:{numbers:true,fast:false,adv:true,var:1.5,strat:true,judges:true,riv:true,teamDiff:true,chem:true}};
+const DEFSET={theme:"system",...PRESETS.Default};
+function presetName(S){for(const n in PRESETS)if(Object.entries(PRESETS[n]).every(([k,v])=>S[k]==v))return n;return "Custom"}
 
 /* ---------- display helpers ---------- */
 /* Attribute icons: one consistent inline-SVG set (24px grid, 1.8 stroke,
@@ -1134,7 +1139,10 @@ function renderCareer(){if(!G.club)return `<div class="card">Accept an offer fir
 /* ---------- settings ---------- */
 function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
  const cb=(k,t,d,dis)=>`<label class="sopt ${dis?"dis":""}"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${dis?"disabled":""}><span><b>${t}</b><small>${d}</small></span></label>`;
+ let cur=presetName(S);
  openDlg(`<h2>Settings</h2>
+ <div class="seg" role="group" aria-label="Settings preset">${Object.keys(PRESETS).map(n=>`<button data-preset="${n}" class="${cur===n?"on":""}" ${lk?"disabled":""}>${n}</button>`).join("")}</div>
+ <p class="soft small" style="margin:0 0 4px">${cur==="Custom"?"Custom settings. ":cur+" preset. "}Casual: instant tournaments, core sim only. Default: round by round, strategies, judges and chemistry. Advanced: everything, extra numbers, high variance.</p>
  <div class="sopt"><span class="grow"><b>Theme</b></span><select data-set="theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${S.theme===v?"selected":""}>${l}</option>`).join("")}</select></div>
  ${cb("numbers","Show more numbers","Burnout and form values, team speaker totals and trial scores. Rating and potential always show.")}
  ${cb("fast","Faster animations","Quicker reels and score count-ups.")}
@@ -1148,6 +1156,7 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
  ${lk?'<p class="soft small">🔒 Simulation settings are locked mid-tournament.</p>':""}
  <div class="sopt"><span class="grow"><b>New player</b><small>Ends this career. Settings are kept.</small></span><button class="btn-s btn-sm" data-act="newconfirm">New player</button></div>
  <div class="sheetfoot"><button class="btn-p" data-act="close">Done</button></div>`);
+ $("#dlgbody").querySelectorAll("[data-preset]").forEach(el=>el.onclick=()=>{Object.assign(S,PRESETS[el.dataset.preset]);save();render();settingsDialog()});
  $("#dlgbody").querySelectorAll("[data-set]").forEach(el=>el.onchange=()=>{let k=el.dataset.set;S[k]=el.type==="checkbox"?el.checked:k==="var"?+el.value:el.value;save();render();settingsDialog()})}
 
 /* ---------- events ---------- */
