@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>League Era Ball — Draft</title>
+<style>
+:root{--bg:#17102a;--card:#241843;--card2:#2e2054;--ink:#f2eefc;--mut:#b7a9dd;--acc:#8a5cc9;--ok:#57d977;--gold:#f5c542;--bad:#ff7a7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:14px 12px 90px}
+h1{font-size:26px;margin:6px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid #3d2c6e;border-radius:14px;padding:14px;margin:12px 0}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media(max-width:640px){.slots{grid-template-columns:repeat(2,1fr)}.slots .slot:last-child{grid-column:span 2}}
+.slot{background:var(--card2);border:2px solid #4a3780;border-radius:12px;padding:10px;min-height:92px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
+.slot.filled{border-color:var(--acc)}.slot.sel{border-color:var(--gold)}
+.slot .role{font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.slot .nm{font-weight:700;font-size:16px;margin:3px 0}.slot .meta{font-size:12px;color:var(--mut)}
+.pen{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:700}
+.reels{display:flex;gap:10px;margin:10px 0}
+.reel{flex:1;background:#120b24;border:1px solid #4a3780;border-radius:12px;padding:14px;text-align:center;font-size:22px;font-weight:800;min-height:60px}
+.reel small{display:block;font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+button.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;width:100%}
+button.btn:disabled{opacity:.45}button.ghost{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.pl{background:var(--card2);border:2px solid #4a3780;color:var(--ink);border-radius:12px;padding:10px;text-align:left;cursor:pointer}
+.pl.sel{border-color:var(--gold)}.pl:disabled{opacity:.4}
+.pl .nm{font-weight:700}.pl .meta{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid #3d2c6e;text-align:left}
+td.r,th.r{text-align:right}.me{color:var(--gold);font-weight:700}
+.log{font-size:14px;line-height:1.55}.log b{color:#d9c8ff}
+.final{background:linear-gradient(160deg,#3a2568,#241843);border:2px solid var(--gold);border-radius:16px;padding:18px;text-align:center}
+.final .big{font-size:30px;font-weight:900}.legacy{font-size:20px;color:var(--gold);font-weight:800}
+.hint{font-size:13px;color:var(--mut)} .tokens{font-size:14px;color:var(--mut);margin:8px 0}
+</style></head><body><div class="wrap">
+<h1>🏆 League Era Ball</h1>
+<div class="sub">Draft version · Worlds teams only, 2013–2025 · ratings are estimated draft data</div>
+
+<div class="card" id="draftCard">
+ <div class="slots" id="slots"></div>
+ <div class="tokens" id="tokens"></div>
+ <div class="reels"><div class="reel"><small>Year</small><span id="reelYear">—</span></div>
+ <div class="reel"><small>Team</small><span id="reelTeam">—</span></div></div>
+ <button class="btn" id="spinBtn">🎰 Spin year + team</button>
+ <div class="row" style="margin-top:8px">
+  <button class="ghost" id="respinTeam">↻ Respin team</button>
+  <button class="ghost" id="respinYear">↻ Respin year</button>
+  <button class="ghost" id="revealBtn">👁 Reveal ratings</button>
+ </div>
+ <div id="rosterBox"></div>
+ <p class="hint">Tap a player, then tap a slot. Off-role: adjacent −1.5, far −3, jungle↔lane −2.5. Flex players (★) play their second role free.</p>
+ <button class="btn" id="simBtn" disabled>▶ Simulate season</button>
+</div>
+
+<div class="card" id="simCard" hidden>
+ <h2 id="stageTitle" style="margin:4px 0"></h2>
+ <div id="stageBody"></div>
+ <button class="btn" id="nextBtn" style="margin-top:12px"></button>
+</div>
+<div id="finalBox"></div>
+</div>
+<script>
+"use strict";
+const ROLES=["T","J","M","A","S"],RL={T:"Top",J:"Jungle",M:"Mid",A:"ADC",S:"Support"};
+const W={T:.18,J:.22,M:.22,A:.23,S:.15};
+// [team,[[name,role,rating,flex?],...]]
+const DATA={
+2013:[["SKT T1",[["Impact","T",86],["Bengi","J",84],["Faker","M",90],["Piglet","A",86],["PoohManDu","S",84]]],
+["Royal Club",[["Godlike","T",83],["Lucky","J",82],["Wh1t3zZ","M",84],["Uzi","A",88],["Tabe","S",83]]],
+["Fnatic",[["sOAZ","T",84],["Cyanide","J",82],["xPeke","M",85],["Puszu","A",83],["Yellowstar","S",84]]],
+["OMG",[["Gogoing","T",85],["Loveling","J",83],["Cool","M",85],["San","A",83],["Bigpomelo","S",81]]],
+["Gambit",[["Darien","T",82],["Diamondprox","J",85],["Alex Ich","M",84],["Genja","A",83],["Voidle","S",81]]],
+["Samsung Ozone",[["Looper","T",85],["Dandy","J",86],["Dade","M",85],["imp","A",86],["Mata","S",86]]]],
+2014:[["Samsung White",[["Looper","T",87],["Dandy","J",88],["Pawn","M",87],["imp","A",88],["Mata","S",88]]],
+["SH Royal Club",[["Cola","T",82],["InSec","J",85],["Corn","M",83],["Uzi","A",88],["Zero","S",82]]],
+["Samsung Blue",[["Acorn","T",84],["Spirit","J",85],["Dade","M",86],["Deft","A",86],["Heart","S",83]]],
+["TSM",[["Dyrus","T",82],["Amazing","J",82],["Bjergsen","M",86],["WildTurtle","A",83],["Lustboy","S",83]]],
+["Alliance",[["Wickd","T",83],["Shook","J",82],["Froggen","M",85],["Tabzz","A",83],["Nyph","S",81]]],
+["Najin White Shield",[["Save","T",83],["Watch","J",83],["Ggoong","M",83],["Ohq","A",82],["GorillA","S",84]]]],
+2015:[["SKT T1",[["MaRin","T",87],["Bengi","J",84],["Faker","M",89],["Bang","A",86],["Wolf","S",84]]],
+["KOO Tigers",[["Smeb","T",87],["Hojin","J",83],["Kuro","M",84],["Pray","A",85],["GorillA","S",86]]],
+["Fnatic",[["Huni","T",85],["Reignover","J",84],["Febiven","M",85],["Rekkles","A",85],["Yellowstar","S",84]]],
+["Origen",[["sOAZ","T",84],["Amazing","J",82],["xPeke","M",83],["Niels","A",84],["Mithy","S",83]]],
+["EDG",[["AmazingJ","T",82],["ClearLove","J",85],["Pawn","M",86],["Deft","A",87],["Meiko","S",84]]],
+["KT Rolster",[["Ssumday","T",86],["Score","J",84],["Nagne","M",82],["Arrow","A",83],["Piccaboo","S",82]]]],
+2016:[["SKT T1",[["Duke","T",85],["Bengi","J",84],["Faker","M",89],["Bang","A",87],["Wolf","S",85]]],
+["Samsung Galaxy",[["CuVee","T",85],["Ambition","J",85],["Crown","M",85],["Ruler","A",86],["CoreJJ","S",85]]],
+["ROX Tigers",[["Smeb","T",88],["Peanut","J",86],["Kuro","M",84],["Pray","A",86],["GorillA","S",86]]],
+["H2K",[["Odoamne","T",84],["Jankos","J",85],["Ryu","M",83],["FORG1VEN","A",85],["Vander","S",82]]],
+["EDG",[["Mouse","T",82],["ClearLove","J",85],["Scout","M",85],["Deft","A",86],["Meiko","S",85]]],
+["RNG",[["Looper","T",85],["mlxg","J",85],["Xiaohu","M",84,"T"],["Uzi","A",88],["Mata","S",86]]]],
+2017:[["Samsung Galaxy",[["CuVee","T",86],["Ambition","J",86],["Crown","M",84],["Ruler","A",88],["CoreJJ","S",86]]],
+["SKT T1",[["Huni","T",84],["Peanut","J",85],["Faker","M",88],["Bang","A",85],["Wolf","S",84]]],
+["RNG",[["Letme","T",84],["mlxg","J",85],["Xiaohu","M",85,"T"],["Uzi","A",89],["Ming","S",84]]],
+["Team WE",[["957","T",84],["Condi","J",84],["Xiye","M",85],["Mystic","A",86],["Ben","S",82]]],
+["Misfits",[["Alphari","T",84],["Maxlore","J",83],["PowerOfEvil","M",84],["Hans Sama","A",84],["Ignar","S",83]]],
+["Longzhu",[["Khan","T",87],["Cuzz","J",84],["Bdd","M",86],["Pray","A",85],["GorillA","S",85]]]],
+2018:[["Invictus Gaming",[["TheShy","T",89],["Ning","J",85],["Rookie","M",88],["JackeyLove","A",86],["Baolan","S",83]]],
+["Fnatic",[["Bwipo","T",84],["Broxah","J",84],["Caps","M",86],["Rekkles","A",85],["Hylissang","S",84]]],
+["G2 Esports",[["Wunder","T",85],["Jankos","J",85],["Perkz","M",86,"A"],["Hjarnan","A",83],["Wadid","S",82]]],
+["Cloud9",[["Licorice","T",83],["Svenskeren","J",83],["Jensen","M",85],["Sneaky","A",83],["Zeyzal","S",82]]],
+["KT Rolster",[["Smeb","T",85],["Score","J",85],["Ucal","M",84],["Deft","A",86],["Mata","S",84]]],
+["RNG",[["Letme","T",84],["Karsa","J",85],["Xiaohu","M",84,"T"],["Uzi","A",88],["Ming","S",84]]]],
+2019:[["FunPlus Phoenix",[["GimGoon","T",84],["Tian","J",87],["Doinb","M",87],["Lwx","A",85],["Crisp","S",86]]],
+["G2 Esports",[["Wunder","T",85],["Jankos","J",86],["Caps","M",88],["Perkz","A",86,"M"],["Mikyx","S",86]]],
+["SKT T1",[["Khan","T",86],["Clid","J",85],["Faker","M",87],["Teddy","A",85],["Effort","S",82]]],
+["Invictus Gaming",[["TheShy","T",88],["Ning","J",83],["Rookie","M",87],["JackeyLove","A",86],["Baolan","S",82]]],
+["DAMWON",[["Nuguri","T",87],["Canyon","J",86],["ShowMaker","M",86],["Nuclear","A",81],["BeryL","S",83]]],
+["Griffin",[["Sword","T",82],["Tarzan","J",86],["Chovy","M",86],["Viper","A",85],["Lehends","S",84]]]],
+2020:[["DAMWON",[["Nuguri","T",88],["Canyon","J",89],["ShowMaker","M",88],["Ghost","A",84],["BeryL","S",86]]],
+["Suning",[["Bin","T",87],["SofM","J",85],["Angel","M",84],["huanfeng","A",84],["SwordArt","S",84]]],
+["Top Esports",[["369","T",85],["Karsa","J",84],["Knight","M",87],["JackeyLove","A",86],["yuyanjia","S",81]]],
+["G2 Esports",[["Wunder","T",84],["Jankos","J",84],["Caps","M",87],["Perkz","A",85,"M"],["Mikyx","S",84]]],
+["Gen.G",[["Rascal","T",84],["Clid","J",84],["Bdd","M",85],["Ruler","A",86],["Life","S",82]]],
+["DRX",[["Doran","T",84],["Pyosik","J",83],["Chovy","M",87],["Deft","A",85],["Keria","S",85]]]],
+2021:[["EDG",[["Flandre","T",86],["Jiejie","J",85],["Scout","M",87],["Viper","A",88],["Meiko","S",86]]],
+["DWG KIA",[["Khan","T",86],["Canyon","J",88],["ShowMaker","M",87],["Ghost","A",83],["BeryL","S",85]]],
+["T1",[["Canna","T",83],["Oner","J",85],["Faker","M",86],["Gumayusi","A",86],["Keria","S",86]]],
+["Gen.G",[["Rascal","T",84],["Clid","J",83],["Bdd","M",85],["Ruler","A",86],["Life","S",82]]],
+["MAD Lions",[["Armut","T",83],["Elyoya","J",84],["Humanoid","M",84],["Carzzy","A",83],["Kaiser","S",82]]],
+["RNG",[["Xiaohu","T",85,"M"],["Wei","J",84],["Cryin","M",83],["GALA","A",86],["Ming","S",85]]]],
+2022:[["DRX",[["Kingen","T",85],["Pyosik","J",84],["Zeka","M",86],["Deft","A",86],["BeryL","S",86]]],
+["T1",[["Zeus","T",87],["Oner","J",86],["Faker","M",87],["Gumayusi","A",87],["Keria","S",88]]],
+["Gen.G",[["Doran","T",85],["Peanut","J",86],["Chovy","M",88],["Ruler","A",87],["Lehends","S",85]]],
+["JDG",[["369","T",86],["Kanavi","J",87],["Yagao","M",84],["Hope","A",84],["Missing","S",84]]],
+["EDG",[["Flandre","T",84],["Jiejie","J",83],["Scout","M",85],["Viper","A",86],["Meiko","S",84]]],
+["Rogue",[["Odoamne","T",84],["Malrang","J",83],["Larssen","M",84],["Comp","A",84],["Trymbi","S",82]]]],
+2023:[["T1",[["Zeus","T",88],["Oner","J",87],["Faker","M",88],["Gumayusi","A",87],["Keria","S",88]]],
+["Weibo Gaming",[["TheShy","T",86],["Weiwei","J",83],["Xiaohu","M",85,"T"],["Light","A",85],["Crisp","S",84]]],
+["JDG",[["369","T",87],["Kanavi","J",87],["knight","M",88],["Ruler","A",88],["Missing","S",85]]],
+["BLG",[["Bin","T",87],["Xun","J",85],["Yagao","M",84],["Elk","A",86],["ON","S",84]]],
+["Gen.G",[["Doran","T",85],["Peanut","J",85],["Chovy","M",88],["Peyz","A",85],["Delight","S",84]]],
+["LNG",[["Zika","T",84],["Tarzan","J",87],["Scout","M",85],["GALA","A",85],["Hang","S",82]]]],
+2024:[["T1",[["Zeus","T",87],["Oner","J",87],["Faker","M",88],["Gumayusi","A",87],["Keria","S",87]]],
+["BLG",[["Bin","T",88],["Wei","J",85],["knight","M",87],["Elk","A",86],["ON","S",84]]],
+["Gen.G",[["Kiin","T",87],["Canyon","J",88],["Chovy","M",89],["Peyz","A",85],["Lehends","S",85]]],
+["Hanwha Life",[["Doran","T",85],["Peanut","J",86],["Zeka","M",85],["Viper","A",86],["Delight","S",84]]],
+["Top Esports",[["369","T",85],["Tian","J",84],["Creme","M",84],["JackeyLove","A",85],["Meiko","S",84]]],
+["G2 Esports",[["BrokenBlade","T",84],["Yike","J",83],["Caps","M",87],["Hans Sama","A",84],["Mikyx","S",84]]]],
+2025:[["T1",[["Doran","T",85],["Oner","J",87],["Faker","M",88],["Gumayusi","A",87],["Keria","S",87]]],
+["Gen.G",[["Kiin","T",87],["Canyon","J",88],["Chovy","M",89],["Ruler","A",87],["Duro","S",84]]],
+["Hanwha Life",[["Zeus","T",88],["Peanut","J",86],["Zeka","M",85],["Viper","A",86],["Delight","S",84]]],
+["BLG",[["Bin","T",88],["Beichuan","J",83],["knight","M",87],["Elk","A",86],["ON","S",84]]],
+["KT Rolster",[["PerfecT","T",83],["Cuzz","J",85],["Bdd","M",87],["deokdam","A",84],["Peter","S",82]]],
+["CTBC Flying Oyster",[["Driver","T",83],["Junjia","J",83],["HongQ","M",84],["Doggo","A",84],["Kaiwing","S",82]]]]
+};
+const YEARS=Object.keys(DATA).map(Number);
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
+ let z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);return Math.max(-3,Math.min(3,z));}
+function penalty(p,slot){if(p.role===slot||p.flex===slot)return 0;
+ if(p.role==="J"||slot==="J")return 2.5;
+ const adj={T:["M"],M:["T","A"],A:["M","S"],S:["A"]};
+ return (adj[p.role]||[]).includes(slot)?1.5:3;}
+let slots={T:null,J:null,M:null,A:null,S:null},cur=null,sel=null,respins=3,reveals=1,spinning=false;
+const taken=new Set();
+function eff(p,slot){return p.rating-penalty(p,slot);}
+function renderSlots(){const el=$("slots");el.innerHTML="";
+ ROLES.forEach(r=>{const p=slots[r],b=document.createElement("button");
+  b.className="slot"+(p?" filled":"");
+  let meta="empty";
+  if(p){const pen=penalty(p,r);meta=`${p.team} ${p.year} · ${RL[p.role]}${p.flex?" ★":""}`+
+   (pen?` · <span class="pen">−${pen} off-role</span>`:` · <span class="good">in role</span>`)+
+   ` · eff ${eff(p,r).toFixed(1)}`;}
+  else if(sel){const pen=penalty(sel,r);meta=pen?`<span class="pen">−${pen} off-role</span>`:`<span class="good">in role</span>`;}
+  b.innerHTML=`<div class="role">${RL[r]}</div><div class="nm">${p?p.name:"—"}</div><div class="meta">${meta}</div>`;
+  b.onclick=()=>place(r);el.appendChild(b);});
+ $("tokens").textContent=`Respins: ${respins} · Reveal: ${reveals}`+
+  (teamRating()?` · Team rating ${teamRating().toFixed(1)} (incl. chemistry +${chemistry().toFixed(1)})`:"");
+ $("simBtn").disabled=!ROLES.every(r=>slots[r]);
+ $("respinTeam").disabled=$("respinYear").disabled=spinning||respins<=0||!cur;
+ $("revealBtn").disabled=reveals<=0||!cur||cur.revealed;
+ $("spinBtn").disabled=spinning||ROLES.every(r=>slots[r]);}
+function chemistry(){const ps=ROLES.map(r=>slots[r]).filter(Boolean);let c=0;
+ for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)
+  if(ps[i].team===ps[j].team&&ps[i].year===ps[j].year)c+=.2;
+ return Math.min(.6,c);}
+function teamRating(){if(!ROLES.every(r=>slots[r]))return 0;
+ return ROLES.reduce((s,r)=>s+W[r]*eff(slots[r],r),0)+chemistry();}
+function renderRoster(){const box=$("rosterBox");box.innerHTML="";
+ if(!cur)return;
+ const h=document.createElement("p");h.className="hint";
+ h.textContent=`${cur.team} ${cur.year} — tap a player, then a slot.`;box.appendChild(h);
+ const g=document.createElement("div");g.className="roster";
+ cur.players.forEach(p=>{const b=document.createElement("button");
+  b.className="pl"+(sel===p?" sel":"");b.disabled=taken.has(p.name+p.year);
+  b.innerHTML=`<div class="nm">${p.name}${p.flex?" ★":""}</div><div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${cur.revealed?p.rating:"??"}</div>`;
+  b.onclick=()=>{sel=sel===p?null:p;renderSlots();renderRoster();};
+  g.appendChild(b);});
+ box.appendChild(g);}
+function place(r){if(!sel||slots[r])return;
+ slots[r]=sel;taken.add(sel.name+sel.year);sel=null;cur=null;
+ $("reelYear").textContent="—";$("reelTeam").textContent="—";
+ renderSlots();renderRoster();}
+function pickTeam(year){const t=rnd(DATA[year]);
+ return{year,team:t[0],revealed:false,
+  players:t[1].map(p=>({name:p[0],role:p[1],rating:p[2],flex:p[3]||null,team:t[0],year}))};}
+function spin(keepYear){if(spinning)return;spinning=true;sel=null;renderSlots();
+ let n=0;const iv=setInterval(()=>{n++;
+  const y=keepYear&&cur?cur.year:rnd(YEARS);
+  $("reelYear").textContent=y;$("reelTeam").textContent=rnd(DATA[y])[0];
+  if(n>=14){clearInterval(iv);
+   const y2=keepYear&&cur?cur.year:rnd(YEARS);cur=pickTeam(y2);
+   $("reelYear").textContent=cur.year;$("reelTeam").textContent=cur.team;
+   spinning=false;renderSlots();renderRoster();}},70);}
+$("spinBtn").onclick=()=>spin(false);
+$("respinTeam").onclick=()=>{if(respins>0){respins--;spin(true);}};
+$("respinYear").onclick=()=>{if(respins>0){respins--;spin(false);}};
+$("revealBtn").onclick=()=>{if(reveals>0&&cur){reveals--;cur.revealed=true;renderSlots();renderRoster();}};
+// ---- simulation ----
+let stage=0,legacy=0,notes=[],myTeam=null,playoffField=null,worldsField=null;
+function botTeam(exclude){let y,t,tries=0;
+ do{y=rnd(YEARS);t=rnd(DATA[y]);tries++;}
+ while(exclude&&exclude.has(t[0]+" "+y)&&tries<40);
+ const base=t[1].reduce((s,p)=>s+W[p[1]]*p[2],0);
+ return{name:`${t[0]} ${y}`,rating:base+gauss()*.5,me:false,w:0,l:0};}
+function game(a,b){return a.rating+gauss()*1.4>b.rating+gauss()*1.4?a:b;}
+function series(a,b,wins){let aw=0,bw=0;const gs=[];
+ while(aw<wins&&bw<wins){const w=game(a,b);gs.push(w===a?"W":"L");w===a?aw++:bw++;}
+ return{winner:aw>bw?a:b,score:`${aw}–${bw}`,games:gs.join("")};}
+function esc(s){return s.replace(/&/g,"&amp;");}
+function table(rows){return "<table><tr><th>#</th><th>Team</th><th class=r>W–L</th><th class=r>Rating</th></tr>"+
+ rows.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td>${esc(t.name)}</td><td class=r>${t.w}–${t.l}</td><td class=r>${t.rating.toFixed(1)}</td></tr>`).join("")+"</table>";}
+$("simBtn").onclick=()=>{myTeam={name:"Your Team",rating:teamRating(),me:true,w:0,l:0};
+ $("draftCard").hidden=true;$("simCard").hidden=false;stage=0;runStage();};
+$("nextBtn").onclick=()=>{stage++;runStage();};
+function runStage(){const T=$("stageTitle"),B=$("stageBody"),N=$("nextBtn");
+ if(stage===0){T.textContent="Regular season — round robin (BO1)";
+  const names=new Set(),field=[myTeam];
+  while(field.length<10){const b=botTeam(names);names.add(b.name);field.push(b);}
+  const log=[];
+  for(let i=0;i<field.length;i++)for(let j=i+1;j<field.length;j++){
+   const w=game(field[i],field[j]),l=w===field[i]?field[j]:field[i];w.w++;l.l++;
+   if(field[i].me||field[j].me)log.push(`${esc(w.name)} beat ${esc(l.name)}`);}
+  field.sort((a,b)=>b.w-a.w||b.rating-a.rating);
+  const pos=field.indexOf(myTeam)+1;
+  if(pos===1){legacy+=2;notes.push("Regular season 1st +2");}
+  playoffField=field.slice(0,6).map(t=>({...t,w:0,l:0}));
+  B.innerHTML=table(field)+`<p class="log">${log.join("<br>")}</p>`+
+   `<p><b>You finished ${pos}${["st","nd","rd"][pos-1]||"th"}.</b> ${pos<=6?"Playoffs next (top 6).":"Missed playoffs — Worlds invite still to come."}</p>`;
+  N.textContent="▶ Playoffs";}
+ else if(stage===1){T.textContent="Playoffs — BO3, final BO5";
+  if(!playoffField.some(t=>t.me)){B.innerHTML="<p>You missed the playoffs. On to Worlds.</p>";}
+  else{const s=playoffField,log=[];let alive=s.slice();
+   const qf=[[s[2],s[5]],[s[3],s[4]]],sfW=[];
+   qf.forEach(([a,b])=>{const r=series(a,b,2);sfW.push(r.winner);
+    log.push(`QF: <b>${esc(r.winner.name)}</b> beat ${esc(r.winner===a?b.name:a.name)} ${r.score}`);});
+   const semis=[[s[0],sfW[1]],[s[1],sfW[0]]],fin=[];
+   semis.forEach(([a,b])=>{const r=series(a,b,2);fin.push(r.winner);
+    log.push(`SF: <b>${esc(r.winner.name)}</b> beat ${esc(r.winner===a?b.name:a.name)} ${r.score}`);});
+   const f=series(fin[0],fin[1],3),champ=f.winner,ru=champ===fin[0]?fin[1]:fin[0];
+   log.push(`Final: <b>${esc(champ.name)}</b> beat ${esc(ru.name)} ${f.score}`);
+   if(champ.me){legacy+=5;notes.push("Playoff champions +5");}
+   else if(ru.me){legacy+=3;notes.push("Playoff finalists +3");}
+   else if(fin.length&&semis.flat().some(t=>t.me)&&!qf.flat().some(t=>t.me&&sfW.includes(t))){legacy+=2;notes.push("Playoff semifinals +2");}
+   else if(sfW.some(t=>t.me)){legacy+=2;notes.push("Playoff semifinals +2");}
+   B.innerHTML=`<p class="log">${log.join("<br>")}</p>`;}
+  N.textContent="▶ Worlds";}
+ else if(stage===2){T.textContent="Worlds — groups, then BO5 knockouts";
+  const names=new Set(),field=[{...myTeam,w:0,l:0}];
+  while(field.length<16){const b=botTeam(names);names.add(b.name);field.push(b);}
+  // snake-ish groups by rating
+  const sorted=field.slice().sort((a,b)=>b.rating-a.rating),groups=[[],[],[],[]];
+  sorted.forEach((t,i)=>groups[i%4].push(t));
+  const log=[];let qfTeams=[];
+  groups.forEach((g,gi)=>{g.forEach(t=>{t.w=0;t.l=0;});
+   for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
+    const w=game(g[i],g[j]),l=w===g[i]?g[j]:g[i];w.w++;l.l++;}
+   g.sort((a,b)=>b.w-a.w||b.rating-a.rating);
+   log.push(`<b>Group ${"ABCD"[gi]}</b>: `+g.map(t=>`${t.me?"<b>":""}${esc(t.name)} ${t.w}–${t.l}${t.me?"</b>":""}`).join(" · "));
+   qfTeams.push(g[0],g[1]);});
+  const meIn=qfTeams.some(t=>t.me);
+  if(!meIn){legacy+=1;notes.push("Worlds groups +1");}
+  let round=qfTeams,roundName="QF";
+  while(round.length>1){const next=[];
+   for(let i=0;i<round.length;i+=2){const a=round[i],b=round[round.length-1-i];
+    if(a===b){next.push(a);continue;}
+    const r=series(a,b,3);next.push(r.winner);
+    log.push(`${roundName}: <b>${esc(r.winner.name)}</b> beat ${esc(r.winner===a?b.name:a.name)} ${r.score}`);}
+   if(roundName==="QF"&&meIn&&!next.some(t=>t.me)){legacy+=3;notes.push("Worlds quarterfinals +3");}
+   if(roundName==="SF"&&meIn&&!next.some(t=>t.me)){legacy+=5;notes.push("Worlds semifinals +5");}
+   round=next;roundName=round.length===2?"Final":"SF";}
+  const champ=round[0];
+  if(champ.me){legacy+=10;notes.push("🏆 Worlds champions +10");}
+  else if(meIn&&roundName==="Final"){}
+  // finalist check: lost the final
+  if(meIn&&!champ.me&&log.some(l=>l.startsWith("Final:")&&l.includes("Your Team"))){
+   // only if we were the loser, not already counted SF
+   if(!notes.some(n=>n.includes("semifinals"))){legacy+=7;notes.push("Worlds finalists +7");}}
+  B.innerHTML=`<p class="log">${log.join("<br>")}</p><p><b>World champions: ${esc(champ.name)}</b></p>`;
+  N.textContent="▶ Final graphic";}
+ else{$("simCard").hidden=true;
+  const roster=ROLES.map(r=>{const p=slots[r];
+   return `${RL[r]}: <b>${p.name}</b> (${p.team} ${p.year}, eff ${eff(p,r).toFixed(1)})`;}).join("<br>");
+  $("finalBox").innerHTML=`<div class="final"><div class="big">League Era Ball</div>
+   <p>Team rating ${teamRating().toFixed(1)}</p><p class="log">${roster}</p>
+   <p>${notes.join(" · ")||"No legacy earned"}</p>
+   <div class="legacy">Legacy: ${legacy} pts</div>
+   <button class="btn" style="margin-top:14px" onclick="location.reload()">↻ Play again</button></div>`;
+  window.scrollTo(0,0);return;}
+ window.scrollTo(0,0);}
+renderSlots();
+</script></body></html>
