@@ -1762,7 +1762,7 @@ async function drawClassic(teams,c,best,lp,ach){
   x.fillStyle="#5f2f9e";x.fillText(fit(ach?ach.headline:`Best: Team ${best.t}, ${best.res}`,960,`700 34px ${WS}`),60,424);
   if(lp){const parts=[];if(lp.team!=null)parts.push(`${lp.team} team`);if(lp.spk!=null)parts.push(`${lp.spk} speaker`);
     if(lp.aura)parts.push(`+${lp.aura} aura farm`);if(lp.bonus)parts.push(`+${lp.bonus} streak bonus`);
-    if(shopOn()&&lp.gross!=null)parts.push(`+10 purse${lp.adj?` · +${lp.adj} shop`:""} · gross ${lp.gross} · spent ${lp.spent} · net ${lp.base}`);
+    if(shopOn()&&lp.gross!=null)parts.push(`${lp.adj?`+${lp.adj} shop · `:""}gross ${lp.gross} · spent ${lp.spent} · net ${lp.base}`);
     parts.push(`${lp.acc} accolade${lp.acc===1?"":"s"}`);
     x.fillStyle="#6c757d";x.fillText(fit(`Legacy breakdown: ${parts.join(" · ")}`,960,`500 26px ${WS}`),60,460);}
   let cardTop=486;
@@ -2154,16 +2154,16 @@ function recordBoard(g,sim){
 }
 /* ---------- shop ---------- */
 const SHOP_ITEMS=[
- {k:"reel",icon:"🎰",name:"Reel Again",price:4,desc:"+1 respin token (year or institution). Max 2 per season."},
- {k:"look",icon:"🔭",name:"Second Look",price:2,desc:"+1 Reveal speaks. Max 2 per season."},
- {k:"dual",icon:"🧠",name:"Dual Strategy Licence",price:10,desc:"Two strategies per team in outrounds only. Requires Strategies on."},
- {k:"wager",icon:"🏆",name:"Worlds Wager",price:5,desc:"+20 legacy if any of your teams wins the main tournament (Extended: the WUDC stage)."},
- {k:"sweep",icon:"🎯",name:"Clean Sweep Wager",price:4,desc:"+12 legacy if all three of your teams break in the main tournament (Extended: the WUDC stage)."},
- {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Next season's legacy doubled (bonus capped at +20). Career only, not in the final season."},
- {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"If none of your teams breaks (main tournament / WUDC stage), +8 legacy."},
- {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"Career seasons 2–5: a random speaker who retired last season returns into an open slot."}];
+ {k:"reel",icon:"🎰",name:"Reel Again",price:4,desc:"+1 respin token (year or institution). Max 2/season."},
+ {k:"look",icon:"🔭",name:"Second Look",price:2,desc:"+1 Reveal speaks. Max 2/season."},
+ {k:"dual",icon:"🧠",name:"Dual Strategy Licence",price:10,desc:"Two strategies per team in outrounds. Needs Strategies on."},
+ {k:"wager",icon:"🏆",name:"Worlds Wager",price:5,desc:"+20 if a team wins the main tournament (Extended: WUDC)."},
+ {k:"sweep",icon:"🎯",name:"Clean Sweep Wager",price:4,desc:"+12 if all three teams break (Extended: WUDC)."},
+ {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Next season's legacy doubled (bonus cap +20). Not the final season."},
+ {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"+8 if no team breaks (Extended: WUDC)."},
+ {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"Seasons 2–5: a random retiree from last season returns."}];
 const shopPrice=k=>(SHOP_ITEMS.find(x=>x.k===k)||{}).price||0;
-function shopOn(){return !!(ON.g&&ON.g.settings&&ON.g.settings.shop);}
+function shopOn(){return !!(ON.g&&ON.g.settings&&ON.g.settings.shop&&ON.g.settings.career);} /* career only */
 function shopEntry(pid){const e=ON.g&&ON.g.shop?ON.g.shop[pid]:null;return e&&typeof e==="object"?e:{spent:0,buy:{},adj:{}};}
 function shopBuyRec(pid,season){const b=shopEntry(pid).buy||{};const r=b[season];return r&&typeof r==="object"?r:{};}
 function shopCount(k,pid,season){
@@ -2176,11 +2176,10 @@ function reelTokensLeft(s){return Math.max(0,shopCount("reel")-((s&&s.reelSpent)
 function shopBank(pid){
   if(!shopOn())return 0;
   const g=ON.g,spent=shopSpent(pid);
-  if(!g.settings.career)return 10-spent; /* Classic: flat 10 purse */
   boardTotals(); /* sets r.bonus / r.adj */
   let prior=0;
   for(const b of ON.board)if(b.season<g.season)for(const r of b.rows)if(r.p===pid)prior+=r.pts+(r.bonus||0)+(r.adj||0);
-  return prior-spent; /* Career: legacy earned in prior seasons of THIS game, minus spent */
+  return prior-spent;
 }
 function shopBadges(pid){
   if(!shopOn()||!ON.g)return "";
@@ -2207,7 +2206,7 @@ function cryoCandidates(){
 }
 function shopEligible(k){
   const g=ON.g;
-  if(!shopOn())return {ok:false,reason:"Shop is off"};
+  if(!shopOn())return {ok:false,reason:"Career only"};
   if(g.phase!=="draft")return {ok:false,reason:"Draft phase only"};
   if(!g.players.includes(ON.me))return {ok:false,reason:"Players only"};
   const season=g.season,n=shopCount(k),s=A();
@@ -2222,23 +2221,21 @@ function shopEligible(k){
   }
   if(k==="wager"||k==="sweep"||k==="insure"){
     if(n>=1)return {ok:false,reason:"Owned this season"};
-    if(g.settings.ext&&!extListS(Object.assign(SDEF(),g.settings)).some(d=>d.k==="wudc"))return {ok:false,reason:"No WUDC stage in this Extended season"};
+    if(g.settings.ext&&!extListS(Object.assign(SDEF(),g.settings)).some(d=>d.k==="wudc"))return {ok:false,reason:"No WUDC stage this season"};
   }
   if(k==="doubler"){
-    if(!g.settings.career)return {ok:false,reason:"Career only"};
     if(season>=5)return {ok:false,reason:"Not in the final season"};
     if(n>=1)return {ok:false,reason:"Owned this season"};
   }
   if(k==="cryo"){
-    if(!g.settings.career)return {ok:false,reason:"Career only"};
-    if(season<2||season>5)return {ok:false,reason:"Career seasons 2–5 only"};
+    if(season<2||season>5)return {ok:false,reason:"Seasons 2–5 only"};
     if(n>=1)return {ok:false,reason:"Owned this season"};
     if(typeof serpOn==="function"&&serpOn()){
-      if(!serpCuts)return {ok:false,reason:"Serpentine: buy during the cuts phase"};
+      if(!serpCuts)return {ok:false,reason:"Cuts phase only"};
       if(ON.cutsDone)return {ok:false,reason:"Cuts are locked"};
     }
     if(s.lock||!s.slots.some(p=>!p))return {ok:false,reason:"Needs an open slot"};
-    if(!cryoRetired(ON.me).length)return {ok:false,reason:"No retired speakers from last season"};
+    if(!cryoRetired(ON.me).length)return {ok:false,reason:"Nobody retired last season"};
     if(!cryoCandidates().length)return {ok:false,reason:"No retired speaker can return"};
   }
   const bank=shopBank(ON.me),price=shopPrice(k);
@@ -2285,12 +2282,9 @@ function shopBuy(k){
 function renderShop(){
   const body=$("shopbody");if(!body)return;
   const g=ON.g;
-  if(!shopOn()){body.innerHTML="<p>Shop is off in this room.</p>";return;}
+  if(!shopOn()){body.innerHTML="<p>Career only.</p>";return;}
   const bank=shopBank(ON.me),spent=shopSpent(ON.me),season=g.season;
-  const funding=g.settings.career
-    ?`Career bank = legacy earned in prior seasons of this game (incl. shop payouts) − spent. Season ${season}.`
-    :"Classic: flat 10 purse. Gross = legacy + 10, net = gross − spent.";
-  body.innerHTML=`<div class="bank"><b>Bank: ${bank}</b> · spent ${spent} · ${esc(funding)}<br><small>Buy during the draft phase only. Final standings use net (gross − spent).</small></div>`
+  body.innerHTML=`<div class="bank"><b>Bank: ${bank}</b> · spent ${spent} · Season ${season}<br><small>Draft only. Spending comes off your final legacy.</small></div>`
     +SHOP_ITEMS.map(it=>{
       const n=shopCount(it.k),el=shopEligible(it.k);
       const owned=it.k==="cryo"&&shopBuyRec(ON.me,season).cryo?`Owned: ${esc(shopBuyRec(ON.me,season).cryo.name)} returns`:n?`Owned this season${n>1?" ×"+n:""}`:"";
@@ -2313,7 +2307,7 @@ function retiredFrom(g){
   return {season:g.season+1,by};
 }
 function shopPayoutSync(g){ /* host mirrors deterministic payouts into g.shop adj exactly once */
-  if(!g.settings.shop||!ON.board.length)return false;
+  if(!shopOn()||!ON.board.length)return false;
   const b=ON.board.find(x=>x.season===g.season);
   if(!b)return false;
   boardTotals();
@@ -2346,7 +2340,6 @@ function boardTotals(){
   }
   const tot={},spent={};
   for(const p in gross){
-    if(shopOn()&&ON.g&&!ON.g.settings.career)gross[p]+=10; /* Classic flat purse in gross */
     spent[p]=shopOn()?shopSpent(p):0;
     tot[p]=gross[p]-spent[p]; /* net */
   }
@@ -2446,7 +2439,7 @@ function boardHTML(){
   const rows=last.rows.slice().sort((a,b)=>(career?tot[b.p]-tot[a.p]:0)||(shopOn()&&!career?tot[b.p]-tot[a.p]:0)||b.pts-a.pts||b.acc-a.acc);
   const lead=rows[0];
   const fin=ON.g&&ON.g.phase==="end";
-  return (fin?finalHTML():"")+groupHTML()+`<h2 style="margin-top:16px">${grpOn()?"Individual standings — ":""}${career?`Scoreboard after season ${last.season}`:"Scoreboard"}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Player</th><th>Team A</th><th>Team B</th><th>Team C</th><th>Accolades</th><th>Points${career?" this season":""}</th>${career?"<th>Total points</th>":""}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.p===ON.me?"me":""}"><td class="n">${i+1}</td><td class="w">${esc(r.n)}${i===0&&rows.length>1?" 🏆":""}</td>${r.fins.map(f=>`<td>${esc(f)}</td>`).join("")}<td class="n">${career?tacc[r.p]:r.acc}</td><td class="n w">${career?r.pts+(r.bonus||0)+(r.adj||0):shopOn()?tot[r.p]:r.pts+(r.bonus||0)}${r.bonus?`<small style="display:block;color:var(--pri)">+${r.bonus} streak</small>`:""}${r.adj?`<small style="display:block;color:var(--pri)">+${r.adj} shop</small>`:""}${shopOn()&&!career?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>${career?`<td class="n w">${tot[r.p]}${shopOn()?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="font-size:13px">Points: Champions 10 · Grand finalists 7 · Semi-finalists 5 · Quarter-finalists 3 · Octo-finalists 2 · PDOs / partial octos 1 · Top speaker 5 · 2nd–3rd speaker 3 · 4th–10th speaker 1. Streaks: back-to-back titles +5 (and +5 more each season it continues); back-to-back top speaker +3 (and +3 more).${career?" Accolades column is the running total.":""}${shopOn()?(career?" Shop: totals are net (gross − spent).":" Shop: gross = legacy + 10 purse, net = gross − spent."):""}</p>`;
+  return (fin?finalHTML():"")+groupHTML()+`<h2 style="margin-top:16px">${grpOn()?"Individual standings — ":""}${career?`Scoreboard after season ${last.season}`:"Scoreboard"}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Player</th><th>Team A</th><th>Team B</th><th>Team C</th><th>Accolades</th><th>Points${career?" this season":""}</th>${career?"<th>Total points</th>":""}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.p===ON.me?"me":""}"><td class="n">${i+1}</td><td class="w">${esc(r.n)}${i===0&&rows.length>1?" 🏆":""}</td>${r.fins.map(f=>`<td>${esc(f)}</td>`).join("")}<td class="n">${career?tacc[r.p]:r.acc}</td><td class="n w">${career?r.pts+(r.bonus||0)+(r.adj||0):shopOn()?tot[r.p]:r.pts+(r.bonus||0)}${r.bonus?`<small style="display:block;color:var(--pri)">+${r.bonus} streak</small>`:""}${r.adj?`<small style="display:block;color:var(--pri)">+${r.adj} shop</small>`:""}${shopOn()&&!career?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>${career?`<td class="n w">${tot[r.p]}${shopOn()?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="font-size:13px">Points: Champions 10 · Grand finalists 7 · Semi-finalists 5 · Quarter-finalists 3 · Octo-finalists 2 · PDOs / partial octos 1 · Top speaker 5 · 2nd–3rd speaker 3 · 4th–10th speaker 1. Streaks: back-to-back titles +5 (and +5 more each season it continues); back-to-back top speaker +3 (and +3 more).${career?" Accolades column is the running total.":""}${shopOn()?" Shop: totals are net (gross − spent).":""}</p>`;
 }
 function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
@@ -2487,7 +2480,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v66 · 16 Dec";
+const BUILD="v67 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2533,8 +2526,8 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Buy during the draft phase. 🎰 Reel Again 4 (+1 respin token, max 2/season) · 🔭 Second Look 2 (+1 Reveal speaks, max 2/season) · 🧠 Dual Strategy Licence 10 (two strategies/team in outrounds only, requires Strategies on) · 🏆 Worlds Wager 5 (+20 if any team wins the main tournament; Extended: WUDC stage) · 🎯 Clean Sweep Wager 4 (+12 if all three teams break in the main tournament; Extended: WUDC stage) · ✖️2 Legacy Doubler 10 (next season doubled, bonus cap +20, career only, not final season) · 🛡️ Break Insurance 3 (no team breaks → +8) · 🧊 Cryo Chamber 8 (career seasons 2–5, a random speaker retired last season returns into an open slot). Classic: flat 10 purse, gross = legacy + 10, net = gross − spent. Career bank = legacy earned in prior seasons of this game − spent.")}
-${cb("judges","⚖ Judges","Panels drawn from the selected tours in range (field speakers excluded), skill 1–10 by percentile. Majors: 3 inrounds, 5 outrounds, 7 semis, 9 final. SG/prep: 1, then 3/3/5. HWS: 3, final 5. Chair (highest skill, weight 2) sets panel quality Q; Δ=(5.5−Q)/4.5×0.5 shifts room scoring variance. Top rooms get better chairs; outround panels skew higher-skill by stage.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}
+${cb("judges","⚖ Judges","Real speakers judge each room (skill 1–10). Strong panels steady scoring; weak panels swing it. Chair counts double.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (players’ or bots’) in inrounds — they only come into play from the break onwards.",!S.strat)}
@@ -2727,7 +2720,7 @@ function pubCuts(){
 }
 function serpCutsReady(){if(!serpOn()||serpStage()!=="cuts")return;pubCuts();ON.cutsDone=true;pubCuts();renderSerp();renderTeams();msg("Cuts locked. Waiting for the others, then the snake draft starts.");}
 function serpAutopick(g,pp,ignoreBan){
-  const cryo=g.settings.shop?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[];
+  const cryo=shopOn()?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[];
   const takenNames=new Set([...g.sd.picks.map(p=>p.name),...((g.sd.retained||[]).map(p=>p.name)),...cryo,...(ignoreBan?[]:((g.sd.banned||{})[pp]||[]))]);
   const tk={has:n=>{const t=tokset(n);return [...takenNames].some(x=>samePerson(tokset(x),t));}};
   const pool=YEARS.filter(k=>g.settings.tours.includes(tourOf(k))&&+yrOf(k)>=(g.settings.yf||YMIN)&&+yrOf(k)<=(g.settings.yt||YMAX));
@@ -2773,7 +2766,7 @@ function serpHostTick(g,P){
   const cur=seq[sd.pick];
   if(sd.hold&&Date.now()<sd.hold)return false;
   const sp=(P[cur]||{}).sp;
-  const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).map(p=>p.name)),...(g.settings.shop?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[])]);
+  const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).map(p=>p.name)),...(shopOn()?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[])]);
   if(sp&&sp.gid===g.gid&&sp.s===g.season&&sp.pick===sd.pick&&typeof sp.name==="string"
      &&![...takenNames,...((sd.banned||{})[cur]||[])].some(x=>samePerson(tokset(x),tokset(sp.name)))){
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
