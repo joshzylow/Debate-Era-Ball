@@ -207,7 +207,7 @@ table.stats{font-size:12.5px;white-space:nowrap}
 <section class="page" id="page-menu" aria-label="Menu">
  <div class="card hero" id="menuCard">
   <h1><span class="eye" aria-hidden="true"></span>League Era Ball</h1>
-  <p class="sub">League v3 · Worlds teams only, 2013–2025 · ratings are estimated draft data. Spin a year and a team, draft your five, then run the season.</p>
+  <p class="sub">League v4 · Worlds teams only, 2013–2025 · ratings are estimated draft data. Spin a year and a team, draft your five, then run the season.</p>
   <span class="mlab">Mode</span>
   <div class="seg" id="modeSeg"><button type="button" data-mode="classic" class="on">Classic</button><button type="button" data-mode="career">Career (5 seasons)</button></div>
   <p class="hint" id="careerInfo"></p>
@@ -889,7 +889,10 @@ function renderShop(){const box=$("shopBox");if(mode!=="career"){box.innerHTML="
  `<div class="shopitem"><span><b>${n}</b> ${c} · ${d}${owned[k]?" ✓":""}</span><button class="ghost" data-shop="${k}" ${bank<c||owned[k]?"disabled":""}>Buy</button></div>`).join("");
  box.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>buy(b.dataset.shop));}
 function buy(k){const item=SHOP.find(x=>x[0]===k);if(!item||bank<item[2]||owned[k])return;
+ if(finished){alert("Season finished — start the next season first, then shop for that season.");return;}
  if(k==="cryo"&&!retired.length){alert("No retired players yet.");return;}
+ if(k==="cryo"&&ROLES.every(r=>slots[r])){alert("Your team is full — Cryo Chamber needs an open slot.");return;}
+ if(k==="trials"&&ROLES.every(r=>slots[r])){alert("Draft finished — Trials reveals ratings during the draft.");return;}
  bank-=item[2];spent+=item[2];owned[k]=1;
  if(k==="reel")respins++; if(k==="look")reveals++;
  if(k==="trials"){window.__trials=true;renderRoster();}
@@ -916,8 +919,8 @@ window.__finish=function(){if(finished)return;finished=true;
   retired=ROLES.map(r=>slots[r]).filter(Boolean);}
  let h=[];try{h=JSON.parse(localStorage.getItem("league-era-ball-history")||"[]");}catch(e){}
  h.push({date:new Date().toISOString().slice(0,10),legacy,mode});localStorage.setItem("league-era-ball-history",JSON.stringify(h.slice(-50)));
- save();};
-const _sim=$("simBtn").onclick;$("simBtn").onclick=e=>{syncSettings();_sim(e);};
+ save();syncSettings();};
+const _sim=$("simBtn").onclick;$("simBtn").onclick=e=>{syncSettings();finished=false;_sim(e);};
 // career next-season button injected into final box via observer
 new MutationObserver(()=>{const f=$("finalBox");if(mode==="career"&&season<5&&f.innerHTML&&!$("nextSeason")){
  const b=document.createElement("button");b.className="btn";b.id="nextSeason";b.style.marginTop="8px";
