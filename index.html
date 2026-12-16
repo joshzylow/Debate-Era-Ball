@@ -1031,6 +1031,7 @@ const sgIco=(k,trig)=>SGI[k]?`<span class="ico ${SGI[k][0]} ${trig===false?"off"
 function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClientRect();p.textContent=el.dataset.tip;p.hidden=false;const w=Math.min(380,window.innerWidth-24);p.style.width=w+"px";p.style.left=Math.max(12,Math.min(window.scrollX+r.left-10,window.scrollX+window.innerWidth-w-12))+"px";p.style.top=(window.scrollY+r.bottom+6)+"px";}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
 const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku",teamplay:"Team play",aurafarm:"Aura farm",chaos:"Chaos",shutout:"Shut out"};
+window.__sgData={rows:SGROWS,detail:SGDETAIL,labels:SGL,icons:SGI};window.__tourDesc=TDESC; /* core script is block-wrapped: export for the mobile layer script */
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
 const availFor=(pi,final,carry,inr,ctx)=>(inr&&!G.stratIn)?["na"]:["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku","chaos","shutout"],ctx&&ctx.team?["teamplay"]:[],final&&ctx&&ctx.major?["aurafarm"]:[]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
@@ -1802,6 +1803,7 @@ else{
  #msheet .grow .ic{font-size:24px;flex:none}
  #msheet .grow b{display:block;font-size:16px}
  #msheet .grow small{display:block;color:var(--soft);font-size:14px;line-height:1.4;margin-top:2px}
+ #msheet .grow.cur{border:2px solid var(--pri);background:var(--prib)}
  #msheet .close{width:100%;min-height:52px;background:var(--pri);color:#fff;border-radius:14px;font-size:17px;margin:0}
  /* team-name popover: proper bottom sheet above the pinned action and
     tab bar (was absolutely positioned under the tapped name at near-full
@@ -1992,7 +1994,7 @@ function syncMbar(){
     var tail=document.createElement("span");tail.className="ttail";tail.textContent=x.c.tail;
     b.appendChild(nm);b.appendChild(tail);
     if(x.sel){
-      var stratName=x.key;try{stratName=SGL[x.key]||x.key;}catch(e){}
+      var stratName=sgData().labels[x.key]||x.key;
       b.title=x.c.name+" — "+x.c.tail+". Strategy: "+stratName+". Pick in the draw, under your room.";
       b.disabled=true;
     }else{
@@ -2087,11 +2089,13 @@ actionBtn.addEventListener("click",function(){
    live select is re-resolved by data-strat id at selection time. */
 var sheet=$("msheet"),sheetBody=sheet.querySelector(".sheet");
 var sheetState={open:false,id:null,openedAt:0,closedAt:0,armed:false,scrollY:0};
+function sgData(){return window.__sgData||{rows:[],detail:[],labels:{},icons:{}};}
 function descFor(label){
-  try{for(var i=0;i<SGROWS.length;i++)if(SGROWS[i][0]===label)return SGROWS[i][1];}catch(e){}
+  var rows=sgData().rows;
+  for(var i=0;i<rows.length;i++)if(rows[i][0]===label)return rows[i][1];
   return "";
 }
-function iconFor(key){try{return (SGI[key]&&SGI[key][1])||"•"}catch(e){return "•"}}
+function iconFor(key){var ic=sgData().icons[key];return (ic&&ic[1])||"•";}
 function lockScroll(){
   sheetState.scrollY=curScroll().y;
   document.body.style.top=(-sheetState.scrollY)+"px";
@@ -2131,16 +2135,16 @@ function finishSheet(html){
   });
 }
 function escM(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
-function openGuide(){
+function openGuide(curKey){
   if(!beginSheet(null))return;
-  var byLabel={};
-  try{Object.keys(SGL).forEach(function(k){byLabel[SGL[k]]=k;});}catch(e){}
-  var rows=[];
-  try{rows=SGDETAIL;}catch(e){try{rows=SGROWS;}catch(e2){}}
-  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — use the dropdown under your room in the draw. It locks in when you press Next round. If Strategies in inrounds is off, strategies apply in elimination rounds only.</p>";
+  var sg=sgData(),byLabel={};
+  Object.keys(sg.labels).forEach(function(k){byLabel[sg.labels[k]]=k;});
+  var rows=sg.detail.length?sg.detail:sg.rows;
+  var curLabel=sg.labels[curKey]||null;
+  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — use the dropdown under your room in the draw. It locks in when you press Next round. If Strategies in inrounds is off, strategies apply in elimination rounds only."+(curLabel?" Selected: <b>"+escM(curLabel)+"</b>.":"")+"</p>";
   rows.forEach(function(r){
     var key=byLabel[r[0]];
-    html+='<div class="grow"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
+    html+='<div class="grow'+(r[0]===curLabel?" cur":"")+'"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
   });
   html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p><button type="button" class="close">Cancel</button>';
   finishSheet(html);
@@ -2151,7 +2155,7 @@ function openTourSheet(){
   var html="<h3>Tournament</h3>";
   if(locked)html+='<p style="color:var(--soft);font-size:14px;margin:0 0 6px">🔒 Locked while a simulation is running. Finish it or reset the run in Settings to change tournament.</p>';
   [].slice.call(tour.options).forEach(function(opt){
-    var desc="";try{desc=TDESC[opt.value]||"";}catch(e){}
+    var desc=(window.__tourDesc||{})[opt.value]||"";
     html+='<button type="button" class="row'+(opt.value===tour.value?" cur":"")+'" data-tourval="'+opt.value+'"'+(locked?" disabled":"")+'><span class="ic">🏆</span><span><b>'+escM(opt.textContent)+"</b><small>"+escM(desc)+"</small></span></button>";
   });
   html+='<button type="button" class="close">Cancel</button>';
@@ -2228,7 +2232,7 @@ document.addEventListener("click",function(e){
   var q=e.target.closest?e.target.closest(".sctl .qbtn"):null;
   if(!q)return;
   e.preventDefault();e.stopPropagation();
-  openGuide();
+  openGuide(q.dataset?q.dataset.sgguide:null);
 },true);
 document.addEventListener("focusin",function(e){
   if(!mq.matches)return;
