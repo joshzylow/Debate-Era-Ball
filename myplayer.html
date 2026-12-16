@@ -221,12 +221,14 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=17;
+const SAVE_KEY="myplayer-v1", VER=18;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
 const RL=()=>G.region==="Europe"?"Euros":"ABP";
 const KEYLABEL=k=>k==="worlds"?"Worlds":RL();
+/* Season order: Europe Euros then Worlds; Asia Worlds then ABP. */
+const majorOrder=()=>G.region==="Europe"?["region","worlds"]:["worlds","region"];
 const DEFSET={theme:"system",numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:true,teamDiff:true,chem:true};
 
 /* ---------- display helpers ---------- */
@@ -317,11 +319,13 @@ function normalizeSave(){
  G.failureChoices=obj(G.failureChoices);
  if(G.trials&&(typeof G.trials!=="object"))G.trials=null;
  for(const k of["region","worlds"])if(G.trials&&G.trials[k]&&!Array.isArray(G.trials[k].lineup))G.trials=null;
- G.prefs=obj(G.prefs);G.prefs={want:arr(G.prefs.want).slice(0,3),avoid:G.prefs.avoid||null};
+ G.prefs=obj(G.prefs);{const normPref=x=>{x=obj(x);return{want:[...new Set(arr(x.want).map(String))].slice(0,3),avoid:x.avoid?String(x.avoid):null}};
+  // old saves had one shared prefs object: copy it to both majors
+  G.prefs=G.prefs.region||G.prefs.worlds?{region:normPref(G.prefs.region),worlds:normPref(G.prefs.worlds)}:{region:normPref(G.prefs),worlds:normPref(G.prefs)}};
  G.offers4=arr(G.offers4);G.trainLog=arr(G.trainLog);
  G.ask=G.ask&&typeof G.ask==="object"?G.ask:null;
  G.h2h=obj(G.h2h);G.partners=obj(G.partners);G.titles=arr(G.titles).map(String);G.runs=obj(G.runs);G.recap=G.recap||null;
- G.accolades=arr(G.accolades).filter(a=>a&&a.label&&a.event).map(a=>({year:num(a.year,G.year),event:String(a.event),kind:String(a.kind||""),label:String(a.label),detail:String(a.detail||""),partner:String(a.partner||"")}));
+ G.accolades=arr(G.accolades).filter(a=>a&&a.label&&a.event&&!/^Broke \(/.test(String(a.label))).map(a=>({year:num(a.year,G.year),event:String(a.event),kind:String(a.kind||""),label:String(a.label),detail:String(a.detail||""),partner:String(a.partner||"")}));
  [...G.prep,...G.majors].forEach(r=>{if(r&&!r.skipped&&!r.blocked&&r.finish)recordAccolades(r)});G.titles.forEach(t=>{let m=t.match(/^(.*) (\d{4})$/);if(m)addAccolade({year:+m[2],event:m[1],kind:"major",label:"Champions",detail:""})});
  G.seasonStart=obj(G.seasonStart);G.peak=num(G.peak,G.avg);
  G.set={...DEFSET,...obj(G.set)};for(const k in G.set)if(!(k in DEFSET))delete G.set[k];
@@ -340,7 +344,7 @@ function newGame(){
   style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
   apps:[],offers:[],club:null,clubName:null,avg:0,pot:0,potU:1.8,potA:rnd(),form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,
   elig:{worlds:0,region:0},degreeDone:false,masters:false,stage:"train1",log:[],prep:[],prepTarget:2,ill:false,trials:null,teams:{region:null,worlds:null},
-  failureChoices:{},majors:[],live:null,set,prove:0,retired:false,prefs:{want:[],avoid:null},offers4:[],trainLog:[],ask:null,h2h:{},partners:{},titles:[],accolades:[],runs:{},recap:null,seasonStart:{},peak:0};
+  failureChoices:{},majors:[],live:null,set,prove:0,retired:false,prefs:{region:{want:[],avoid:null},worlds:{want:[],avoid:null}},offers4:[],trainLog:[],ask:null,h2h:{},partners:{},titles:[],accolades:[],runs:{},recap:null,seasonStart:{},peak:0};
  G.avg=effAttrs().base;G.pot=effAttrs().ceil;tab="season";save();render()}
 
 /* ---------- club & people ---------- */
@@ -434,7 +438,7 @@ function doTrain(id){
 }
 
 /* ---------- tournaments: engine (Era Ball parity) ---------- */
-const PREP={Europe:["Cambridge IV","Oxford IV","LSE IV","Vienna IV"],Asia:["Osaka IV","KIDA Open","NEADC","Malaysia Debate Open"]};
+const PREP={Europe:["Cambridge IV","Oxford IV","LSE IV","Vienna IV"],Asia:["Osaka IV","KIDA Open","Shanghai Open","Malaysia Debate Open"]};
 const FMT={prep:{N:52,R:5,brk:16,bye:0,partial:""},WUDC:{N:100,R:9,brk:48,bye:16,partial:"Partial double-octofinals"},EUDC:{N:100,R:9,brk:24,bye:8,partial:"Partial octofinals"},ABP:{N:100,R:8,brk:32,bye:0,partial:""}};
 const POS=["OG","OO","CG","CO"], POSADJ=[0,.1,-.1,0];
 const SGL={na:"None",risk:"1st or 4th",safe:"Safe 2nd",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku",chaos:"Chaos",shutout:"Shut out",aurafarm:"Aura farm"};
@@ -597,13 +601,20 @@ function makeElimDraw(first){
 }
 /* ---------- accolades: every break, outround finish and speaker award,
    prep IVs included, kept for the whole career ---------- */
-function accoladeList(r){let o=[];
- if(r.rank&&r.breakSize&&r.rank<=r.breakSize)o.push({label:`Broke (${ord(r.rank)} of ${r.field||"?"})`,detail:`${r.pts} pts`});
- if(r.finish&&r.finish!=="Did not break")o.push({label:r.finish,detail:r.partner?`with ${r.partner}`:""});
- if(r.speakerRank===1)o.push({label:"Top speaker",detail:r.yourAvg?`${r.yourAvg} avg`:""});
- else if(r.speakerRank&&r.speakerRank<=3)o.push({label:`${ord(r.speakerRank)} speaker`,detail:r.yourAvg?`${r.yourAvg} avg`:""});
- else if(r.speakerRank&&r.speakerRank<=10)o.push({label:`Top-10 speaker (${ord(r.speakerRank)})`,detail:r.yourAvg?`${r.yourAvg} avg`:""});
+function speakerPos(r){return r.speakerRank?(r.speakerRank===1?"Top speaker":`${ord(r.speakerRank)} speaker`):""}
+function accoladeList(r){let o=[],sp=speakerPos(r);
+ // one entry per tournament: break round reached + speaker position (no break seeding)
+ if(r.finish&&r.finish!=="Did not break")o.push({label:r.finish,detail:[sp,r.partner?`with ${r.partner}`:""].filter(Boolean).join(" · ")});
+ else if(r.speakerRank&&r.speakerRank<=10)o.push({label:sp,detail:r.partner?`with ${r.partner}`:""});
  return o}
+function groupedAccolades(){let m=new Map();
+ for(const a of G.accolades){if(/^Broke \(/.test(a.label))continue;let k=[a.year,a.event,a.kind].join("|");
+  if(!m.has(k))m.set(k,{year:a.year,event:a.event,kind:a.kind,partner:a.partner||"",labels:[],details:[]});
+  let g=m.get(k);if(a.partner&&!g.partner)g.partner=a.partner;
+  if(!g.labels.includes(a.label))g.labels.push(a.label);
+  // old entries: speaker label/detail and partner detail fold into the same row
+  for(const d of String(a.detail||"").split(" · ")){if(d&&!/^with /.test(d)&&!/ avg$/.test(d)&&!g.details.includes(d)&&!g.labels.includes(d))g.details.push(d)}}
+ return [...m.values()]}
 function addAccolade(a){G.accolades=G.accolades||[];let k=[a.year,a.event,a.label].join("|");
  if(!G.accolades.some(x=>[x.year,x.event,x.label].join("|")===k))G.accolades.push(a)}
 function recordAccolades(r){accoladeList(r).forEach(a=>addAccolade({year:r.year||G.year,event:r.name,kind:r.kind||"",partner:r.partner||"",...a}))}
@@ -689,8 +700,8 @@ function runTrialsFor(key){
  let you=pool.find(c=>c.you),n=Math.min(3,Math.floor(pool.length/2)),sel=pool.slice(0,n*2),chooser=null,note="";
  if(!sel.includes(you)&&you.rank<=n*2+3){chooser=sel.find(c=>relOf(c.name)>=60)||null;if(chooser){sel=sel.slice(0,n*2-1);sel.push(you);note=`${chooser.name} pushed for you — selectors agreed.`}}
  // pairing: highest-ranked first; mutual picks within one tier, else ranking
- const wants=(a,b)=>a.you?G.prefs.want.includes(b.name):b.you?(relOf(a.name)>=30||chooser===a):histPartnerOf(a.name,key)===normName(b.name);
- const avoid=(a,b)=>(a.you&&G.prefs.avoid===b.name)||(b.you&&G.prefs.avoid===a.name);
+ const P=G.prefs[key],wants=(a,b)=>a.you?P.want.includes(b.name):b.you?(relOf(a.name)>=30||chooser===a):histPartnerOf(a.name,key)===normName(b.name);
+ const avoid=(a,b)=>(a.you&&P.avoid===b.name)||(b.you&&P.avoid===a.name);
  let rem=[...sel],lineup=[];
  while(rem.length>=2){let X=rem[0],win=rem.slice(1,4),Y,tag;
   let m=win.find(y=>wants(X,y)&&wants(y,X)&&!avoid(X,y));
@@ -700,15 +711,15 @@ function runTrialsFor(key){
   if(!Y)break;lineup.push({tier:"ABC"[lineup.length],a:X.name,b:Y.name,aAvg:X.avg,bAvg:Y.avg,you:!!(X.you||Y.you),tag});rem=rem.filter(c=>c!==X&&c!==Y)}
  let mine=lineup.find(t=>t.you),team=null,msgs=[];
  if(mine){let pn=mine.a===(pname())?mine.b:mine.a,pa=mine.a===(pname())?mine.bAvg:mine.aAvg;team={tier:mine.tier,partner:pn,partnerAvg:pa};
-  if(G.prefs.want.length&&!G.prefs.want.includes(pn)){let w=G.prefs.want.map(n=>{let t=lineup.find(l=>l.a===n||l.b===n);return t?`${n} went with ${t.a===n?t.b:t.a}`:`${n} wasn't selected`});msgs.push("Your picks: "+w.join("; ")+".")}
-  if(G.prefs.want.includes(pn))msgs.push(`You got your pick: ${pn}.`)}
+  if(P.want.length&&!P.want.includes(pn)){let w=P.want.map(n=>{let t=lineup.find(l=>l.a===n||l.b===n);return t?`${n} went with ${t.a===n?t.b:t.a}`:`${n} wasn't selected`});msgs.push("Your picks: "+w.join("; ")+".")}
+  if(P.want.includes(pn))msgs.push(`You got your pick: ${pn}.`)}
  return{key,label,lineup,team,rank:you.rank,size:pool.length,note,msgs,ranking:pool.map(c=>({rank:c.rank,name:c.name,score:c.score,trial:c.trial,you:!!c.you,hist:!!c.hist})),out}}
 function runOneTrial(key){
  if(!G.trials)G.trials={region:null,worlds:null};if(G.trials[key])return;
  G.trials[key]=runTrialsFor(key);G.teams[key]=G.trials[key].team;
  let t=G.trials[key];logp(`${t.label} trials: ${ord(t.rank)} of ${t.size}${t.team?`, ${G.club[0]} ${t.team.tier} with ${t.team.partner}`:", not selected"}.`);
  if(G.trials.region&&G.trials.worlds)G.prove=0;save();render();scrollTo(0,0)}
-function togglePref(n,kind){if(G.trials&&(G.trials.region||G.trials.worlds))return;let P=G.prefs;
+function togglePref(n,kind,key){if(!G.prefs[key]||(G.trials&&G.trials[key]))return;let P=G.prefs[key];
  if(kind==="avoid"){P.avoid=P.avoid===n?null:n;P.want=P.want.filter(x=>x!==n)}
  else{let i=P.want.indexOf(n);if(i>=0)P.want.splice(i,1);else if(P.want.length<3){P.want.push(n);if(P.avoid===n)P.avoid=null}else toast("Three picks max")}save();render()}
 
@@ -741,11 +752,11 @@ function endSeason(){
 function nextStage(){
  if(G.phase!=="career"||G.retired)return;
  if(G.stage==="train1"){G.stage="trials";G.trials={region:null,worlds:null};G.teams={region:null,worlds:null};G.recap=null}
- else if(G.stage==="trials"){if(!G.trials)G.trials={region:null,worlds:null};if(!G.trials.region)return runOneTrial("region");if(!G.trials.worlds)return runOneTrial("worlds");G.stage="prep";G.ask=null}
+ else if(G.stage==="trials"){if(!G.trials)G.trials={region:null,worlds:null};for(const k of majorOrder())if(!G.trials[k])return runOneTrial(k);G.stage="prep";G.ask=null}
  else if(G.stage==="prep"){if(G.prep.length<G.prepTarget&&G.prep.length<4){if(G.ask&&G.ask.partner)return playPrep();return}G.stage="train2";G.ap=3;G.offers4=rollOffers();G.trainLog=[];G.doneStage=[]}
  else if(G.stage==="train2"){G.stage="majors"}
  else if(G.stage==="majors"){
-  for(const key of["region","worlds"]){if(G.majors.some(m=>m.name===KEYLABEL(key)))continue;
+  for(const key of majorOrder()){if(G.majors.some(m=>m.name===KEYLABEL(key)))continue;
    if(G.teams[key])return simMajor(key);failureActivity(G.failureChoices[key]||"spectate",key);save();render();return}
   return endSeason()}
  save();render();scrollTo(0,0)}
@@ -886,14 +897,16 @@ function trainView(){
   return `<div class="li"><div class="main"><div class="nm">${esc(t.n)}</div><div class="icons">${trainIcons(t)}</div></div><button class="btn-o btn-sm" ${G.ap?"":"disabled"} data-act="train" data-id="${t.id}">Do it</button></div>`}).join("")}</div>
 </div>`;
  pin(G.stage==="train1"?"Go to trials →":"Go to majors →",nextStage);return h}
-function trialsView(){let T=G.trials||{},started=T.region||T.worlds,P=G.prefs,h="";
- if(!started){h+=`<div class="card"><h2>Trials</h2><p class="small">Separate selections for ${RL()} and Worlds. Rank decides who's in; preferences shape the pairings. Pick up to three people you'd like to partner, and one to avoid.</p>
+function prefCard(key){let P=G.prefs[key],label=KEYLABEL(key);
+ return `<div class="card"><h2>${label} partner preferences</h2><p class="small">For ${label} only — separate from your ${KEYLABEL(key==="worlds"?"region":"worlds")} picks. Pick up to three people you'd like to partner, and one to avoid.</p>
   <div class="list">${G.roster.map(p=>{let w=P.want.includes(p.name),a=P.avoid===p.name;
    return `<div class="li ${w?"me":""}"><div class="main"><div class="nm">${nm(p.name)}</div><div class="sub">${ratingVal(p.avg)} · ${relLabel(relOf(p.name))}</div></div>
-   <button class="${w?"btn-p":"btn-o"} btn-sm" data-act="pref" data-n="${esc(p.name)}">${w?"✓ Pick "+(P.want.indexOf(p.name)+1):"Pick"}</button>
-   <button class="${a?"btn-p":"btn-s"} btn-sm" data-act="avoid" data-n="${esc(p.name)}" title="Avoid">${a?"✕ Avoid":"✕"}</button></div>`}).join("")}</div></div>`}
- for(const key of["region","worlds"]){let t=T[key];if(t)h+=trialCard(t,key)}
- let pending=!T.region?"region":!T.worlds?"worlds":null,missing=["region","worlds"].filter(k=>T[k]&&!T[k].team&&!G.failureChoices[k]);
+   <button class="${w?"btn-p":"btn-o"} btn-sm" data-act="pref" data-key="${key}" data-n="${esc(p.name)}">${w?"✓ Pick "+(P.want.indexOf(p.name)+1):"Pick"}</button>
+   <button class="${a?"btn-p":"btn-s"} btn-sm" data-act="avoid" data-key="${key}" data-n="${esc(p.name)}" title="Avoid">${a?"✕ Avoid":"✕"}</button></div>`}).join("")}</div></div>`}
+function trialsView(){let T=G.trials||{},h="";
+ h+=`<div class="card"><h2>Trials</h2><p class="small">Separate selections and partner preferences for ${majorOrder().map(KEYLABEL).join(" and ")}, in that order. Rank decides who's in; preferences shape the pairings.</p></div>`;
+ for(const key of majorOrder()){if(T[key])h+=trialCard(T[key],key);else h+=prefCard(key)}
+ let pending=majorOrder().find(k=>!T[k]),missing=majorOrder().filter(k=>T[k]&&!T[k].team&&!G.failureChoices[k]);
  if(pending)pin(`Run ${KEYLABEL(pending)} trials →`,()=>runOneTrial(pending));
  else if(missing.length)pin("Choose what to do instead ↑",null,true);
  else pin("Prep tournaments →",nextStage);
@@ -927,17 +940,17 @@ function prepView(){let names=PREP[G.region],done=G.prep.length,target=G.prepTar
  return h+lastPrepCard()}
 function lastPrepCard(){let r=[...G.prep].reverse().find(x=>!x.skipped);return r?resultCard(r):""}
 function majorsView(){let h=`<div class="card"><h2>Majors</h2><div class="list">`;
- for(const key of["region","worlds"]){let label=KEYLABEL(key),team=G.teams[key],done=G.majors.find(m=>m.name===label);
+ for(const key of majorOrder()){let label=KEYLABEL(key),team=G.teams[key],done=G.majors.find(m=>m.name===label);
   h+=`<div class="li ${done?"":"me"}"><div class="main"><div class="nm">${label}</div><div class="sub">${team?`${esc(G.club[0])} ${team.tier} with ${nm(team.partner)}`:`Not selected — you'll ${{judge:"judge",spectate:"watch",train:"train"}[G.failureChoices[key]||"spectate"]}`}${G.elig[key]>=4&&!done?" · out of eligibility":""}</div></div>
   ${done?`<span class="chip ${done.finish==="Champions"?"okc":"g"}">${esc(done.finish)}</span>`:""}</div>`}
  h+=`</div></div>`;
  G.majors.filter(m=>!m.skipped&&!m.blocked).slice().reverse().forEach(m=>h+=resultCard(m));
- let next=["region","worlds"].find(k=>!G.majors.some(m=>m.name===KEYLABEL(k)));
+ let next=majorOrder().find(k=>!G.majors.some(m=>m.name===KEYLABEL(k)));
  pin(next?(G.teams[next]?`Play ${KEYLABEL(next)} →`:`Continue past ${KEYLABEL(next)} →`):"End season →",nextStage);return h}
 function resultCard(r){return `<div class="card"><div class="row spread"><h3>${esc(r.name)} ${r.year||""}</h3><span class="chip ${r.finish==="Champions"?"okc":r.finish==="Did not break"?"g":""}">${esc(r.finish)}</span></div>
  <p class="small" style="margin:6px 0">With ${nm(r.partner)} · ${r.pts} pts, ${ord(r.rank)} of ${r.field} · ${ord(r.speakerRank)} speaker${r.legacy?` · <b>legacy +${r.legacy}</b>`:""}</p>
  <div class="row small">${r.dr?`<span class="chip ${r.dr>0?"okc":"badc"}">${attr("rat")} Rating ${r.dr>0?"+":""}${r2(r.dr)}</span>`:""}${r.dp>0?`<span class="chip">${attr("pot")} Potential +${r2(r.dp)}</span>`:""}${(r.notes||[]).map(n=>`<span class="chip">${esc(n)}</span>`).join("")}${r.ill?`<span class="chip badc">${attr("ill","Ill")}</span>`:""}</div>
- ${accoladeList(r).length?`<div class="row small" style="margin-top:6px">${accoladeList(r).map(a=>`<span class="chip okc">${attr("leg")} ${esc(a.label)}</span>`).join("")}</div>`:""}</div>`}
+ ${accoladeList(r).length?`<div class="row small" style="margin-top:6px">${accoladeList(r).map(a=>`<span class="chip okc">${attr("leg")} ${esc(a.label)}${a.detail?` · ${esc(a.detail)}`:""}</span>`).join("")}</div>`:""}</div>`}
 
 /* ---------- live tournament ---------- */
 function roomCard(v,title,hide,adv){if(!v||!v.room)return"";let me=v.room.some(t=>t.you);
@@ -1034,7 +1047,7 @@ function finalView(L){let r=L.result,fmt=FMT[L.fmtKey],champ=r.finish==="Champio
  let standings=r.standings||currentStand(L)||[],spk=r.spk||[];
  let h=`<div class="moment ${champ||["Grand final","Semifinals"].includes(r.finish)?"":"loss"} pop"><div class="big">${champ?ico("leg")+" Champions":esc(r.finish)}</div>
  <p>${esc(L.name)} ${G.year} · with ${esc(L.partner)} · ${ord(r.rank)} after the prelims · ${ord(r.speakerRank)} speaker</p>${r.legacy?`<p><b>Legacy +${r.legacy}</b>${r.notes.length?" · "+r.notes.map(esc).join(" · "):""}</p>`:""}
- ${accoladeList(r).length?`<p class="row" style="justify-content:center">${accoladeList(r).map(a=>`<span class="chip okc">${attr("leg")} ${esc(a.label)}</span>`).join("")}</p>`:""}</div>`;
+ ${accoladeList(r).length?`<p class="row" style="justify-content:center">${accoladeList(r).map(a=>`<span class="chip okc">${attr("leg")} ${esc(a.label)}${a.detail?` · ${esc(a.detail)}`:""}</span>`).join("")}</p>`:""}</div>`;
  h+=`<div class="card"><h3>Final standings · all ${standings.length} teams</h3>${standTable(standings,fmt.brk)}</div>`;
  h+=`<div class="card"><h3>Speaker tab · all ${spk.length} speakers</h3>${spkTable(spk)}</div>`;
  return h}
@@ -1049,7 +1062,7 @@ function careerCard(final){let ne=nemesis(),bp=bestPartner();
  if(final)pin("New player",()=>{if(confirm("Start a new career?"))newGame()});
  return `<div class="moment" style="margin-top:12px"><div class="big">${esc(pname())}</div><p>${final?"Career complete · ":""}${esc(G.club?G.club[0]:"")} · ${G.startYear}–${G.year}</p>
  <p>${attr("leg",G.legacy)} · peak ${ratingVal(G.peak||G.avg)}</p></div>
- <div class="card"><h3>Accolades${G.accolades.length?` · ${G.accolades.length}`:""}</h3>${G.accolades.length?[...G.accolades].reverse().map(a=>`<div class="acc"><span>${attr("leg")}</span><div class="grow"><b>${esc(a.label)}</b> <span class="soft small">${esc(a.event)} ${a.year}${a.kind==="prep"?" · prep IV":""}${a.detail?" · "+esc(a.detail):""}</span></div></div>`).join(""):'<p class="soft small">No accolades yet — breaks, outrounds and speaker awards land here, prep IVs included.</p>'}</div>
+ ${(()=>{let gs=groupedAccolades();return `<div class="card"><h3>Accolades${gs.length?` · ${gs.length}`:""}</h3>${gs.length?[...gs].reverse().map(g=>`<div class="acc"><span>${attr("leg")}</span><div class="grow"><b>${esc(g.event)} ${g.year}</b>${g.kind==="prep"?' <span class="soft small">prep IV</span>':""} <span class="soft small">· ${esc([...g.labels,...g.details].join(" · "))}${g.partner?` · with ${esc(g.partner)}`:""}</span></div></div>`).join(""):'<p class="soft small">No accolades yet — break rounds and speaker positions land here, prep IVs included.</p>'}</div>`})()}
  <div class="card"><dl class="kv"><dt>Best partner</dt><dd>${bp?`${nm(bp[0])} <span class="soft small">${esc(bp[1].best)}</span>`:"—"}</dd>
  <dt>Nemesis</dt><dd>${ne?`${nm(ne[0])} ${attr("riv")} <span class="soft small">${ne[2].w}–${ne[2].l}</span>`:"—"}</dd></dl></div>`}
 function renderCareer(){if(!G.club)return `<div class="card">Accept an offer first.</div>`;
@@ -1082,7 +1095,7 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
 document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b||b.disabled)return;let a=b.dataset.act,d=b.dataset;
  if(a==="attrinfo"){e.preventDefault();e.stopPropagation();attrInfoDialog(d.k)}
  else if(a==="new")newGame();else if(a==="reroll")reroll(d.k);else if(a==="app")toggleApp(+d.i);else if(a==="accept")acceptOffer(+d.i);
- else if(a==="train")doTrain(d.id);else if(a==="pref")togglePref(d.n,"want");else if(a==="avoid")togglePref(d.n,"avoid");
+ else if(a==="train")doTrain(d.id);else if(a==="pref")togglePref(d.n,"want",d.key);else if(a==="avoid")togglePref(d.n,"avoid",d.key);
  else if(a==="fail"){G.failureChoices[d.key]=d.k;save();render()}
  else if(a==="prepn"){G.prepTarget=+d.n;save();render()}else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
  else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;render()}
