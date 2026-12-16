@@ -82,11 +82,7 @@ nav.tabs button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
 .sg{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:4px;background:var(--prib);color:var(--pri);vertical-align:1px}
 .sg.y{background:var(--okb);color:var(--ok)}.sg.n{background:light-dark(#fdecee,#3a1a1e);color:var(--bad)}
 .nm-l{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--line)}
-/* collapsed rooms */
-details.rm{border:1px solid var(--line);border-radius:6px;margin:6px 0;background:var(--card)}
-details.rm summary{list-style:none;cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:13.5px}
-details.rm summary::-webkit-details-marker{display:none}details.rm[open] summary{border-bottom:1px solid var(--line)}
-details.rm .room{border:0;border-radius:0}
+.allrooms{display:grid;gap:10px}
 details.more summary{cursor:pointer;color:var(--pri);font-weight:700;font-size:14px;padding:6px 0}
 /* segmented */
 .rtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.rtabs button{flex:none;min-height:32px;padding:3px 11px;border-radius:999px;background:var(--fill);color:var(--soft);border:1px solid var(--line);font-size:13px}.rtabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}.acc{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}.acc:first-of-type{border-top:0}
@@ -225,8 +221,8 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=15;
-let G=null, tab="season", spinning=false, liveView="room", openRooms={}, viewStage=null;
+const SAVE_KEY="myplayer-v1", VER=16;
+let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
 const RL=()=>G.region==="Europe"?"Euros":"ABP";
@@ -517,7 +513,7 @@ function startLive(kind,name,fmtKey,partner,opts){
  G.live={v:VER,kind,name,fmtKey,partner:partner.name,partnerAvg:partner.avg,tier:opts.tier||"A",major:!!opts.major,worlds:!!opts.worlds,eligKey:opts.eligKey||null,
   teams,round:0,roundsPlayed:0,phase:"draw",rooms:[],judges:[],history:[],bracket:[],alive:[],bye:[],elimStage:"",finish:"",riv:{},strat:"na",
   jpool:judgePool(clubs,G.year),startAvg:G.avg};
- makeDraw();liveView="room";viewStage=null;openRooms={};
+ makeDraw();liveView="room";viewStage=null;
  if(!G.set.adv){while(G.live.phase!=="done"){if(G.live.phase==="draw"||G.live.phase==="elimDraw")simLiveRound(true);else advanceLive(true)}}
  save();render();scrollTo(0,0);
 }
@@ -966,8 +962,7 @@ function stageData(L,fmt,key){ // {rooms,standings,spk,title,elim,fin} for a rep
  if(key==="break")return{rooms:null,standings:currentStand(L),spk:(L.history[L.history.length-1]||{}).spk||null,title:"The break",brk:true};
  if(key&&key[0]==="e"){let b=L.bracket[+key.slice(1)];if(b)return{rooms:b.rooms,standings:currentStand(L),spk:L.phase==="done"&&L.result?L.result.spk:null,title:b.stage,elim:true,fin:b.stage==="Grand final"}}
  return null}
-function roomsList(views,title,hide,elim,fin){return views.map((v,i)=>{let me=v.room.some(t=>t.you),top=hide?null:[...v.room].sort((a,b)=>a.rank-b.rank)[0];
- return `<details class="rm" ${me||openRooms[i]?"open":""} data-ri="${i}"><summary><b>Room ${i+1}</b>${me?' <span class="chip">you</span>':""}<span class="grow soft">${hide?v.room.map(t=>esc(t.name)).join(" · "):`1st ${esc(top.name)}`}</span><span class="soft">▸</span></summary>${roomCard(v,`${title} · Room ${i+1}`,hide,elim?t=>fin?t.rank===1:t.rank<=2:null)}</details>`}).join("")}
+function roomsList(views,title,hide,elim,fin){return `<div class="allrooms">${views.map((v,i)=>roomCard(v,`${title} · Room ${i+1}${v.room.some(t=>t.you)?" · you":""}`,hide,elim?t=>fin?t.rank===1:t.rank<=2:null)).join("")}</div>`}
 function liveView_(){let L=G.live,fmt=FMT[L.fmtKey],h=liveHeader(L),seat=yourSeat(L);
  let tabs=stageTabs(L,fmt),curKey=viewStage&&tabs.some(t=>t.k===viewStage)?viewStage:"cur";
  h+=`<div class="rtabs">${tabs.map(t=>`<button class="${curKey===t.k?"on":""}" data-act="vr" data-v="${t.k}">${esc(t.l)}</button>`).join("")}</div>`;
@@ -1067,10 +1062,9 @@ document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b
  else if(a==="train")doTrain(d.id);else if(a==="pref")togglePref(d.n,"want");else if(a==="avoid")togglePref(d.n,"avoid");
  else if(a==="fail"){G.failureChoices[d.key]=d.k;save();render()}
  else if(a==="prepn"){G.prepTarget=+d.n;save();render()}else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
- else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;openRooms={};render()}
+ else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;render()}
  else if(a==="who"){e.preventDefault();e.stopPropagation();whoDialog(d.n)}
  else if(a==="close")$("#dlg").close();else if(a==="newconfirm"){if(confirm("Start a new career?")){$("#dlg").close();newGame()}}});
-document.addEventListener("toggle",e=>{let d=e.target;if(d.classList&&d.classList.contains("rm"))openRooms[d.dataset.ri]=d.open},true);
 document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.chg==="diff")setDiff(e.target.value)});
 $("#tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
 $("#strip").onclick=statsDialog;$("#strip").onkeydown=e=>{if(e.key==="Enter")statsDialog()};$("#gear").onclick=settingsDialog;
