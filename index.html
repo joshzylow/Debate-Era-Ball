@@ -107,8 +107,29 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 #sim{padding:8px 0 40px}
 #sim>.wrap>.card{padding:16px}
 #sim h2{font-size:clamp(24px,4vw,32px)}
-.shead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
-.shead p{margin:2px 0 0;color:var(--soft)}
+#schips .chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .cnm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .cic{float:right;font-size:12px;line-height:1.2;margin-left:6px}
+.chip .cic.none{opacity:.45}
+.chip.has{border-color:var(--pri);background:var(--prib)}
+/* desktop sim port (>700px): sticky compact header (tournament/round label
+   + team status chips with picked-strategy icon + Next/Skip), one-row
+   subtabs. Mobile (<=700px) keeps the mbar layer and hides #dbar/#ssub. */
+@media(min-width:701px){
+ #dbar{position:sticky;top:0;z-index:35;background:var(--card);margin:-16px -16px 0;padding:12px 16px 10px;border-bottom:1px solid var(--line);border-radius:6px 6px 0 0}
+ .drow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+ #sim #stitle{font-size:24px;font-weight:800;color:var(--pri);white-space:nowrap}
+ #schips{flex:1 1 300px;margin-top:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #schips .chip{padding:7px 12px;border-radius:10px}
+ #ssub{margin:10px 0 0;color:var(--soft)}
+ .sbtns{flex:none;margin-left:auto}
+ #ssubt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ #ssubt::-webkit-scrollbar{display:none}
+ #ssubt button{flex:0 0 auto;white-space:nowrap}
+}
+@media(min-width:701px) and (max-width:1020px){
+ #schips{order:3;flex-basis:100%}
+}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-size:13px;color:var(--soft)}
 .chip b{display:block;color:var(--ink);font-size:16px}
@@ -340,11 +361,12 @@ dialog#sgd .sx{background:none;border:0;color:var(--soft);font-size:20px;line-he
 </div>
 <section id="sim" hidden>
 <div class="wrap"><div class="card">
-<div class="shead">
-<div><h2 id="stitle">Worlds simulation</h2><p id="ssub"></p></div>
-<div class="sbtns"><button id="snext" class="pri">Next round</button><button id="sskip">Skip all</button><button id="sdone" class="pri">Continue to results</button></div>
-</div>
+<div id="dbar"><div class="drow">
+<h2 id="stitle">Worlds simulation</h2>
 <div class="chips" id="schips"></div>
+<div class="sbtns"><button id="snext" class="pri">Next round</button><button id="sskip">Skip all</button><button id="sdone" class="pri">Continue to results</button></div>
+</div></div>
+<p id="ssub"></p>
 <div class="sstrat" id="sstrat" hidden></div>
 <div class="stages" id="sstages"></div>
 <div class="subt" id="ssubt"></div>
@@ -1214,7 +1236,8 @@ function renderSim(){
   sec.hidden=false;
   const Fm=FMT[sim.fk],R=Fm.R,NO=Fm.outs.length;
   const T=sim.T,st=sim.st,isIn=st<R;
-  $("stitle").textContent=`${arch?`Season ${TS().career.view+1} tabs · `:""}${Fm.title} simulation · ${st<R?"Round "+(st+1):st===R?"The break":Fm.outs[st-R-1].n}`;
+  const simLabel=`${CAREER()?`S${(arch?TS().career.view:TS().career.si)+1} `:""}${sim.fk} ${st<R?"R"+(st+1):st===R?"Break":({"Semis":"SF"})[Fm.outs[st-R-1].sh]||Fm.outs[st-R-1].sh}`;
+  $("stitle").textContent=simLabel;
   const desc=`${Fm.N} teams, ${R} rounds, ${Fm.brk}-team break`;
   $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(A().ext&&sim.extDef?extCalHTML(A().ext.list,A().ext.idx,A().ext.results):"");
   const mMob=!!(window.matchMedia&&window.matchMedia("(max-width:700px)").matches);
@@ -1233,7 +1256,6 @@ function renderSim(){
           if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
         tail=stt||(rev===0?`Broke · seed ${t.rank}`:`Alive · seed ${t.rank}`);}}
     return {t,tail,pts:a.pts,rank:pos.get(t.id),seed:t.rank||null};});
-  $("schips").innerHTML=chipData.map(({t,tail})=>`<div class="chip">${esc(t.name)}<b>${esc(tail)}</b></div>`).join("");
   const nx=!arch&&G.strat&&(G.stratIn||sim.played>=R)&&sim.played<sim.n&&sim.pend?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
   nx.forEach(t=>{const ok=availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,sim.played<R,teamCtx(sim,t));if(!ok.includes(sim.strat[t.id]||"na"))sim.strat[t.id]="na";});
   /* Strategy pickers live under each of your room cards in the draw
@@ -1243,42 +1265,43 @@ function renderSim(){
   $("sstrat").innerHTML="";$("sstrat").hidden=true;
   window.__mSimState.stratVals=Object.fromEntries(nx.map(t=>[t.id,sim.strat[t.id]||"na"]));
   /* state for the mobile sticky bar: "WUDC QF" + team seed/status + which teams can pick a strategy */
-  window.__mSimState.label=`${CAREER()?`S${(arch?TS().career.view:TS().career.si)+1} `:""}${sim.fk} ${st<R?"R"+(st+1):st===R?"Break":({"Semis":"SF"})[Fm.outs[st-R-1].sh]||Fm.outs[st-R-1].sh}`;
+  window.__mSimState.label=simLabel;
   window.__mSimState.teams=chipData.map(c=>({id:c.t.id,name:c.t.name,tail:c.tail,pts:c.pts,rank:c.rank,seed:c.seed}));
   window.__mSimState.stratIds=nx.map(t=>t.id);
+  /* desktop sticky-header chips (hidden on mobile, where mbar shows the
+     same data): picked-strategy icon, faint + when none picked, only for
+     teams that can pick in the pending draw. Non-tappable: the picker is
+     the dropdown under the room box. */
+  $("schips").innerHTML=chipData.map(({t,tail})=>{const has=nx.includes(t),key=has?(sim.strat[t.id]||"na"):null;
+    return `<div class="chip${key&&key!=="na"?" has":""}" data-chip="${t.id}" title="${esc(t.name)} — ${esc(tail)}${has?`. Strategy: ${esc(SGL[key]||key)}. Pick in the draw, under your room.`:""}"><span class="cnm">${esc(t.name)}${has?`<span class="cic${key==="na"?" none":""}" aria-hidden="true">${key==="na"?"＋":(SGI[key]?SGI[key][1]:"•")}</span>`:""}</span><b>${esc(tail)}</b></div>`;}).join("");
   setStages([...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=!arch&&i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join(""),st);
   const atFinal=st===sim.n-1,isDraw=sim.pend&&st===sim.played&&sim.pend.st===st;
   if(isDraw){
-    if(mMob&&sim.tab!=="mine"&&sim.tab!=="all")sim.tab="mine";
-    $("ssubt").innerHTML=mMob?[["mine","Your rooms"],["all","All rooms"]].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join(""):"";
+    if(sim.tab!=="mine"&&sim.tab!=="all")sim.tab="mine";
+    $("ssubt").innerHTML=[["mine","Your rooms"],["all","All rooms"]].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join("");
     const rooms=sim.pend.rooms,mineRooms=rooms.filter(seat=>seat.some(id=>T[id].mine));
     const card=(seat,title,ctl)=>`<div class="room ${seat.some(id=>T[id].mine)?"me":""}"><h4>${esc(title)}</h4><div class="rg">${seat.map((id,pi)=>`<div class="cellp ${T[id].mine?"me":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk"></span></div><div class="tn"><span class="tpl" data-tid="${id}">${esc(T[id].name)}</span></div>${T[id].sp.map(p=>`<div class="sv"><span>${spN(p.name)}</span><span></span></div>`).join("")}<div class="tt"><span>${T[id].pts} pt${T[id].pts===1?"":"s"} so far</span><span></span></div></div>`).join("")}</div>${ctl?seat.map(id=>stratCtlFor(T[id])).join(""):""}</div>`;
     const yourCard=seat=>card(seat,`${seat.filter(id=>T[id].mine).map(id=>T[id].name).join(", ")} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`,true);
-    const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
-    $("sbody").innerHTML=mMob
-      ?`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.${nx.length?" Pick a strategy under each of your rooms.":""}</p>`+(sim.tab==="all"
-        ?`<div class="rooms">${rooms.map(allCard).join("")}</div>`
-        :`<div class="rooms mswipe">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`)
-      :`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.${nx.length?" Pick a strategy under each of your rooms.":""}</p><div class="rooms">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`;
+    /* desktop All rooms keeps the strategy dropdown under your rooms;
+       mobile All rooms is unchanged (picker in Your rooms only). Either
+       way exactly one picker per eligible team is in the DOM. */
+    const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`,!mMob);
+    $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when you press ${st<R?"Next round":"Next"}.${nx.length?" Pick a strategy under each of your rooms.":""}</p>`+(sim.tab==="all"
+      ?`<div class="rooms">${rooms.map(allCard).join("")}</div>`
+      :`<div class="rooms${mMob?" mswipe":""}">${mineRooms.map(yourCard).join("")||"<p>None of your teams is in this round.</p>"}</div>`);
     return;
   }
-  const tabs=mMob
-    ?(isIn?[["mine","Your rooms"],["all","All rooms"],["teams","Team standings"]]:st===R?[["brk","Breaking teams"],["teams","Team tab"]]:[["mine","Your rooms"],["all","All rooms"],["teams","Team tab"]].concat(atFinal?[["spk","Speaker tab"]]:[]))
-    :(isIn?[["mine","Your rooms"],["all","Round results"],["teams","Team standings"]]:st===R?[["brk","Breaking teams"],["teams","Team tab"]]:[["mine","Rooms"],["teams","Team tab"]].concat(atFinal?[["spk","Speaker tab"]]:[]));
+  const tabs=isIn?[["mine","Your rooms"],["all","All rooms"],["teams","Team standings"]]:st===R?[["brk","Breaking teams"],["teams","Team tab"]]:[["mine","Your rooms"],["all","All rooms"],["teams","Team tab"]].concat(atFinal?[["spk","Speaker tab"]]:[]);
   if(!tabs.some(x=>x[0]===sim.tab))sim.tab=tabs[0][0];
   $("ssubt").innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join("");
   let h="";
   const r=Math.min(st,R-1);
   if(sim.tab==="mine"&&isIn){
-    const rooms=sim.rounds[st];
-    if(mMob){const seen=new Set(),mine=T.filter(t=>t.mine).map(t=>rooms.find(x=>x.t.includes(t.id))).filter(rm=>rm&&!seen.has(rm)&&seen.add(rm));
-      h=`<div class="rooms mswipe">${mine.map(rm=>roomCard(sim,rm,`${rm.t.filter(id=>T[id].mine).map(id=>T[id].name).join(", ")} · ${rname(rooms,rooms.indexOf(rm))}`,false,false,false)).join("")}</div>`;}
-    else h=`<div class="rooms">${T.filter(t=>t.mine).map(t=>{const rm=rooms.find(x=>x.t.includes(t.id));return roomCard(sim,rm,`${t.name} · ${rname(rooms,rooms.indexOf(rm))}`,false,false,false);}).join("")}</div>`;
+    const rooms=sim.rounds[st],seen=new Set(),mine=T.filter(t=>t.mine).map(t=>rooms.find(x=>x.t.includes(t.id))).filter(rm=>rm&&!seen.has(rm)&&seen.add(rm));
+    h=`<div class="rooms${mMob?" mswipe":""}">${mine.map(rm=>roomCard(sim,rm,`${rm.t.filter(id=>T[id].mine).map(id=>T[id].name).join(", ")} · ${rname(rooms,rooms.indexOf(rm))}`,false,false,false)).join("")}</div>`;
   }else if(sim.tab==="mine"){
-    const rooms=sim.out[st-R-1];
-    if(mMob){const mine=rooms.filter(rm=>rm.t.some(id=>T[id].mine));
-      h=`<div class="rooms mswipe">${mine.map(rm=>roomCard(sim,rm,rooms.length>1?`Room ${rooms.indexOf(rm)+1}`:"Grand final",true,st===sim.n-1)).join("")||"<p>None of your teams is in this round.</p>"}</div>`;}
-    else h=`<div class="rooms">${rooms.map(rm=>roomCard(sim,rm,rooms.length>1?`Room ${rooms.indexOf(rm)+1}`:"Grand final",true,st===sim.n-1)).join("")||"<p>None of your teams is in this round.</p>"}</div>`;
+    const rooms=sim.out[st-R-1],mine=rooms.filter(rm=>rm.t.some(id=>T[id].mine));
+    h=`<div class="rooms${mMob?" mswipe":""}">${mine.map(rm=>roomCard(sim,rm,rooms.length>1?`Room ${rooms.indexOf(rm)+1}`:"Grand final",true,st===sim.n-1)).join("")||"<p>None of your teams is in this round.</p>"}</div>`;
   }else if(sim.tab==="brk"){
     const B=T.filter(t=>t.rank<=Fm.brk).sort((a,b)=>a.rank-b.rank);
     const miss=T.filter(t=>t.mine&&t.rank>Fm.brk);
@@ -1291,7 +1314,7 @@ function renderSim(){
     h=`<div class="tabw"><table><thead><tr><th>Room</th>${POS.map(p=>`<th>${p}</th>`).join("")}</tr></thead><tbody>${rooms.map((rm,ri)=>`<tr class="${rm.t.some(id=>T[id].mine)?"me":""}"><td>${rname(rooms,ri)}</td>${rm.t.map((id,pi)=>`<td>${arr(rm.r[pi])} <span class="tm tpl ${rm.r[pi]===0?"w":""}" data-tid="${id}">${esc(T[id].name)}</span> <span class="rp">${rm.tot[pi].toFixed(1)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record.</p>`;
   }else if(sim.tab==="teams"){
     const SS=standings(sim,r);
-    h=`<div class="tabw"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record. The speaker tab is released at the grand final.</p>${r===8?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under 48th marks the break.</p>`:""}`;
+    h=`<div class="tabw"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record. The speaker tab is released at the grand final.</p>${r===R-1?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under ${ordn(Fm.brk)} marks the break.</p>`:""}`;
   }else{
     const L=spkStand(sim,r);
     h=`<div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th>Team</th><th>Total</th><th>Avg</th></tr></thead><tbody>${L.map((x,i)=>`<tr class="${x.t.mine?"me":""}"><td class="n">${i+1}</td><td>${spN(x.p.name)} <span class="rp">${esc(dy(x.p.y))}</span></td><td>${esc(x.t.name)}</td><td class="n w">${x.tot.toFixed(1)}</td><td class="n">${(x.tot/(r+1)).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -1549,7 +1572,7 @@ function eraLocked(){const c=TS().career,k=TS().classic;return CAREER()?(c.si>0|
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
 function renderSetSum(){
   const on=[G.fast&&"Fast spins",G.show&&"Scores shown",G.riv&&"Rivalry",G.strat&&"Strategy",G.adv&&"Advanced sim",G.era&&"Era-adjusted",G.chem&&"Chemistry",G.diff&&"Team diff",(G.var||1)!==1&&`Variance ${G.var}`,(G.yf!==YMIN||G.yt!==YMAX)&&`${G.yf}–${G.yt}`,CAREER()&&G.bridge&&"Gap years",CAREER()&&G.cap&&"4-season cap",CAREER()&&G.mem&&"Sim memory"].filter(Boolean);
-  $("setsum").textContent="";
+  $("setsum").textContent=on.join(" · ");
 }
 
 const PRESETS={casual:{fast:false,adv:false,show:true,era:true,chem:false,strat:false,riv:false,diff:false,var:1,bridge:true,cap:true,mem:true},
@@ -1622,7 +1645,10 @@ function showTeamPop(el,id){
 document.addEventListener("click",e=>{const p=$("tpop");if(p.hidden)return;if(e.target.closest(".tpx")||!e.target.closest("#tpop")&&!e.target.closest("[data-tid]")){p.hidden=true;return;}
   const a=e.target.closest(".tprec");if(a){e.preventDefault();const d=p.querySelector(".tprd");d.hidden=!d.hidden;}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sgguide]");if(b){e.preventDefault();showSgGuide(b.dataset.sgguide);return;}if(e.target.id==="sgx"){const d=document.getElementById("sgd");if(d)d.close();}});
-$("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el)return;const sim=curSim();sim.strat[+el.dataset.strat]=el.value;if(window.__mSimState&&window.__mSimState.stratVals)window.__mSimState.stratVals[el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;});
+$("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el)return;const sim=curSim();sim.strat[+el.dataset.strat]=el.value;if(window.__mSimState&&window.__mSimState.stratVals)window.__mSimState.stratVals[el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;
+  const chip=document.querySelector(`#schips .chip[data-chip="${el.dataset.strat}"]`),ic=chip&&chip.querySelector(".cic");
+  if(chip){chip.classList.toggle("has",el.value!=="na");chip.title=chip.title.replace(/\. Strategy: [^.]*\./,`. Strategy: ${SGL[el.value]||el.value}.`);
+    if(ic){ic.className="cic"+(el.value==="na"?" none":"");ic.textContent=el.value==="na"?"＋":(SGI[el.value]?SGI[el.value][1]:"•");}}});
 $("sim").onclick=e=>{const sim=curSim();if(!sim)return;
   const tl=e.target.closest("[data-tid]");if(tl){showTeamPop(tl,+tl.dataset.tid);return;}
   if(e.target.closest("select"))return;
@@ -1653,7 +1679,7 @@ else{
 
 </script>
 
-<!-- ===== Mobile layer v34 (<=700px; desktop unchanged) ===== -->
+<!-- ===== Mobile layer v34 (<=700px) ===== -->
 <style id="mobile-v34">
 #mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,#mtourbtn,.mlab{display:none}
 @media(max-width:700px){
@@ -1714,7 +1740,7 @@ else{
     their original size (name + status, 3-up) sticky with it, then a small
     tap-for-strategy hint. Replaces the sticky sim header, the in-flow chips
     grid and the strategy picker block — no duplicates. */
- body.mlayer #sim .shead,body.mlayer #schips,body.mlayer #sstrat{display:none!important}
+ body.mlayer #dbar,body.mlayer #ssub,body.mlayer #sstrat{display:none!important}
  #mbar{display:block;position:sticky;top:0;z-index:35;background:var(--card);padding:4px 0 8px;border-bottom:1px solid var(--line)}
  #mtop{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
  #mlabel{font-weight:800;font-size:15px;white-space:nowrap;color:var(--pri)}
