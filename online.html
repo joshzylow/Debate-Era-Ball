@@ -1943,7 +1943,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v51 · 16 Dec";
+const BUILD="v52 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2513,8 +2513,10 @@ renderLobby();
  #join{flex:0 0 auto;min-width:96px}
  .plist{display:flex;flex-wrap:wrap;gap:8px}
  .pl{flex:1 1 140px;min-width:0;border-radius:10px;padding:8px 10px}
- .opts{gap:6px 14px}
- .opts label{min-height:48px}
+ .opts{gap:8px}
+ .opts label{min-height:52px;flex:1 1 28%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--fill)}
+ .opts input{width:24px;height:24px;flex:none}
+ body.mlayer #scout:not([hidden]){display:block;width:100%}
  .sopt{padding:10px 0}
  .sopt>span{flex:1;min-width:0}
  .sopt select{min-height:44px;max-width:100%}
