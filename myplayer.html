@@ -172,7 +172,7 @@ const BACKGROUNDS=[
  ["Quiet grinder",.2,.6,-1,6,0.0,"Invisible, relentless. +0.2 base, +0.6 ceiling, −1 likeability."],
  ["No background",0,0,0,12,0.0,"A blank slate. No bonus, no baggage."]];
 function rollBackground(){let tot=BACKGROUNDS.reduce((a,b)=>a+b[4],0),x=rnd()*tot;for(const b of BACKGROUNDS){if((x-=b[4])<0)return{name:b[0],base:b[1],ceil:b[2],like:b[3],offer:b[5]||0,desc:b[6]}}return{name:"No background",base:0,ceil:0,like:0,offer:0,desc:"A blank slate."}}
-function effAttrs(){let b=G.background||{base:0,ceil:0,like:0};let base=r1(clamp(G.attrs.base+b.base,70,90));return{base,ceil:r1(clamp(Math.max(G.attrs.ceil+b.ceil,base+.5),70,90)),like:Math.round(clamp(G.attrs.like+b.like,1,10))}}
+function effAttrs(){let b=G.background||{base:0,ceil:0,like:0};let base=r1(clamp(G.attrs.base+b.base,70,90));return{base,ceil:r1(clamp(Math.max(G.attrs.ceil+b.ceil,Math.min(base+.5,82)),70,82)),like:Math.round(clamp(G.attrs.like+b.like,1,10))}}
 const COACHES=[["Technician","Faster talent growth; relationships grow slower."],["Motivator","Burnout fades faster; form swings positive."],["Talent spotter","Favours high ceilings at trials; growth unlocks faster."],["Old guard","Favours seniors and loyalty at trials."],["Data analyst","Trials weigh season stats over preference."],["Absent","No bonuses. Trials are politics."]];
 // Generated speakers get names plausible for the club's country/subregion.
 const NAME_POOLS={
@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=32;
+const SAVE_KEY="myplayer-v1", VER=33;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -271,7 +271,7 @@ function attrFx(k,lvl,sign){return attr(k,(sign||"+").repeat(Math.max(1,lvl||1))
 function attrLabel(k){let a=ATTRS[k];return `<span class="attr ${k}" data-act="attrinfo" data-k="${k}" role="button" tabindex="0" title="What is ${a[1]}?" aria-label="What is ${a[1]}?">${ico(k)}${a[1]}</span>`}
 const ATTRINFO={
  rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; even 79 is a strong start and 80+ is exceptional. Clubmates and other speakers are shown by tier only (S+ down to D), never their exact rating.",
- pot:"Your ceiling: rating can't grow past potential. Potential is never guaranteed to rise — development work and big results only give it a chance to move, it often stays put, and rough weeks, poor tournaments and burnout can make it fall. The higher it already is, the harder it is to raise further.",
+ pot:"Your ceiling: rating can't grow past potential. It starts heavily centred on 80 and can never start above 82, background bonus included. Potential is never guaranteed to rise — development work and big results only give it a chance to move, it often stays put, and rough weeks, poor tournaments and burnout can make it fall. The higher it already is, the harder it is to raise further.",
  like:"How much people warm to you. Higher likeability makes relationships grow faster, partners more likely to accept you, and admissions committees slightly keener.",
  burn:"How cooked you are. Fresh costs nothing; Tired, Strained, Cooked and Fried progressively drag your speaks down, widen your variance, slow rating growth and raise illness risk. Training and prep IVs add burnout; rest and socials remove it. It carries between seasons, easing off over the break.",
  form:"Short-term sharpness, added to (or subtracted from) your speaks and trial scores. Training, results and illness move it; it resets each season.",
@@ -332,7 +332,7 @@ function normalizeSave(){
  if(!["create","apply","career"].includes(G.phase))G.phase=G.club?"career":"create";
  if(G.phase==="career"&&!G.club)G.phase="create";
  G.avg=clamp(num(G.avg,effAttrs().base),68,90);
- G.pot=clamp(num(G.pot,effAttrs().ceil),Math.max(70,G.avg-1.5),90);G.potU=clamp(num(G.potU,1.8),.2,2.5);G.potA=clamp(num(G.potA,.5),0,1);
+ G.pot=clamp(num(G.pot,effAttrs().ceil),Math.max(70,G.avg-1.5),90);if(G.phase!=="career"&&G.applyKind==="initial")G.pot=Math.min(G.pot,82);G.potU=clamp(num(G.potU,1.8),.2,2.5);G.potA=clamp(num(G.potA,.5),0,1);
  G.form=clamp(num(G.form,0),-.5,.5);G.burnout=clamp(num(G.burnout,0),0,100);G.legacy=Math.max(0,num(G.legacy,0));G.ill=!!G.ill;
  G.elig=obj(G.elig);G.elig={worlds:clamp(Math.round(num(G.elig.worlds,0)),0,4),region:clamp(Math.round(num(G.elig.region,0)),0,4)};
  {let oc=G.coach;G.coach=null;
@@ -406,8 +406,8 @@ function normalizeSave(){
  G.v=VER;
 }
 function save(){try{if(G){G.v=VER;localStorage.setItem(SAVE_KEY,JSON.stringify(G))}}catch(e){}}
-function normRoll(mu,sd){let x;do{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();x=mu+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*sd}while(x<70||x>90);return r1(x)} function rollBase(){return normRoll(77,1.1)} /* tight pull to 77: >80 is a ~0.3% raw roll (~0.8% after background bonus) */
-function rollCeil(){return normRoll(80,2.5)} function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
+function normRoll(mu,sd,lo=70,hi=90){let x;do{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();x=mu+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*sd}while(x<lo||x>hi);return r1(x)} function rollBase(){return normRoll(77,1.1)} /* tight pull to 77: >80 is a ~0.3% raw roll (~0.8% after background bonus) */
+function rollCeil(){return normRoll(80,.8,70,82)} /* starting POT: hard cap 82, tight pull to 80 (background bonus also capped in effAttrs) */ function rollLike(){return Math.round(clamp(5.5+gauss()*1.8,1,10))}
 function newGame(){
  seed=(Date.now()%2147483647)||1;let d=G&&DIFF[G.diff]!==undefined?G.diff:"Normal",set=G&&G.set?{...DEFSET,...G.set}:{...DEFSET};
  G={v:VER,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2020,year:2020,season:1,diff:d,
@@ -1113,7 +1113,7 @@ function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  <p class="small" style="margin:8px 0 0">Style <b>${G.style}</b> · Seat <b>${G.pos}</b> · Temperament <b>${G.temp}</b>${admissionBoost().trait?` <span class="chip okc">+${Math.round(admissionBoost().trait*100)}% offers</span>`:""}</p></div>`}
 function capCreate(){let nm=$("#nm"),yr=$("#yr");if(nm)G.name=nm.value.trim();if(yr){G.startYear=+yr.value;G.year=G.startYear}}
 function reroll(k){if(spinning||!G.rerolls[k])return;capCreate();spinning=true;G.rerolls[k]--;G.respinUsed[k]++;render();
- let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span>${1+Math.floor(Math.random()*10)}<span class="soft" style="font-size:15px">/10</span></span>`:(k==="base"?77+(Math.random()+Math.random()+Math.random()-1.5)*1.6:80+(Math.random()+Math.random()+Math.random()-1.5)*3.4).toFixed(1);
+ let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span>${1+Math.floor(Math.random()*10)}<span class="soft" style="font-size:15px">/10</span></span>`:(k==="base"?77+(Math.random()+Math.random()+Math.random()-1.5)*1.6:Math.min(82,80+(Math.random()+Math.random()+Math.random()-1.5)*1.1)).toFixed(1);
   if(n>=11){clearInterval(iv);spinning=false;if(k==="bg")G.background=rollBackground();else G.attrs[k]=k==="base"?rollBase():k==="ceil"?rollCeil():rollLike();G.avg=effAttrs().base;G.pot=effAttrs().ceil;save();render()}},G.set.fast?20:55)}
 function setDiff(d){if(spinning||!DIFF.hasOwnProperty(d)||d===G.diff){render();return}capCreate();G.diff=d;
  // Anti-cheese: changing difficulty rerolls every creation stat, so infinite Easy
