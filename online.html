@@ -1094,6 +1094,7 @@ const sgIco=(k,trig)=>SGI[k]?`<span class="ico ${SGI[k][0]} ${trig===false?"off"
 function showTip(el){const p=document.getElementById("tip"),r=el.getBoundingClientRect();p.textContent=el.dataset.tip;p.hidden=false;const w=Math.min(380,window.innerWidth-24);p.style.width=w+"px";p.style.left=Math.max(12,Math.min(window.scrollX+r.left-10,window.scrollX+window.innerWidth-w-12))+"px";p.style.top=(window.scrollY+r.bottom+6)+"px";}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-tip]");const p=document.getElementById("tip");if(el){e.stopPropagation();e.preventDefault();showTip(el);return;}if(p&&!p.hidden)p.hidden=true;},true);
 const SG={risk:0.3,safe:-0.3,na:0},SGL={risk:"1st or 4th",safe:"Safe 2nd",na:"N/A",knife:"Knife",closing:"Closing",tophalf:"Top half",longx:"Long cross",shortx:"Short cross",runup:"Run score up",govbench:"Gov bench",oppbench:"Opp bench",rest:"Rest",allin:"All-in",seppuku:"Seppuku",teamplay:"Team play",aurafarm:"Aura farm",chaos:"Chaos",shutout:"Shut out"};
+window.__sgData={rows:SGROWS,detail:SGDETAIL,labels:SGL,icons:SGI};window.__tourDesc=TDESC; /* core script is block-wrapped: export for the mobile layer script */
 const POSADJ=[0,0.1,-0.1,0]; /* OG, OO, CG, CO */
 const availFor=(pi,final,carry,inr,ctx)=>(inr&&!G.stratIn)?["na"]:["na","risk"].concat(final?[]:["safe"],pi>=2?["knife","closing"]:["tophalf"],pi===0||pi===3?["longx"]:["shortx"],[pi%2===0?"govbench":"oppbench"],final||carry?[]:["rest","allin"],["runup","seppuku","chaos","shutout"],ctx&&ctx.team?["teamplay"]:[],final&&ctx&&ctx.major?["aurafarm"]:[]);
 function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
@@ -1300,7 +1301,7 @@ function renderSim(){
   const desc=`${Fm.N} teams, ${R} rounds, ${Fm.brk}-team break`;
   $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(ON.ext&&sim.extDef?extCalHTML(ON.ext.list,ON.ext.idx,ON.ext.results):"");
   const mMob=!!(window.matchMedia&&window.matchMedia("(max-width:700px)").matches);
-  window.__mSimState={st,shown:sim.shown,n:sim.n,R,tab:sim.tab,atBreak:st===R,isDraw:!!(sim.pend&&st===sim.played&&sim.pend.st===st),hasMine:T.some(t=>t.mine),sg:{rows:SGROWS,labels:SGL,icons:SGI}};
+  window.__mSimState={st,shown:sim.shown,n:sim.n,R,tab:sim.tab,atBreak:st===R,isDraw:!!(sim.pend&&st===sim.played&&sim.pend.st===st),hasMine:T.some(t=>t.mine),sg:{rows:SGROWS,detail:SGDETAIL,labels:SGL,icons:SGI}};
   $("snext").hidden=sim.shown>=sim.n;$("sskip").hidden=sim.shown>=sim.n;
   $("snext").textContent=sim.shown<R?`Next round (R${sim.shown+1})`:sim.shown===R?"Next: The break":`Next: ${(Fm.outs[sim.shown-R-1]||{n:""}).n}`;
   $("sdone").hidden=sim.shown<sim.n;
@@ -1992,7 +1993,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v56 · 16 Dec";
+const BUILD="v57 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2712,6 +2713,7 @@ renderLobby();
  #msheet .grow .ic{font-size:24px;flex:none}
  #msheet .grow b{display:block;font-size:16px}
  #msheet .grow small{display:block;color:var(--soft);font-size:14px;line-height:1.4;margin-top:2px}
+ #msheet .grow.cur{border:2px solid var(--pri);background:var(--prib)}
  #msheet .close{width:100%;min-height:52px;background:var(--pri);color:#fff;border-radius:14px;font-size:17px;margin:0}
  /* team-name popover: proper bottom sheet above the pinned action and
     tab bar (was absolutely positioned under the tapped name at near-full
@@ -2861,13 +2863,10 @@ function syncRoomPos(swipe){
 var mbarSig="";
 function stratSel(id){return document.querySelector('select[data-strat="'+id+'"]');}
 function sgData(){
+  if(window.__sgData)return window.__sgData;
   var st=state();
   if(st&&st.sg)return st.sg;
-  var rows=[],labels={},icons={};
-  try{rows=SGROWS;}catch(e){}
-  try{labels=SGL;}catch(e){}
-  try{icons=SGI;}catch(e){}
-  return {rows:rows,labels:labels,icons:icons};
+  return {rows:[],detail:[],labels:{},icons:{}};
 }
 function iconFor(key){var ic=sgData().icons[key];return (ic&&ic[1])||"\u2022";}
 function syncMbar(){
@@ -3095,14 +3094,15 @@ function finishSheet(html){
   });
 }
 function escM(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
-function openGuide(){
+function openGuide(curKey){
   if(!beginSheet(null))return;
   var sg=sgData(),byLabel={};
   Object.keys(sg.labels).forEach(function(k){byLabel[sg.labels[k]]=k;});
-  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — use the dropdown under your room in the draw. It locks in when you press Ready. If Strategies in inrounds is off, strategies apply in elimination rounds only.</p>";
-  (typeof SGDETAIL!=="undefined"?SGDETAIL:sg.rows).forEach(function(r){
+  var curLabel=sg.labels[curKey]||null;
+  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — use the dropdown under your room in the draw. It locks in when you press Ready. If Strategies in inrounds is off, strategies apply in elimination rounds only."+(curLabel?" Selected: <b>"+escM(curLabel)+"</b>.":"")+"</p>";
+  (sg.detail&&sg.detail.length?sg.detail:sg.rows).forEach(function(r){
     var key=byLabel[r[0]];
-    html+='<div class="grow"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
+    html+='<div class="grow'+(r[0]===curLabel?" cur":"")+'"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
   });
   html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p><button type="button" class="close">Cancel</button>';
   finishSheet(html);
@@ -3166,7 +3166,7 @@ document.addEventListener("click",function(e){
   var q=e.target.closest?e.target.closest(".sctl .qbtn"):null;
   if(!q)return;
   e.preventDefault();e.stopPropagation();
-  openGuide();
+  openGuide(q.dataset?q.dataset.sgguide:null);
 },true);
 document.addEventListener("focusin",function(e){
   if(!mq.matches)return;
