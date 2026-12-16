@@ -79,7 +79,7 @@ header.nav{display:none}
 }
 </style></head><body>
 <header class="nav"><div class="wrap">
-<div class="ttl"><h1><span class="eye"></span>MyPlayer Era Ball</h1><span class="soft small">v10</span></div>
+<div class="ttl"><h1><span class="eye"></span>MyPlayer Era Ball</h1><span class="soft small">v11</span></div>
 <p>One speaker. One club. Trials, politics, majors — round by round.</p>
 <div class="moderow"><span id="desk-status"></span><span class="spacer"></span><span id="desk-actions"></span><button class="btn-s" onclick="openSettings()">⚙ Settings</button></div>
 </div></header>
@@ -214,10 +214,14 @@ function normalizeSave(){
  if(fresh){G.club=fresh;G.clubName=fresh[0]}
  if(G.phase==="career"&&!G.club)G.phase="create";
  if(!["create","apply","career"].includes(G.phase))G.phase=G.club?"career":"create";
- G.v=10;
+ // settings added in v9: pre-v9 saves have no G.set and applyTheme() crashed before render (blank below header)
+ G.set=obj(G.set);G.set={preset:"default",theme:"system",fast:false,show:false,ext:true,extOxf:true,extPri:false,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:false,adv:true,botDiff:(G.diff||"Normal").toLowerCase(),var:1,chem:false,strat:true,stratIn:true,riv:false,teamDiff:false,era:true,yf:2020,yt:2026,shop:false,judges:true,bridge:true,cap:true,mem:true,...G.set};
+ if(!G.live||typeof G.live!=="object"||!Array.isArray(G.live.teams)||!Array.isArray(G.live.rooms))G.live=null;
+ G.goals=arr(G.goals);
+ G.v=11;
 }
-function save(){try{if(G)G.v=10;localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
-function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:10,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
+function save(){try{if(G)G.v=11;localStorage.setItem("myplayer-v1",JSON.stringify(G))}catch(e){}}
+function newGame(){seed=(Date.now()%2147483647)||1;let prevDiff=G&&DIFF[G.diff]!==undefined?G.diff:"Normal";G={v:11,phase:"create",applyKind:"initial",name:"",region:"Asia",startYear:2024,year:2024,season:1,
  attrs:{base:rollBase(),ceil:rollCeil(),like:rollLike()},background:rollBackground(),rerolls:{base:RESPINS[prevDiff],ceil:RESPINS[prevDiff],like:RESPINS[prevDiff],bg:RESPINS[prevDiff]},respinUsed:{base:0,ceil:0,like:0,bg:0},appNames:[],offerNames:[],clubName:null,style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
  apps:[],offers:[],club:null,avg:0,form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,goals:[],elig:{worlds:0,region:0},degreeDone:false,masters:false,
  stage:"train1",log:[],seasonLog:[],prep:[],prepTarget:4,ill:false,trials:null,teams:{region:null,worlds:null},failureChoices:{},majors:[],live:null,set:{preset:'default',theme:'system',fast:false,show:false,ext:true,extOxf:true,extPri:false,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:false,adv:true,botDiff:prevDiff.toLowerCase(),var:1,chem:false,strat:true,stratIn:true,riv:false,teamDiff:false,era:true,yf:2020,yt:2026,shop:false,judges:true,bridge:true,cap:true,mem:true},diff:prevDiff,prove:0,retired:false};G.avg=effAttrs().base;save();render()}
@@ -702,7 +706,7 @@ function render(){
  document.body.dataset.phase=G?G.phase:"create";document.body.dataset.club=(G&&G.club)?"1":"0";
  ["menu","career","season"].forEach(t=>$("#tab-"+t).hidden=isDesk()?false:t!==tab);
  placePin();deskSummary();
- if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v10 · round-by-round Era Ball sim</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
+ if(!G){$("#tab-menu").innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v11 · round-by-round Era Ball sim</p><p>One speaker. One club. Trials, politics, majors.</p></div><div class="card"><button class="btn-p" onclick="newGame()">Create your player</button></div>`;pin(null);return}
  renderMenu();renderCareer();renderSeason();if(tab==='career'&&!isDesk())pin(null);
  deskSummary();
  if(keepScroll&&tab==="season"&&!isDesk())scrollTo(0,keepScroll);
@@ -711,7 +715,7 @@ function renderMenu(){
  let el=$("#tab-menu");
  if(G.phase==="create"){
   let ea=effAttrs(),resp=RESPINS[G.diff];
-  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v10</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
+  el.innerHTML=`<div class="hero"><h1>MyPlayer</h1><p class="small">v11</p><p>Roll your attributes and background. Apply to five universities. Earn your majors spot.</p></div>
   <div class="card"><div class="row"><label>Name <input id="nm" value="${esc(G.name)}" placeholder="Your name"></label>
   <label>Region <select id="reg"><option ${G.region==="Asia"?"selected":""}>Asia</option><option ${G.region==="Europe"?"selected":""}>Europe</option></select></label>
   <label>Start year <select id="yr">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
@@ -734,7 +738,7 @@ function renderMenu(){
   ${G.offers.length?`<div class="card"><h2>Offers</h2><div class="row">${G.offers.map(i=>`<button class="btn-p" onclick="acceptOffer(${i})">${esc(clubs[i][0])}</button>`).join("")}</div></div>`:""}`;
   pin(G.offers.length?null:"Submit applications",G.offers.length?null:submitApps);return;
  }
- el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v10</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
+ el.innerHTML=`<div class="hero"><h1>${esc(G.name||"You")}</h1><p class="small">v11</p><p>${esc(G.club[0])} · ${G.year} · Season ${G.season}${G.retired?" · Retired":""}</p></div>
  <div class="card row"><button class="btn-o" onclick="setTab('career')">Career</button>
  <button class="btn-s deskhide" onclick="openSettings()">⚙ Settings</button><button class="btn-s" onclick="if(confirm('Start over?'))newGame()">New player</button></div>
  ${header()}`;
@@ -975,7 +979,7 @@ function nextStage(){
 const PRESETS={casual:{fast:false,adv:false,show:true,era:true,chem:false,strat:false,riv:false,teamDiff:false,var:1,bridge:true,cap:true,mem:true},
 default:{fast:false,adv:true,show:false,era:true,chem:false,strat:true,stratIn:true,riv:false,teamDiff:false,var:1,bridge:true,cap:true,mem:true,judges:true},
 advanced:{fast:true,adv:true,show:false,era:true,chem:true,strat:true,stratIn:true,riv:true,teamDiff:true,var:1,bridge:true,cap:true,mem:true,judges:true}};
-function applyTheme(){document.documentElement.style.colorScheme=G&&G.set.theme==="light"?"light":G&&G.set.theme==="dark"?"dark":"light dark"}
+function applyTheme(){let t=G&&G.set&&G.set.theme;document.documentElement.style.colorScheme=t==="light"?"light":t==="dark"?"dark":"light dark"}
 function renderSettings(){
  let S=G.set,lk=!!G.live;
  const cb=(k,t,d,dis)=>`<label class="sopt ${dis?"dis":""}"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${dis?"disabled":""}><span><b>${t}</b><small>${d}</small></span></label>`;
