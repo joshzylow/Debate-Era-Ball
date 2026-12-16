@@ -221,7 +221,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=25;
+const SAVE_KEY="myplayer-v1", VER=26;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -331,7 +331,7 @@ function normalizeSave(){
   // old saves had one shared prefs object: copy it to both majors
   G.prefs=G.prefs.region||G.prefs.worlds?{region:normPref(G.prefs.region),worlds:normPref(G.prefs.worlds)}:{region:normPref(G.prefs),worlds:normPref(G.prefs)}};
  G.going=obj(G.going);for(const k of["region","worlds"])G.going[k]=Array.isArray(G.going[k])?[...new Set(G.going[k].map(String))].filter(n=>G.roster.some(p=>p.name===n)):null;
- G.offers4=arr(G.offers4);G.trainLog=arr(G.trainLog);
+ G.offers4=arr(G.offers4);G.trainLog=arr(G.trainLog);G.trainWithCounts=obj(G.trainWithCounts);for(const k in G.trainWithCounts)G.trainWithCounts[k]=Math.max(0,Math.round(num(G.trainWithCounts[k],0)));G.lectureCount=Math.max(0,Math.round(num(G.lectureCount,0)));
  G.ask=G.ask&&typeof G.ask==="object"?G.ask:null;
  G.h2h=obj(G.h2h);G.partners=obj(G.partners);G.titles=arr(G.titles).map(String);G.runs=obj(G.runs);G.recap=G.recap||null;
  G.accolades=arr(G.accolades).filter(a=>a&&a.label&&a.event&&!/^Broke \(/.test(String(a.label))).map(a=>({year:num(a.year,G.year),event:String(a.event),kind:String(a.kind||""),label:String(a.label),detail:String(a.detail||""),partner:String(a.partner||"")}));
@@ -353,7 +353,7 @@ function newGame(){
   style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
   apps:[],offers:[],club:null,clubName:null,avg:0,pot:0,potU:1.8,potA:rnd(),form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,
   elig:{worlds:0,region:0},degreeDone:false,masters:false,stage:"train1",log:[],prep:[],prepChoice:"ask",ill:false,trials:null,teams:{region:null,worlds:null},
-  failureChoices:{},majors:[],preMajor:{done:{},key:null},live:null,set,prove:0,retired:false,prefs:{region:{want:[],avoid:null},worlds:{want:[],avoid:null}},going:{region:null,worlds:null},offers4:[],trainLog:[],ask:null,h2h:{},partners:{},titles:[],accolades:[],runs:{},recap:null,seasonStart:{},peak:0};
+  failureChoices:{},majors:[],preMajor:{done:{},key:null},live:null,set,prove:0,retired:false,prefs:{region:{want:[],avoid:null},worlds:{want:[],avoid:null}},going:{region:null,worlds:null},offers4:[],trainLog:[],trainWithCounts:{},lectureCount:0,ask:null,h2h:{},partners:{},titles:[],accolades:[],runs:{},recap:null,seasonStart:{},peak:0};
  G.avg=effAttrs().base;G.pot=effAttrs().ceil;tab="season";save();render()}
 
 /* ---------- club & people ---------- */
@@ -434,6 +434,44 @@ function rollOffers(){if(G.stage==="premajor"){let key=G.preMajor&&G.preMajor.ke
   let ids=team?["spar","casefile","drills","off"]:["judge","watch","casefile","drills","off"];
   return team?["partner",...sample(ids,3)]:sample(ids,4)}
  let pool=TRAIN.filter(t=>(t.need!=="partner"||lastPartner())&&(!t.rare||rnd()<.3));return sample(pool,4).map(t=>t.id)}
+
+let trainWithSel=null,trainWithCtx=null;
+function clubRank(){return 1+G.roster.filter(p=>p.avg>G.avg).length}
+function boostClubmate(p,amt){let b=p.avg;p.avg=r2(clamp(p.avg+amt,65,90));
+ for(const k of["region","worlds"])if(G.teams&&G.teams[k]&&G.teams[k].partner===p.name)G.teams[k].partnerAvg=p.avg;
+ return r2(p.avg-b)}
+function trainWith(name){
+ if(G.phase!=="career"||!G.ap)return;let p=G.roster.find(x=>x.name===name);if(!p)return;G.ap--;
+ G.trainWithCounts=G.trainWithCounts||{};let n=G.trainWithCounts[p.name]||0;G.trainWithCounts[p.name]=n+1;
+ let roll=rnd(),mult,verdict,cls="";
+ if(roll<.15){mult=1.7;verdict="Great session";cls="good"}else if(roll<.3){mult=.45;verdict="Flat session"}else{mult=.85+rnd()*.35;verdict="Solid session"}
+ // weaker clubmates gain most from you; repeats diminish
+ let amt=Math.min(.35,.22*clamp(1+(G.avg-p.avg)*.08,.55,1.45)/(1+n*.7)*mult),dp=boostClubmate(p,amt);
+ let ch=[`${esc(p.name)} ${attr("rat",(dp>0?"+":"")+r2(dp))} → ${p.avg.toFixed(1)}`];
+ addRel(p.name,8,`Trained with ${p.name}`);ch.push(attrFx("rel",2)+" "+esc(p.name));
+ if(p.avg>G.avg){let dr=gainRating(.05*mult);if(dr)ch.push("you "+attr("rat","+"+r2(dr)))}
+ let bo=G.burnout;addBurnout(6+rnd()*3);if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
+ if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
+ if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
+ G.trainLog.unshift({n:`Train with ${p.name}`,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
+ logp(`Trained with ${p.name}: their rating ${dp>=0?"+":""}${r2(dp)}.`);
+ save();render();
+}
+function clubLecture(){
+ if(G.phase!=="career"||!G.ap||clubRank()>3||!G.roster.length)return;G.ap--;
+ let n=G.lectureCount||0;G.lectureCount=n+1;
+ let amt=.09/(1+n),gains=G.roster.map(p=>boostClubmate(p,amt));
+ let avgGain=gains.length?r2(gains.reduce((a,b)=>a+b,0)/gains.length):0;
+ G.roster.forEach(p=>addRel(p.name,3));G.legacy+=1;
+ let bo=G.burnout;addBurnout(8+rnd()*3);G.form=clamp(G.form-.03,-.5,.5);
+ let ch=[`every clubmate ${attr("rat","+"+r2(avgGain))}`,attrFx("rel",1)+" whole club",attr("leg","+1")];
+ if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
+ if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
+ if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
+ G.trainLog.unshift({n:"Club lecture",verdict:n?"The club takes notes":"Packed room",cls:"good",ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
+ logp(`Gave a club lecture: every clubmate +${r2(avgGain)} rating.`);
+ save();render();
+}
 function doTrain(id){
  if(G.phase!=="career"||!G.ap||!G.offers4.includes(id))return;let t=TRAIN.find(x=>x.id===id);G.ap--;
  let roll=rnd(),mult,verdict,cls="";
@@ -778,7 +816,7 @@ function failureActivity(kind,key){let label=KEYLABEL(key),line;
  else{addBurnout(12);gainRating(.2);G.prove=.25;line="Trained instead — growth, and a trials boost next season."}
  G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line});logp(`${label}: ${line}`)}
 function startSeason(){
- G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];
+ G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;
  G.roster=clubRoster(G.club,G.year);if(!G.coach||rnd()<.25)G.coach=pick(COACHES);if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.seasonStart={avg:G.avg,pot:G.pot,legacy:G.legacy};G.offers4=rollOffers();G.doneStage=[];
  G.log=[`${G.year} · ${G.club[0]} · Coach: ${coach()[0]}.`];save()}
@@ -940,7 +978,21 @@ function trainView(){let pm=G.stage==="premajor",key=pm&&G.preMajor&&G.preMajor.
  ${G.ill?`<div class="res bad">${attr("ill")} You're ill. Rest up — illness clears at the next tournament or with a week off.</div>`:""}
  ${G.trainLog.map(r=>`<div class="res ${r.cls} pop"><b>${esc(r.n)}</b> — ${r.verdict}<br><span class="small">${r.ch||"No change."}</span></div>`).join("")}
  <div class="list" style="margin-top:10px">${G.offers4.map(id=>{let t=TRAIN.find(x=>x.id===id);if(!t)return"";
-  return `<div class="li"><div class="main"><div class="nm">${esc(t.id==="partner"&&team?`Prep with ${team.partner}`:t.n)}</div><div class="icons">${trainIcons(t)}</div></div><button class="btn-o btn-sm" ${G.ap?"":"disabled"} data-act="train" data-id="${t.id}">Do it</button></div>`}).join("")}</div>
+  return `<div class="li"><div class="main"><div class="nm">${esc(t.id==="partner"&&team?`Prep with ${team.partner}`:t.n)}</div><div class="icons">${trainIcons(t)}</div></div><button class="btn-o btn-sm" ${G.ap?"":"disabled"} data-act="train" data-id="${t.id}">Do it</button></div>`}).join("")}
+ ${(()=>{let sorted=[...G.roster].sort((a,b)=>b.avg-a.avg),ctx=G.season+"|"+G.stage+"|"+(key||"");
+  if(ctx!==trainWithCtx){trainWithCtx=ctx;trainWithSel=null}
+  if(!sorted.some(p=>p.name===trainWithSel))trainWithSel=(team&&sorted.some(p=>p.name===team.partner)?team.partner:lastPartner()&&sorted.some(p=>p.name===lastPartner())?lastPartner():sorted[0]&&sorted[0].name);
+  let rank=clubRank(),canLecture=rank<=3;
+  return `<div class="li"><div class="main"><div class="nm">Train with…</div>
+   <div class="sub">Pick a clubmate — the session boosts <b>their</b> speaks (weaker speakers gain most; repeats diminish).</div>
+   <select id="trainWithSel" aria-label="Train with" style="width:100%;margin-top:6px">${sorted.map(p=>`<option value="${esc(p.name)}" ${p.name===trainWithSel?"selected":""}>${esc(p.name)} · RAT ${p.avg.toFixed(1)} · ${relLabel(relOf(p.name))}</option>`).join("")}</select>
+   <div class="icons">${attrFx("rat",2)} <span class="soft tiny">theirs</span> ${attrFx("rel",2)} ${attrFx("burn",1)}</div></div>
+   <button class="btn-o btn-sm" ${G.ap&&sorted.length?"":"disabled"} data-act="trainwith">Do it</button></div>
+  <div class="li ${canLecture?"":"dim"}"><div class="main"><div class="nm">Club lecture</div>
+   <div class="sub">${canLecture?`You're <b>#${rank} in the club</b> — lecture the room and boost <b>every clubmate's</b> speaks.`:`Locked — you're <b>#${rank} in the club</b> by rating. Reach the top 3 to give the club lecture.`}</div>
+   <div class="icons">${attrFx("rat",1)} <span class="soft tiny">whole club</span> ${attrFx("rel",1)} ${attr("leg","+1")} ${attrFx("burn",1)}</div></div>
+   <button class="btn-o btn-sm" ${G.ap&&canLecture?"":"disabled"} data-act="lecture">${canLecture?"Do it":"Top 3 only"}</button></div>`})()}
+ </div>
 </div>`;
  pin(G.stage==="train1"?"Go to trials →":`Go to ${label} →`,nextStage);return h}
 function prefCard(key){let P=cleanPrefs(key),label=KEYLABEL(key),going=goingPeople(key);
@@ -1163,13 +1215,13 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
 document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b||b.disabled)return;let a=b.dataset.act,d=b.dataset;
  if(a==="attrinfo"){e.preventDefault();e.stopPropagation();attrInfoDialog(d.k)}
  else if(a==="new")newGame();else if(a==="reroll")reroll(d.k);else if(a==="app")toggleApp(+d.i);else if(a==="accept")acceptOffer(+d.i);
- else if(a==="train")doTrain(d.id);else if(a==="pref")togglePref(d.n,"want",d.key);else if(a==="avoid")togglePref(d.n,"avoid",d.key);
+ else if(a==="train")doTrain(d.id);else if(a==="trainwith")trainWith(($("#trainWithSel")||{}).value||trainWithSel);else if(a==="lecture")clubLecture();else if(a==="pref")togglePref(d.n,"want",d.key);else if(a==="avoid")togglePref(d.n,"avoid",d.key);
  else if(a==="fail"){G.failureChoices[d.key]=d.k;save();render()}
  else if(a==="prepgo"){G.prepChoice="go";save();render();scrollTo(0,0)}else if(a==="prepdone")finishPrep();else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
  else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;render()}
  else if(a==="who"){e.preventDefault();e.stopPropagation();whoDialog(d.n)}
  else if(a==="close")$("#dlg").close();else if(a==="newconfirm"){if(confirm("Start a new career?")){$("#dlg").close();newGame()}}});
-document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.chg==="diff")setDiff(e.target.value)});
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.chg==="diff")setDiff(e.target.value);if(e.target.id==="trainWithSel")trainWithSel=e.target.value});
 $("#tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
 $("#strip").onclick=e=>{if(!e.target.closest('[data-act="attrinfo"]'))statsDialog()};
 $("#strip").onkeydown=e=>{if(e.key==="Enter"&&!e.target.closest('[data-act="attrinfo"]'))statsDialog()};
