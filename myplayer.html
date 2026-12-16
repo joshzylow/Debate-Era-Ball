@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=36;
+const SAVE_KEY="myplayer-v1", VER=37;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -1455,6 +1455,14 @@ function buildFinalCanvas(){
 function finalBlob(){return new Promise(res=>buildFinalCanvas().toBlob(res,"image/png"))}
 async function downloadFinalCard(){let b=await finalBlob();if(!b)return toast("Could not generate graphic");
  let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`myplayer-${pname().replace(/[^\w-]+/g,"-")}-career.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Career graphic downloaded")}
+async function copyFinalCard(){
+ /* ClipboardItem with a blob promise keeps the tap's user activation alive on Safari;
+    fall back to an awaited blob, then to download, where image copy is unsupported. */
+ if(navigator.clipboard&&navigator.clipboard.write&&typeof ClipboardItem!=="undefined"){
+  try{await navigator.clipboard.write([new ClipboardItem({"image/png":finalBlob()})]);return toast("Career graphic copied — paste it anywhere")}catch(e){}
+  try{let b=await finalBlob();if(!b)return toast("Could not generate graphic");
+   await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);return toast("Career graphic copied — paste it anywhere")}catch(e){}}
+ toast("Copy not supported here — downloading instead");downloadFinalCard()}
 async function shareFinalCard(){let b=await finalBlob();if(!b)return toast("Could not generate graphic");
  let file=new File([b],"myplayer-career.png",{type:"image/png"});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"MyPlayer Era Ball career",text:`${pname()} — final score ${finalScore()}`});return}catch(e){if(e&&e.name==="AbortError")return}}
@@ -1463,7 +1471,7 @@ function careerCard(final){let ne=nemesis(),bp=bestPartner();
  if(final)pin("New player",()=>{if(confirm("Start a new career?"))newGame()});
  return `<div class="moment" style="margin-top:12px"><div class="big">${esc(pname())}</div><p>${final?"Career complete · ":""}${esc((G.clubsHistory||[]).map(q=>q.club).join(" → ")||(G.club?G.club[0]:""))} · ${G.region} · ${G.startYear}–${G.year}</p>
  ${final?`<p class="big" style="font-size:30px">Final score ${finalScore()}</p><p>${attr("leg",G.legacy)} legacy points · peak ${ratingVal(G.peak||G.avg)} · final ${ratingVal(G.avg)}</p>
- <p class="row" style="justify-content:center;gap:8px"><button class="btn-p" data-act="sharecard">Share career graphic</button><button class="btn-o" data-act="downloadcard">Download PNG</button></p>`
+ <p class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn-p" data-act="copycard">Copy career graphic</button><button class="btn-o" data-act="sharecard">Share</button><button class="btn-o" data-act="downloadcard">Download PNG</button></p>`
  :`<p>${attr("leg",G.legacy)} · peak ${ratingVal(G.peak||G.avg)}</p>`}</div>
  ${(()=>{let gs=groupedAccolades(),maj=gs.filter(g=>g.kind!=="prep"),non=gs.filter(g=>g.kind==="prep");
   if(accTab==="majors"&&!maj.length&&non.length)accTab="prep";if(accTab==="prep"&&!non.length&&maj.length)accTab="majors";
@@ -1509,7 +1517,7 @@ document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b
  if(a==="attrinfo"){e.preventDefault();e.stopPropagation();attrInfoDialog(d.k)}
  else if(a==="new")newGame();else if(a==="reroll")reroll(d.k);else if(a==="app")toggleApp(d.i);else if(a==="accept")acceptOffer(d.i);
  else if(a==="train")doTrain(d.id);else if(a==="trainwith")trainWith(($("#trainWithSel")||{}).value||trainWithSel);else if(a==="lecture")clubLecture();else if(a==="pref")togglePref(d.n,"want",d.key);else if(a==="avoid")togglePref(d.n,"avoid",d.key);
- else if(a==="sharecard")shareFinalCard();else if(a==="downloadcard")downloadFinalCard();else if(a==="acctab"){accTab=d.v;render()}else if(a==="fail"){G.failureChoices[d.key]=d.k;save();render()}
+ else if(a==="copycard")copyFinalCard();else if(a==="sharecard")shareFinalCard();else if(a==="downloadcard")downloadFinalCard();else if(a==="acctab"){accTab=d.v;render()}else if(a==="fail"){G.failureChoices[d.key]=d.k;save();render()}
  else if(a==="hwsdecline"){G.hws.declined=true;addBurnout(-10);logp("HWS Round Robin: declined the invite and rested.");save();render()}
  else if(a==="prepgo"){G.prepChoice="go";save();render();scrollTo(0,0)}else if(a==="prepdone")finishPrep();else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
  else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;render()}
