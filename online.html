@@ -248,7 +248,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .fincard{width:100%;max-width:560px;border:1px solid var(--line);border-radius:8px;display:block;margin:8px 0}
 .bsc{color:var(--pri);font-weight:800;margin-left:6px}.rvt{font-size:11px;font-weight:700;color:#c0392b;border:1px solid #c0392b;border-radius:3px;padding:0 4px}
 .sstrat{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0;padding:10px 12px;background:var(--prib);border-radius:6px;font-size:14px}.sstrat select{min-height:34px;margin-left:4px}.stl{font-weight:700}
-.sctl{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;background:var(--prib);border-radius:6px;font-size:14px}.sctl .stln{font-weight:700;white-space:nowrap}.sctl select{min-height:38px;flex:1;min-width:0}.sctl .qbtn{flex:none;width:34px;min-height:34px;font-size:15px}
+.sctl{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;background:var(--prib);border-radius:6px;font-size:14px}.sctl .stln{font-weight:700;white-space:nowrap}.sctl select{min-height:38px;flex:1;min-width:0}
 .sgt{font-size:11px;font-weight:700;color:var(--pri);border:1px solid var(--pri);border-radius:3px;padding:0 4px;white-space:nowrap}
 .sopt{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.sopt input[type=checkbox]{width:20px;height:20px;accent-color:#5f2f9e;margin:2px 0 0;flex:none}.sopt b{display:block;font-weight:600}.sopt small{display:block;color:var(--soft);font-size:13px;line-height:1.35}.sopt select{min-height:34px;margin:0 4px}.sopt input[type=range]{width:180px;accent-color:#5f2f9e}
 .sgrp{border-top:1px solid var(--line);padding:8px 0 2px}.sgrp h3{margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
@@ -256,7 +256,6 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .ico{display:inline-block;font-size:12px;line-height:1;cursor:pointer;margin-left:3px;vertical-align:1px}.sgu{color:#c0392b}.sgd{color:#2e86c1}.rvi{font-size:13px}
 .tip{position:absolute;z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:8px 10px;font-size:13px;line-height:1.35}
 .credit{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:20;background:var(--pri);color:#fff;font-size:13px;font-weight:700;padding:5px 10px;border-radius:4px;pointer-events:none}
-.qbtn{min-height:22px;width:22px;font-size:13px;vertical-align:middle;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-weight:800;padding:0}
 
 dialog#spd{border:1px solid var(--line);border-radius:8px;padding:0;max-width:680px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}dialog#spd::backdrop{background:rgba(0,0,0,.45)}#spf{padding:14px 18px 18px}.spl{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.sdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sx{background:none;border:none;color:var(--soft);font-size:20px;min-height:36px;padding:0 6px}
 dialog#sgd{border:1px solid var(--line);border-radius:10px;padding:0;max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
@@ -315,7 +314,6 @@ button{touch-action:manipulation}
   #tour{flex:1}
   .modes button{padding:0 12px}
 }
-.qbtn{min-height:22px;width:22px;font-size:13px;vertical-align:middle;border-radius:50%;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-weight:800;padding:0}
 
 dialog#sgd{border:1px solid var(--line);border-radius:10px;padding:0;max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
 
@@ -1328,6 +1326,55 @@ function setStages(html,st){
   else if(prevSt!==st){bar.scrollLeft=prevLeft;bar._st=st;requestAnimationFrame(()=>centerStageChip(true));}
   else bar.scrollLeft=prevLeft; /* same stage: keep user's manual swipe */
 }
+
+/* First open of a round's draw: jump straight to your first room so the
+   strategy dropdown is on screen. Once per (sim, stage) only — re-renders,
+   tab returns and manual scrolling after that are never overridden. If the
+   draw is not actually visible yet (mobile Simulation tab not showing,
+   hidden browser tab, a dialog open), the jump stays pending and is
+   retried when it becomes visible (mobile syncChrome / visibility /
+   dialog close / next render). The scroll itself is deferred to rAF +
+   90ms so it lands after the mobile layer's scroll-restore/anchor fixes
+   (rAF + 50ms), which would otherwise undo it. */
+let djSim=null,djSt=-1,djPending=false,djSched=false;
+function djDone(){djPending=false;window.__drawJumpPending=false;}
+function doDrawJump(force){
+  if(!djPending&&!force)return;
+  if(document.body.classList.contains("msheetlock")){djDone();return;} /* picker sheet open: user is already at the dropdown */
+  if(document.hidden||document.querySelector("dialog[open]"))return; /* retry when visible/closed */
+  const ctl=document.querySelector("#sbody .sctl");
+  if(!ctl||!ctl.getClientRects().length)return; /* draw not on screen yet */
+  const card=ctl.closest(".room")||ctl,swipe=ctl.closest(".rooms.mswipe");
+  if(swipe&&swipe.scrollLeft)swipe.scrollLeft=0; /* first own room card */
+  const vh=window.innerHeight,sy=window.scrollY||0;
+  let topOff=8;
+  for(const id of ["dbar","mbar"]){const el=document.getElementById(id);
+    if(el&&el.getClientRects().length&&el.offsetHeight)topOff=Math.max(topOff,el.offsetHeight+8);}
+  let botRes=12;
+  for(const id of ["maction","mtabs"]){const el=document.getElementById(id);
+    if(el&&el.getClientRects().length&&(id==="mtabs"||el.classList.contains("on")))botRes+=el.offsetHeight;}
+  const cr=card.getBoundingClientRect(),kr=ctl.getBoundingClientRect();
+  if(cr.top>=topOff-2&&kr.bottom<=vh-botRes+2){djDone();return;} /* room + dropdown already fully visible */
+  const availH=vh-botRes-topOff;
+  let y;
+  if(cr.height<=availH)y=cr.top+sy-topOff; /* whole room card fits: align its top under the sticky header */
+  else y=Math.min(kr.bottom+sy-(vh-botRes)+8,kr.top+sy-topOff); /* tall card: dropdown just above the pinned bar, never cut at top */
+  window.scrollTo(0,Math.max(0,y));
+  djDone();
+}
+function tryDrawJump(){
+  if(!djPending||djSched)return;
+  djSched=true;
+  requestAnimationFrame(()=>doDrawJump(false));
+  setTimeout(()=>{djSched=false;doDrawJump(true);},90); /* second pass beats the 50ms scroll-restore fixes */
+}
+function drawJumpArm(sim,st){
+  if(djSim!==sim||djSt!==st){djSim=sim;djSt=st;djPending=true;window.__drawJumpPending=true;}
+  tryDrawJump();
+}
+window.__tryDrawJump=tryDrawJump;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tryDrawJump();});
+document.addEventListener("close",()=>tryDrawJump(),true);
 function renderSim(){
   const s=A(),sim=s.sim,sec=$("sim");
   if(!sim||!s.simOn){sec.hidden=true;window.__mSimState=null;return;}
@@ -1375,10 +1422,10 @@ function renderSim(){
     ON.myStrat=ON.myStrat&&ON.myStrat.k===g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1)?ON.myStrat:{k:g?g.gid+":"+g.season+":"+(ON.ext?ON.ext.idx:-1):"",v:{}};
     nx.forEach(t=>{if(!availFor(pendSeat(sim,t.id),!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).includes(ON.myStrat.v[t.id]||"na"))ON.myStrat.v[t.id]="na";});
     /* Strategy pickers live under each of your room cards in the draw
-       (Your rooms), dropdown + ? guide to its right — no top bar.
+       (Your rooms), dropdown under the room box — no top bar, no ? button (explanations are in the picker sheet rows).
        Select + change event unchanged, so online sync is untouched. */
     window.__mSimState.stratCtlFor=t=>{if(!nx.includes(t))return "";const pi=pendSeat(sim,t.id),cur=ON.myStrat.v[t.id]||"na";
-      return `<div class="sctl"><span class="stln">${esc(t.name)} <span class="rp">${POS[pi]}</span></span><select data-strat="${t.id}" aria-label="Strategy for ${esc(t.name)}">${availFor(pi,!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${cur===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select><button type="button" class="qbtn" data-sgguide="${cur}" aria-label="What does this strategy do?">?</button></div>`;};
+      return `<div class="sctl"><span class="stln">${esc(t.name)} <span class="rp">${POS[pi]}</span></span><select data-strat="${t.id}" aria-label="Strategy for ${esc(t.name)}">${availFor(pi,!!sim.pend.final,!!t.carry,ns<R,teamCtx(sim,t)).map(k=>`<option value="${k}" ${cur===k?"selected":""}>${SGL[k]}${k==="risk"?" (+0.3)":k==="safe"?" (−0.3)":""}</option>`).join("")}</select></div>`;};
     $("sstrat").innerHTML="";$("sstrat").hidden=true;
     window.__mSimState.stratVals=Object.fromEntries(nx.map(t=>[t.id,ON.myStrat.v[t.id]||"na"]));
     window.__mSimState.stratIds=nx.map(t=>t.id);}
@@ -1394,6 +1441,7 @@ function renderSim(){
     :[["mine",hasMine?"Your rooms":"Player rooms"],["all","All rooms"],
       ["teams",isIn?"Team standings":"Team tab"],["spk",isIn?"Speaker standings":"Speaker tab"]]
       .concat(st>R?[["brk","Breaking teams"]]:[]);
+  if(sim.pend&&st===sim.played&&sim.pend.st===st&&window.__mSimState.stratIds&&window.__mSimState.stratIds.length&&!(djSim===sim&&djSt===st))sim.tab="mine"; /* first open of this draw: land on Your rooms */
   if(!tabs.some(x=>x[0]===sim.tab))sim.tab=tabs[0][0];
   window.__mSimState.tab=sim.tab;
   $("ssubt").innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join("");
@@ -1405,6 +1453,7 @@ function renderSim(){
     const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
     const stratNote=window.__mSimState.stratIds&&window.__mSimState.stratIds.length?(sim.tab==="mine"?" Pick a strategy under each of your rooms — locked in when you press Ready.":" Pick strategies in Your rooms — locked in when you press Ready."):"";
     $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when everyone is ready.${stratNote}</p>`+(sim.tab==="all"?`<div class="rooms">${rooms.map(allCard).join("")}</div>`:`<div class="rooms${mMob?" mswipe":""}">${yourRooms.map(yourCard).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`);
+    if(window.__mSimState.stratIds&&window.__mSimState.stratIds.length)drawJumpArm(sim,st);
     updSimOnline();
     return;
   }
@@ -1454,7 +1503,7 @@ function updSimOnline(){
     renderTimer();
   }
 }
-function openSim(){const s=A();s.sim=runSim(teamsOf(s.slots));s.simOn=true;renderAll(false);$("sim").scrollIntoView({behavior:"smooth"});}
+function openSim(){const s=A();s.sim=runSim(teamsOf(s.slots));s.simOn=true;renderAll(false);if(!window.__drawJumpPending)$("sim").scrollIntoView({behavior:"smooth"});}
 function simDone(){
   const s=A(),sim=s.sim;s.simOn=false;
   if(!sim.seen){
@@ -1677,7 +1726,6 @@ $("scout").onclick=useScout;
 $("ri-b").onclick=respinInst;
 $("names").onclick=e=>{const b=e.target.closest("button[data-i]");if(b&&!b.disabled&&!busy)draft(+b.dataset.i);};
 $("teams").onclick=e=>{const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-sgguide]");if(b){e.preventDefault();showSgGuide(b.dataset.sgguide);return;}if(e.target.id==="sgx"){const d=document.getElementById("sgd");if(d)d.close();}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const s=A();if(s.sw!=null||(CAREER()&&TS().career.arm!=null)){s.sw=null;if(CAREER())TS().career.arm=null;renderTeams();}}});
 $("go").onclick=()=>{if(onGame()){const s=A();if(s.lock&&ON.g.phase==="draft"){s.lock=false;msg(CAREER()?"Unlocked. Cut or swap speakers, then lock in again.":"Unlocked. Swap speakers, then lock in again.");renderAll(false);pubDraft();return;}if(full()&&!s.cur&&!s.lock&&ON.g.phase==="draft"){if(typeof serpOn==="function"&&serpOn()&&!ON.g.sd.done){msg("The serpentine draft is not finished yet.");return;}s.lock=true;s.sw=null;if(CAREER())TS().career.arm=null;msg("Teams locked in. The simulation starts when everyone has locked in.");renderTeams();renderPick();}return;}if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv)return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
 $("next").onclick=()=>{if(onGame()){readyUp(99);return;}advance();};
@@ -2112,7 +2160,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v60 · 16 Dec";
+const BUILD="v61 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2216,7 +2264,7 @@ $("lob").addEventListener("click",async e=>{
   if(e.target.id==="fsave"){if(!ON.finBlob||!dl)return;try{await dl.save({filename:"era-ball-online-final.png",data:ON.finBlob});$("fmsg").textContent="Saved.";}catch(x){$("fmsg").textContent="Save was cancelled.";}}
   if(e.target.id==="fcopy"){try{await navigator.clipboard.write([new ClipboardItem({"image/png":ON.finBlob})]);$("fmsg").textContent="Copied.";}catch(x){$("fmsg").textContent="Copy isn't allowed here. Right-click or long-press the image.";}}
 });
-$("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el||!ON.myStrat)return;ON.myStrat.v[el.dataset.strat]=el.value;if(window.__mSimState&&window.__mSimState.stratVals)window.__mSimState.stratVals[el.dataset.strat]=el.value;const q=el.parentElement&&el.parentElement.querySelector(".qbtn");if(q)q.dataset.sgguide=el.value;pubStrat();});
+$("sim").addEventListener("change",e=>{const el=e.target.closest("[data-strat]");if(!el||!ON.myStrat)return;ON.myStrat.v[el.dataset.strat]=el.value;if(window.__mSimState&&window.__mSimState.stratVals)window.__mSimState.stratVals[el.dataset.strat]=el.value;pubStrat();});
 $("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);if(e.target.id==="renamein")ON.renameVal=e.target.value.slice(0,24);});
 $("lob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jcode")goJoin(e.target.value);
   if(e.target.id==="renamein"&&ON.renaming){if(e.key==="Enter")renamePlayer(ON.renaming,e.target.value);else if(e.key==="Escape"){ON.renaming=null;ON.renameVal="";renderLobby();}}});
@@ -2853,7 +2901,6 @@ renderLobby();
  .rooms.mswipe{align-items:flex-start;padding-bottom:16px}
  .room .sctl{margin:10px;border-radius:10px}
  .sctl select{min-height:48px}
- .sctl .qbtn{width:44px;min-height:48px}
 }
 </style>
 <div id="mempty" class="card"><h2></h2><p></p></div>
@@ -2940,6 +2987,7 @@ function syncChrome(){
     syncRoomPos(swipe);
   }
   {var sb=$("sstages");if(sb&&sb._pending&&sb.clientWidth&&window.__centerStageChip)window.__centerStageChip(false);}
+  if(window.__tryDrawJump)window.__tryDrawJump(); /* first draw open: jump to your teams once the Simulation tab shows it */
   syncMbar();
   decorateMenu();
 }
@@ -3288,14 +3336,6 @@ document.addEventListener("keydown",function(e){
     if(type==="pointerdown")openSheet(sel);
   },true);
 });
-/* ? beside the strategy dropdown: full-screen guide on mobile */
-document.addEventListener("click",function(e){
-  if(!mq.matches)return;
-  var q=e.target.closest?e.target.closest(".sctl .qbtn"):null;
-  if(!q)return;
-  e.preventDefault();e.stopPropagation();
-  openGuide(q.dataset?q.dataset.sgguide:null);
-},true);
 document.addEventListener("focusin",function(e){
   if(!mq.matches)return;
   var sel=e.target.closest?e.target.closest("select[data-strat]"):null;
