@@ -494,7 +494,7 @@ const CAB=["Titles","Grand finals","Semis","Quarters","Octos","PDOs"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const CELL=52,rnd=a=>a[Math.floor(Math.random()*a.length)];
-const freshShopSeason=()=>({counts:{},spent:0,extraRespin:0,dual:false,wager:false,insurance:false,doubler:false,cryo:0,settled:false});
+const freshShopSeason=()=>({counts:{},spent:0,extraRespin:0,dual:false,wager:false,sweep:false,insurance:false,doubler:false,cryo:0,settled:false});
 const freshShop=()=>({totalSpent:0,season:freshShopSeason(),doublerNext:false,doublerActive:false,adj:0,adjNotes:[]});
 function ensureShop(s){if(!s.shop||typeof s.shop!=="object")s.shop=freshShop();const sh=s.shop;if(sh.totalSpent==null)sh.totalSpent=sh.spent||0;if(!sh.season)sh.season=freshShopSeason();sh.season.counts=sh.season.counts||{};if(sh.adj==null)sh.adj=0;sh.adjNotes=sh.adjNotes||[];return sh;}
 const freshClassic=()=>({slots:Array(6).fill(null),sel:0,sw:null,cur:null,usedY:false,usedI:false,scout:1,scoutKey:null,done:false,shop:freshShop()});
@@ -836,6 +836,7 @@ const SHOP_ITEMS=[
  {k:"look",ic:"🔭",name:"Second Look",price:2,max:2,desc:"+1 Reveal speaks for this season. Max 2 per season."},
  {k:"dual",ic:"🧠",name:"Dual Strategy Licence",price:10,max:1,desc:"Two strategies per team in outrounds only (second dropdown under your room). One per season; requires Team strategy on. Banned pairs: duplicates, Rest + All-in, Seppuku + Chaos on the same team, 1st-or-4th + Safe 2nd."},
  {k:"wager",ic:"🏆",name:"Worlds Wager",price:5,max:1,desc:"+20 legacy if any of your teams wins the main tournament (in Extended Season, the WUDC stage only). One per season."},
+ {k:"sweep",ic:"🎯",name:"Clean Sweep Wager",price:4,max:1,desc:"+12 legacy if all three of your teams break in the main tournament (in Extended Season, the WUDC stage only). One per season."},
  {k:"doubler",ic:"✖️2",name:"Legacy Doubler",price:10,max:1,desc:"Career only, not in season 5: next season's legacy (base + streak bonus) is doubled, bonus capped at +20. One per season."},
  {k:"insurance",ic:"🛡️",name:"Break Insurance",price:3,max:1,desc:"+8 legacy refund if none of your teams breaks in the main tournament (in Extended Season, WUDC). One per season."},
  {k:"cryo",ic:"🧊",name:"Cryo Chamber",price:8,max:0,desc:"Career seasons 2–5: bring back ONE RANDOM speaker who retired last season into your first open slot, bypassing the four-season cap once. Repeatable while retirees and open slots remain."}];
@@ -860,6 +861,7 @@ function shopReason(it){
   if(!shopDraftPhase())return "Draft phase only";
   if(it.max&&n>=it.max)return it.max>1?`Max ${it.max} per season`:"Already owned this season";
   if(it.k==="dual"&&!G.strat)return "Requires Team strategy on (Settings)";
+  if(["wager","sweep","insurance"].includes(it.k)&&extOn()&&!extList().some(d=>d.k==="wudc"))return "No WUDC stage in this Extended season";
   if(it.k==="look"&&G.show)return "Show scores is already on";
   if(it.k==="doubler"){if(!c)return "Career only";if(C.si>=4)return "Not in season 5";}
   if(it.k==="cryo"){
@@ -878,6 +880,7 @@ function shopOwned(it){
   if(it.k==="look")return n?`Bought ×${n} · 🔭 ${scoutLeft(A())} Reveal speaks left`:"";
   if(it.k==="dual")return se.dual?"Owned — second strategy dropdown in outround draws":"";
   if(it.k==="wager")return se.wager?"Active this season":"";
+  if(it.k==="sweep")return se.sweep?"Active this season":"";
   if(it.k==="insurance")return se.insurance?"Active this season":"";
   if(it.k==="doubler")return se.doubler?"Bought — doubles next season (bonus capped +20)":"";
   if(it.k==="cryo")return n?`Used ×${n} this season`:"";
@@ -889,7 +892,7 @@ function renderShop(){
   const active=[sh.doublerActive&&"✖️2 Legacy Doubler active this season (bonus capped +20)",
     sh.season.extraRespin&&`🎰 ${sh.season.extraRespin} respin token${sh.season.extraRespin===1?"":"s"}`,
     sh.season.dual&&"🧠 Dual Strategy Licence (outrounds)",
-    sh.season.wager&&"🏆 Worlds Wager active",sh.season.insurance&&"🛡️ Break Insurance active"].filter(Boolean);
+    sh.season.wager&&"🏆 Worlds Wager active",sh.season.sweep&&"🎯 Clean Sweep Wager active",sh.season.insurance&&"🛡️ Break Insurance active"].filter(Boolean);
   $("shopbody").innerHTML=
    `<div class="shopbank">${c?`<b>Bank: ${bank} legacy pts</b> — legacy earned in prior seasons (${legacy(C.log).pts}) minus total spent (${sh.totalSpent}). Season ${C.si+1} of 5.`:`<b>Purse: ${bank} of 10 pts left</b> — gross legacy = legacy + 10 purse, net = gross − spent (${sh.totalSpent} so far). Unspent purse counts, so spend-or-save.`}${active.length?`<br>Active: ${active.join(" · ")}`:""}</div>`+
    `<p class="shopnote">Prices are balanced against typical earnings: ~8–15 legacy a season, ~15–25 for a title season, ~40–80 across a career. Purchases are draft-phase only${c?"":" (before the simulation/results)"}; payouts are added to legacy and shown gross · spent · net.</p>`+
@@ -906,6 +909,7 @@ function buyShop(k){
   else if(k==="look"){s.scout=scoutLeft(s)+1;shopMsg="🔭 Second Look bought: +1 Reveal speaks.";}
   else if(k==="dual"){se.dual=true;shopMsg="🧠 Dual Strategy Licence bought: second strategy dropdown in outround draws.";}
   else if(k==="wager"){se.wager=true;shopMsg="🏆 Worlds Wager placed: +20 legacy if a team wins the main tournament.";}
+  else if(k==="sweep"){se.sweep=true;shopMsg="🎯 Clean Sweep Wager placed: +12 legacy if all three teams break in the main tournament.";}
   else if(k==="insurance"){se.insurance=true;shopMsg="🛡️ Break Insurance bought: +8 legacy if no team breaks in the main tournament.";}
   else if(k==="doubler"){se.doubler=true;sh.doublerNext=true;shopMsg="✖️2 Legacy Doubler bought: next season's legacy doubled (bonus capped +20).";}
   else if(k==="cryo"){
@@ -921,31 +925,32 @@ function buyShop(k){
   renderTeams();renderPick();renderShop();
 }
 /* payouts: title/broke are for the MAIN tournament (WUDC stage in Extended) */
-const shopTitleBrokeTeams=teams=>({title:teams.some(t=>t.ti===0),broke:teams.some(t=>t.ti<=5)});
+const shopTitleBrokeTeams=teams=>({title:teams.some(t=>t.ti===0),broke:teams.some(t=>t.ti<=5),allBreak:teams.length===3&&teams.every(t=>t.ti<=5)});
 function shopTitleBrokeExt(results){
-  const main=(results||[]).find(r=>r.k==="wudc")||(results||[])[0];
+  const main=(results||[]).find(r=>r.k==="wudc");
   const me=main&&main.per?main.per.me:null,det=(me&&me.det)||[];
-  return {title:!!(me&&me.title),broke:det.some(d=>d.ti<=5)};
+  return {title:!!(me&&me.title),broke:det.some(d=>d.ti<=5),allBreak:det.length===3&&det.every(d=>d.ti<=5)};
 }
-function shopPayouts(se,title,broke,doublerBase){
+function shopPayouts(se,title,broke,allBreak,doublerBase){
   let adj=0;const notes=[];
   if(se.wager&&title){adj+=20;notes.push("🏆 Worlds Wager +20");}
+  if(se.sweep&&allBreak){adj+=12;notes.push("🎯 Clean Sweep Wager +12");}
   if(se.insurance&&!broke){adj+=8;notes.push("🛡️ Break Insurance +8");}
   if(doublerBase!=null){const d=Math.min(doublerBase,20);if(d>0){adj+=d;notes.push(`✖️2 Legacy Doubler +${d}`);}}
   return {adj,notes};
 }
-function shopFinalizeClassic(title,broke){
+function shopFinalizeClassic(title,broke,allBreak){
   const sh=ensureShop(TS().classic);if(sh.season.settled)return sh.adj||0;
-  const {adj,notes}=shopPayouts(sh.season,title,broke,null);
+  const {adj,notes}=shopPayouts(sh.season,title,broke,allBreak,null);
   sh.adj=adj;sh.adjNotes=notes;sh.season.settled=true;return adj;
 }
-function shopFinalizeCareer(entry,title,broke){
+function shopFinalizeCareer(entry,title,broke,allBreak){
   if(entry.shopAdj!=null)return entry.shopAdj;
   const C=TS().career,sh=ensureShop(C);
   /* doubler bonus = min(season base + streak bonus, 20): provisional legacy
      of prior log + this entry (shopAdj not yet set) gives base + streak */
   const prov=legacy(C.log.concat([entry])).per[C.log.length].pts;
-  const {adj,notes}=shopPayouts(sh.season,title,broke,sh.doublerActive?prov:null);
+  const {adj,notes}=shopPayouts(sh.season,title,broke,allBreak,sh.doublerActive?prov:null);
   entry.shopAdj=adj;entry.shopNotes=notes;entry.shopSpent=sh.season.spent||0;
   sh.season.settled=true;return adj;
 }
@@ -1724,21 +1729,21 @@ function simDone(){
         extAcc:ex.total.acc,extTiers,extTop10,extTop1,
         extHead:extAch(ex.results,"me").headline,
         ext:extAch(ex.results,"me").lines.map(l=>({label:l.label,kind:l.kind,pts:l.pts,acc:l.acc,team:l.team,spk:l.spk,aura:l.aura,bestRes:l.bestRes,bestShort:l.bestShort,bestTi:l.bestTi,titles:l.titles}))};
-      {const tb=shopTitleBrokeExt(ex.results);shopFinalizeCareer(entry,tb.title,tb.broke);}
+      {const tb=shopTitleBrokeExt(ex.results);shopFinalizeCareer(entry,tb.title,tb.broke,tb.allBreak);}
       C.log.push(entry);
       C.phase="season";noteTogether(C.slots);(C.sims=C.sims||[])[C.si]=mainSim;
       const wsim=ex.sims.find(x=>x.extDef.k==="wudc")||mainSim;
       C.field=wsim.T.filter(t=>!t.mine).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
-    else{const tb=shopTitleBrokeExt(ex.results);shopFinalizeClassic(tb.title,tb.broke);s.done=true;}
+    else{const tb=shopTitleBrokeExt(ex.results);shopFinalizeClassic(tb.title,tb.broke,tb.allBreak);s.done=true;}
     renderAll(false);$("results").scrollIntoView({behavior:"smooth"});return;
   }
   s.simOn=false;
   if(!sim.seen){
     sim.seen=true;
-    if(CAREER()){const C=TS().career;const teams=teamsSim(C.slots,sim);const entry={y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1};{const tb=shopTitleBrokeTeams(teams);shopFinalizeCareer(entry,tb.title,tb.broke);}C.log.push(entry);C.phase="season";
+    if(CAREER()){const C=TS().career;const teams=teamsSim(C.slots,sim);const entry={y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1};{const tb=shopTitleBrokeTeams(teams);shopFinalizeCareer(entry,tb.title,tb.broke,tb.allBreak);}C.log.push(entry);C.phase="season";
       if(!sim.hrec){sim.hrec=1;recordHist(teams,sim);}noteTogether(C.slots);(C.sims=C.sims||[])[C.si]=sim;
       C.field=sim.T.filter(t=>!t.mine).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
-    else{const tb=shopTitleBrokeTeams(teamsSim(s.slots,sim));shopFinalizeClassic(tb.title,tb.broke);s.done=true;}
+    else{const tb=shopTitleBrokeTeams(teamsSim(s.slots,sim));shopFinalizeClassic(tb.title,tb.broke,tb.allBreak);s.done=true;}
   }
   renderAll(false);$("results").scrollIntoView({behavior:"smooth"});
 }
@@ -1805,7 +1810,7 @@ function playSeason(){
   const slots=C.slots.map(p=>Object.assign({},p,{rank:(RANK[p.y]&&RANK[p.y].get(norm(p.name)))||999}));
   const teams=teamsOf(slots);
   const entry={y:`Season ${C.si+1}`,teams,c:slots.reduce((s,p)=>s+eff(p),0)/6};
-  {const tb=shopTitleBrokeTeams(teams);shopFinalizeCareer(entry,tb.title,tb.broke);}
+  {const tb=shopTitleBrokeTeams(teams);shopFinalizeCareer(entry,tb.title,tb.broke,tb.allBreak);}
   C.log.push(entry);
   recordHist(teams,null);noteTogether(C.slots);
   C.phase="season";C.cur=null;C.sw=null;C.arm=null;
@@ -1965,7 +1970,7 @@ $("ri-b").onclick=respinInst;
 $("names").onclick=e=>{const b=e.target.closest("button[data-i]");if(b&&!b.disabled&&!busy)draft(+b.dataset.i);};
 $("teams").onclick=e=>{const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const s=A();if(s.sw!=null||(CAREER()&&TS().career.arm!=null)){s.sw=null;if(CAREER())TS().career.arm=null;renderTeams();}}});
-$("go").onclick=()=>{if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv||extOn())return openSim();{const tb=shopTitleBrokeTeams(teamsOf(TS().classic.slots));shopFinalizeClassic(tb.title,tb.broke);}TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
+$("go").onclick=()=>{if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv||extOn())return openSim();{const tb=shopTitleBrokeTeams(teamsOf(TS().classic.slots));shopFinalizeClassic(tb.title,tb.broke,tb.allBreak);}TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
 $("next").onclick=advance;
 $("track").onclick=e=>{const b=e.target.closest("button[data-season]");if(!b||busy||A().simOn)return;const C=TS().career,i=+b.dataset.season;C.view=C.view===i?null:i;if(C.view!=null){const sm=C.sims[i];sm.shown=sm.n;}renderAll(false);if(C.view!=null)$("sim").scrollIntoView({behavior:"smooth"});};
 function eraLocked(){const c=TS().career,k=TS().classic;return CAREER()?(c.si>0||c.phase!=="draft"||!!c.sim):(!!k.sim||!!k.done);}
@@ -2012,7 +2017,7 @@ ${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) 
 <select data-k="yf" ${lk?"disabled":""} aria-label="From year">${yo(G.yf)}</select>to<select data-k="yt" ${lk?"disabled":""} aria-label="To year">${yo(G.yt)}</select></span></div>
 </div>
 <div class="sgrp"><h3>Shop &amp; judges</h3>
-${cb("shop","🛒 Shop","Spend legacy in the draft phase only. Classic: a flat 10-point purse (gross = legacy + 10, net = gross − spent; unspent purse counts). Career: bank = legacy earned in prior seasons minus total spent. Reel Again 4, Second Look 2, Dual Strategy Licence 10 (outrounds, needs Team strategy), Worlds Wager 5 (+20 for a main-tournament title; WUDC in Extended), Legacy Doubler 10 (career, next season, bonus capped +20), Break Insurance 3 (+8 if no team breaks in the main tournament), Cryo Chamber 8 (career S2–5, random retiree returns). Prices are balanced vs ~8–15 legacy a season, ~15–25 a title season, ~40–80 a career. Results show gross · spent · net. Locked once a run is under way.",lk)}
+${cb("shop","🛒 Shop","Spend legacy in the draft phase only. Classic: a flat 10-point purse (gross = legacy + 10, net = gross − spent; unspent purse counts). Career: bank = legacy earned in prior seasons minus total spent. Reel Again 4, Second Look 2, Dual Strategy Licence 10 (outrounds, needs Team strategy), Worlds Wager 5 (+20 for a main-tournament title; WUDC in Extended), Clean Sweep Wager 4 (+12 if all three teams break in the main tournament; WUDC in Extended), Legacy Doubler 10 (career, next season, bonus capped +20), Break Insurance 3 (+8 if no team breaks in the main tournament), Cryo Chamber 8 (career S2–5, random retiree returns). Prices are balanced vs ~8–15 legacy a season, ~15–25 a title season, ~40–80 a career. Results show gross · spent · net. Locked once a run is under way.",lk)}
 ${cb("judges","⚖ Judges","Real speakers from the selected tours and year range (not in the field) judge every room: skill 1–10 by percentile of their best era-adjusted average. Majors panels 3 inrounds, 5 in early outrounds, 7 semis, 9 final; SG/prep IVs 1, then 3/3/5; HWS 3, final 5. Chair (circled C, highest skill) counts double; panel quality Q shifts scoring variance by Δ=(5.5−Q)/4.5×0.5 SD (capped ±0.5) — strong panels steady the room, weak panels make it swingier. Top rooms get better chairs; outround panels get stronger by stage. Panels show in the draw, before strategies lock. If the selected-tour pool is too small once the field is excluded (SG has few unique speakers), it is topped up from the other tours. Locked once a run is under way.",lk)}
 </div>
 <div class="sgrp"><h3>Career mode</h3>
