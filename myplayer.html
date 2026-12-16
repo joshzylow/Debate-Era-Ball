@@ -23,6 +23,15 @@ label.fld{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--
 .chip.g{background:var(--fill);color:var(--soft);border:1px solid var(--line)}.chip.okc{background:var(--okb);color:var(--ok)}.chip.badc{background:light-dark(#fdecee,#3a1a1e);color:var(--bad)}
 .stars{color:var(--gold);letter-spacing:1px;white-space:nowrap;font-weight:700}
 .hearts{color:var(--bad);white-space:nowrap;letter-spacing:1px}
+.attr{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle;font-weight:700}
+.attr svg{width:15px;height:15px;flex:none}
+.attr .atag{font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--soft)}
+.attr b{color:var(--ink)}
+.attr.rat{color:var(--gold)}.attr.pot{color:var(--pri)}.attr.like,.attr.rel{color:var(--bad)}
+.attr.burn,.attr.risk,.attr.ill,.attr.riv{color:var(--warn)}.attr.form,.attr.rec{color:var(--ok)}
+.attr.leg{color:var(--gold)}.attr.bg,.attr.elig{color:var(--pri)}.attr.bad{color:var(--bad)}
+dt .attr{font-size:13px}dt .attr .atag{display:none}
+.tabs svg{width:15px;height:15px;vertical-align:-2px;margin-right:4px}.big svg{width:.9em;height:.9em;vertical-align:-.08em}
 /* top bar */
 #top{position:sticky;top:0;z-index:50;background:var(--nav);border-bottom:1px solid var(--line)}
 #top .wrap{display:flex;align-items:center;gap:10px;min-height:50px}
@@ -134,7 +143,7 @@ dialog::backdrop{background:#0008}.sheet{padding:16px;max-height:84dvh;overflow:
 <main class="wrap" id="app"></main>
 <div id="pinbar"><button id="pin" class="btn-p" hidden></button></div>
 <div id="toast" class="hide"></div>
-<nav class="tabs" id="tabs"><button data-tab="season">🏆 Season</button><button data-tab="career">🎓 Career</button></nav>
+<nav class="tabs" id="tabs"><button data-tab="season"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4.5A2.5 2.5 0 0 0 7 9.5M17 5h2.5A2.5 2.5 0 0 1 17 9.5"/><path d="M12 14v4M8.5 21h7M10 18h4v3h-4z"/></svg>Season</button><button data-tab="career"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6z"/><path d="M6 3v18M9.5 7.5h6"/></svg>Career</button></nav>
 <dialog id="dlg"><div class="sheet" id="dlgbody"></div></dialog>
 <script>
 "use strict";
@@ -217,7 +226,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=13;
+const SAVE_KEY="myplayer-v1", VER=14;
 let G=null, tab="season", spinning=false, liveView="room", openRooms={};
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -226,15 +235,38 @@ const KEYLABEL=k=>k==="worlds"?"Worlds":RL();
 const DEFSET={theme:"system",numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:true,teamDiff:true,chem:true};
 
 /* ---------- display helpers ---------- */
-function starsOf(v){return Math.round(clamp((v-70)/2.8,.5,5)*2)/2}
-function starStr(s){return "★".repeat(Math.floor(s))+(s%1?"½":"")}
-function stars(v){return `<b>${r1(v).toFixed(1)}</b> <span class="stars">${starStr(starsOf(v))}</span>`}
+/* Attribute icons: one consistent inline-SVG set (24px grid, 1.8 stroke,
+   round caps), always paired with a word abbreviation so nothing relies on
+   the glyph alone. RAT rating (gauge) · POT potential (sprout) · LIKE
+   likeability (smile) · BURN burnout (flame) · FORM form (pulse) ·
+   LEG legacy (trophy) · REL relationships (two people) · REC recovery
+   (moon) · RISK risky (dice) · ILL illness (thermometer) · BG background
+   (book) · ELIG eligibility (calendar-check) · RIVAL (crossed swords). */
+const ATTRS={
+ rat:["RAT","Rating",'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4.2-5.2"/><path d="M3 20h18"/>'],
+ pot:["POT","Potential",'<path d="M12 21v-7"/><path d="M12 14c0-4-3-7-7-7 0 4 3 7 7 7z"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/>'],
+ like:["LIKE","Likeability",'<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M8.5 14.5a5 5 0 0 0 7 0"/>'],
+ burn:["BURN","Burnout",'<path d="M12 3s5 4.6 5 9a5 5 0 0 1-10 0c0-2 1-3.6 2-5 .3 1.2 1 2 2 2.5C10.7 7 11 5 12 3z"/>'],
+ form:["FORM","Form",'<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>'],
+ leg:["LEG","Legacy",'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4.5A2.5 2.5 0 0 0 7 9.5M17 5h2.5A2.5 2.5 0 0 1 17 9.5"/><path d="M12 14v4M8.5 21h7M10 18h4v3h-4z"/>'],
+ rel:["REL","Relationships",'<circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.5 2.8-5 5.5-5s4.9 1.5 5.5 5"/><circle cx="17" cy="10" r="2.5"/><path d="M16.2 15.2c2.3.2 3.9 1.7 4.3 4.3"/>'],
+ rec:["REC","Recovery",'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'],
+ risk:["RISK","Risky",'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>'],
+ ill:["ILL","Illness risk",'<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><path d="M12 9v6.5"/>'],
+ bg:["BG","Background",'<path d="M6 3h13v18H6z"/><path d="M6 3v18M9.5 7.5h6"/>'],
+ elig:["ELIG","Eligibility",'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="M9 15.5l2 2 4-4"/>'],
+ riv:["RIVAL","Rival",'<path d="M5 4l11 11M19 4L8 15"/><path d="M4 15l5 5M20 15l-5 5"/>']};
+function ico(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ATTRS[k][2]}</svg>`}
+function attr(k,val,cls){let a=ATTRS[k];return `<span class="attr ${k} ${cls||""}" title="${a[1]}">${ico(k)}<span class="atag">${a[0]}</span>${val!=null&&val!==""?`<b>${val}</b>`:""}</span>`}
+function attrFx(k,lvl,sign){return attr(k,(sign||"+").repeat(Math.max(1,lvl||1)))}
+function attrLabel(k){let a=ATTRS[k];return `<span class="attr ${k}">${ico(k)}${a[1]}</span>`}
+function stars(v,k){return attr(k||"rat",r1(v).toFixed(1))}
 function potRange(){let lo=G.pot-G.potU*G.potA,hi=G.pot+G.potU*(1-G.potA);return[Math.max(lo,G.avg),Math.min(90,Math.max(hi,G.avg))]}
-function potStars(){return stars(G.pot)}
-function hearts(l){let h=clamp(l/2,.5,5);return `<span class="hearts">${"♥".repeat(Math.round(h))}</span>${G&&G.set.numbers?` <span class="soft tiny">${l}</span>`:""}`}
+function potStars(){return stars(G.pot,"pot")}
+function hearts(l){return attr("like",l+"/10")}
 function burnWord(){return burnoutTier()[0]}
 function burnCol(){let b=G.burnout;return b>=75?"var(--bad)":b>=55?"var(--warn)":b>=30?"var(--gold)":"var(--ok)"}
-function formArrow(){return G.form>=.15?'<span class="ok">▲▲</span>':G.form>=.04?'<span class="ok">▲</span>':G.form<=-.15?'<span class="bad">▼▼</span>':G.form<=-.04?'<span class="bad">▼</span>':'<span class="soft">—</span>'}
+function formArrow(){return G.form>=.15?attr("form","▲▲"):G.form>=.04?attr("form","▲"):G.form<=-.15?attr("form","▼▼","bad"):G.form<=-.04?attr("form","▼","bad"):attr("form","—")}
 function relLabel(v){return v>=60?"Ride-or-die":v>=30?"Friend":v>=10?"Acquaintance":v<=-40?"Rival":v<=-10?"Cold":"—"}
 function nm(n,extra){return `<span class="nm-l" data-act="who" data-n="${esc(n)}">${esc(n)}</span>${extra||""}`}
 function ord(n){return n+(n%10===1&&n%100!==11?"st":n%10===2&&n%100!==12?"nd":n%10===3&&n%100!==13?"rd":"th")}
@@ -330,7 +362,7 @@ function gainPot(x){if(x>0&&G.burnout>=75)return 0;let b=G.pot;if(x>0)x*=(coach(
 function narrowPot(){G.potU=Math.max(.2,G.potU*.78)}
 
 /* ---------- training ---------- */
-// r ▲ rating · p ◆ potential · b 🔥 tiring · rec 💤 recovery · rel ♥ · f ⚡ form (fd = form down) · risk 🎲 · ill 🤒 · leg ★
+// Training effects use the ATTRS icon+word set: RAT/POT/BURN/REC/REL/FORM/RISK/ILL/LEG.
 const TRAIN=[
  {id:"spar",n:"Club spar",r:2,b:1},
  {id:"alumni",n:"Spar the alumni",r:2,p:1,risk:1,rel:1,who:"senior"},
@@ -348,11 +380,11 @@ const TRAIN=[
  {id:"off",n:"Take the week off",rec:2},
  {id:"cram",n:"Cram the night before",r:3,b:3,ill:1}];
 function trainIcons(t){let o=[];
- if(t.r)o.push(`<span title="Rating">${"▲".repeat(t.r)}</span>`);if(t.p)o.push(`<span title="Potential" class="pri">${"◆".repeat(t.p)}</span>`);
- if(t.b)o.push(`<span title="Tiring">${"🔥".repeat(t.b)}</span>`);if(t.rec)o.push(`<span title="Recovery">${"💤".repeat(t.rec)}</span>`);
- if(t.rel)o.push(`<span title="Relationships" class="hearts">${"♥".repeat(t.rel)}</span>`);if(t.f)o.push(`<span title="Form">${"⚡".repeat(t.f)}</span>`);
- if(t.fd)o.push(`<span title="Form down">⚡<span class="bad">▼</span></span>`);if(t.risk)o.push(`<span title="Risky">🎲</span>`);
- if(t.ill)o.push(`<span title="Illness risk">🤒</span>`);if(t.leg)o.push(`<span title="Legacy">★</span>`);return o.join(" ")}
+ if(t.r)o.push(attrFx("rat",t.r));if(t.p)o.push(attrFx("pot",t.p));
+ if(t.b)o.push(attrFx("burn",t.b));if(t.rec)o.push(attrFx("rec",t.rec));
+ if(t.rel)o.push(attrFx("rel",t.rel));if(t.f)o.push(attrFx("form",t.f));
+ if(t.fd)o.push(attrFx("form",1,"−"));if(t.risk)o.push(attr("risk"));
+ if(t.ill)o.push(attr("ill"));if(t.leg)o.push(attrFx("leg",t.leg));return o.join(" ")}
 function lastPartner(){let p=G.teams.worlds||G.teams.region;if(p)return p.partner;if(G.ask&&G.ask.partner)return G.ask.partner;let l=G.prep[G.prep.length-1];return l&&l.partner||null}
 function rollOffers(){let pool=TRAIN.filter(t=>(t.need!=="partner"||lastPartner())&&(!t.rare||rnd()<.3));return sample(pool,4).map(t=>t.id)}
 function doTrain(id){
@@ -360,18 +392,18 @@ function doTrain(id){
  let roll=rnd(),mult,verdict,cls="";
  if(roll<.15){mult=1.8;verdict="Great week";cls="good"}else if(roll<(t.risk?.45:.27)){mult=t.risk?-.6:.3;verdict=t.risk?"Rough week":"Flat week";cls=t.risk?"bad":""}else{mult=.7+rnd()*.5;verdict="Solid week"}
  let ch=[],dr=0,dp=0;
- if(t.r){dr=gainRating(.13*t.r*mult);if(dr)ch.push(dr>0?`Rating <span class="ok">+${r2(dr)}</span>`:`Rating <span class="bad">${r2(dr)}</span>`)}
- if(t.p){let before=G.burnout>=75;dp=gainPot(.12*t.p*Math.max(.3,mult));if(dp)ch.push(`Potential <span class="pri">+${r2(dp)}</span>`);else if(before)ch.push(`<span class="bad">Too burnt out to develop</span>`)}
+ if(t.r){dr=gainRating(.13*t.r*mult);if(dr)ch.push(attr("rat",(dr>0?"+":"")+r2(dr)))}
+ if(t.p){let before=G.burnout>=75;dp=gainPot(.12*t.p*Math.max(.3,mult));if(dp)ch.push(attr("pot","+"+r2(dp)));else if(before)ch.push(`<span class="bad">Too burnt out to develop</span>`)}
  let bo=G.burnout;
  addBurnout(t.b?t.b*(6+rnd()*4):(t.rec?0:2));if(t.rec)addBurnout(-t.rec*(13+rnd()*4));
- let dB=G.burnout-bo;if(dB>=5)ch.push("Burnout "+"🔥".repeat(Math.min(3,Math.round(dB/8)||1)));else if(dB<=-5)ch.push("Recovered "+"💤".repeat(Math.min(2,Math.round(-dB/14)||1)));
- if(t.f){G.form=clamp(G.form+.07*t.f*(mult>0?1:-.5),-.5,.5);ch.push(mult>0?"Form ⚡":"Form ▼")}
- if(t.fd){G.form=clamp(G.form-.05,-.5,.5);ch.push("Form ▼")}
+ let dB=G.burnout-bo;if(dB>=5)ch.push(attrFx("burn",Math.min(3,Math.round(dB/8)||1)));else if(dB<=-5)ch.push(attrFx("rec",Math.min(2,Math.round(-dB/14)||1)));
+ if(t.f){G.form=clamp(G.form+.07*t.f*(mult>0?1:-.5),-.5,.5);ch.push(mult>0?attrFx("form",t.f):attrFx("form",1,"−"))}
+ if(t.fd){G.form=clamp(G.form-.05,-.5,.5);ch.push(attrFx("form",1,"−"))}
  if(t.rel){let ppl=t.who==="partner"&&lastPartner()?[lastPartner()]:t.who==="senior"?sample(G.roster.filter(p=>p.senior>=3).map(p=>p.name),2):sample(G.roster.map(p=>p.name),2);
-  ppl.forEach(n=>addRel(n,(t.who==="partner"?8:5)*t.rel*(mult>0?1:.4),t.n));if(ppl.length)ch.push(`<span class="hearts">♥</span> ${ppl.map(esc).join(", ")}`)}
- if(t.leg){G.legacy+=1;ch.push("Legacy +1")}
- if(t.ill&&checkIllness(.08))ch.push(`<span class="bad">🤒 Got ill — form down, forced rest</span>`);
- else if(!t.ill&&t.b&&checkIllness(0))ch.push(`<span class="bad">🤒 Got ill — form down</span>`);
+  ppl.forEach(n=>addRel(n,(t.who==="partner"?8:5)*t.rel*(mult>0?1:.4),t.n));if(ppl.length)ch.push(attrFx("rel",t.rel)+" "+ppl.map(esc).join(", "))}
+ if(t.leg){G.legacy+=1;ch.push(attr("leg","+1"))}
+ if(t.ill&&checkIllness(.08))ch.push(`<span class="bad">${attr("ill")} Got ill — form down, forced rest</span>`);
+ else if(!t.ill&&t.b&&checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
  G.trainLog.unshift({n:t.n,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
  logp(`${t.n}: ${verdict.toLowerCase()}.`);
@@ -696,20 +728,20 @@ function setTab(t){tab=t;render();scrollTo(0,0)}
 /* ---------- top bar ---------- */
 function topStrip(){let s=$("#strip");
  if(!G||G.phase==="create"){s.innerHTML=`<span class="pill"><b>Debate Era Ball</b></span>`;return}
- if(!G.club){s.innerHTML=`<span class="pill"><span class="k">Rating</span>${stars(G.avg)}</span><span class="pill">${G.applyKind==="masters"?"Masters applications":"Applications"}</span>`;return}
+ if(!G.club){s.innerHTML=`<span class="pill">${stars(G.avg)}</span><span class="pill">${G.applyKind==="masters"?"Masters applications":"Applications"}</span>`;return}
  s.innerHTML=`<span class="pill"><b>${esc(G.club[0])}</b> <span class="soft">${G.year}</span></span>
- <span class="pill"><span class="k">Rating</span>${stars(G.avg)}</span>
- <span class="pill"><span class="k">Potential</span>${potStars()}</span>
- <span class="pill"><span class="dot" style="background:${burnCol()}"></span>${burnWord()}</span>
- <span class="pill"><span class="k">Form</span>${formArrow()}</span>
- <span class="pill"><span class="k">Legacy</span><b>${G.legacy}</b></span>`}
+ <span class="pill">${stars(G.avg)}</span>
+ <span class="pill">${potStars()}</span>
+ <span class="pill"><span class="dot" style="background:${burnCol()}"></span>${attr("burn",burnWord())}</span>
+ <span class="pill">${formArrow()}</span>
+ <span class="pill">${attr("leg",G.legacy)}</span>`}
 function statsDialog(){if(!G||!G.club)return;let t=burnoutTier(),[lo,hi]=potRange();
  openDlg(`<h2>${esc(pname())}</h2><p class="soft small">${esc(G.club[0])} · ${G.year} · season ${G.season} · coach: ${coach()[0]}</p>
- <dl class="kv"><dt>Rating</dt><dd>${stars(G.avg)} <span class="soft small">your speaks right now</span></dd>
- <dt>Potential</dt><dd>${potStars()} <span class="soft small">your ceiling — rating can't grow past it</span></dd>
- <dt>Burnout</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${t[0]}</dd>
- <dt>Form</dt><dd>${formArrow()}</dd><dt>Likeability</dt><dd>${hearts(effAttrs().like)}</dd>
- <dt>Legacy</dt><dd>${G.legacy}</dd><dt>Eligibility</dt><dd>Worlds ${G.elig.worlds}/4 · ${RL()} ${G.elig.region}/4</dd></dl>
+ <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${stars(G.avg)} <span class="soft small">your speaks right now</span></dd>
+ <dt>${attrLabel("pot")}</dt><dd>${potStars()} <span class="soft small">your ceiling — rating can't grow past it</span></dd>
+ <dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${t[0]}</dd>
+ <dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("like")}</dt><dd>${hearts(effAttrs().like)}</dd>
+ <dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd><dt>${attrLabel("elig")}</dt><dd>Worlds ${G.elig.worlds}/4 · ${RL()} ${G.elig.region}/4</dd></dl>
  <div class="bar" style="margin:12px 0 4px"><i style="width:${Math.round(G.burnout)}%;background:${burnCol()}"></i></div>
  <p class="soft small">Burnout carries between seasons. ${t[0]==="Fresh"?"You're fresh.":t[0]==="Tired"?"Slightly flatter speaks.":`Speaks down, more variance${G.burnout>=75?", no potential growth, illness risk":", illness risk"}.`}${G.ill?" <b>You're ill:</b> rest before competing.":""}</p>
  ${G.set.numbers?`<p class="soft small">Burnout ${Math.round(G.burnout)}/100 · form ${G.form>=0?"+":""}${r2(G.form)}</p>`:""}
@@ -721,9 +753,9 @@ function whoDialog(n){if(!G)return;let ro=(G.roster||[]).find(p=>p.name===n),h=G
  let club=ro?G.club[0]:(h&&h.club)||"";
  let live=G.live&&G.live.teams.find(t=>t.speakers.some(s=>s.name===n)),sp=live&&live.speakers.find(s=>s.name===n);
  openDlg(`<h2>${esc(n)}</h2><p class="soft small">${esc(live?live.name:club)}${ro?` · ${["","Fresher","2nd year","3rd year","4th year","Veteran"][ro.senior]||""}`:""} · ${G.year}</p>
- <dl class="kv">${sp||ro?`<dt>Rating</dt><dd>${stars(sp?(sp.you?G.avg:sp.avg):ro.avg)}</dd>`:""}
+ <dl class="kv">${sp||ro?`<dt>${attrLabel("rat")}</dt><dd>${stars(sp?(sp.you?G.avg:sp.avg):ro.avg)}</dd>`:""}
  ${ro||rel?`<dt>With you</dt><dd>${relLabel(rel)}</dd>`:""}
- ${h?`<dt>Head to head</dt><dd>${h.w}–${h.l} in rooms ${h.l>=3&&h.l>=h.w+2?"🔥 rival":""}</dd>`:""}
+ ${h?`<dt>Head to head</dt><dd>${h.w}–${h.l} in rooms ${h.l>=3&&h.l>=h.w+2?attr("riv","Rival"):""}</dd>`:""}
  ${part?`<dt>Partnered</dt><dd>${part.n}× · best: ${esc(part.best)}</dd>`:""}</dl>
  <div class="sheetfoot"><button class="btn-p" data-act="close">Close</button></div>`)}
 
@@ -744,10 +776,10 @@ function tabsVis(on){let t=$("#tabs");t.style.display=on?"":"none";document.quer
 matchMedia("(min-width:1000px)").addEventListener("change",()=>render());
 
 /* ---------- creation ---------- */
-function bgIcons(b){let o=[];if(b.base>0)o.push("▲");if(b.base<0)o.push('<span class="bad">▼</span>');if(b.ceil>0)o.push('<span class="pri">◆</span>');if(b.ceil<0)o.push('<span class="bad">◆▼</span>');if(b.like>0)o.push('<span class="hearts">♥</span>');if(b.like<0)o.push('<span class="hearts">♥</span><span class="bad">▼</span>');if(b.name==="Athlete")o.push("🔥▼");return o.join(" ")}
+function bgIcons(b){let o=[];if(b.base)o.push(attr("rat",(b.base>0?"+":"")+b.base));if(b.ceil)o.push(attr("pot",(b.ceil>0?"+":"")+b.ceil));if(b.like)o.push(attr("like",(b.like>0?"+":"")+b.like));if(b.name==="Athlete")o.push(attrFx("burn",1,"−"));return o.join(" ")}
 function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  const reel=(k,lbl,val)=>`<div class="reelc"><div class="lbl">${lbl}</div><div class="reel" id="reel-${k}">${val}</div>
-  <button class="btn-o btn-sm" style="width:100%" ${G.rerolls[k]&&!spinning?"":"disabled"} data-act="reroll" data-k="${k}">🎰 Respin ${inf?"":`(${G.rerolls[k]})`}</button></div>`;
+  <button class="btn-o btn-sm" style="width:100%" ${G.rerolls[k]&&!spinning?"":"disabled"} data-act="reroll" data-k="${k}">↻ Respin ${inf?"":`(${G.rerolls[k]})`}</button></div>`;
  pin("Choose universities →",()=>{if(spinning)return;capCreate();G.phase="apply";G.applyKind="initial";G.apps=[];G.offers=[];save();render();scrollTo(0,0)});
  return `<div class="card" style="margin-top:16px"><h2>Create your player</h2>
  <div class="row" style="margin-top:8px"><label class="fld grow">Name<input type="text" id="nm" value="${esc(G.name==="You"?"":G.name)}" placeholder="Your name"></label>
@@ -755,13 +787,13 @@ function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  <label class="fld">Start<select id="yr">${[2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
  <label class="fld">Difficulty<select id="cdiff" data-chg="diff">${Object.keys(DIFF).map(d=>`<option ${d===G.diff?"selected":""}>${d}</option>`).join("")}</select></label></div>
  <p class="soft small" style="margin:8px 0 0">Changing difficulty rerolls all stats.</p></div>
- <div class="reels">${reel("base","Rating",`<span>${ea.base.toFixed(1)}</span>`)}${reel("ceil","Potential",`<span>${ea.ceil.toFixed(1)}</span>`)}
- ${reel("like","Likeability",`<span class="hearts">${"♥".repeat(Math.round(clamp(ea.like/2,.5,5)))}</span>`)}${reel("bg","Background",`<span style="font-size:17px">${esc(G.background.name)}</span>`)}</div>
+ <div class="reels">${reel("base",attrLabel("rat"),`<span>${ea.base.toFixed(1)}</span>`)}${reel("ceil",attrLabel("pot"),`<span>${ea.ceil.toFixed(1)}</span>`)}
+ ${reel("like",attrLabel("like"),`<span>${ea.like}<span class="soft" style="font-size:15px">/10</span></span>`)}${reel("bg",attrLabel("bg"),`<span style="font-size:17px">${esc(G.background.name)}</span>`)}</div>
  <div class="card"><b>${esc(G.background.name)}</b> ${bgIcons(G.background)}<br><span class="soft small">${esc(G.background.desc.split(". ")[0].replace(/\.$/,""))}.</span>
  <p class="small" style="margin:8px 0 0">Style <b>${G.style}</b> · Seat <b>${G.pos}</b> · Temperament <b>${G.temp}</b></p></div>`}
 function capCreate(){let nm=$("#nm"),reg=$("#reg"),yr=$("#yr");if(nm)G.name=nm.value.trim();if(reg)G.region=reg.value;if(yr){G.startYear=+yr.value;G.year=G.startYear}}
 function reroll(k){if(spinning||!G.rerolls[k])return;capCreate();spinning=true;G.rerolls[k]--;G.respinUsed[k]++;render();
- let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span class="hearts">${"♥".repeat(1+Math.floor(Math.random()*5))}</span>`:(72+Math.random()*14).toFixed(1);
+ let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span>${1+Math.floor(Math.random()*10)}<span class="soft" style="font-size:15px">/10</span></span>`:(72+Math.random()*14).toFixed(1);
   if(n>=11){clearInterval(iv);spinning=false;if(k==="bg")G.background=rollBackground();else G.attrs[k]=k==="base"?rollBase():k==="ceil"?rollCeil():rollLike();G.avg=effAttrs().base;G.pot=effAttrs().ceil;save();render()}},G.set.fast?20:55)}
 function setDiff(d){if(spinning||!DIFF.hasOwnProperty(d)||d===G.diff){render();return}capCreate();G.diff=d;
  // Anti-cheese: changing difficulty rerolls every creation stat, so infinite Easy
@@ -786,7 +818,7 @@ function renderApply(){let clubs=CLUBS[G.region],order=clubs.map((c,i)=>i).sort(
 /* ---------- side card (desktop) ---------- */
 function sideCard(){let p=lastPartner();
  return `<div class="card"><h3>${esc(pname())}</h3><p class="soft small">${esc(G.club[0])} · season ${G.season} · coach ${coach()[0]}</p>
- <dl class="kv"><dt>Rating</dt><dd>${stars(G.avg)}</dd><dt>Potential</dt><dd>${potStars()}</dd><dt>Burnout</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${burnWord()}</dd><dt>Form</dt><dd>${formArrow()}</dd><dt>Legacy</dt><dd>${G.legacy}</dd>${p?`<dt>Partner</dt><dd>${nm(p)}</dd>`:""}</dl></div>
+ <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${stars(G.avg)}</dd><dt>${attrLabel("pot")}</dt><dd>${potStars()}</dd><dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${burnWord()}</dd><dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd>${p?`<dt>Partner</dt><dd>${nm(p)}</dd>`:""}</dl></div>
  ${G.live?liveSide():`<div class="card"><h3>This season</h3><div class="small">${G.log.slice(-6).reverse().map(l=>`<div style="padding:4px 0;border-top:1px solid var(--line)">${esc(l)}</div>`).join("")}</div></div>`}`}
 
 /* ---------- season ---------- */
@@ -804,14 +836,14 @@ function renderSeason(){
  return h}
 function recapCard(){let r=G.recap;return `<div class="card pop"><h3>${r.year} season recap · ${esc(r.club)}</h3>
  <p class="small">${r.majors.map(esc).join("<br>")||"No majors."}${r.prep.length?`<br><span class="soft">${r.prep.map(esc).join(" · ")}</span>`:""}</p>
- <div class="row small"><span class="chip ${r.dAvg>0?"okc":"g"}">Rating ${r.dAvg>=0?"+":""}${r2(r.dAvg)} → ${G.avg.toFixed(1)}</span><span class="chip ${r.dPot>0?"":"g"}">Potential ${r.dPot>=0?"+":""}${r2(r.dPot)} → ${G.pot.toFixed(1)}</span><span class="chip g">Legacy +${r.dLeg}</span></div></div>`}
+ <div class="row small"><span class="chip ${r.dAvg>0?"okc":"g"}">${attr("rat")} Rating ${r.dAvg>=0?"+":""}${r2(r.dAvg)} → ${G.avg.toFixed(1)}</span><span class="chip ${r.dPot>0?"":"g"}">${attr("pot")} Potential ${r.dPot>=0?"+":""}${r2(r.dPot)} → ${G.pot.toFixed(1)}</span><span class="chip g">${attr("leg")} Legacy +${r.dLeg}</span></div></div>`}
 function trainView(){
  let h=`<div class="card"><div class="row spread"><h2>${G.stage==="train1"?"Pre-season":"Mid-season"} training</h2><span class="chip">${G.ap} session${G.ap===1?"":"s"} left</span></div>
- ${G.ill?`<div class="res bad">🤒 You're ill. Rest up — illness clears at the next tournament or with a week off.</div>`:""}
+ ${G.ill?`<div class="res bad">${attr("ill")} You're ill. Rest up — illness clears at the next tournament or with a week off.</div>`:""}
  ${G.trainLog.map(r=>`<div class="res ${r.cls} pop"><b>${esc(r.n)}</b> — ${r.verdict}<br><span class="small">${r.ch||"No change."}</span></div>`).join("")}
  <div class="list" style="margin-top:10px">${G.offers4.map(id=>{let t=TRAIN.find(x=>x.id===id);if(!t)return"";
   return `<div class="li"><div class="main"><div class="nm">${esc(t.n)}</div><div class="icons">${trainIcons(t)}</div></div><button class="btn-o btn-sm" ${G.ap?"":"disabled"} data-act="train" data-id="${t.id}">Do it</button></div>`}).join("")}</div>
- <p class="soft tiny" style="margin:8px 0 0">▲ rating now · <span class="pri">◆</span> potential (long-term) · 🔥 tiring · 💤 recovery · <span class="hearts">♥</span> relationships · ⚡ form · 🎲 risky · 🤒 illness risk · ★ legacy</p></div>`;
+ <p class="soft tiny row" style="margin:8px 0 0">${["rat","pot","burn","rec","rel","form","risk","ill","leg"].map(k=>attrLabel(k)).join("")}</p></div>`;
  pin(G.stage==="train1"?"Go to trials →":"Go to majors →",nextStage);return h}
 function trialsView(){let T=G.trials||{},started=T.region||T.worlds,P=G.prefs,h="";
  if(!started){h+=`<div class="card"><h2>Trials</h2><p class="small">Separate selections for ${RL()} and Worlds. Rank decides who's in; preferences shape the pairings. Pick up to three people you'd like to partner, and one to avoid.</p>
@@ -832,7 +864,7 @@ function trialCard(t,key){let mine=t.team;
  ${t.note?`<div class="res good">${esc(t.note)}</div>`:""}${t.msgs.map(m=>`<div class="res">${esc(m)}</div>`).join("")}
  <div class="list">${t.lineup.map(l=>`<div class="li ${l.you?"me":""}"><b style="width:22px">${l.tier}</b><div class="main"><div class="nm">${nm(l.a)} & ${nm(l.b)}</div></div><span class="chip ${l.tag==="ranked pairing"?"g":""}">${esc(l.tag)}</span></div>`).join("")}</div>
  ${!mine?(G.failureChoices[key]?`<p class="small">Instead you'll <b>${{judge:"judge",spectate:"watch the rounds",train:"train"}[G.failureChoices[key]]}</b> at ${esc(t.label)}.</p>`
-  :`<p class="small"><b>What will you do at ${esc(t.label)} instead?</b></p><div class="row">${[["judge","Judge","♥ ★"],["spectate","Watch the rounds","▲ ⚡"],["train","Train","▲▲ 🔥 · trials boost"]].map(([k,l,d])=>`<button class="btn-o" data-act="fail" data-key="${key}" data-k="${k}">${l} <span class="soft tiny">${d}</span></button>`).join("")}</div>`):""}
+  :`<p class="small"><b>What will you do at ${esc(t.label)} instead?</b></p><div class="row">${[["judge","Judge",attrFx("rel",1)+" "+attrFx("leg",1)],["spectate","Watch the rounds",attrFx("rat",1)+" "+attrFx("form",1)],["train","Train",attrFx("rat",2)+" "+attrFx("burn",1)+' <span class="soft tiny">trials boost</span>']].map(([k,l,d])=>`<button class="btn-o" data-act="fail" data-key="${key}" data-k="${k}">${l} ${d}</button>`).join("")}</div>`):""}
  <details class="more"><summary>Full trial ranking</summary><div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th class="n">Trial</th>${G.set.numbers?'<th class="n">Score</th>':""}</tr></thead><tbody>
  ${t.ranking.map(c=>`<tr class="${c.you?"me":""}"><td>${c.rank}</td><td>${esc(c.name)}${c.hist?' <span class="soft tiny">went historically</span>':""}</td><td class="n">${stars(c.trial)}</td>${G.set.numbers?`<td class="n">${c.score}</td>`:""}</tr>`).join("")}</tbody></table></div>
  ${t.out.length?`<p class="soft tiny">Sat out: ${t.out.map(esc).join(", ")}</p>`:""}</details></div>`}
@@ -863,7 +895,7 @@ function majorsView(){let h=`<div class="card"><h2>Majors</h2><div class="list">
  pin(next?(G.teams[next]?`Play ${KEYLABEL(next)} →`:`Continue past ${KEYLABEL(next)} →`):"End season →",nextStage);return h}
 function resultCard(r){return `<div class="card"><div class="row spread"><h3>${esc(r.name)} ${r.year||""}</h3><span class="chip ${r.finish==="Champions"?"okc":r.finish==="Did not break"?"g":""}">${esc(r.finish)}</span></div>
  <p class="small" style="margin:6px 0">With ${nm(r.partner)} · ${r.pts} pts, ${ord(r.rank)} of ${r.field} · ${ord(r.speakerRank)} speaker${r.legacy?` · <b>legacy +${r.legacy}</b>`:""}</p>
- <div class="row small">${r.dr?`<span class="chip ${r.dr>0?"okc":"badc"}">Rating ${r.dr>0?"+":""}${r2(r.dr)}</span>`:""}${r.dp>0?`<span class="chip">Potential +${r2(r.dp)}</span>`:""}${(r.notes||[]).map(n=>`<span class="chip">${esc(n)}</span>`).join("")}${r.ill?'<span class="chip badc">🤒 ill</span>':""}</div>
+ <div class="row small">${r.dr?`<span class="chip ${r.dr>0?"okc":"badc"}">${attr("rat")} Rating ${r.dr>0?"+":""}${r2(r.dr)}</span>`:""}${r.dp>0?`<span class="chip">${attr("pot")} Potential +${r2(r.dp)}</span>`:""}${(r.notes||[]).map(n=>`<span class="chip">${esc(n)}</span>`).join("")}${r.ill?`<span class="chip badc">${attr("ill","Ill")}</span>`:""}</div>
  ${r.myRooms&&r.myRooms.length?`<details class="more"><summary>Your rooms</summary>${r.myRooms.map(v=>roomCard(v,typeof v.r==="number"?`Round ${v.r}`:v.r,false)).join("<div style='height:8px'></div>")}</details>`:""}
  ${r.spk?`<details class="more"><summary>Speaker tab</summary>${spkTable(r.spk)}</details>`:""}</div>`}
 
@@ -871,7 +903,7 @@ function resultCard(r){return `<div class="card"><div class="row spread"><h3>${e
 function roomCard(v,title,hide,adv){if(!v||!v.room)return"";let me=v.room.some(t=>t.you);
  const cell=(t,pi)=>{let a=adv&&adv(t);
   return `<div class="cellp ${t.you?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span>${hide?"":`<span class="rk r${t.rank}">${ord(t.rank)}</span>`}</div>
-  <div class="tn">${esc(t.name)}${t.riv?" 🔥":""}${!hide&&t.strat&&t.strat!=="na"?`<span class="sg ${t.trig===true?"y":t.trig===false?"n":""}">${SGL[t.strat]}${t.trig===true?" ✓":t.trig===false?" ✗":""}</span>`:""}</div>
+  <div class="tn">${esc(t.name)}${t.riv?" "+attr("riv"):""}${!hide&&t.strat&&t.strat!=="na"?`<span class="sg ${t.trig===true?"y":t.trig===false?"n":""}">${SGL[t.strat]}${t.trig===true?" ✓":t.trig===false?" ✗":""}</span>`:""}</div>
   ${t.speakers.map(s=>`<div class="sv"><span>${s.you?"<b>":""}${nm(s.name)}${s.you?"</b>":""}</span><span>${hide?"":`<b class="count" data-to="${s.speak}">${s.speak}</b>`}</span></div>`).join("")}
   <div class="tt"><span>${hide?`${t.totalPts} pt${t.totalPts===1?"":"s"}`:`${t.pts>0?"+":""}${t.pts} pt${t.pts===1?"":"s"}`}</span><span>${hide?"":`<span class="count" data-to="${t.spk}">${t.spk}</span>`}</span></div></div>`};
  return `<div class="room ${me?"me":""}"><h4><span>${esc(title)}</span></h4><div class="rg">${v.room.map(cell).join("")}</div>
@@ -930,7 +962,7 @@ function liveView_(){let L=G.live,fmt=FMT[L.fmtKey],h=liveHeader(L),seat=yourSea
  else pin("Continue →",continueLive);
  return h}
 function finalView(L){let r=L.result,champ=r.finish==="Champions";
- let h=`<div class="moment ${champ||["Grand final","Semifinals"].includes(r.finish)?"":"loss"} pop"><div class="big">${champ?"🏆 Champions":esc(r.finish)}</div>
+ let h=`<div class="moment ${champ||["Grand final","Semifinals"].includes(r.finish)?"":"loss"} pop"><div class="big">${champ?ico("leg")+" Champions":esc(r.finish)}</div>
  <p>${esc(L.name)} ${G.year} · with ${esc(L.partner)} · ${ord(r.rank)} after the prelims · ${ord(r.speakerRank)} speaker</p>${r.legacy?`<p><b>Legacy +${r.legacy}</b>${r.notes.length?" · "+r.notes.map(esc).join(" · "):""}</p>`:""}</div>`;
  if(r.gf){let v=r.gf.rooms[0];h+=roomCard(v,`${r.gf.stage}`,false,t=>t.rank===1)}
  h+=`<div class="card"><h3>Speaker tab</h3>${spkTable(r.spk.concat(r.spk.some(x=>x.you)?[]:[]))}${r.speakerRank>10?`<p class="small">You: ${ord(r.speakerRank)}, ${r.yourAvg} average</p>`:""}</div>`;
@@ -944,10 +976,10 @@ function bestPartner(){let b=null;for(const n in G.partners){let p=G.partners[n]
 function careerCard(final){let ne=nemesis(),bp=bestPartner();
  if(final)pin("New player",()=>{if(confirm("Start a new career?"))newGame()});
  return `<div class="moment" style="margin-top:12px"><div class="big">${esc(pname())}</div><p>${final?"Career complete · ":""}${esc(G.club?G.club[0]:"")} · ${G.startYear}–${G.year}</p>
- <p><b>Legacy ${G.legacy}</b> · peak rating <b>${(G.peak||G.avg).toFixed(1)}</b> <span class="stars" style="color:#ffd76a">${starStr(starsOf(G.peak||G.avg))}</span></p></div>
- <div class="card"><h3>Trophy cabinet</h3>${G.titles.length?G.titles.map(t=>`<span class="chip okc">🏆 ${esc(t)}</span>`).join(" "):'<p class="soft small">No major titles yet.</p>'}</div>
+ <p>${attr("leg",G.legacy)} · peak ${stars(G.peak||G.avg)}</p></div>
+ <div class="card"><h3>Trophy cabinet</h3>${G.titles.length?G.titles.map(t=>`<span class="chip okc">${attr("leg")} ${esc(t)}</span>`).join(" "):'<p class="soft small">No major titles yet.</p>'}</div>
  <div class="card"><dl class="kv"><dt>Best partner</dt><dd>${bp?`${nm(bp[0])} <span class="soft small">${esc(bp[1].best)}</span>`:"—"}</dd>
- <dt>Nemesis</dt><dd>${ne?`${nm(ne[0])} 🔥 <span class="soft small">${ne[2].w}–${ne[2].l}</span>`:"—"}</dd></dl></div>`}
+ <dt>Nemesis</dt><dd>${ne?`${nm(ne[0])} ${attr("riv")} <span class="soft small">${ne[2].w}–${ne[2].l}</span>`:"—"}</dd></dl></div>`}
 function renderCareer(){if(!G.club)return `<div class="card">Accept an offer first.</div>`;
  let rels=Object.entries(G.rel).filter(([n,v])=>Math.abs(v)>=10).sort((a,b)=>b[1]-a[1]).slice(0,12);
  return careerCard(false)+
@@ -966,7 +998,7 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
  ${cb("strat","Strategies","Pick a strategy for your team in each draw (bets, rest, all-in…).",lk)}
  ${cb("judges","Judges","Panels of alumni judge each room; weak panels add variance.",lk)}
  ${cb("chem","Chemistry","Your relationship with your partner lifts or drags both your speaks (cap +0.6).",lk)}
- ${cb("riv","Rivalries","Teams that keep beating each other get more volatile rooms. 🔥 marks your rivals.",lk)}
+ ${cb("riv","Rivalries","Teams that keep beating each other get more volatile rooms. RIVAL marks your rivals.",lk)}
  ${cb("teamDiff","Team difference","The stronger speaker in a pair underspeaks slightly; the weaker one lifts.",lk)}
  <label class="sopt ${lk?"dis":""}"><span class="grow"><b>Variance</b><small>How much speaks swing round to round.</small></span><select data-set="var" ${lk?"disabled":""}>${[[1,"Normal"],[1.5,"High"],[2,"Chaotic"]].map(([v,l])=>`<option value="${v}" ${S.var==v?"selected":""}>${l}</option>`).join("")}</select></label>
  ${lk?'<p class="soft small">🔒 Simulation settings are locked mid-tournament.</p>':""}
