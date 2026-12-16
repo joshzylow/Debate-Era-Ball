@@ -1924,7 +1924,8 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v48 · 16 Dec";
+const BUILD="v49 · 16 Dec";
+let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
 function applyTheme(){document.documentElement.style.colorScheme=G.theme==="light"?"light":G.theme==="dark"?"dark":"light dark";}
@@ -1943,21 +1944,21 @@ function renderLobby(){
   if(ON.room===null){setH(el,`<h2>Online play isn't available here</h2><p>Online rooms aren't configured on this copy yet. The host needs to add the Firebase config (see FIREBASE_CONFIG in the page source).</p>`);return;}
   const err=ON.err?`<p class="lerr">${esc(ON.err)}</p>`:"";
   if(!ON.R){
-    const sbN=SBState+":"+(SB?SB.length+":"+SB.reduce((a,r)=>a+r.pts,0):"")+":"+histLoad().length+":"+(histLoad()[0]?histLoad()[0].gid:"");if(el._state!=="out"||el._err!==err||el._sb!==sbN){el._state="out";el._err=err;el._sb=sbN;const oldNick=$("nick")?$("nick").value:null,oldCode=$("jcode")?$("jcode").value:null;
+    const sbN=(SBShow?"1":"0")+":"+SBState+":"+(SB?SB.length+":"+SB.reduce((a,r)=>a+r.pts,0):"")+":"+histLoad().length+":"+(histLoad()[0]?histLoad()[0].gid:"");if(el._state!=="out"||el._err!==err||el._sb!==sbN){el._state="out";el._err=err;el._sb=sbN;const oldNick=$("nick")?$("nick").value:null,oldCode=$("jcode")?$("jcode").value:null;
       setH(el,`<h2>Play with friends</h2><p>One person hosts and shares the room code. Everyone drafts three teams, then all of them play in the same simulated tournament.</p>
 <div class="lrow"><input type="text" id="nick" maxlength="24" placeholder="Your name" aria-label="Your name"></div>
-<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}${sbHTML()}${histHTML()}`);
+<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}${sbHistHTML()}`);
       $("nick").value=oldNick!=null?oldNick:ON.nick;if(oldCode)$("jcode").value=oldCode;}
     return;
   }
   el._state="in";
-  if(!g){setH(el,`<h2>Room ${esc(ON.code)}</h2><p>Connected. Waiting for the host's game to appear… If nobody shows up, check the code with your host.</p><div id="plistw"></div><div class="lrow"><button class="btn-s" id="leave">Leave</button></div>${err}${sbHTML()}${histHTML()}`);setH($("plistw"),roomHTML());return;}
+  if(!g){setH(el,`<h2>Room ${esc(ON.code)}</h2><p>Connected. Waiting for the host's game to appear… If nobody shows up, check the code with your host.</p><div id="plistw"></div><div class="lrow"><button class="btn-s" id="leave">Leave</button></div>${err}${sbHistHTML()}`);setH($("plistw"),roomHTML());return;}
   const host=actingHost();
   const tl=g.settings.tours;
   if(g.phase==="lobby"){
     setH(el,`<p>Room code</p><div class="code-big">${esc(ON.code)}</div><p id="lobwho"></p>
 <div id="plistw"></div>
-<div id="setw"></div><div id="lobctl"></div><div id="sbw"></div><div id="histw"></div>`);
+<div id="setw"></div><div id="lobctl"></div><div id="sbhistw"></div>`);
     setH($("lobwho"),`${host?"Friends open this page and join with this code.":`You're in ${esc(nickOf(g.host))}'s room.`} Up to ${MAXP} players.`);
     setH($("setw"),`<h2 style="margin-top:14px">Settings</h2>
 <div class="opts">${TOURS.map(t=>`<label><input type="checkbox" data-tour="${t}" ${tl.includes(t)?"checked":""} ${host?"":"disabled"}> ${t}</label>`).join("")}</div>
@@ -1982,7 +1983,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 `);
     setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
     setH($("plistw"),roomHTML());
-    setH($("sbw"),sbHTML());setH($("histw"),histHTML());
+    setH($("sbhistw"),sbHistHTML());
     return;
   }
   if(g.phase==="end"){sbRecord();histRecord();}
@@ -1991,7 +1992,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
   setH($("lobhead"),`<h2 style="margin:0">${esc(ph)}</h2><p>Room ${esc(ON.code)} · ${esc(tourLabel(tl))} · ${g.settings.career?`Career${g.settings.bridge?" · bridging gap years":""}`:"Classic"}${g.settings.era?" · era-adjusted":""}${g.players.includes(ON.me)?"":" · you're watching"}${buildMismatch().length?` · <b style="color:var(--bad,#c0392b)">⚠ version mismatch (${buildMismatch().map(pp=>esc(nickOf(pp))).join(", ")} on a different build) — results may differ; everyone refresh to ${BUILD}</b>`:""}</p>`);
   setH($("lobctl"),`<div class="lrow" style="margin-top:0">${host&&g.phase==="end"?`<button class="btn-p" id="again2">New game</button>`:""}<button class="btn-s" id="leave">Leave</button></div>${err}`);
   setH($("plistw"),roomHTML());
-  setH($("boardw"),(g.phase==="results"||g.phase==="end"||ON.board.length)?boardHTML()+(g.phase==="end"?sbHTML()+histHTML():""):"");
+  setH($("boardw"),(g.phase==="results"||g.phase==="end"||ON.board.length)?boardHTML()+(g.phase==="end"?sbHistHTML():""):"");
 }
 $("lob").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -2002,6 +2003,7 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="leave")leaveRoom();
   else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,grpLock:null});
+  else if(b.id==="sbtoggle"){SBShow=!SBShow;renderLobby();}
   else if(b.id==="histclear")histClear();
   else if(b.id==="sbrec-retry")sbRecord(true);
 });
@@ -2439,6 +2441,11 @@ function histHTML(){
     const gr=(Array.isArray(r.groups)&&r.groups.length)?`<br>${r.groups.map(x=>`${esc(x.label)} · ${+x.pts||0} pts (${(x.members||[]).map(m=>esc(m)).join(", ")})`).join("<br>")}`:"";
     return `<div class="pl"><b>${esc(when)}${r.winner?` · 🏆 ${esc(r.winner)}`:""}</b><small>${esc(r.mode||"")}<br>${pl}${gr}</small></div>`;
   }).join("")+`</div><div class="lrow"><button class="btn-s" id="histclear">Clear history</button></div>`;
+}
+function sbHistHTML(){
+  const warn=SBRec&&SBRec.status==="failed"?" ⚠":"";
+  const btn=`<div class="lrow"><button class="btn-s" id="sbtoggle" aria-expanded="${SBShow}">${SBShow?"▾ Hide":"🏆 Scoreboard & past games ▸"}${warn}</button></div>`;
+  return SBShow?btn+sbHTML()+histHTML():btn;
 }
 (async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
