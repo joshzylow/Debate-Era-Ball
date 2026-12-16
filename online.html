@@ -1036,7 +1036,7 @@ const SGGUIDE="STRATEGIES — pick one per team before the round (if Strategies 
 "• Aura farm — majors final only (WUDC, EUDC or ABP — not SG, prep IVs or HWS). −1 speak each, but +1 legacy point whatever the result. Farm the moment, not the trophy.\n"+
 "• Chaos — if another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions, with no cap on your speakers. No Seppuku in the room, no effect and no cost.\n"+
 "• Shut out — if another team bets on a result involving your team (Long/Short cross, Top half, Gov/Opp bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses, instead of +0.4 / −0.2. Your own speaks are unaffected.\n\n"+
-"Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.";
+"How it works: pick one strategy per team before the round; it locks in when you press Ready. If Strategies in inrounds is off, strategies apply in elimination rounds only. Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.";
 
 const SGROWS=[
 ["N/A","No strategy."],
@@ -1057,11 +1057,30 @@ const SGROWS=[
 ["Aura farm","Majors final only (WUDC, EUDC or ABP). −1 speak each, but +1 legacy point whatever the result."],
 ["Chaos","If another team in the room chooses Seppuku, your scoring variance rises by a further 2 speaks in both directions — no cap on your speakers. No Seppuku, no effect."],
 ["Shut out","If another team bets on a result involving your team (cross, Top half, bench, Knife, Closing), their bet pays −0.4 speaks each if it lands and nothing if it misses. Your own speaks are unaffected."]];
+const SGDETAIL=[
+["N/A","Effect: no strategy and no modifier. Your speakers score exactly as the simulation rolls them. Available in every seat and every round."],
+["1st or 4th","Effect: +0.3 scoring variance (standard deviation) for both speakers — wider swings in both directions, so 1sts and 4ths both become more likely. No flat bonus or penalty. Available in every seat, finals included. Best when you need a 1st and a 4th costs you little."],
+["Safe 2nd","Effect: −0.3 scoring variance for both speakers — steadier, more predictable speaks, protecting a break position. No flat bonus or penalty. Restriction: not available in the final."],
+["Knife","Seats: closing teams only (CG/CO). Trigger: the opening team on your side finishes below the other opening team (CG bets OG loses to OO; CO bets OO loses to OG), judged on the provisional order before bonuses. Payout: lands +0.4 speaks to each of your speakers; misses −0.2 each."],
+["Closing","Seats: closing teams only (CG/CO). Trigger: the other closing team beats both opening teams, judged on the provisional order. Payout: lands +0.4 speaks each; misses −0.2 each. You are betting on your fellow closing team, not yourself."],
+["Top half","Seats: opening teams only (OG/OO). Trigger: the other opening team beats both closing teams, judged on the provisional order. Payout: lands +0.4 speaks each; misses −0.2 each."],
+["Long cross","Seats: OG and CO only. Trigger: OG bets OG finishes above OO; CO bets CO finishes above CG (provisional order). Payout: lands +0.4 speaks each; misses −0.2 each."],
+["Short cross","Seats: OO and CG only. Trigger: OO bets OO finishes above OG; CG bets CG finishes above CO (provisional order). Payout: lands +0.4 speaks each; misses −0.2 each."],
+["Gov bench","Seats: government teams only (OG/CG). Trigger: your bench-mate — the other government team — beats both opposition teams (provisional order). Payout: lands +0.4 speaks each; misses −0.2 each."],
+["Opp bench","Seats: opposition teams only (OO/CO). Trigger: your bench-mate — the other opposition team — beats both government teams (provisional order). Payout: lands +0.4 speaks each; misses −0.2 each."],
+["Rest","Effect: −0.5 speaks to each speaker this round, then +0.3 each next round (the carry applies automatically). Restrictions: not in the final, and not while a Rest/All-in carry from last round is still pending. For dead rounds, or banking speaks before a big one."],
+["All-in","Effect: +0.3 speaks to each speaker this round, then −0.5 each next round (the carry applies automatically). Restrictions: not in the final, and not while a Rest/All-in carry is pending. For bubble rounds where this round matters most."],
+["Run score up","Trigger: your team takes the 1st in the room. Payout: +0.3 speaks to each speaker if it lands; nothing if it misses — no downside. Available in every seat, finals included."],
+["Seppuku","Effect: neither of your speakers can score higher than any opposing speaker — both are capped at the lowest opposing speaker's score, re-applied after gamble bonuses — but the whole room's scoring variance rises by 2 speaks (standard deviation) in both directions. You sacrifice your own round to blow up everyone else's. Available in every seat, finals included."],
+["Team play","Restriction: only offered when another of your three teams is in the same room. Effect: this team −0.5 speaks each; each of your other teams in the room +0.3 speaks each (stacks if both stablemates are present, and two Team plays cross-buff). Sacrifice one team to lift its stablemate."],
+["Aura farm","Restriction: majors finals only — WUDC, EUDC or ABP final; not SG, prep IVs or HWS. Effect: −1 speak to each speaker this round, but +1 legacy point for you whatever the result (flat, unscaled in Extended Season). Farm the moment, not the trophy."],
+["Chaos","Trigger: another team in the room chooses Seppuku. Effect: your scoring variance rises by a further 2 speaks in both directions, on top of Seppuku's room-wide rise — but with no cap on your speakers. If nobody Seppukus, no effect and no cost. Available in every seat, finals included."],
+["Shut out","Trigger: another team places a gamble bet referencing your team (Long/Short cross, Top half, Gov/Opp bench, Knife or Closing). Effect: their bet pays −0.4 speaks each if it lands and nothing if it misses, instead of the usual +0.4 / −0.2. Your own speaks are unaffected, and multiple Shut outs invert a bet only once. Available in every seat, finals included."]];
 function showSgGuide(sel){
   const d=document.getElementById("sgd"),b=document.getElementById("sgbody");if(!d||!b)return;
   const cur=SGL[sel]||"N/A";
   b.innerHTML=`<div class="sel">Selected: <b>${esc(cur)}</b> — pick one strategy per team before the round; it locks in when you press Ready.</div>`+
-    SGROWS.map(r=>`<div class="sgrow ${r[0]===cur?"cur":""}"><b>${r[0]}</b><span>${r[1]}</span></div>`).join("")+
+    SGDETAIL.map(r=>{const k=Object.keys(SGL).find(x=>SGL[x]===r[0]);return `<div class="sgrow ${r[0]===cur?"cur":""}"><b>${k&&SGI[k]?SGI[k][1]+" ":""}${r[0]}</b><span>${r[1]}</span></div>`;}).join("")+
     `<p class="note">Gamble bets are judged on the room's provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p>`;
   if(!d.open)d.showModal();
 }
@@ -1924,7 +1943,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v50 · 16 Dec";
+const BUILD="v51 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2959,12 +2978,12 @@ function openGuide(){
   if(!beginSheet(null))return;
   var sg=sgData(),byLabel={};
   Object.keys(sg.labels).forEach(function(k){byLabel[sg.labels[k]]=k;});
-  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Tap a team in the sticky bar to pick its strategy for the next round.</p>";
-  sg.rows.forEach(function(r){
+  var html="<h3>Strategies</h3><p style=\"color:var(--soft);font-size:14px;margin:0 0 6px\">Pick one strategy per team before the round — tap a team in the sticky bar. It locks in when you press Ready. If Strategies in inrounds is off, strategies apply in elimination rounds only.</p>";
+  (typeof SGDETAIL!=="undefined"?SGDETAIL:sg.rows).forEach(function(r){
     var key=byLabel[r[0]];
     html+='<div class="grow"><span class="ic">'+(key&&key!=="na"?iconFor(key):"•")+'</span><span><b>'+escM(r[0])+"</b><small>"+escM(r[1])+"</small></span></div>";
   });
-  html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus. It locks in when you press Ready.</p><button type="button" class="close">Cancel</button>';
+  html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p><button type="button" class="close">Cancel</button>';
   finishSheet(html);
 }
 function openSheet(sel){
