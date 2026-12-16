@@ -2158,6 +2158,7 @@ const SHOP_ITEMS=[
  {k:"look",icon:"🔭",name:"Second Look",price:2,desc:"+1 Reveal speaks. Max 2 per season."},
  {k:"dual",icon:"🧠",name:"Dual Strategy Licence",price:10,desc:"Two strategies per team in outrounds only. Requires Strategies on."},
  {k:"wager",icon:"🏆",name:"Worlds Wager",price:5,desc:"+20 legacy if any of your teams wins the main tournament (Extended: the WUDC stage)."},
+ {k:"sweep",icon:"🎯",name:"Clean Sweep Wager",price:4,desc:"+12 legacy if all three of your teams break in the main tournament (Extended: the WUDC stage)."},
  {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Next season's legacy doubled (bonus capped at +20). Career only, not in the final season."},
  {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"If none of your teams breaks (main tournament / WUDC stage), +8 legacy."},
  {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"Career seasons 2–5: a random speaker who retired last season returns into an open slot."}];
@@ -2186,6 +2187,7 @@ function shopBadges(pid){
   const s=ON.g.season,out=[];
   if(shopCount("dual",pid,s))out.push("🧠 Dual");
   if(shopCount("wager",pid,s))out.push("🏆 Wager");
+  if(shopCount("sweep",pid,s))out.push("🎯 Sweep");
   if(shopCount("doubler",pid,s)||shopCount("doubler",pid,s-1))out.push("✖️2 Doubler");
   return out.length?` <span class="shopbadge">${out.join(" · ")}</span>`:"";
 }
@@ -2218,7 +2220,7 @@ function shopEligible(k){
     if(n>=1)return {ok:false,reason:"Owned this season"};
     if(!g.settings.strat)return {ok:false,reason:"Requires Strategies on"};
   }
-  if(k==="wager"||k==="insure"){
+  if(k==="wager"||k==="sweep"||k==="insure"){
     if(n>=1)return {ok:false,reason:"Owned this season"};
     if(g.settings.ext&&!extListS(Object.assign(SDEF(),g.settings)).some(d=>d.k==="wudc"))return {ok:false,reason:"No WUDC stage in this Extended season"};
   }
@@ -2331,11 +2333,12 @@ function boardTotals(){
   for(const b of ON.board)for(const r of b.rows){
     const S=st[r.p]=st[r.p]||{t:0,o:0};S.t=r.title?S.t+1:0;S.o=r.obs?S.o+1:0;
     const bb=(S.t>=2?5*(S.t-1):0)+(S.o>=2?3*(S.o-1):0);r.bonus=bb;
-    /* shop payouts, deterministic and recomputed (never accumulated): wager / insurance / doubler */
+    /* shop payouts, deterministic and recomputed (never accumulated): wager / sweep / insurance / doubler */
     r.adj=0;
     if(shopOn()){
       const buy=shopBuyRec(r.p,b.season),prev=shopBuyRec(r.p,b.season-1);
       if(buy.wager&&r.mainWin)r.adj+=20;
+      if(buy.sweep&&Array.isArray(r.mainTi)&&r.mainTi.length===3&&r.mainTi.every(t=>t<=5))r.adj+=12;
       if(buy.insure&&Array.isArray(r.mainTi)&&r.mainTi.length&&!r.mainTi.some(t=>t<=5))r.adj+=8;
       if(prev.doubler)r.adj+=Math.min(20,r.pts+bb);
     }
@@ -2484,7 +2487,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v65 · 16 Dec";
+const BUILD="v66 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2530,7 +2533,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Buy during the draft phase. 🎰 Reel Again 4 (+1 respin token, max 2/season) · 🔭 Second Look 2 (+1 Reveal speaks, max 2/season) · 🧠 Dual Strategy Licence 10 (two strategies/team in outrounds only, requires Strategies on) · 🏆 Worlds Wager 5 (+20 if any team wins the main tournament; Extended: WUDC stage) · ✖️2 Legacy Doubler 10 (next season doubled, bonus cap +20, career only, not final season) · 🛡️ Break Insurance 3 (no team breaks → +8) · 🧊 Cryo Chamber 8 (career seasons 2–5, a random speaker retired last season returns into an open slot). Classic: flat 10 purse, gross = legacy + 10, net = gross − spent. Career bank = legacy earned in prior seasons of this game − spent.")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Buy during the draft phase. 🎰 Reel Again 4 (+1 respin token, max 2/season) · 🔭 Second Look 2 (+1 Reveal speaks, max 2/season) · 🧠 Dual Strategy Licence 10 (two strategies/team in outrounds only, requires Strategies on) · 🏆 Worlds Wager 5 (+20 if any team wins the main tournament; Extended: WUDC stage) · 🎯 Clean Sweep Wager 4 (+12 if all three teams break in the main tournament; Extended: WUDC stage) · ✖️2 Legacy Doubler 10 (next season doubled, bonus cap +20, career only, not final season) · 🛡️ Break Insurance 3 (no team breaks → +8) · 🧊 Cryo Chamber 8 (career seasons 2–5, a random speaker retired last season returns into an open slot). Classic: flat 10 purse, gross = legacy + 10, net = gross − spent. Career bank = legacy earned in prior seasons of this game − spent.")}
 ${cb("judges","⚖ Judges","Panels drawn from the selected tours in range (field speakers excluded), skill 1–10 by percentile. Majors: 3 inrounds, 5 outrounds, 7 semis, 9 final. SG/prep: 1, then 3/3/5. HWS: 3, final 5. Chair (highest skill, weight 2) sets panel quality Q; Δ=(5.5−Q)/4.5×0.5 shifts room scoring variance. Top rooms get better chairs; outround panels skew higher-skill by stage.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
