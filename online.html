@@ -472,7 +472,7 @@ const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,judges:false,extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,judges:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",HWS:"HWS",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",HWS:"HWS Round Robin tabs 2007–2026",ALL:"WUDC, ABP and EUDC tabs"};
@@ -665,7 +665,7 @@ function renderTeams(){
       }else if(ix===s.sel&&!p){cls+=" sel";tag="Next pick";}
       let who="<b>Open slot</b>";
       if(p){
-        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>`;
+        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}</small>`;
         if(p.ret)who+=`<small>Retained from ${esc(dy(p.prevY))}${p.prevInst!==p.inst?` (${esc(p.prevInst)})`:""}: averaged ${p.prevAvg.toFixed(1)}</small>`;
         if(p.bridge)who+=`<small>Gap year: not on this tab, so scored on the average of their ${p.bridge} other tournament${p.bridge===1?"":"s"} that year</small>`;
       }
@@ -992,7 +992,7 @@ function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].ins
 function buildField(mine,opt){
   opt=opt||{};const fkB=opt.fk||fkey();
   if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
-    T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
+    applyBotDiff(T);T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
@@ -1022,6 +1022,7 @@ function buildField(mine,opt){
       T.push(Object.assign(botTeam([Object.assign({},a,{yrs:1,iid:newIid()}),Object.assign({},b,{yrs:1,iid:newIid()})]),{id:T.length,tog:0}));
     }
   }
+  applyBotDiff(T);
   for(const t of T){if(t.mine)continue;const[a,b]=t.sp;if(t.pl==null){const n=G.chem?realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0):0;t.chem=Math.min(0.6,Math.round(n*0.2*100)/100);}t.sh=diffShift(a.avg,b.avg);} /* player teams keep published chem (career seasons together) */
   const seen={};
   for(const t of T){if(t.mine)continue;seen[t.name]=(seen[t.name]||0)+1;if(seen[t.name]>1)t.name+=" "+String.fromCharCode(64+seen[t.name]);}
@@ -1189,79 +1190,69 @@ function trigOf(k,pi,pr){ /* pr = provisional ranks by seat (0 = first) */
   if(k==="oppbench"&&pi%2===1){const m=pi===1?3:1;return pr[m]<pr[0]&&pr[m]<pr[2];}
   return null;}
 const UPV={knife:0.3,closing:0.4,tophalf:0.4,longx:0.3,shortx:0.3};
-function botPos(pi,base,final,ctx){const x=Math.random();
-  if(ctx){
-    const {str,pts,rank,brk,roundsLeft,dead,locked}=ctx;
-    if(ctx.team&&x<0.35)return "teamplay"; /* stablemate in room: sacrifice the weaker-looking seat */
-    if(final&&ctx.major&&x>=0.35&&x<0.39)return "aurafarm"; /* rare: farm the majors final */
-    if(final&&x>=0.39&&x<0.44)return "shutout"; /* final: punish bets on us */
-    const mate=str[pi%2===0?(pi===0?2:0):(pi===1?3:1)];
-    const opp=pi%2===0?[str[1],str[3]]:[str[0],str[2]];
-    // bench bet when bench-mate is strongest in room
-    if(mate>Math.max(...opp)+0.4&&x<0.7)return pi%2===0?"govbench":"oppbench";
-    // rest when dead or locked and rounds remain
-    if(dead&&x<0.08)return "seppuku"; /* dead rubber: blow up the room */
-    if(dead&&x<0.11)return "chaos"; /* dead rubber: ride a Seppuku if one comes */
-    if(!final&&roundsLeft>0&&(dead||locked)&&x<0.6)return "rest";
-    // all-in on the bubble late
-    if(!final&&roundsLeft<=2&&rank>brk-8&&rank<=brk+16&&x<0.5)return "allin";
-    // closing gambles when opening on same side is weak (knife) etc.
+/* ---------- bot difficulty: field strength + strategy quality ---------- */
+const BOTD={easy:{shift:-0.6,q:0.4,margin:0.65,tail:0.5},normal:{shift:0,q:0.85,margin:0.4,tail:1},hard:{shift:0.4,q:1.05,margin:0.28,tail:0.8},elite:{shift:0.8,q:1.25,margin:0.18,tail:0.55}};
+const botD=()=>BOTD[G.botDiff]||BOTD.normal;
+const botP=p=>Math.min(0.95,p*botD().q); /* context-pick probability, scaled by difficulty */
+const botRoll=p=>Math.random()<botP(p);
+function applyBotDiff(T){const sh=botD().shift;if(!sh)return T;for(const t of T){if(t.mine||t.pl!=null)continue;t.sp.forEach(p=>p.avg=Math.min(89,Math.round((p.avg+sh)*100)/100));}return T;}
+function botPos(pi,base,final,ctx){
+  const D=botD(),mg=D.margin;
+  if(ctx&&ctx.str){
+    const {str,rank,brk,roundsLeft,dead,locked}=ctx;
+    const self=str[pi],mate=str[pi%2===0?(pi===0?2:0):(pi===1?3:1)],opp=pi%2===0?[str[1],str[3]]:[str[0],str[2]];
+    const strongest=self>=Math.max(...str)-0.01,weakest=self<=Math.min(...str)+0.01;
+    /* stablemate in room: weaker team sacrifices for the stronger one */
+    if(ctx.team&&botRoll(self<=mate?0.55:0.12))return "teamplay";
+    if(final){
+      if(ctx.major&&botRoll(weakest?0.12:0.02))return "aurafarm"; /* unlikely to win: farm the legacy point */
+      if(botRoll(strongest?0.3:0.08))return "shutout"; /* favourites get bet on: punish the bets */
+      if(strongest&&botRoll(0.35))return "runup";
+    }
+    /* bench bet when bench-mate is strongest in room */
+    if(mate>Math.max(...opp)+mg&&botRoll(0.7))return pi%2===0?"govbench":"oppbench";
+    if(dead&&botRoll(0.08*D.tail+0.02))return "seppuku"; /* dead rubber: blow up the room */
+    if(dead&&botRoll(0.05*D.tail))return "chaos"; /* dead rubber: ride a Seppuku if one comes */
+    if(!final&&roundsLeft>0&&(dead||locked)&&botRoll(0.6))return "rest";
+    /* bubble: all-in when this round decides the break */
+    if(!final&&roundsLeft<=2&&rank>brk-8&&rank<=brk+16&&botRoll(0.5))return "allin";
+    if(!final&&roundsLeft<=1&&rank>brk&&rank<=brk+24&&botRoll(0.45))return "risk";
+    /* seat gambles on a clear strength read */
     if(pi>=2){
       const same=str[pi===2?0:1],oth=str[pi===2?1:0];
-      if(same<oth-0.4&&x<0.5)return "knife";
+      if(same<oth-mg&&botRoll(0.5))return "knife";
       const o=str[pi===2?3:2];
-      if(o>Math.max(str[0],str[1])+0.4&&x<0.5)return "closing";
+      if(o>Math.max(str[0],str[1])+mg&&botRoll(0.5))return "closing";
     }
-    if(pi<2&&str[1-pi]>Math.max(str[2],str[3])+0.4&&x<0.5)return "tophalf";
-    if((pi===0&&str[0]>str[1]+0.4)||(pi===3&&str[3]>str[2]+0.4)){if(x<0.4)return "longx";}
-    if((pi===1&&str[1]>str[0]+0.4)||(pi===2&&str[2]>str[3]+0.4)){if(x<0.4)return "shortx";}
+    if(pi<2&&str[1-pi]>Math.max(str[2],str[3])+mg&&botRoll(0.5))return "tophalf";
+    if((pi===0&&str[0]>str[1]+mg)||(pi===3&&str[3]>str[2]+mg)){if(botRoll(0.4))return "longx";}
+    if((pi===1&&str[1]>str[0]+mg)||(pi===2&&str[2]>str[3]+mg)){if(botRoll(0.4))return "shortx";}
+    if(!final&&strongest&&(locked||rank<=Math.max(4,brk/4))&&botRoll(0.3))return "runup";
+    if(!final&&weakest&&self<Math.max(...str)-0.7&&!locked&&botRoll(0.4))return "risk"; /* underdog: variance is your friend */
   }
-  if(base!=="na")return base;
-  if(pi<2&&x<0.08)return "tophalf";
-  if(pi>=2&&x<0.08)return ["knife","closing"][Math.floor(Math.random()*2)];
-  if(x>=0.08&&x<0.12)return pi===0||pi===3?"longx":"shortx";
-  if(x>=0.12&&x<0.135)return "seppuku";
-  if(x>=0.135&&x<0.15)return "chaos";
-  if(x>=0.15&&x<0.17)return "shutout";
+  if(base!=="na"){if(D.q<1&&Math.random()>D.q+0.3)return "na";return base;}
+  const x=Math.random(),tl=D.tail;
+  if(pi<2&&x<0.08*tl)return "tophalf";
+  if(pi>=2&&x<0.08*tl)return ["knife","closing"][Math.floor(Math.random()*2)];
+  if(x>=0.08*tl&&x<0.12*tl)return pi===0||pi===3?"longx":"shortx";
+  if(x>=0.12*tl&&x<0.135*tl)return "seppuku";
+  if(x>=0.135*tl&&x<0.15*tl)return "chaos";
+  if(x>=0.15*tl&&x<0.17*tl)return "shutout";
   return base;}
-function botInround(F,pos,r){const late=r>=F.R-3,x=Math.random();
-  if(late&&pos<=Math.floor(F.brk*0.4)&&x<0.15)return "runup";
-  if(!late)return x<0.08?"risk":x<0.14?"safe":"na";
-  if(pos<=Math.floor(F.brk*0.6))return x<0.45?"safe":"na";
-  if(pos<=F.brk)return x<0.25?"safe":x<0.35?"risk":"na";
-  if(pos<=F.brk*1.6)return x<0.6?"risk":"na";
-  return x<0.2?"risk":"na";}
-function botElim(k,final){const x=Math.random();
-  if(final)return x<[0.1,0.35,0.6,0.85][k]?"risk":"na";
-  return [x<0.45?"safe":"na",x<0.3?"safe":x<0.4?"risk":"na",x<0.45?"risk":"na",x<0.75?"risk":"na"][k];}
-const tStr=t=>(t.sp[0].avg+t.sp[1].avg)/2+(t.chem||0);
-function stratFor(sim,id,bot,inr){const t=sim.T[id];if(!G.strat||(inr&&!G.stratIn))return "na";if(t.mine||t.pl!=null)return (sim.strat&&sim.strat[id])||"na";return bot();}
-function stratFor2(sim,id){const t=sim.T[id];if(!G.strat)return "na";if(t.mine||t.pl!=null)return (sim.strat2&&sim.strat2[id])||"na";return "na";} /* Dual licence second strategy: players only, bots single */
-/* ---------- judges ---------- */
-let JUDGE_CACHE={key:"",pool:[]};
-function judgePool(sim){
-  if(sim._jpool)return sim._jpool;
-  const build=tours=>{
-    const key=tours.join(",")+"|"+(G.yf||YMIN)+"|"+(G.yt||YMAX)+"|"+(G.era?1:0);
-    if(JUDGE_CACHE.key!==key){
-      const best=new Map();
-      for(const p of ALLSP){if(!tours.includes(p.tour)||!inRange(p.y))continue;
-        const e=eff({avg:p.avg,y:p.y}),n=norm(p.name),cur=best.get(n);
-        if(!cur||e>cur.eff)best.set(n,{name:p.name,inst:p.inst,eff:e,n,tok:tokset(p.name)});}
-      const arr=[...best.values()].sort((a,b)=>a.eff-b.eff||a.name.localeCompare(b.name));
-      arr.forEach((p,i)=>p.skill=Math.round((1+9*(arr.length>1?i/(arr.length-1):0.5))*10)/10); /* skill 1-10 by eff-avg percentile */
-      arr.sort((a,b)=>b.skill-a.skill||a.name.localeCompare(b.name));
-      JUDGE_CACHE={key,pool:arr};
-    }
-    return JUDGE_CACHE.pool;
-  };
-  const fieldToks=sim.T.flatMap(t=>t.sp.map(p=>tokset(p.name)));
-  const excl=pool=>pool.filter(p=>!fieldToks.some(u=>samePerson(u,p.tok))); /* exclude field speakers */
-  let pool=excl(build(sim.tours||TL()));
-  if(pool.length<25&&(sim.tours||TL()).length<TOURS.length)pool=excl(build(TOURS)); /* tiny selected pool (SG-only: 96 speakers, field uses ~all) cannot staff panels: widen to all tours in range */
-  sim._jpool=pool;
-  return pool;
-}
+function botInround(F,pos,r){const late=r>=F.R-3,x=Math.random(),q=botD().q;
+  if(q<1&&Math.random()>q+0.25)return "na"; /* easy bots mostly sit on their hands */
+  const sc=p=>Math.min(0.95,p*Math.max(q,0.7));
+  if(late&&pos<=Math.floor(F.brk*0.4)&&x<sc(0.15))return "runup";
+  if(!late)return x<sc(0.08)?"risk":x<sc(0.14)?"safe":"na";
+  if(pos<=Math.floor(F.brk*0.6))return x<sc(0.45)?"safe":"na";
+  if(pos<=F.brk)return x<sc(0.25)?"safe":x<sc(0.35)?"risk":"na";
+  if(pos<=F.brk*1.6)return x<sc(0.6)?"risk":"na";
+  return x<sc(0.2)?"risk":"na";}
+function botElim(k,final){const x=Math.random(),q=botD().q;
+  if(q<1&&Math.random()>q+0.25)return "na";
+  const sc=p=>Math.min(0.95,p*Math.max(q,0.7));
+  if(final)return x<sc([0.1,0.35,0.6,0.85][k])?"risk":"na";
+  return [x<sc(0.45)?"safe":"na",x<sc(0.3)?"safe":x<sc(0.4)?"risk":"na",x<sc(0.45)?"risk":"na",x<sc(0.75)?"risk":"na"][k];}
 function judgeSize(fk,st){
   const Fm=FMT[fk],R=Fm.R;
   if(st<R)return MAJ.includes(fk)?3:fk==="HWS"?3:1;
@@ -2050,7 +2041,7 @@ function applyG(){
   patchNames(g);
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
-  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","judges"])G[k]=!!S[k];G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
+  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","judges"])G[k]=!!S[k];G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=[];ON.dseason=1;blob=null;reels=true;}
@@ -2161,7 +2152,9 @@ const SHOP_ITEMS=[
  {k:"sweep",icon:"🎯",name:"Clean Sweep Wager",price:4,desc:"+12 if all three teams break (Extended: WUDC)."},
  {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Next season's legacy doubled (bonus cap +20). Not the final season."},
  {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"+8 if no team breaks (Extended: WUDC)."},
- {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"Seasons 2–5: a random retiree from last season returns."}];
+ {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"Seasons 2–5: a random retiree from last season returns."},
+ {k:"steroids",icon:"💉",name:"Steroids",price:6,desc:"Advance one speaker a year. Not if retiring. Max 2/season."},
+ {k:"trials",icon:"🧪",name:"Trials",price:3,desc:"See your six speakers' base speaks this season."}];
 const shopPrice=k=>(SHOP_ITEMS.find(x=>x.k===k)||{}).price||0;
 function shopOn(){return !!(ON.g&&ON.g.settings&&ON.g.settings.shop&&ON.g.settings.career);} /* career only */
 function shopEntry(pid){const e=ON.g&&ON.g.shop?ON.g.shop[pid]:null;return e&&typeof e==="object"?e:{spent:0,buy:{},adj:{}};}
@@ -2169,7 +2162,7 @@ function shopBuyRec(pid,season){const b=shopEntry(pid).buy||{};const r=b[season]
 function shopCount(k,pid,season){
   if(!shopOn())return 0;
   const v=shopBuyRec(pid||ON.me,season==null?(ON.g?ON.g.season:1):season)[k];
-  return v&&typeof v==="object"?1:(Number(v)||0);
+  return Array.isArray(v)?v.length:v&&typeof v==="object"?1:(Number(v)||0);
 }
 function shopSpent(pid){return Number(shopEntry(pid).spent)||0;}
 function reelTokensLeft(s){return Math.max(0,shopCount("reel")-((s&&s.reelSpent)||0));}
@@ -2204,6 +2197,12 @@ function cryoCandidates(){
     &&!others.some(n=>samePerson(tokset(n),tokset(r.name))))
     .slice().sort((a,b)=>a.name.localeCompare(b.name));
 }
+const steroidNext=p=>{if(!p||(G.cap&&(p.yrs||1)>=4))return null;let ny=nextYear(p.y),m=ny?lookup(ny,p.name):null,br=0;
+  if(!m&&G.bridge){const y1=+yrOf(p.y)+1,b=(BRIDGE[p.name]||{})[y1];if(b){br=b[1];ny=`${tourOf(p.y)} ${y1}`;m={name:p.name,avg:b[0]/10,inst:p.inst};}}
+  return m?{name:m.name,avg:m.avg,y:ny,inst:m.inst,bridge:br}:null;}; /* null = retiring next year */
+const steroidUsed=()=>{const v=shopBuyRec(ON.me,ON.g?ON.g.season:1).steroids;return Array.isArray(v)?v.map(x=>x&&x.name).filter(Boolean):[];};
+const steroidSlots=()=>A().slots.map((p,ix)=>({p,ix,nx:steroidNext(p)})).filter(x=>x.p&&x.nx&&!steroidUsed().includes(x.p.name));
+const trialsOn=()=>shopCount("trials")>0;
 function shopEligible(k){
   const g=ON.g;
   if(!shopOn())return {ok:false,reason:"Career only"};
@@ -2238,6 +2237,16 @@ function shopEligible(k){
     if(!cryoRetired(ON.me).length)return {ok:false,reason:"Nobody retired last season"};
     if(!cryoCandidates().length)return {ok:false,reason:"No retired speaker can return"};
   }
+  if(k==="trials"){
+    if(n>=1)return {ok:false,reason:"Owned this season"};
+    if(g.settings.show)return {ok:false,reason:"Show scores is already on"};
+  }
+  if(k==="steroids"){
+    if(n>=2)return {ok:false,reason:"Max 2 per season"};
+    if(s.lock)return {ok:false,reason:"Teams locked in"};
+    if(typeof serpOn==="function"&&serpOn()&&serpStage()==="cuts"&&ON.cutsDone)return {ok:false,reason:"Cuts are locked"};
+    if(!steroidSlots().length)return {ok:false,reason:"No speaker can advance a year"};
+  }
   const bank=shopBank(ON.me),price=shopPrice(k);
   if(bank<price)return {ok:false,reason:`Bank ${bank} · need ${price}`};
   return {ok:true,reason:""};
@@ -2259,8 +2268,10 @@ function applyCryoIfNeeded(){
   msg(`🧊 ${c.name} returns from the Cryo Chamber into your open slot.`);
   renderTeams();renderPick();
 }
-function shopBuy(k){
+function shopBuy(k,arg){
   const el=shopEligible(k);
+  let ster=null;
+  if(k==="steroids"){ster=steroidSlots().find(x=>x.ix===arg);if(!ster){renderShop();return;}}
   if(!el.ok){msg(el.reason);renderShop();return;}
   const g=ON.g,season=g.season,price=shopPrice(k);
   const shop=JSON.parse(JSON.stringify(g.shop||{}));
@@ -2273,10 +2284,20 @@ function shopBuy(k){
     for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;
     const chosen=cand[Math.floor(mulberry(h>>>0)()*cand.length)]; /* seeded choice, recorded for all clients */
     rec.cryo={name:chosen.name,y:chosen.y,inst:chosen.inst,avg:Number(chosen.avg)||7500,yrs:Number(chosen.yrs)||1};
+  }else if(k==="steroids"){
+    rec.steroids=Array.isArray(rec.steroids)?rec.steroids:[];
+    rec.steroids.push({name:ster.p.name,fromY:ster.p.y,toY:ster.nx.y});
   }else rec[k]=(Number(rec[k])||0)+1;
   e.spent=(Number(e.spent)||0)+price;
   setG({...g,shop});
   if(k==="cryo")applyCryoIfNeeded();
+  if(k==="steroids"&&ster){
+    const C=TS().career,p=ster.p,nx=ster.nx;
+    A().slots[ster.ix]={name:nx.name,avg:nx.avg,y:nx.y,inst:nx.inst,yrs:(p.yrs||1)+1,ret:true,prevAvg:p.avg,prevY:p.y,prevInst:p.inst,bridge:nx.bridge||0,iid:p.iid||newIid()};
+    C.notes=(C.notes?C.notes+"<br>":"")+`<b>💉 Steroids:</b> ${esc(p.name)} advanced ${esc(dy(p.y))} → ${esc(dy(nx.y))}.`;
+    msg(`💉 ${p.name} advanced to ${dy(nx.y)}.`);
+    renderTeams();renderPick();
+  }
   updButtons();renderShop();
 }
 function renderShop(){
@@ -2287,8 +2308,10 @@ function renderShop(){
   body.innerHTML=`<div class="bank"><b>Bank: ${bank}</b> · spent ${spent} · Season ${season}<br><small>Draft only. Spending comes off your final legacy.</small></div>`
     +SHOP_ITEMS.map(it=>{
       const n=shopCount(it.k),el=shopEligible(it.k);
-      const owned=it.k==="cryo"&&shopBuyRec(ON.me,season).cryo?`Owned: ${esc(shopBuyRec(ON.me,season).cryo.name)} returns`:n?`Owned this season${n>1?" ×"+n:""}`:"";
-      return `<div class="shoprow"><span class="si"><b>${it.icon} ${esc(it.name)} · ${it.price}</b><small>${esc(it.desc)}</small>${owned?`<small class="own">${owned}</small>`:""}${!el.ok?`<small>${esc(el.reason)}</small>`:""}</span><button type="button" data-buy="${it.k}" ${el.ok?"":"disabled"}>Buy · ${it.price}</button></div>`;
+      const owned=it.k==="cryo"&&shopBuyRec(ON.me,season).cryo?`Owned: ${esc(shopBuyRec(ON.me,season).cryo.name)} returns`:it.k==="steroids"&&steroidUsed().length?`Used on ${esc(steroidUsed().join(", "))}`:n?`Owned this season${n>1?" ×"+n:""}`:"";
+      const btn=it.k==="steroids"&&el.ok?`<span class="si">${steroidSlots().map(x=>`<button type="button" data-buy="steroids" data-steroid="${x.ix}">💉 ${esc(x.p.name)} ${esc(dy(x.p.y))} → ${esc(dy(x.nx.y))} · ${it.price}</button>`).join(" ")}</span>`
+        :`<button type="button" data-buy="${it.k}" ${el.ok?"":"disabled"}>Buy · ${it.price}</button>`;
+      return `<div class="shoprow"><span class="si"><b>${it.icon} ${esc(it.name)} · ${it.price}</b><small>${esc(it.desc)}</small>${owned?`<small class="own">${owned}</small>`:""}${!el.ok?`<small>${esc(el.reason)}</small>`:""}</span>${btn}</div>`;
     }).join("");
 }
 function openShop(){renderShop();const d=$("shopd");if(d&&!d.open)d.showModal();}
@@ -2480,7 +2503,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v68 · 16 Dec";
+const BUILD="v69 · 16 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -2528,7 +2551,7 @@ ${cb("show","Show scores","Everyone sees each speaker's base score in the pick l
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
 ${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
-${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
+${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (players’ or bots’) in inrounds — they only come into play from the break onwards.",!S.strat)}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
@@ -2575,7 +2598,7 @@ $("lob").addEventListener("change",e=>{
   const career=!!document.querySelector('#lob input[name=mode][value=career]:checked');
   if(!tl.length){e.target.checked=true;return;}
   const S=Object.assign(SDEF(),ON.g.settings,{tours:TOURS.filter(t=>tl.includes(t)),career});
-  for(const el of document.querySelectorAll("#lob [data-set]")){const k=el.dataset.set;S[k]=el.type==="checkbox"?el.checked:+el.value;}
+  for(const el of document.querySelectorAll("#lob [data-set]")){const k=el.dataset.set;S[k]=el.type==="checkbox"?el.checked:k==="botDiff"?el.value:+el.value;}
   if(e.target.dataset.set==="extEudc"&&S.extEudc)S.extAbp=false;if(e.target.dataset.set==="extAbp"&&S.extAbp)S.extEudc=false;
   if(S.yf>S.yt){if(e.target.dataset.set==="yf")S.yt=S.yf;else S.yf=S.yt;}
   try{localStorage.setItem("erb-fast",S.fast?"1":"0");}catch(x){}
@@ -2602,7 +2625,7 @@ $("sim").addEventListener("change",e=>{
   pubStrat();});
 $("shopbtn").onclick=()=>openShop();
 $("shopx").onclick=()=>{const d=$("shopd");if(d)d.close();};
-$("shopbody").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(b&&!b.disabled)shopBuy(b.dataset.buy);});
+$("shopbody").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(b&&!b.disabled)shopBuy(b.dataset.buy,b.dataset.steroid!=null?+b.dataset.steroid:null);});
 $("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);if(e.target.id==="renamein")ON.renameVal=e.target.value.slice(0,24);});
 $("lob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jcode")goJoin(e.target.value);
   if(e.target.id==="renamein"&&ON.renaming){if(e.key==="Enter")renamePlayer(ON.renaming,e.target.value);else if(e.key==="Escape"){ON.renaming=null;ON.renameVal="";renderLobby();}}});
