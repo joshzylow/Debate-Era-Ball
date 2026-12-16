@@ -21,7 +21,7 @@ select,input[type=text]{font:inherit;min-height:40px;border:1px solid var(--line
 label.fld{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--soft);font-weight:600}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--prib);color:var(--pri);border-radius:999px;padding:2px 9px;font-weight:700;font-size:12px;white-space:nowrap}
 .chip.g{background:var(--fill);color:var(--soft);border:1px solid var(--line)}.chip.okc{background:var(--okb);color:var(--ok)}.chip.badc{background:light-dark(#fdecee,#3a1a1e);color:var(--bad)}
-.attr{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle;font-weight:700}
+.attr{cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle;font-weight:700}
 .attr svg{width:15px;height:15px;flex:none}
 .attr .atag{font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--soft)}
 .attr b{color:var(--ink)}
@@ -221,7 +221,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=16;
+const SAVE_KEY="myplayer-v1", VER=17;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -252,9 +252,31 @@ const ATTRS={
  elig:["ELIG","Eligibility",'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="M9 15.5l2 2 4-4"/>'],
  riv:["RIVAL","Rival",'<path d="M5 4l11 11M19 4L8 15"/><path d="M4 15l5 5M20 15l-5 5"/>']};
 function ico(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ATTRS[k][2]}</svg>`}
-function attr(k,val,cls){let a=ATTRS[k];return `<span class="attr ${k} ${cls||""}" title="${a[1]}">${ico(k)}<span class="atag">${a[0]}</span>${val!=null&&val!==""?`<b>${val}</b>`:""}</span>`}
+function attr(k,val,cls){let a=ATTRS[k];return `<span class="attr ${k} ${cls||""}" data-act="attrinfo" data-k="${k}" role="button" tabindex="0" title="What is ${a[1]}?" aria-label="What is ${a[1]}?">${ico(k)}<span class="atag">${a[0]}</span>${val!=null&&val!==""?`<b>${val}</b>`:""}</span>`}
 function attrFx(k,lvl,sign){return attr(k,(sign||"+").repeat(Math.max(1,lvl||1)))}
-function attrLabel(k){let a=ATTRS[k];return `<span class="attr ${k}">${ico(k)}${a[1]}</span>`}
+function attrLabel(k){let a=ATTRS[k];return `<span class="attr ${k}" data-act="attrinfo" data-k="${k}" role="button" tabindex="0" title="What is ${a[1]}?" aria-label="What is ${a[1]}?">${ico(k)}${a[1]}</span>`}
+const ATTRINFO={
+ rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; 80 is strong and 82+ is elite.",
+ pot:"Your ceiling: rating can't grow past potential. Some training and tournament results can raise the ceiling itself — unless you're Cooked or worse, when development stops entirely.",
+ like:"How much people warm to you. Higher likeability makes relationships grow faster, partners more likely to accept you, and admissions committees slightly keener.",
+ burn:"How cooked you are. Fresh costs nothing; Tired, Strained, Cooked and Fried progressively drag your speaks down, widen your variance, slow rating growth and raise illness risk. Training and prep IVs add burnout; rest and socials remove it. It carries between seasons, easing off over the break.",
+ form:"Short-term sharpness, added to (or subtracted from) your speaks and trial scores. Training, results and illness move it; it resets each season.",
+ leg:"Your career score, earned from major finishes, speaker awards, title streaks and judging. It never goes down.",
+ rel:"Your relationships with clubmates. They feed partner chemistry, whether people accept your prep-IV asks, and trial pairings — a ride-or-die can push selectors to take you.",
+ rec:"Recovery: on a training card this means the session brings burnout down instead of adding to it. More pluses, more recovery.",
+ risk:"A gamble: this training has a wider spread of outcomes — bigger upside, but a real chance of a rough week that sets your rating back.",
+ ill:"Illness risk: this can make you ill, which knocks your form down until you rest. Risk also climbs sharply at high burnout.",
+ bg:"Where you came from. Your background nudges your starting rating, potential and likeability before you ever reach university.",
+ elig:"Majors eligibility: you get four years each at Worlds and at your regional major, however long your degree and masters run.",
+ riv:"A rival: a team that keeps beating you (or that you keep beating). Rival rooms are more volatile."};
+function attrCurrent(k){if(!G)return"";try{
+ if(k==="rat")return ratingVal(G.avg);if(k==="pot")return potVal();if(k==="like")return likeVal(effAttrs().like);
+ if(k==="burn"&&G.club)return attr("burn",burnWord());if(k==="form"&&G.club)return formArrow();
+ if(k==="leg"&&G.club)return attr("leg",G.legacy);
+ if(k==="elig"&&G.club)return `<b>Worlds ${G.elig.worlds}/4 · ${RL()} ${G.elig.region}/4</b>`;
+ if(k==="bg"&&G.background)return `<b>${esc(G.background.name)}</b>`}catch(e){}return""}
+function attrInfoDialog(k){let a=ATTRS[k];if(!a)return;let cur=attrCurrent(k);
+ openDlg(`<h2>${attrLabel(k)} <span class="soft small">${a[0]}</span></h2>${cur?`<p class="small">Yours now: ${cur}</p>`:""}<p>${ATTRINFO[k]||""}</p><p class="soft small">On training cards, pluses show how much of this a session gives you.</p><div class="sheetfoot"><button class="btn-p" data-act="close">Close</button></div>`)}
 function ratingVal(v,k){return attr(k||"rat",r1(v).toFixed(1))} /* plain RAT/POT number — no star ratings */
 function potRange(){let lo=G.pot-G.potU*G.potA,hi=G.pot+G.potU*(1-G.potA);return[Math.max(lo,G.avg),Math.min(90,Math.max(hi,G.avg))]}
 function potVal(){return ratingVal(G.pot,"pot")}
@@ -862,7 +884,7 @@ function trainView(){
  ${G.trainLog.map(r=>`<div class="res ${r.cls} pop"><b>${esc(r.n)}</b> — ${r.verdict}<br><span class="small">${r.ch||"No change."}</span></div>`).join("")}
  <div class="list" style="margin-top:10px">${G.offers4.map(id=>{let t=TRAIN.find(x=>x.id===id);if(!t)return"";
   return `<div class="li"><div class="main"><div class="nm">${esc(t.n)}</div><div class="icons">${trainIcons(t)}</div></div><button class="btn-o btn-sm" ${G.ap?"":"disabled"} data-act="train" data-id="${t.id}">Do it</button></div>`}).join("")}</div>
- <p class="soft tiny row" style="margin:8px 0 0">${["rat","pot","burn","rec","rel","form","risk","ill","leg"].map(k=>attrLabel(k)).join("")}</p></div>`;
+</div>`;
  pin(G.stage==="train1"?"Go to trials →":"Go to majors →",nextStage);return h}
 function trialsView(){let T=G.trials||{},started=T.region||T.worlds,P=G.prefs,h="";
  if(!started){h+=`<div class="card"><h2>Trials</h2><p class="small">Separate selections for ${RL()} and Worlds. Rank decides who's in; preferences shape the pairings. Pick up to three people you'd like to partner, and one to avoid.</p>
@@ -1058,7 +1080,8 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b||b.disabled)return;let a=b.dataset.act,d=b.dataset;
- if(a==="new")newGame();else if(a==="reroll")reroll(d.k);else if(a==="app")toggleApp(+d.i);else if(a==="accept")acceptOffer(+d.i);
+ if(a==="attrinfo"){e.preventDefault();e.stopPropagation();attrInfoDialog(d.k)}
+ else if(a==="new")newGame();else if(a==="reroll")reroll(d.k);else if(a==="app")toggleApp(+d.i);else if(a==="accept")acceptOffer(+d.i);
  else if(a==="train")doTrain(d.id);else if(a==="pref")togglePref(d.n,"want");else if(a==="avoid")togglePref(d.n,"avoid");
  else if(a==="fail"){G.failureChoices[d.key]=d.k;save();render()}
  else if(a==="prepn"){G.prepTarget=+d.n;save();render()}else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
@@ -1067,7 +1090,9 @@ document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b
  else if(a==="close")$("#dlg").close();else if(a==="newconfirm"){if(confirm("Start a new career?")){$("#dlg").close();newGame()}}});
 document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.chg==="diff")setDiff(e.target.value)});
 $("#tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
-$("#strip").onclick=statsDialog;$("#strip").onkeydown=e=>{if(e.key==="Enter")statsDialog()};$("#gear").onclick=settingsDialog;
+$("#strip").onclick=e=>{if(!e.target.closest('[data-act="attrinfo"]'))statsDialog()};
+$("#strip").onkeydown=e=>{if(e.key==="Enter"&&!e.target.closest('[data-act="attrinfo"]'))statsDialog()};
+document.addEventListener("keydown",e=>{let b=e.target.closest&&e.target.closest('[data-act="attrinfo"]');if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();attrInfoDialog(b.dataset.k)}});$("#gear").onclick=settingsDialog;
 $("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("#dlg").close()});
 normalizeSave();render();
 </script></body></html>
