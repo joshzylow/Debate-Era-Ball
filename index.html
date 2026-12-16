@@ -1624,9 +1624,9 @@ else{
 
 </script>
 
-<!-- ===== Mobile layer v33 (<=700px; desktop unchanged) ===== -->
-<style id="mobile-v33">
-#mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,.mlab{display:none}
+<!-- ===== Mobile layer v34 (<=700px; desktop unchanged) ===== -->
+<style id="mobile-v34">
+#mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,#mtourbtn,.mlab{display:none}
 @media(max-width:700px){
  html{overflow-anchor:none;scroll-behavior:auto}
  body{font-size:16px;padding-bottom:calc(58px + env(safe-area-inset-bottom));overflow-x:clip;overflow-anchor:none}
@@ -1647,7 +1647,10 @@ else{
  body.mlayer[data-mtab="menu"] #intro{display:block;margin:8px 0 0;font-size:15px;line-height:1.55;color:var(--soft)}
  .mlab{display:none}
  body.mlayer[data-mtab="menu"] .mlab{display:block;margin:18px 0 6px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
- body.mlayer[data-mtab="menu"] #tour{width:100%;min-height:52px;border-radius:12px;font-size:17px;position:relative;z-index:2;pointer-events:auto;appearance:auto;-webkit-appearance:menulist}
+ body.mlayer[data-mtab="menu"] #tour{display:none!important}
+ #mtourbtn{display:none}
+ body.mlayer[data-mtab="menu"] #mtourbtn{display:flex;width:100%;min-height:52px;border-radius:12px;font-size:17px;font-weight:700;align-items:center;justify-content:space-between;padding:0 16px;background:var(--card);color:var(--pri);border:1px solid var(--line);cursor:pointer}
+ body.mlayer #scout:not([hidden]){display:block;width:100%}
  body.mlayer[data-mtab="menu"] .moderow{display:block;margin:0}
  body.mlayer[data-mtab="menu"] .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:5px}
  body.mlayer[data-mtab="menu"] .modes button{min-height:50px;border-radius:10px;font-size:16px;padding:0 8px}
@@ -1737,6 +1740,7 @@ else{
  #msheet .sheet-foot{flex:none;position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.12)}
  #msheet h3{font-size:20px;margin:2px 0 10px}
  #msheet .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--fill);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;min-height:60px;color:var(--ink)}
+ #msheet .row:disabled{opacity:.55}
  #msheet .row.cur{border:2px solid var(--pri);background:var(--prib)}
  #msheet .row .ic{font-size:26px;flex:none}
  #msheet .row b{display:block;font-size:17px}
@@ -1833,8 +1837,13 @@ function decorateMenu(){
   var head=document.querySelector("header.nav"),tour=$("tour"),row=document.querySelector(".moderow");
   if(!head||!tour||!row)return;
   if(!$("mmenucta")){
-    var lt=document.createElement("label");lt.className="mlab";lt.htmlFor="tour";lt.textContent="Tournament";
+    var lt=document.createElement("label");lt.className="mlab";lt.textContent="Tournament";
     tour.parentNode.insertBefore(lt,tour);
+    var tb=document.createElement("button");tb.type="button";tb.id="mtourbtn";tb.setAttribute("aria-haspopup","dialog");tb.setAttribute("aria-label","Choose tournament");
+    tb.addEventListener("pointerdown",function(e){e.preventDefault();});
+    tb.addEventListener("click",function(){openTourSheet();});
+    lt.addEventListener("click",function(){openTourSheet();});
+    tour.after(tb);
     var lm=document.createElement("div");lm.className="mlab";lm.textContent="Mode";
     row.parentNode.insertBefore(lm,row);
     var cta=document.createElement("button");cta.type="button";cta.id="mmenucta";
@@ -1842,6 +1851,8 @@ function decorateMenu(){
     cta.addEventListener("click",function(){setTab(simOn()||resultsOn()?"rooms":"draft",false);});
     row.after(cta);
   }
+  var tbEl=$("mtourbtn");
+  if(tbEl){var cur=tour.options[tour.selectedIndex];var tlbl=(cur?cur.textContent:tour.value)+(tour.disabled?" 🔒":"")+"  ▾";if(tbEl.textContent!==tlbl)tbEl.textContent=tlbl;tbEl.setAttribute("aria-disabled",tour.disabled?"true":"false");}
   var ctaEl=$("mmenucta"),lbl=simOn()||resultsOn()?"Go to Simulation →":"Go to Draft →";
   if(ctaEl&&ctaEl.textContent!==lbl)ctaEl.textContent=lbl;
 }
@@ -2072,6 +2083,27 @@ function openGuide(){
   html+='<p style="color:var(--soft);font-size:14px">Gamble bets are judged on the provisional order before the bonus is applied, so a landed bet can flip the final result. Bots pick strategies too, based on the draw and the standings.</p><button type="button" class="close">Cancel</button>';
   finishSheet(html);
 }
+function openTourSheet(){
+  var tour=$("tour");if(!tour||!beginSheet("tour"))return;
+  var locked=tour.disabled;
+  var html="<h3>Tournament</h3>";
+  if(locked)html+='<p style="color:var(--soft);font-size:14px;margin:0 0 6px">🔒 Locked while a simulation is running. Finish it or reset the run in Settings to change tournament.</p>';
+  [].slice.call(tour.options).forEach(function(opt){
+    var desc="";try{desc=TDESC[opt.value]||"";}catch(e){}
+    html+='<button type="button" class="row'+(opt.value===tour.value?" cur":"")+'" data-tourval="'+opt.value+'"'+(locked?" disabled":"")+'><span class="ic">🏆</span><span><b>'+escM(opt.textContent)+"</b><small>"+escM(desc)+"</small></span></button>";
+  });
+  html+='<button type="button" class="close">Cancel</button>';
+  finishSheet(html);
+  sheetBody.querySelectorAll("[data-tourval]").forEach(function(row){
+    row.addEventListener("click",function(){
+      if(!sheetClickAllowed())return;
+      var live=$("tour");if(!live||live.disabled)return;
+      live.value=row.dataset.tourval;
+      live.dispatchEvent(new Event("change",{bubbles:true}));
+      closeSheet();syncAll();
+    });
+  });
+}
 function openSheet(sel){
   if(!beginSheet(sel.dataset?sel.dataset.strat:null))return;
   /* parent span is: "Team A " text + <span class="rp">OG</span> + <select>…options…</select> + <button class="qbtn">?</button>
@@ -2155,7 +2187,7 @@ mq.addEventListener&&mq.addEventListener("change",function(){
   else{closeSheet();var d=$("setd");if(d&&d.open&&!d.matches(":modal")){try{d.close();}catch(e){}}}
   syncAll();
 });
-new MutationObserver(function(muts){var rel=muts.some(function(m){return m.target!==document.body&&(!m.target.closest||!m.target.closest("#mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,.mlab"))});if(rel)syncAll();}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","disabled","class"]});
+new MutationObserver(function(muts){var rel=muts.some(function(m){return m.target!==document.body&&(!m.target.closest||!m.target.closest("#mtabs,#maction,#msheet,#mroompos,#mempty,#mbar,#mmenucta,#mtourbtn,.mlab"))});if(rel)syncAll();}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","disabled","class"]});
 setInterval(syncAll,1200);
 syncAll();
 })();
