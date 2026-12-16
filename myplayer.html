@@ -221,7 +221,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=26;
+const SAVE_KEY="myplayer-v1", VER=27;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null;
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -263,7 +263,7 @@ function attr(k,val,cls){let a=ATTRS[k];return `<span class="attr ${k} ${cls||""
 function attrFx(k,lvl,sign){return attr(k,(sign||"+").repeat(Math.max(1,lvl||1)))}
 function attrLabel(k){let a=ATTRS[k];return `<span class="attr ${k}" data-act="attrinfo" data-k="${k}" role="button" tabindex="0" title="What is ${a[1]}?" aria-label="What is ${a[1]}?">${ico(k)}${a[1]}</span>`}
 const ATTRINFO={
- rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; even 79 is a strong start and 80+ is exceptional.",
+ rat:"Your current speaker strength — roughly the speaks you average per speech before form, burnout, chemistry, strategy and judging variance move a given round. It grows through training and tournaments, more slowly as it approaches your potential. Around 77 is a typical starting rating; even 79 is a strong start and 80+ is exceptional. Clubmates and other speakers are shown by tier only (S+ down to D), never their exact rating.",
  pot:"Your ceiling: rating can't grow past potential. Some training and tournament results can raise the ceiling itself — unless you're Cooked or worse, when development stops entirely.",
  like:"How much people warm to you. Higher likeability makes relationships grow faster, partners more likely to accept you, and admissions committees slightly keener.",
  burn:"How cooked you are. Fresh costs nothing; Tired, Strained, Cooked and Fried progressively drag your speaks down, widen your variance, slow rating growth and raise illness risk. Training and prep IVs add burnout; rest and socials remove it. It carries between seasons, easing off over the break.",
@@ -284,7 +284,10 @@ function attrCurrent(k){if(!G)return"";try{
  if(k==="bg"&&G.background)return `<b>${esc(G.background.name)}</b>`}catch(e){}return""}
 function attrInfoDialog(k){let a=ATTRS[k];if(!a)return;let cur=attrCurrent(k);
  openDlg(`<h2>${attrLabel(k)} <span class="soft small">${a[0]}</span></h2>${cur?`<p class="small">Yours now: ${cur}</p>`:""}<p>${ATTRINFO[k]||""}</p><p class="soft small">On training cards, pluses show how much of this a session gives you.</p><div class="sheetfoot"><button class="btn-p" data-act="close">Close</button></div>`)}
-function ratingVal(v,k){return attr(k||"rat",r1(v).toFixed(1))} /* plain RAT/POT number — no star ratings */
+function ratingVal(v,k){return attr(k||"rat",r1(v).toFixed(1))} /* your own RAT/POT number — no star ratings */
+/* Teammates/clubmates: tier only, never the numeric rating. */
+function tierOf(v){return v>=82?"S+":v>=80.5?"S":v>=79?"A+":v>=77.5?"A":v>=76?"B+":v>=74.5?"B":v>=73?"C":"D"}
+function tierVal(v){return attr("rat",tierOf(v))}
 function potRange(){let lo=G.pot-G.potU*G.potA,hi=G.pot+G.potU*(1-G.potA);return[Math.max(lo,G.avg),Math.min(90,Math.max(hi,G.avg))]}
 function potVal(){return ratingVal(G.pot,"pot")}
 function likeVal(l){return attr("like",l+"/10")}
@@ -447,14 +450,14 @@ function trainWith(name){
  if(roll<.15){mult=1.7;verdict="Great session";cls="good"}else if(roll<.3){mult=.45;verdict="Flat session"}else{mult=.85+rnd()*.35;verdict="Solid session"}
  // weaker clubmates gain most from you; repeats diminish
  let amt=Math.min(.35,.22*clamp(1+(G.avg-p.avg)*.08,.55,1.45)/(1+n*.7)*mult),dp=boostClubmate(p,amt);
- let ch=[`${esc(p.name)} ${attr("rat",(dp>0?"+":"")+r2(dp))} → ${p.avg.toFixed(1)}`];
+ let ch=[`${esc(p.name)} ${attrFx("rat",1)} <span class="soft tiny">their speaks up</span> · now ${tierVal(p.avg)}`];
  addRel(p.name,8,`Trained with ${p.name}`);ch.push(attrFx("rel",2)+" "+esc(p.name));
  if(p.avg>G.avg){let dr=gainRating(.05*mult);if(dr)ch.push("you "+attr("rat","+"+r2(dr)))}
  let bo=G.burnout;addBurnout(6+rnd()*3);if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
  if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
  G.trainLog.unshift({n:`Train with ${p.name}`,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
- logp(`Trained with ${p.name}: their rating ${dp>=0?"+":""}${r2(dp)}.`);
+ logp(`Trained with ${p.name}: their speaks improved (${tierOf(p.avg)} tier).`);
  save();render();
 }
 function clubLecture(){
@@ -464,12 +467,12 @@ function clubLecture(){
  let avgGain=gains.length?r2(gains.reduce((a,b)=>a+b,0)/gains.length):0;
  G.roster.forEach(p=>addRel(p.name,3));G.legacy+=1;
  let bo=G.burnout;addBurnout(8+rnd()*3);G.form=clamp(G.form-.03,-.5,.5);
- let ch=[`every clubmate ${attr("rat","+"+r2(avgGain))}`,attrFx("rel",1)+" whole club",attr("leg","+1")];
+ let ch=[`every clubmate ${attrFx("rat",1)} <span class="soft tiny">speaks up</span>`,attrFx("rel",1)+" whole club",attr("leg","+1")];
  if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
  if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
  G.trainLog.unshift({n:"Club lecture",verdict:n?"The club takes notes":"Packed room",cls:"good",ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
- logp(`Gave a club lecture: every clubmate +${r2(avgGain)} rating.`);
+ logp(`Gave a club lecture: every clubmate's speaks improved.`);
  save();render();
 }
 function doTrain(id){
@@ -887,7 +890,7 @@ function whoDialog(n){if(!G)return;let ro=(G.roster||[]).find(p=>p.name===n),h=G
  let club=ro?G.club[0]:(h&&h.club)||"";
  let live=G.live&&G.live.teams.find(t=>t.speakers.some(s=>s.name===n)),sp=live&&live.speakers.find(s=>s.name===n);
  openDlg(`<h2>${esc(n)}</h2><p class="soft small">${esc(live?live.name:club)}${ro?` · ${["","Fresher","2nd year","3rd year","4th year","Veteran"][ro.senior]||""}`:""} · ${G.year}</p>
- <dl class="kv">${sp||ro?`<dt>${attrLabel("rat")}</dt><dd>${ratingVal(sp?(sp.you?G.avg:sp.avg):ro.avg)}</dd>`:""}
+ <dl class="kv">${sp||ro?`<dt>${attrLabel("rat")}</dt><dd>${sp&&sp.you?ratingVal(G.avg):tierVal(sp?sp.avg:ro.avg)}</dd>`:""}
  ${ro||rel?`<dt>With you</dt><dd>${relLabel(rel)}</dd>`:""}
  ${h?`<dt>Head to head</dt><dd>${h.w}–${h.l} in rooms ${h.l>=3&&h.l>=h.w+2?attr("riv","Rival"):""}</dd>`:""}
  ${part?`<dt>Partnered</dt><dd>${part.n}× · best: ${esc(part.best)}</dd>`:""}</dl>
@@ -985,7 +988,7 @@ function trainView(){let pm=G.stage==="premajor",key=pm&&G.preMajor&&G.preMajor.
   let rank=clubRank(),canLecture=rank<=3;
   return `<div class="li"><div class="main"><div class="nm">Train with…</div>
    <div class="sub">Pick a clubmate — the session boosts <b>their</b> speaks (weaker speakers gain most; repeats diminish).</div>
-   <select id="trainWithSel" aria-label="Train with" style="width:100%;margin-top:6px">${sorted.map(p=>`<option value="${esc(p.name)}" ${p.name===trainWithSel?"selected":""}>${esc(p.name)} · RAT ${p.avg.toFixed(1)} · ${relLabel(relOf(p.name))}</option>`).join("")}</select>
+   <select id="trainWithSel" aria-label="Train with" style="width:100%;margin-top:6px">${sorted.map(p=>`<option value="${esc(p.name)}" ${p.name===trainWithSel?"selected":""}>${esc(p.name)} · RAT ${tierOf(p.avg)} · ${relLabel(relOf(p.name))}</option>`).join("")}</select>
    <div class="icons">${attrFx("rat",2)} <span class="soft tiny">theirs</span> ${attrFx("rel",2)} ${attrFx("burn",1)}</div></div>
    <button class="btn-o btn-sm" ${G.ap&&sorted.length?"":"disabled"} data-act="trainwith">Do it</button></div>
   <div class="li ${canLecture?"":"dim"}"><div class="main"><div class="nm">Club lecture</div>
@@ -999,7 +1002,7 @@ function prefCard(key){let P=cleanPrefs(key),label=KEYLABEL(key),going=goingPeop
  return `<div class="card"><h2>${label} partner preferences</h2><p class="small">For ${label} only — separate from your ${KEYLABEL(key==="worlds"?"region":"worlds")} picks. Only people going to ${label} are listed. Rank up to three preferences: <b>the first person you select is your 1st preference</b>, the next your 2nd, then your 3rd. Tap a selected person to remove them (later preferences move up). You can also mark one person to avoid.</p>
   ${P.want.length?`<p class="small"><b>Your ranking:</b> ${P.want.map((n,i)=>`${ord(i+1)} ${esc(n)}`).join(" · ")}</p>`:""}
   <div class="list">${going.map(p=>{let w=P.want.includes(p.name),a=P.avoid===p.name;
-   return `<div class="li ${w?"me":""}"><div class="main"><div class="nm">${nm(p.name)}</div><div class="sub">${ratingVal(p.avg)} · ${relLabel(relOf(p.name))} · going to ${label}</div></div>
+   return `<div class="li ${w?"me":""}"><div class="main"><div class="nm">${nm(p.name)}</div><div class="sub">${tierVal(p.avg)} · ${relLabel(relOf(p.name))} · going to ${label}</div></div>
    <button class="${w?"btn-p":"btn-o"} btn-sm" data-act="pref" data-key="${key}" data-n="${esc(p.name)}">${w?"✓ "+ord(P.want.indexOf(p.name)+1)+" preference":"Pick"}</button>
    <button class="${a?"btn-p":"btn-s"} btn-sm" data-act="avoid" data-key="${key}" data-n="${esc(p.name)}" title="Avoid">${a?"✕ Avoid":"✕"}</button></div>`}).join("")}</div></div>`}
 function trialsView(){let T=G.trials||{},h="";
@@ -1019,7 +1022,7 @@ function trialCard(t,key){let mine=t.team;
  ${!mine?(G.failureChoices[key]?`<p class="small">Instead you'll <b>${{judge:"judge",spectate:"watch the rounds",train:"train"}[G.failureChoices[key]]}</b> at ${esc(t.label)}.</p>`
   :`<p class="small"><b>What will you do at ${esc(t.label)} instead?</b></p><div class="row">${[["judge","Judge",attrFx("rel",1)+" "+attrFx("leg",1)],["spectate","Watch the rounds",attrFx("rat",1)+" "+attrFx("form",1)],["train","Train",attrFx("rat",2)+" "+attrFx("burn",1)+' <span class="soft tiny">trials boost</span>']].map(([k,l,d])=>`<button class="btn-o" data-act="fail" data-key="${key}" data-k="${k}">${l} ${d}</button>`).join("")}</div>`):""}
  <details class="more"><summary>Full trial ranking</summary><div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th class="n">Trial</th>${G.set.numbers?'<th class="n">Score</th>':""}</tr></thead><tbody>
- ${t.ranking.map(c=>`<tr class="${c.you?"me":""}"><td>${c.rank}</td><td>${esc(c.name)}${c.hist?' <span class="soft tiny">went historically</span>':""}</td><td class="n">${ratingVal(c.trial)}</td>${G.set.numbers?`<td class="n">${c.score}</td>`:""}</tr>`).join("")}</tbody></table></div>
+ ${t.ranking.map(c=>`<tr class="${c.you?"me":""}"><td>${c.rank}</td><td>${esc(c.name)}${c.you?"":" "+tierVal(c.avg)}${c.hist?' <span class="soft tiny">went historically</span>':""}</td><td class="n">${ratingVal(c.trial)}</td>${G.set.numbers?`<td class="n">${c.you?c.score:"—"}</td>`:""}</tr>`).join("")}</tbody></table></div>
  ${t.out.length?`<p class="soft tiny">Sat out: ${t.out.map(esc).join(", ")}</p>`:""}</details></div>`}
 function prepView(){let names=PREP[G.region],done=G.prep.length,left=names.length-done,h="";
  h+=`<div class="card"><h2>Prep IVs</h2><p class="small">Decide one at a time — after each IV you choose whether to go to the next or rest instead.</p>
@@ -1050,7 +1053,7 @@ function prepView(){let names=PREP[G.region],done=G.prep.length,left=names.lengt
   let right=a==="yes"?`<span class="chip okc">✓ Partner</span>`:a?`<span class="chip badc">No</span>`:tk?`<span class="chip g">Paired</span>`:A.partner?"":`<button class="btn-o btn-sm" data-act="ask" data-n="${esc(p.name)}">Ask</button>`;
   let sub=a&&a!=="yes"?esc(a.slice(3)):tk?`With ${esc(tk)}`:`${relLabel(relOf(p.name))}`;
   let majors=majorOrder().filter(key=>G.teams[key]&&G.teams[key].partner===p.name).map(key=>`<span class="chip okc">${KEYLABEL(key)} partner</span>`).join(" ");
-  return `<div class="li ${a==="yes"?"me":""} ${(a&&a!=="yes")||tk?"dim":""}"><div class="main"><div class="nm">${nm(p.name)} ${majors}</div><div class="sub">${ratingVal(p.avg)} · ${sub}${majors?" · your majors partner":""}</div></div>${!a&&!tk&&!A.partner?`<span class="chip ${cc}">${cl}</span>`:""}${right}</div>`}).join("")}</div>
+  return `<div class="li ${a==="yes"?"me":""} ${(a&&a!=="yes")||tk?"dim":""}"><div class="main"><div class="nm">${nm(p.name)} ${majors}</div><div class="sub">${tierVal(p.avg)} · ${sub}${majors?" · your majors partner":""}</div></div>${!a&&!tk&&!A.partner?`<span class="chip ${cc}">${cl}</span>`:""}${right}</div>`}).join("")}</div>
  ${A.partner?"":`<div class="row" style="margin-top:10px"><button class="btn-s btn-sm" data-act="coachpair">Let the coach pair you</button><button class="btn-s btn-sm" data-act="skipprep">Skip it and rest instead</button></div>`}</div>`;
  pin(A.partner?`Play ${name} →`:"Ask someone to partner you",playPrep,!A.partner);
  return h+lastPrepCard()}
@@ -1184,7 +1187,7 @@ function careerCard(final){let ne=nemesis(),bp=bestPartner();
 function renderCareer(){if(!G.club)return `<div class="card">Accept an offer first.</div>`;
  let rels=Object.entries(G.rel).filter(([n,v])=>Math.abs(v)>=10).sort((a,b)=>b[1]-a[1]).slice(0,12);
  return careerCard(false)+
- `<div class="card"><h3>${esc(G.club[0])} · ${G.year}</h3><div class="list">${G.roster.map(p=>`<div class="li"><div class="main"><div class="nm">${nm(p.name)}</div><div class="sub">${["","Fresher","2nd year","3rd year","4th year","Veteran"][p.senior]||""} · ${relLabel(relOf(p.name))}</div></div>${ratingVal(p.avg)}</div>`).join("")}</div></div>
+ `<div class="card"><h3>${esc(G.club[0])} · ${G.year}</h3><div class="list">${G.roster.map(p=>`<div class="li"><div class="main"><div class="nm">${nm(p.name)}</div><div class="sub">${["","Fresher","2nd year","3rd year","4th year","Veteran"][p.senior]||""} · ${relLabel(relOf(p.name))}</div></div>${tierVal(p.avg)}</div>`).join("")}</div></div>
  <div class="card"><h3>People</h3>${rels.length?rels.map(([n,v])=>`<span class="chip ${v<0?"badc":""}" style="margin:2px">${esc(n)} · ${relLabel(v)}</span>`).join(""):'<p class="soft small">Train, spar and win together to build relationships.</p>'}</div>
  <div class="card"><h3>Timeline</h3><div class="small">${[...G.history].reverse().slice(0,30).map(x=>`<div style="padding:4px 0;border-top:1px solid var(--line)"><span class="soft">${x.year}</span> · ${esc(x.who)} — ${esc(x.why)}</div>`).join("")||'<p class="soft">Nothing yet.</p>'}</div></div>`}
 
@@ -1196,7 +1199,7 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
  <div class="seg" role="group" aria-label="Settings preset">${Object.keys(PRESETS).map(n=>`<button data-preset="${n}" class="${cur===n?"on":""}" ${lk?"disabled":""}>${n}</button>`).join("")}</div>
  <p class="soft small" style="margin:0 0 4px">${cur==="Custom"?"Custom settings. ":cur+" preset. "}Casual: instant tournaments, core sim only. Default: round by round, strategies, judges and chemistry. Advanced: everything, extra numbers, high variance.</p>
  <div class="sopt"><span class="grow"><b>Theme</b></span><select data-set="theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${S.theme===v?"selected":""}>${l}</option>`).join("")}</select></div>
- ${cb("numbers","Show more numbers","Burnout and form values, team speaker totals and trial scores. Rating and potential always show.")}
+ ${cb("numbers","Show more numbers","Burnout and form values, team speaker totals and trial scores. Your rating and potential always show; clubmates show by tier only.")}
  ${cb("fast","Faster animations","Quicker reels and score count-ups.")}
  ${cb("adv","Round by round","Play each round yourself. Off: tournaments resolve in one go.",lk)}
  ${cb("strat","Strategies","Pick a strategy for your team in each draw (bets, rest, all-in…).",lk)}
