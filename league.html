@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>League Era Ball — Draft</title>
+<title>League Era Ball</title><meta name="theme-color" content="#5f2f9e">
 <style>
 :root{--bg:#17102a;--card:#241843;--card2:#2e2054;--ink:#f2eefc;--mut:#b7a9dd;--acc:#8a5cc9;--ok:#57d977;--gold:#f5c542;--bad:#ff7a7a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -31,10 +31,42 @@ td.r,th.r{text-align:right}.me{color:var(--gold);font-weight:700}
 .final{background:linear-gradient(160deg,#3a2568,#241843);border:2px solid var(--gold);border-radius:16px;padding:18px;text-align:center}
 .final .big{font-size:30px;font-weight:900}.legacy{font-size:20px;color:var(--gold);font-weight:800}
 .hint{font-size:13px;color:var(--mut)} .tokens{font-size:14px;color:var(--mut);margin:8px 0}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid #4a3780;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer}.seg button.on{background:var(--acc);color:#fff}
+label.set{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #3d2c6e;font-size:14px}
+select,input[type=range]{accent-color:var(--acc)}select{background:var(--card2);color:var(--ink);border:1px solid #4a3780;border-radius:8px;padding:8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#120b24;border-top:1px solid #4a3780;display:flex;z-index:50}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:12px 4px;font-weight:700;cursor:pointer}.tabs button.on{color:#fff}
+.shopitem{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #3d2c6e;font-size:14px}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.stats{font-size:12.5px;white-space:nowrap}
+.gcard{background:var(--card2);border:1px solid #4a3780;border-radius:12px;padding:10px 12px;margin:8px 0}
+.gcard summary{cursor:pointer;font-size:14px;line-height:1.45}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.phase{background:#120b24;border:1px solid #4a3780;border-radius:10px;padding:8px;font-size:12.5px;text-align:center}
+.goldsvg{width:100%;height:auto;background:#120b24;border:1px solid #4a3780;border-radius:10px}
+.picklab{flex:1;font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.picklab select{width:100%;padding:11px;font-size:15px}
+.picker{background:var(--card2);border:1px solid #4a3780;border-radius:12px;padding:10px 12px;margin:10px 0}
+.series{border-bottom:1px solid #3d2c6e;padding:6px 0}
+@media(min-width:701px){.tabs{display:none}}
 </style></head><body><div class="wrap">
 <h1>🏆 League Era Ball</h1>
-<div class="sub">Draft version · Worlds teams only, 2013–2025 · ratings are estimated draft data</div>
+<div class="sub">League v2 draft · Worlds teams only, 2013–2025 · ratings are estimated draft data</div>
 
+<div class="card" id="menuCard"><h2 style="margin:4px 0">Menu</h2>
+<div class="seg" id="modeSeg"><button data-mode="classic" class="on">Classic</button><button data-mode="career">Career (5 seasons)</button></div>
+<p class="hint" id="careerInfo"></p>
+<div class="seg" id="presetSeg" style="margin-top:8px"><button data-preset="casual">Casual</button><button data-preset="default" class="on">Default</button><button data-preset="advanced">Advanced</button></div>
+<label class="set">Strategies (picked per series in the draw) <input type="checkbox" id="setStrat" checked></label>
+<label class="set">Dual strategies (primary + secondary) <input type="checkbox" id="setDual"></label>
+<label class="set">Advanced sim view (timeline, gold graph, KDA) <input type="checkbox" id="setAdv" checked></label>
+<label class="set">Coaches <input type="checkbox" id="setCoach"></label>
+<label class="set">Extended season (MSI) <input type="checkbox" id="setExt"></label>
+<label class="set">Show ratings <input type="checkbox" id="setShow"></label>
+<label class="set">Faster spins <input type="checkbox" id="setFast"></label>
+<label class="set">Variance <span><input type="range" id="setVar" min="0.5" max="2" step="0.1" value="1"> <b id="varVal">1.0</b></span></label>
+<label class="set">Bot difficulty <select id="setDiff"><option value="-0.6">Easy</option><option value="0" selected>Normal</option><option value="0.4">Hard</option><option value="0.8">Elite</option></select></label>
+<div id="shopBox"></div><div id="scoreBox"></div></div>
 <div class="card" id="draftCard">
  <div class="slots" id="slots"></div>
  <div class="tokens" id="tokens"></div>
@@ -48,16 +80,17 @@ td.r,th.r{text-align:right}.me{color:var(--gold);font-weight:700}
  </div>
  <div id="rosterBox"></div>
  <p class="hint">Tap a player, then tap a slot. Off-role: adjacent −1.5, far −3, jungle↔lane −2.5. Flex players (★) play their second role free.</p>
+ <label class="set">Default strategy (re-pick each series) <select id="stratSel"><option value="na">N/A</option><option value="invade">⚔ Early invade (variance +)</option><option value="scale">🐉 Scaling comp (+late, −early)</option><option value="swap">🔀 Lane swap (steady)</option><option value="pocket">🎲 Pocket pick (gamble)</option><option value="coin">🌀 Coinflip (variance ++)</option><option value="throw">🗡 Throw (variance +++, rating −)</option><option value="early">🌅 Early comp (beats scaling)</option><option value="teamfight">💥 Teamfight comp (beats pick)</option><option value="pick">🎯 Pick comp (beats split)</option><option value="split">🗺 Split-push (beats early)</option><option value="protect">🛡 Protect ADC</option><option value="ban">🚫 Target ban (vs star/pocket)</option><option value="content">✨ Content game (−rating, +1 legacy)</option></select></label>
  <button class="btn" id="simBtn" disabled>▶ Simulate season</button>
 </div>
 
 <div class="card" id="simCard" hidden>
  <h2 id="stageTitle" style="margin:4px 0"></h2>
- <div id="stageBody"></div>
+ <div id="coachLine" class="hint"></div><div id="stageBody"></div>
  <button class="btn" id="nextBtn" style="margin-top:12px"></button>
 </div>
 <div id="finalBox"></div>
-</div>
+</div><nav class="tabs"><button data-tab="menuCard" class="on">☰ Menu</button><button data-tab="draftCard">🎰 Draft</button><button data-tab="simCard">🏆 Simulation</button></nav>
 <script>
 "use strict";
 const ROLES=["T","J","M","A","S"],RL={T:"Top",J:"Jungle",M:"Mid",A:"ADC",S:"Support"};
@@ -184,7 +217,7 @@ function renderRoster(){const box=$("rosterBox");box.innerHTML="";
  const g=document.createElement("div");g.className="roster";
  cur.players.forEach(p=>{const b=document.createElement("button");
   b.className="pl"+(sel===p?" sel":"");b.disabled=taken.has(p.name+p.year);
-  b.innerHTML=`<div class="nm">${p.name}${p.flex?" ★":""}</div><div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${cur.revealed?p.rating:"??"}</div>`;
+  b.innerHTML=`<div class="nm">${p.name}${p.flex?" ★":""}</div><div class="meta">${RL[p.role]}${p.flex?" / "+RL[p.flex]:""} · rating ${(cur.revealed||window.__show||window.__trials)?p.rating:"??"}</div>`;
   b.onclick=()=>{sel=sel===p?null:p;renderSlots();renderRoster();};
   g.appendChild(b);});
  box.appendChild(g);}
@@ -199,7 +232,7 @@ function spin(keepYear){if(spinning)return;spinning=true;sel=null;renderSlots();
  let n=0;const iv=setInterval(()=>{n++;
   const y=keepYear&&cur?cur.year:rnd(YEARS);
   $("reelYear").textContent=y;$("reelTeam").textContent=rnd(DATA[y])[0];
-  if(n>=14){clearInterval(iv);
+  if(n>=(window.__fast?5:14)){clearInterval(iv);
    const y2=keepYear&&cur?cur.year:rnd(YEARS);cur=pickTeam(y2);
    $("reelYear").textContent=cur.year;$("reelTeam").textContent=cur.team;
    spinning=false;renderSlots();renderRoster();}},70);}
@@ -207,97 +240,471 @@ $("spinBtn").onclick=()=>spin(false);
 $("respinTeam").onclick=()=>{if(respins>0){respins--;spin(true);}};
 $("respinYear").onclick=()=>{if(respins>0){respins--;spin(false);}};
 $("revealBtn").onclick=()=>{if(reveals>0&&cur){reveals--;cur.revealed=true;renderSlots();renderRoster();}};
-// ---- simulation ----
-let stage=0,legacy=0,notes=[],myTeam=null,playoffField=null,worldsField=null;
+// ---- simulation: dual strategies, per-series draw, advanced sim view ----
+//PURE-START
+const STRATS={
+ na:{i:"—",n:"Steady",arch:"steady",b:"No gamble.",adj:0,v:1},
+ invade:{i:"⚔",n:"Early invade",arch:"early",b:"Snowball or bleed. Variance +.",adj:.1,v:1.5},
+ early:{i:"🌅",n:"Early comp",arch:"early",b:"Strong lanes, fades late. Beats scaling.",adj:.2,v:1.15},
+ scale:{i:"🐉",n:"Scaling comp",arch:"scale",b:"Weak early, monsters late. Beats teamfight.",adj:.18,v:.9},
+ protect:{i:"🛡",n:"Protect ADC",arch:"scale",b:"Peel the carry. Better with a star ADC.",adj:.18,v:.85},
+ teamfight:{i:"💥",n:"Teamfight comp",arch:"teamfight",b:"Group and wombo. Beats pick comps.",adj:.18,v:1.1},
+ pick:{i:"🎯",n:"Pick comp",arch:"pick",b:"Catch one, take the map. Beats split-push.",adj:.18,v:1.2},
+ split:{i:"🗺",n:"Split-push",arch:"split",b:"Avoid fights, pull them apart. Beats early.",adj:.15,v:1.25},
+ swap:{i:"🔀",n:"Lane swap",arch:"steady",b:"Dodge bad lanes. Very steady.",adj:.1,v:.6},
+ pocket:{i:"🎲",n:"Pocket pick",arch:"pick",b:"Signature surprise: big if underdog, dud if favourite.",adj:0,v:1.3},
+ ban:{i:"🚫",n:"Target ban",arch:"ban",b:"Ban their signature/counter. Best vs a star or pocket.",adj:.2,v:.95},
+ coin:{i:"🌀",n:"Coinflip",arch:"chaos",b:"Pure chaos. Variance ++.",adj:0,v:2.2},
+ throw:{i:"🗡",n:"Throw",arch:"chaos",b:"Int for the plot. Variance +++, rating −.",adj:-1.2,v:2.8},
+ content:{i:"✨",n:"Content game",arch:"chaos",b:"−rating, +1 legacy if used.",adj:-.35,v:1.3}};
+const BEATS={early:["scale"],scale:["teamfight"],teamfight:["pick"],pick:["split"],split:["early"]};
+const BANNED=[["invade","scale"],["early","scale"],["coin","swap"],["throw","protect"],["throw","content"],["split","teamfight"],["scale","early"]];
+const SYNERGY=[["invade","early"],["scale","protect"],["pick","invade"],["teamfight","protect"],["split","pocket"],["ban","pocket"],["ban","pick"],["early","pick"]];
+const pairEq=(a,b,x,y)=>(a===x&&b===y)||(a===y&&b===x);
+const isBanned=(p,s)=>!!s&&s!=="na"&&BANNED.some(([x,y])=>pairEq(p,s,x,y));
+const hasSynergy=(p,s)=>!!s&&s!=="na"&&SYNERGY.some(([x,y])=>pairEq(p,s,x,y));
+function stratEffect(k,ctx){const s=STRATS[k]||STRATS.na;let adj=s.adj,note="";
+ if(k==="pocket"){const dog=ctx.opp.rating>=ctx.me.rating;adj=dog?.6:-.15;
+  note=dog?"pocket triggered (underdog)":"pocket fizzled (favourite)";}
+ if(k==="ban"){const star=(ctx.opp.players||[]).some(p=>p.rating>=87);
+  const op=ctx.oppPick||{};const hit=star||op.p==="pocket"||op.s==="pocket"||STRATS[op.p]?.arch==="teamfight";
+  adj=hit?.35:.08;note=hit?"ban hit their signature":"ban was low-value";}
+ if(k==="protect"){const adc=(ctx.me.players||[]).find(p=>p.role==="A");
+  if(adc&&adc.rating>=86){adj+=.12;note="star ADC protected";}}
+ if(k==="content"&&ctx.stage>=2)adj=-.6;
+ if(k==="scale"&&ctx.stage===0)adj=.03;
+ return{adj,v:s.v,note,arch:s.arch};}
+function pickEffect(pick,ctx){ // dual: secondary at 60%, synergy +0.15
+ const p=stratEffect(pick.p,ctx);let adj=p.adj,v=p.v;const notes=p.note?[p.note]:[];
+ if(pick.s&&pick.s!=="na"){const s=stratEffect(pick.s,ctx);adj+=s.adj*.6;
+  v=Math.max(.4,Math.min(3,1+(v-1)+(s.v-1)*.6));if(s.note)notes.push(s.note);
+  if(hasSynergy(pick.p,pick.s)){adj+=.15;notes.push("dual synergy +0.15");}}
+ return{adj,v,notes,arch:p.arch};}
+function counterAdj(aArch,bArch,aPick,bPick){let c=0;
+ if((BEATS[aArch]||[]).includes(bArch))c=.28;
+ if((BEATS[bArch]||[]).includes(aArch))c=-.28;
+ if(c<0&&(aPick.p==="ban"||aPick.s==="ban"))c=0; // ban nullifies their counter
+ if(c>0&&(bPick.p==="ban"||bPick.s==="ban"))c=0;
+ return c;}
+const SIG={Faker:"Azir",Uzi:"Vayne",TheShy:"Camille",Canyon:"Lee Sin",Chovy:"Corki",Ruler:"Varus",
+ Keria:"Renata",Zeus:"Aatrox",Bin:"Jax",Caps:"Sylas",Rekkles:"Tristana",Deft:"Ezreal",Viper:"Aphelios",
+ ShowMaker:"Syndra",Nuguri:"Kennen",Smeb:"Rumble",Peanut:"Sejuani",Jankos:"Sejuani",Doinb:"Nautilus",
+ Tian:"Qiyana",JackeyLove:"Kai'Sa",Knight:"Ahri",knight:"Ahri",Scout:"Zoe",Meiko:"Lulu",Mata:"Thresh",
+ Bengi:"Nunu",Bang:"Ezreal",Wolf:"Alistar",Looper:"Singed",Dandy:"Lee Sin",imp:"Twitch",Pawn:"Fizz",
+ xPeke:"Kassadin",Froggen:"Anivia",Bjergsen:"Zilean",Huni:"Rumble",Pray:"Ashe",GorillA:"Janna",
+ Ambition:"Sejuani",Crown:"Viktor",CoreJJ:"Rakan",Khan:"Jayce",Bdd:"Azir",Rookie:"LeBlanc",Ning:"Camille",
+ Perkz:"LeBlanc",Wunder:"Gnar",Mikyx:"Rakan",Tarzan:"Trundle",Lehends:"Singed",Ghost:"Jhin",BeryL:"Pantheon",
+ Karsa:"Lee Sin",Xiaohu:"Galio",Ming:"Rakan",GALA:"Kai'Sa",Wei:"Viego",Oner:"Lee Sin",Gumayusi:"Varus",
+ Canna:"Gnar",Doran:"Jax",Kiin:"Aatrox",Zeka:"Akali",Elk:"Lucian",ON:"Rakan",369:"Aatrox",Kanavi:"Kindred",
+ Yagao:"Ahri",Missing:"Rakan",Crisp:"Rakan",Lwx:"Kai'Sa",GimGoon:"Gangplank",SwordArt:"Rakan",Angel:"Akali",
+ huanfeng:"Jhin",SofM:"Graves",Pyosik:"Kindred",Kingen:"Aatrox",Delight:"Rakan",Peyz:"Zeri",
+ "Hans Sama":"Draven",BrokenBlade:"Jax",Yike:"Brand",Creme:"Ahri",Beichuan:"Sejuani",Cuzz:"Sejuani",
+ deokdam:"Ashe",Duro:"Neeko",HongQ:"Taliyah",Doggo:"Kai'Sa",Teddy:"Ezreal",Clid:"Lee Sin",Score:"Kindred",
+ ClearLove:"Lee Sin",mlxg:"Lee Sin",Letme:"Ornn",sOAZ:"Kennen",Yellowstar:"Thresh",Diamondprox:"Lee Sin",
+ "Alex Ich":"Kha'Zix",Genja:"Ashe",Dade:"Yasuo",Spirit:"Lee Sin",Bjergsen2:"Zilean",MaRin:"Rumble",
+ Kuro:"Viktor",Febiven:"LeBlanc",Duke:"Gnar",CuVee:"Kennen",Cuzz2:"Sejuani",957:"Shen",Condi:"Lee Sin",
+ Xiye:"Lucian",Mystic:"Ezreal",Alphari:"Jax",Bwipo:"Ornn",Broxah:"Lee Sin",Hylissang:"Rakan",
+ Jensen:"Azir",Sneaky:"Ashe",Licorice:"Ornn",Ucal:"Akali",Effort:"Nautilus",Nuclear:"Jhin",Sword:"Aatrox",
+ Chovy2:"Corki",Rascal:"Ornn",Life:"Rakan",Ghost2:"Jhin",Flandre:"Graves",Jiejie:"Viego",Canna2:"Gnar",
+ Armut:"Gnar",Elyoya:"Viego",Humanoid:"Azir",Carzzy:"Ezreal",Kaiser:"Rakan",Cryin:"Galio",Hope:"Aphelios",
+ Zika:"Jax",Hang:"Rakan",Light:"Zeri",Weiwei:"Sejuani",Xun:"Lee Sin",Delight2:"Rakan",PerfecT:"Aatrox",
+ Peter:"Rakan",Driver:"K'Sante",Junjia:"Sejuani",Kaiwing:"Rakan",Tian2:"Qiyana",Creme2:"Ahri"};
+const CHAMPS={T:["Aatrox","Jax","Camille","Renekton","K'Sante","Gnar"],J:["Lee Sin","Sejuani","Vi","Kindred","Viego","Xin Zhao"],
+ M:["Azir","Ahri","Orianna","Sylas","Akali","Taliyah"],A:["Kai'Sa","Varus","Ezreal","Ashe","Zeri","Lucian"],
+ S:["Rakan","Nautilus","Lulu","Renata","Thresh","Karma"]};
+const champOf=p=>SIG[p.name]||CHAMPS[p.role][Math.abs([...p.name].reduce((s,c)=>s+c.charCodeAt(0),0))%CHAMPS[p.role].length];
+const formAdj=t=>{const f=(t.form||[]).slice(-5);return Math.max(-.2,Math.min(.2,
+ f.reduce((s,x)=>s+(x==="W"?1:-1),0)*.04));};
+function winProb(a,b){return 1/(1+Math.exp(-(a-b)/1.25));}
+function lines(team,opp,kills,deaths,gold10,dur,won){
+ const share={T:.18,J:.18,M:.27,A:.30,S:.07},dshare={T:.22,J:.22,M:.20,A:.18,S:.18},
+  ashare={T:.16,J:.24,M:.20,A:.14,S:.26},dpm0={T:430,J:390,M:570,A:630,S:250},
+  vis0={T:32,J:58,M:42,A:36,S:78};
+ return ROLES.map(r=>{const p=(team.players||[]).find(x=>x.role===r)||{name:"—",role:r,rating:82};
+  const o=(opp.players||[]).find(x=>x.role===r)||{rating:82};
+  const edge=(p.rating-o.rating)/10,boost=1+edge*.5+(won?.12:-.08);
+  const k=Math.max(0,Math.round(kills*share[r]*boost+gauss()*.8));
+  const d=Math.max(0,Math.round(deaths*dshare[r]*(2-boost)+gauss()*.6));
+  const a=Math.max(0,Math.round(kills*1.55*ashare[r]*boost+gauss()));
+  const dpm=Math.round((dpm0[r]+(p.rating-84)*14+(won?45:-30)+gauss()*35)/5)*5;
+  return{name:p.name,role:r,champ:champOf(p),k,d,a,kda:(k+a)/Math.max(1,d),dpm,
+   dmg:Math.round(dpm*dur/100)/10,gd10:Math.round(gold10*share[r]*1000+(p.rating-o.rating)*130+gauss()*180),
+   kp:kills?Math.min(100,Math.round((k+a)/kills*100)):0,vis:Math.round(vis0[r]+(p.rating-84)*2+gauss()*6)};});}
+function gameDetail(a,b,stage){const sd=1.4*(globalThis.__var||1);
+ const pa=a._strat||{p:"na",s:"na"},pb=b._strat||{p:"na",s:"na"};
+ const ea=pickEffect(pa,{me:a,opp:b,stage,oppPick:pb}),eb=pickEffect(pb,{me:b,opp:a,stage,oppPick:pa});
+ const ctr=counterAdj(ea.arch,eb.arch,pa,pb);
+ const coachSd=a.me?(globalThis.__coachSd||1):b.me?(globalThis.__coachSd||1):1;
+ const perfA=a.rating+ea.adj+ctr+formAdj(a)+gauss()*sd*ea.v*(a.me?coachSd:1);
+ const perfB=b.rating+eb.adj-ctr+formAdj(b)+gauss()*sd*eb.v*(b.me?coachSd:1);
+ const wonA=perfA>perfB,winner=wonA?a:b,loser=wonA?b:a,margin=Math.abs(perfA-perfB);
+ const archs=[ea.arch,eb.arch];
+ let dur=29+gauss()*3.5+(archs.includes("scale")?3:0)-(archs.includes("early")?2.5:0)-margin*1.1;
+ dur=Math.max(19,Math.min(46,Math.round(dur*10)/10));
+ const finalGold=(wonA?1:-1)*Math.min(19,2.2+margin*3.6+Math.random()*2.5);
+ // gold path: early archetype leads early even in a loss (comeback games)
+ const earlyBias=(ea.arch==="early"?.9:0)-(eb.arch==="early"?.9:0)
+  -(ea.arch==="scale"?.7:0)+(eb.arch==="scale"?.7:0);
+ const pts=[0];[5,10,15,20,25,30].forEach((m,i)=>{const t=m/(dur+4);
+  pts.push(Math.round((finalGold*t*t+earlyBias*(1-t)*2.2+gauss()*.9)*10)/10);});
+ pts.push(Math.round(finalGold*10)/10);
+ const g10=pts[2],g20=pts[4];
+ const wk=Math.round(Math.max(9,Math.min(27,15+margin*3+gauss()*2.5)));
+ const lk=Math.round(Math.max(2,Math.min(19,wk-4-margin*2.4+gauss()*2.5)));
+ const killsA=wonA?wk:lk,killsB=wonA?lk:wk;
+ const obj=(won,base,spread)=>Math.max(0,Math.round(base+(won?spread:-spread*.4)+gauss()));
+ const la=lines(a,b,killsA,killsB,g10,dur,wonA),lb=lines(b,a,killsB,killsA,-g10,dur,!wonA);
+ const all=[...la.map(x=>({...x,team:a})),...lb.map(x=>({...x,team:b}))];
+ const mvp=all.slice().sort((x,y)=>(y.kda+y.dpm/260+gauss()*.3)-(x.kda+x.dpm/260+gauss()*.3))[0];
+ const phase=(label,g)=>({label,leader:g>.4?a:g<-.4?b:null,gold:g});
+ return{winner,loser,wonA,margin,dur,pts,finalGold,killsA,killsB,
+  dragA:obj(wonA,2,1.2),dragB:obj(!wonA,2,1.2),barA:wonA?(Math.random()<.82?1:2):(Math.random()<.25?1:0),
+  barB:!wonA?(Math.random()<.82?1:2):(Math.random()<.25?1:0),
+  towA:wonA?Math.round(7+Math.random()*4):Math.round(Math.random()*5),
+  towB:!wonA?Math.round(7+Math.random()*4):Math.round(Math.random()*5),
+  phases:[phase("Early 0–14",g10),phase("Mid 14–25",g20-g10),phase("Late 25+",finalGold-g20)],
+  linesA:la,linesB:lb,mvp,wp:winProb(a.rating+ea.adj+ctr,b.rating+eb.adj-ctr),
+  notes:[...ea.notes.map(n=>a.name+": "+n),...eb.notes.map(n=>b.name+": "+n)],
+  ctr,ea,eb};}
+//PURE-END
+let stage=0,legacy=0,notes=[],myTeam=null,playoffField=null,ctx=null;
+let lastPick={p:"na",s:"na"},stratHistory=[],contentUsed=false,myStats={},myMvps=0,lastMyArch=null;
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function botTeam(exclude){let y,t,tries=0;
  do{y=rnd(YEARS);t=rnd(DATA[y]);tries++;}
  while(exclude&&exclude.has(t[0]+" "+y)&&tries<40);
  const base=t[1].reduce((s,p)=>s+W[p[1]]*p[2],0);
- return{name:`${t[0]} ${y}`,rating:base+gauss()*.5,me:false,w:0,l:0};}
-function game(a,b){return a.rating+gauss()*1.4>b.rating+gauss()*1.4?a:b;}
-function series(a,b,wins){let aw=0,bw=0;const gs=[];
- while(aw<wins&&bw<wins){const w=game(a,b);gs.push(w===a?"W":"L");w===a?aw++:bw++;}
- return{winner:aw>bw?a:b,score:`${aw}–${bw}`,games:gs.join("")};}
-function esc(s){return s.replace(/&/g,"&amp;");}
-function table(rows){return "<table><tr><th>#</th><th>Team</th><th class=r>W–L</th><th class=r>Rating</th></tr>"+
- rows.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td>${esc(t.name)}</td><td class=r>${t.w}–${t.l}</td><td class=r>${t.rating.toFixed(1)}</td></tr>`).join("")+"</table>";}
-$("simBtn").onclick=()=>{myTeam={name:"Your Team",rating:teamRating(),me:true,w:0,l:0};
- $("draftCard").hidden=true;$("simCard").hidden=false;stage=0;runStage();};
-$("nextBtn").onclick=()=>{stage++;runStage();};
-function runStage(){const T=$("stageTitle"),B=$("stageBody"),N=$("nextBtn");
- if(stage===0){T.textContent="Regular season — round robin (BO1)";
-  const names=new Set(),field=[myTeam];
-  while(field.length<10){const b=botTeam(names);names.add(b.name);field.push(b);}
-  const log=[];
-  for(let i=0;i<field.length;i++)for(let j=i+1;j<field.length;j++){
-   const w=game(field[i],field[j]),l=w===field[i]?field[j]:field[i];w.w++;l.l++;
-   if(field[i].me||field[j].me)log.push(`${esc(w.name)} beat ${esc(l.name)}`);}
-  field.sort((a,b)=>b.w-a.w||b.rating-a.rating);
-  const pos=field.indexOf(myTeam)+1;
-  if(pos===1){legacy+=2;notes.push("Regular season 1st +2");}
-  playoffField=field.slice(0,6).map(t=>({...t,w:0,l:0}));
-  B.innerHTML=table(field)+`<p class="log">${log.join("<br>")}</p>`+
-   `<p><b>You finished ${pos}${["st","nd","rd"][pos-1]||"th"}.</b> ${pos<=6?"Playoffs next (top 6).":"Missed playoffs — Worlds invite still to come."}</p>`;
-  N.textContent="▶ Playoffs";}
- else if(stage===1){T.textContent="Playoffs — BO3, final BO5";
-  if(!playoffField.some(t=>t.me)){B.innerHTML="<p>You missed the playoffs. On to Worlds.</p>";}
-  else{const s=playoffField,log=[];let alive=s.slice();
-   const qf=[[s[2],s[5]],[s[3],s[4]]],sfW=[];
-   qf.forEach(([a,b])=>{const r=series(a,b,2);sfW.push(r.winner);
-    log.push(`QF: <b>${esc(r.winner.name)}</b> beat ${esc(r.winner===a?b.name:a.name)} ${r.score}`);});
-   const semis=[[s[0],sfW[1]],[s[1],sfW[0]]],fin=[];
-   semis.forEach(([a,b])=>{const r=series(a,b,2);fin.push(r.winner);
-    log.push(`SF: <b>${esc(r.winner.name)}</b> beat ${esc(r.winner===a?b.name:a.name)} ${r.score}`);});
-   const f=series(fin[0],fin[1],3),champ=f.winner,ru=champ===fin[0]?fin[1]:fin[0];
-   log.push(`Final: <b>${esc(champ.name)}</b> beat ${esc(ru.name)} ${f.score}`);
-   if(champ.me){legacy+=5;notes.push("Playoff champions +5");}
-   else if(ru.me){legacy+=3;notes.push("Playoff finalists +3");}
-   else if(fin.length&&semis.flat().some(t=>t.me)&&!qf.flat().some(t=>t.me&&sfW.includes(t))){legacy+=2;notes.push("Playoff semifinals +2");}
-   else if(sfW.some(t=>t.me)){legacy+=2;notes.push("Playoff semifinals +2");}
-   B.innerHTML=`<p class="log">${log.join("<br>")}</p>`;}
-  N.textContent="▶ Worlds";}
- else if(stage===2){T.textContent="Worlds — groups, then BO5 knockouts";
-  const names=new Set(),field=[{...myTeam,w:0,l:0}];
-  while(field.length<16){const b=botTeam(names);names.add(b.name);field.push(b);}
-  // snake-ish groups by rating
-  const sorted=field.slice().sort((a,b)=>b.rating-a.rating),groups=[[],[],[],[]];
-  sorted.forEach((t,i)=>groups[i%4].push(t));
-  const log=[];let qfTeams=[];
-  groups.forEach((g,gi)=>{g.forEach(t=>{t.w=0;t.l=0;});
-   for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
-    const w=game(g[i],g[j]),l=w===g[i]?g[j]:g[i];w.w++;l.l++;}
-   g.sort((a,b)=>b.w-a.w||b.rating-a.rating);
-   log.push(`<b>Group ${"ABCD"[gi]}</b>: `+g.map(t=>`${t.me?"<b>":""}${esc(t.name)} ${t.w}–${t.l}${t.me?"</b>":""}`).join(" · "));
-   qfTeams.push(g[0],g[1]);});
-  const meIn=qfTeams.some(t=>t.me);
-  if(!meIn){legacy+=1;notes.push("Worlds groups +1");}
-  let round=qfTeams,roundName="QF";
-  while(round.length>1){const next=[];
-   for(let i=0;i<round.length;i+=2){const a=round[i],b=round[round.length-1-i];
-    if(a===b){next.push(a);continue;}
-    const r=series(a,b,3);next.push(r.winner);
-    log.push(`${roundName}: <b>${esc(r.winner.name)}</b> beat ${esc(r.winner===a?b.name:a.name)} ${r.score}`);}
-   if(roundName==="QF"&&meIn&&!next.some(t=>t.me)){legacy+=3;notes.push("Worlds quarterfinals +3");}
-   if(roundName==="SF"&&meIn&&!next.some(t=>t.me)){legacy+=5;notes.push("Worlds semifinals +5");}
-   round=next;roundName=round.length===2?"Final":"SF";}
-  const champ=round[0];
-  if(champ.me){legacy+=10;notes.push("🏆 Worlds champions +10");}
-  else if(meIn&&roundName==="Final"){}
-  // finalist check: lost the final
-  if(meIn&&!champ.me&&log.some(l=>l.startsWith("Final:")&&l.includes("Your Team"))){
-   // only if we were the loser, not already counted SF
-   if(!notes.some(n=>n.includes("semifinals"))){legacy+=7;notes.push("Worlds finalists +7");}}
-  B.innerHTML=`<p class="log">${log.join("<br>")}</p><p><b>World champions: ${esc(champ.name)}</b></p>`;
-  N.textContent="▶ Final graphic";}
- else{$("simCard").hidden=true;
-  const roster=ROLES.map(r=>{const p=slots[r];
-   return `${RL[r]}: <b>${p.name}</b> (${p.team} ${p.year}, eff ${eff(p,r).toFixed(1)})`;}).join("<br>");
-  $("finalBox").innerHTML=`<div class="final"><div class="big">League Era Ball</div>
-   <p>Team rating ${teamRating().toFixed(1)}</p><p class="log">${roster}</p>
-   <p>${notes.join(" · ")||"No legacy earned"}</p>
-   <div class="legacy">Legacy: ${legacy} pts</div>
-   <button class="btn" style="margin-top:14px" onclick="location.reload()">↻ Play again</button></div>`;
-  window.scrollTo(0,0);return;}
+ return{name:`${t[0]} ${y}`,rating:Math.min(89,base+(window.__diff||0))+gauss()*.5,me:false,w:0,l:0,form:[],
+  players:t[1].map(p=>({name:p[0],role:p[1],rating:p[2]}))};}
+function botPick(team){if(!$("setStrat").checked)return{p:"na",s:"na"};
+ const diff=window.__diff||0;let pool=["invade","early","scale","protect","teamfight","pick","split","swap","ban","pocket"];
+ // Hard/Elite bots scout your last archetype and counter it
+ if(diff>=.4&&lastMyArch&&Math.random()<.55){
+  const counters=Object.keys(STRATS).filter(k=>(BEATS[STRATS[k].arch]||[]).includes(lastMyArch));
+  if(counters.length)pool=counters;}
+ if(Math.random()<.06)pool=["coin"];
+ const p=rnd(pool);let s="na";
+ if(diff>=.8&&Math.random()<.45){const opts=pool.filter(k=>k!==p&&!isBanned(p,k));if(opts.length)s=rnd(opts);}
+ return{p,s};}
+const stratBadge=p=>!p||p.p==="na"?"Steady":STRATS[p.p].i+" "+STRATS[p.p].n+
+ (p.s&&p.s!=="na"?" + "+STRATS[p.s].i+" "+STRATS[p.s].n:"");
+const dualAllowed=()=>$("setDual").checked||!!(typeof owned!=="undefined"&&owned.dual);
+const advOn=()=>$("setAdv").checked;
+function formStr(t){const f=(t.form||[]).slice(-5);if(!f.length)return"—";
+ let streak=0;for(let i=f.length-1;i>=0;i--){if(f[i]===f[f.length-1])streak++;else break;}
+ return f.map(x=>x==="W"?"🟢":"🔴").join("")+` (${f[f.length-1]}${streak})`;}
+function recordMine(d,mineIsA){const myLines=mineIsA?d.linesA:d.linesB;
+ myLines.forEach(x=>{const s=myStats[x.role]||(myStats[x.role]={name:x.name,g:0,k:0,d:0,a:0,dpm:0,gd:0,kp:0,vis:0,champs:{}});
+  s.name=x.name;s.g++;s.k+=x.k;s.d+=x.d;s.a+=x.a;s.dpm+=x.dpm;s.gd+=x.gd10;s.kp+=x.kp;s.vis+=x.vis;
+  s.champs[x.champ]=(s.champs[x.champ]||0)+1;});
+ if(d.mvp.team.me)myMvps++;}
+function playGame(a,b){const d=gameDetail(a,b,stage);
+ a.form=a.form||[];b.form=b.form||[];
+ a.form.push(d.wonA?"W":"L");b.form.push(d.wonA?"L":"W");
+ if(a.me)recordMine(d,true);else if(b.me)recordMine(d,false);
+ return d;}
+function playSeries(a,b,wins){let aw=0,bw=0;const games=[];
+ while(aw<wins&&bw<wins){const d=playGame(a,b);games.push(d);d.wonA?aw++:bw++;}
+ return{winner:aw>bw?a:b,loser:aw>bw?b:a,score:`${aw}–${bw}`,aw,bw,games,a,b};}
+function table(rows){return "<table><tr><th>#</th><th>Team</th><th>Form</th><th class=r>W–L</th><th class=r>Rating</th></tr>"+
+ rows.map((t,i)=>`<tr class="${t.me?"me":""}"><td>${i+1}</td><td>${esc(t.name)}</td><td>${formStr(t)}</td><td class=r>${t.w}–${t.l}</td><td class=r>${t.rating.toFixed(1)}</td></tr>`).join("")+"</table>";}
+function matchupHTML(opp){if(!opp)return"";
+ const rows=ROLES.map(r=>{const p=slots[r],o=(opp.players||[]).find(x=>x.role===r);
+  if(!p||!o)return"";const diff=eff(p,r)-o.rating;
+  const edge=diff>=1.5?'<span class="good">▲ edge</span>':diff<=-1.5?'<span class="pen">▼ behind</span>':"even";
+  return`<tr><td>${RL[r]}</td><td><b>${esc(p.name)}</b> ${eff(p,r).toFixed(1)}<br><span class="hint">${champOf({name:p.name,role:r})}</span></td>
+   <td class="r">${diff>=0?"+":""}${diff.toFixed(1)}<br>${edge}</td>
+   <td class="r"><b>${esc(o.name)}</b> ${o.rating}<br><span class="hint">${champOf(o)}</span></td></tr>`;}).join("");
+ const mine=ROLES.reduce((s,r)=>s+W[r]*eff(slots[r],r),0);
+ return`<h3 style="margin:10px 0 4px">⚔ Role matchups vs ${esc(opp.name)} <span class="hint">(${opp.rating.toFixed(1)} · form ${formStr(opp)} · they run ${stratBadge(opp._strat)})</span></h3>
+ <div class="scrollx"><table><tr><th>Role</th><th>You</th><th class=r>Δ</th><th class=r>Them</th></tr>${rows}</table></div>
+ <p class="hint">Win probability on ratings alone: <b>${Math.round(winProb(mine,opp.rating)*100)}%</b> · your form ${formStr(myTeam)}</p>`;}
+function pickerHTML(opp){if(!$("setStrat").checked)
+  return`<p class="hint">Strategies are off (Menu). Steady vs ${opp?stratBadge(opp._strat):"—"}.</p>`;
+ const opts=sel=>Object.entries(STRATS).map(([k,s])=>
+  `<option value="${k}" ${k===sel?"selected":""}>${s.i} ${s.n}</option>`).join("");
+ const dual=dualAllowed();
+ return`<div class="picker"><h3 style="margin:10px 0 4px">🎯 Your strategy ${opp?"vs "+esc(opp.name):"this stage"}</h3>
+ <div class="row"><label class="picklab">Primary<select id="pickP">${opts(lastPick.p)}</select></label>
+ <label class="picklab">Secondary ${dual?"(dual, 60%)":"🔒"}<select id="pickS" ${dual?"":"disabled"}>${opts(dual?lastPick.s:"na")}</select></label></div>
+ <p class="hint" id="pickNote"></p>
+ ${dual?"":'<p class="hint">Dual locked: enable <b>Dual strategies</b> in Menu (Advanced preset) or buy <b>Dual Licence</b> in the career shop.</p>'}
+ </div>`;}
+function wirePicker(opp){const P=$("pickP"),S=$("pickS");if(!P)return;
+ const upd=()=>{const p=P.value,s=S?S.value:"na",n=$("pickNote");if(!n)return;
+  let t=`${STRATS[p].b}`+(s!=="na"?` + ${STRATS[s].b}`:"");
+  if(isBanned(p,s))t=`🚫 Banned pair: ${STRATS[p].n} + ${STRATS[s].n} can't be combined. Pick another.`;
+  else if(hasSynergy(p,s))t+=" ✨ Synergy pair: +0.15.";
+  if(opp&&opp._strat){const c=counterAdj(STRATS[p].arch,STRATS[opp._strat.p].arch,{p,s},opp._strat);
+   t+=c>0?" Counter edge vs their comp (+0.28).":c<0?" Their comp counters yours (−0.28) — ban or switch.":" No comp counter either way.";}
+  n.textContent=t;n.style.color=isBanned(p,s)?"var(--bad)":"";};
+ P.onchange=upd;if(S)S.onchange=upd;upd();}
+function readPick(){if(!$("setStrat").checked)return{p:"na",s:"na"};
+ const P=$("pickP");if(!P)return{...lastPick};
+ const pick={p:P.value,s:$("pickS")?$("pickS").value:"na"};
+ if(isBanned(pick.p,pick.s))return null;
+ lastPick=pick;lastMyArch=STRATS[pick.p].arch;
+ if(pick.p==="content"||pick.s==="content")contentUsed=true;
+ stratHistory.push(stratBadge(pick));return pick;}
+function goldSVG(d,a,b){const w=320,h=90,max=Math.max(6,...d.pts.map(Math.abs))*1.15;
+ const X=i=>8+i*(w-16)/(d.pts.length-1),Y=g=>h/2-g/max*(h/2-8);
+ const line=d.pts.map((g,i)=>`${X(i).toFixed(0)},${Y(g).toFixed(0)}`).join(" ");
+ const last=d.pts[d.pts.length-1];
+ return`<svg class="goldsvg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gold difference graph">
+ <line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="#4a3780"/>
+ <polyline points="${line}" fill="none" stroke="${d.wonA?"#57d977":"#ff7a7a"}" stroke-width="2.5"/>
+ ${d.pts.map((g,i)=>`<circle cx="${X(i)}" cy="${Y(g)}" r="2.5" fill="#f5c542"/>`).join("")}
+ <text x="8" y="12" fill="#b7a9dd" font-size="10">${esc(a.name)} gold</text>
+ <text x="${w-8}" y="${h-4}" fill="#f5c542" font-size="11" text-anchor="end">${last>=0?"+":""}${last.toFixed(1)}k</text></svg>`;}
+function statTable(lines,title){return`<p class="hint" style="margin:6px 0 2px"><b>${esc(title)}</b></p>
+ <div class="scrollx"><table class="stats"><tr><th>Player</th><th>Champ</th><th class=r>K/D/A</th><th class=r>KDA</th><th class=r>DPM</th><th class=r>Dmg</th><th class=r>GD@10</th><th class=r>KP</th><th class=r>Vis</th></tr>
+ ${lines.map(x=>`<tr><td>${RL[x.role][0]} <b>${esc(x.name)}</b></td><td>${esc(x.champ)}</td>
+ <td class=r>${x.k}/${x.d}/${x.a}</td><td class=r>${x.kda.toFixed(1)}</td><td class=r>${x.dpm}</td>
+ <td class=r>${x.dmg}k</td><td class=r>${x.gd10>=0?"+":""}${x.gd10}</td><td class=r>${x.kp}%</td><td class=r>${x.vis}</td></tr>`).join("")}</table></div>`;}
+function gameCard(d,a,b,label){const mine=a.me||b.me;
+ const head=`${label} ${mine?(d.winner.me?"✅ W":"❌ L"):""} <b>${esc(d.winner.name)}</b> beat ${esc(d.loser.name)} · ${d.dur.toFixed(0)} min · MVP ${esc(d.mvp.name)} (${esc(d.mvp.champ)}, ${d.mvp.k}/${d.mvp.d}/${d.mvp.a})`;
+ if(!advOn())return`<p class="log">${head}</p>`;
+ const ph=d.phases.map(p=>`<div class="phase"><b>${p.label}</b><br>${p.leader?esc(p.leader.name):"Even"}<br><span class="hint">${p.gold>=0?"+":""}${p.gold.toFixed(1)}k swing</span></div>`).join("");
+ return`<details class="gcard" ${mine?"":""}><summary>${head}</summary>
+ <p class="hint">Pre-game win prob ${esc(a.name)} ${Math.round(d.wp*100)}% · ${stratBadge(a._strat)} vs ${stratBadge(b._strat)}${d.ctr?` · comp counter ${d.ctr>0?"+":""}${d.ctr.toFixed(2)} to ${esc(a.name)}`:""}</p>
+ <div class="phases">${ph}</div>${goldSVG(d,a,b)}
+ <p class="log">Kills ${d.killsA}–${d.killsB} · 🐉 Dragons ${d.dragA}–${d.dragB} · 🟣 Barons ${d.barA}–${d.barB} · 🏰 Towers ${d.towA}–${d.towB}</p>
+ ${d.notes.length?`<p class="hint">${d.notes.map(esc).join(" · ")}</p>`:""}
+ ${statTable(d.linesA,a.name)}${statTable(d.linesB,b.name)}</details>`;}
+function seriesHTML(r,label){const seq=r.games.map(d=>d.winner===r.a?"W":"L");
+ const mom=r.aw===r.bw?"dead even":(seq[seq.length-1]==="W"=== (r.winner===r.a)?"closed it out":"momentum swung late");
+ return`<div class="series"><p class="log">${label}: <b>${esc(r.winner.name)}</b> beat ${esc(r.loser.name)} ${r.score}
+ <span class="hint">${stratBadge(r.a._strat)} vs ${stratBadge(r.b._strat)} · momentum ${seq.join("→")} (${mom})</span></p>
+ ${(r.a.me||r.b.me)?r.games.map((d,i)=>gameCard(d,r.a,r.b,"Game "+(i+1))).join(""):""}</div>`;}
+function myFormHTML(){const rows=ROLES.map(r=>{const s=myStats[r];if(!s)return"";
+ const champ=Object.entries(s.champs).sort((x,y)=>y[1]-x[1])[0];
+ return`<tr><td>${RL[r]}</td><td><b>${esc(s.name)}</b></td><td>${champ?esc(champ[0]):"—"}</td>
+ <td class=r>${s.g}</td><td class=r>${((s.k+s.a)/Math.max(1,s.d)).toFixed(2)}</td>
+ <td class=r>${Math.round(s.dpm/s.g)}</td><td class=r>${s.gd>=0?"+":""}${Math.round(s.gd/s.g)}</td>
+ <td class=r>${Math.round(s.kp/s.g)}%</td><td class=r>${Math.round(s.vis/s.g)}</td></tr>`;}).join("");
+ if(!rows)return"";
+ return`<h3 style="margin:12px 0 4px">📊 Your players so far <span class="hint">(form ${formStr(myTeam)} · MVPs ${myMvps})</span></h3>
+ <div class="scrollx"><table class="stats"><tr><th>Role</th><th>Player</th><th>Signature</th><th class=r>G</th><th class=r>KDA</th><th class=r>DPM</th><th class=r>GD@10</th><th class=r>KP</th><th class=r>Vis</th></tr>${rows}</table></div>`;}
+function showDraw(title,bodyHTML,opp,btnText,onPlay){$("stageTitle").textContent=title;
+ if(window.__applyStrat)window.__applyStrat(stage);
+ $("stageBody").innerHTML=bodyHTML+(opp?matchupHTML(opp)+pickerHTML(opp):"");
+ wirePicker(opp);const N=$("nextBtn");N.textContent=btnText;
+ N.onclick=()=>{if(!opp){onPlay(lastPick);return;}
+  const pick=readPick();if(!pick){wirePicker(opp);return;}
+  myTeam._strat=pick;onPlay(pick);};window.scrollTo(0,0);}
+function showResults(title,html,btnText,onNext){$("stageTitle").textContent=title;
+ $("stageBody").innerHTML=html;const N=$("nextBtn");N.textContent=btnText;
+ N.onclick=onNext;window.scrollTo(0,0);}
+$("simBtn").onclick=()=>{myTeam={name:"Your Team",rating:teamRating(),me:true,w:0,l:0,form:[],
+  players:ROLES.map(r=>({name:slots[r].name,role:r,rating:eff(slots[r],r)}))};
+ lastPick={p:$("stratSel").value||"na",s:"na"};stratHistory=[];contentUsed=false;
+ myStats={};myMvps=0;lastMyArch=null;legacy=0;notes=[];
+ $("draftCard").hidden=true;$("simCard").hidden=false;stage=0;drawRegular();};
+window.__resetRun=()=>{myStats={};myMvps=0;stratHistory=[];contentUsed=false;lastMyArch=null;ctx=null;};
+// ---- regular season: per-stage draw ----
+function drawRegular(){const names=new Set(),field=[myTeam];
+ while(field.length<10){const b=botTeam(names);names.add(b.name);b._strat=botPick(b);field.push(b);}
+ ctx={field};
+ const fixtures=field.slice(1).map(t=>`<tr><td>${esc(t.name)}</td><td class=r>${t.rating.toFixed(1)}</td><td>${stratBadge(t._strat)}</td></tr>`).join("");
+ const top=field.slice(1).sort((a,b)=>b.rating-a.rating)[0];
+ showDraw("Regular season — draw (BO1 round robin)",
+  `<p class="hint">Your 9 fixtures and each bot's strategy for this stage. Pick yours below; it applies all stage. Matchups shown vs the strongest opponent.</p>
+   <div class="scrollx"><table><tr><th>Opponent</th><th class=r>Rating</th><th>Their strategy</th></tr>${fixtures}</table></div>`,
+  top,"▶ Play regular season",()=>playRegular());}
+function playRegular(){const field=ctx.field,log=[],cards=[];
+ for(let i=0;i<field.length;i++)for(let j=i+1;j<field.length;j++){
+  const a=field[i],b=field[j],d=playGame(a,b),l=d.wonA?b:a;d.winner.w++;l.l++;
+  if(a.me||b.me){log.push(`${esc(d.winner.name)} beat ${esc(l.name)} <span class="hint">(${stratBadge(a._strat)} vs ${stratBadge(b._strat)})</span>`);
+   cards.push(gameCard(d,a,b,"vs "+esc((a.me?b:a).name)));}}
+ field.sort((a,b)=>b.w-a.w||b.rating-a.rating);
+ const pos=field.indexOf(myTeam)+1;
+ if(pos===1){legacy+=2;notes.push("Regular season 1st +2");}
+ playoffField=field.slice(0,6).map(t=>({...t,w:0,l:0}));
+ showResults("Regular season — results",
+  table(field)+`<p class="log">${log.join("<br>")}</p>`+cards.join("")+
+  `<p><b>You finished ${pos}${["st","nd","rd"][pos-1]||"th"}.</b> ${pos<=6?"Playoffs next (top 6).":"Missed playoffs — Worlds invite still to come."}</p>`+myFormHTML(),
+  "▶ Playoffs draw",()=>{stage=1;startPlayoffs();});}
+// ---- generic knockout: per-series draw before each of your series ----
+function knockout(cfg){ // cfg:{title,rounds:[{name,pairs,wins}],pairNext(winners,roundIdx),onDone(champ,myRound)}
+ let roundIdx=0,myRound=null,log=[];
+ function myPair(pairs){return pairs.find(([a,b])=>a.me||b.me);}
+ function step(pairs){const round=cfg.rounds[roundIdx];
+  pairs.forEach(([a,b])=>{[a,b].forEach(t=>{if(!t.me)t._strat=botPick(t);});});
+  const mp=myPair(pairs);
+  const bracket=pairs.map(([a,b])=>`<tr class="${a.me||b.me?"me":""}"><td>${esc(a.name)} (${a.rating.toFixed(1)})</td><td>vs</td><td>${esc(b.name)} (${b.rating.toFixed(1)})</td><td class="hint">${a.me||b.me?"":stratBadge(a._strat)+" / "+stratBadge(b._strat)}</td></tr>`).join("");
+  const body=`<div class="scrollx"><table>${bracket}</table></div>`+
+   (log.length?`<p class="log">${log.join("<br>")}</p>`:"")+
+   (mp?"":`<p class="hint">You're not in this round${roundIdx===0&&cfg.byeNote?" ("+cfg.byeNote+")":""} — sim it to see who advances.</p>`);
+  const opp=mp?(mp[0].me?mp[1]:mp[0]):null;
+  if(mp)myRound=round.name;
+  showDraw(`${cfg.title} ${round.name} — draw (BO${round.wins*2-1})`,body,opp,
+   mp?`▶ Play ${round.name} series`:`▶ Sim ${round.name}`,
+   ()=>playRound(pairs));}
+ function playRound(pairs){const round=cfg.rounds[roundIdx],winners=[],html=[];
+  // your series first so its cards lead
+  const ordered=pairs.map((pr,i)=>[pr,i]).sort((x,y)=>((y[0][0].me||y[0][1].me)?1:0)-((x[0][0].me||x[0][1].me)?1:0));
+  ordered.forEach(([[a,b],idx])=>{const r=playSeries(a,b,round.wins);winners[idx]=r.winner;
+   log.push(`${round.name}: <b>${esc(r.winner.name)}</b> beat ${esc(r.loser.name)} ${r.score}`);
+   html.push(seriesHTML(r,round.name));});
+  const alive=winners;
+  if(roundIdx===cfg.rounds.length-1){const champ=alive[0];
+   showResults(`${cfg.title} — ${round.name} results`,html.join("")+
+    `<p><b>${cfg.title} champions: ${esc(champ.name)}</b></p>`+myFormHTML(),
+    cfg.nextLabel,()=>cfg.onDone(champ,myRound));return;}
+  const nextPairs=cfg.pairNext(alive,roundIdx);
+  showResults(`${cfg.title} — ${round.name} results`,html.join("")+myFormHTML(),
+   `▶ ${cfg.rounds[roundIdx+1].name} draw`,()=>{roundIdx++;step(nextPairs);});}
+ step(cfg.rounds[0].pairs);}
+const seedPairs=teams=>{const p=[];for(let i=0;i<teams.length/2;i++)p.push([teams[i],teams[teams.length-1-i]]);return p;};
+function startPlayoffs(){stage=1;
+ if(!playoffField.some(t=>t.me)){
+  showResults("Playoffs","<p>You missed the playoffs. On to "+(window.__ext?"MSI":"Worlds")+".</p>",
+   window.__ext?"▶ MSI draw":"▶ Worlds draw",()=>window.__ext?startMSI():startWorlds());return;}
+ const s=playoffField;
+ knockout({title:"Playoffs",byeNote:"top-2 bye",nextLabel:window.__ext?"▶ MSI draw":"▶ Worlds draw",
+  rounds:[{name:"QF",wins:2,pairs:[[s[2],s[5]],[s[3],s[4]]]},
+          {name:"SF",wins:2,pairs:null},{name:"Final",wins:3,pairs:null}],
+  pairNext:(w,i)=>i===0?[[s[0],w[1]],[s[1],w[0]]]:[[w[0],w[1]]],
+  onDone:(champ,myRound)=>{if(champ.me){legacy+=5;notes.push("Playoff champions +5");}
+   else if(myRound==="Final"){legacy+=3;notes.push("Playoff finalists +3");}
+   else if(myRound==="SF"){legacy+=2;notes.push("Playoff semifinals +2");}
+   window.__ext?startMSI():startWorlds();}});}
+function startMSI(){stage=2;const names=new Set(),field=[{...myTeam,w:0,l:0}];
+ myTeam=field[0];
+ while(field.length<8){const b=botTeam(names);names.add(b.name);field.push(b);}
+ field.sort((a,b)=>b.rating-a.rating);
+ knockout({title:"MSI",nextLabel:"▶ Worlds draw",
+  rounds:[{name:"QF",wins:3,pairs:seedPairs(field)},{name:"SF",wins:3,pairs:null},{name:"Final",wins:3,pairs:null}],
+  pairNext:w=>w.length===4?seedPairs(w):[[w[0],w[1]]],
+  onDone:champ=>{if(champ.me){legacy+=5;notes.push("MSI champions +5");}startWorlds();}});}
+function startWorlds(){stage=window.__ext?3:2;
+ const names=new Set(),field=[{...myTeam,w:0,l:0}];myTeam=field[0];
+ while(field.length<16){const b=botTeam(names);names.add(b.name);field.push(b);}
+ const sorted=field.slice().sort((a,b)=>b.rating-a.rating),groups=[[],[],[],[]];
+ sorted.forEach((t,i)=>groups[i%4].push(t));
+ const myGroup=groups.find(g=>g.some(t=>t.me));
+ myGroup.filter(t=>!t.me).forEach(t=>t._strat=botPick(t));
+ const opp=myGroup.filter(t=>!t.me).sort((a,b)=>b.rating-a.rating)[0];
+ const ghtml=groups.map((g,gi)=>`<p class="log"><b>Group ${"ABCD"[gi]}</b>: `+
+  g.map(t=>`${t.me?"<b>":""}${esc(t.name)} ${t.rating.toFixed(1)}${t.me?"</b>":""}`).join(" · ")+"</p>").join("");
+ showDraw("Worlds groups — draw (BO1)",ghtml+
+  `<p class="hint">Top 2 per group reach BO5 knockouts, where you re-pick strategy every series.</p>`,
+  opp,"▶ Play groups",()=>{
+   const log=[],cards=[];let qfTeams=[];
+   groups.forEach((g,gi)=>{g.forEach(t=>{t.w=0;t.l=0;if(!t.me&&!t._strat)t._strat=botPick(t);});
+    for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
+     const a=g[i],b=g[j],d=playGame(a,b),l=d.wonA?b:a;d.winner.w++;l.l++;
+     if(a.me||b.me)cards.push(gameCard(d,a,b,"Group vs "+esc((a.me?b:a).name)));}
+    g.sort((a,b)=>b.w-a.w||b.rating-a.rating);
+    log.push(`<b>Group ${"ABCD"[gi]}</b>: `+g.map(t=>`${t.me?"<b>":""}${esc(t.name)} ${t.w}–${t.l}${t.me?"</b>":""}`).join(" · "));
+    qfTeams.push(g[0],g[1]);});
+   const meIn=qfTeams.some(t=>t.me);
+   if(!meIn){legacy+=1;notes.push("Worlds groups +1");
+    // still sim knockouts for a champion, no picker
+    knockout({title:"Worlds",nextLabel:"▶ Final graphic",
+     rounds:[{name:"QF",wins:3,pairs:seedPairs(qfTeams)},{name:"SF",wins:3,pairs:null},{name:"Final",wins:3,pairs:null}],
+     pairNext:w=>w.length===4?seedPairs(w):[[w[0],w[1]]],
+     onDone:()=>finishSeason()});
+    // prepend group results into first draw screen
+    $("stageBody").insertAdjacentHTML("afterbegin",
+     `<p class="log">${log.join("<br>")}</p>`+cards.join("")+"<p><b>Out in groups.</b></p>"+myFormHTML());
+    return;}
+   showResults("Worlds groups — results",`<p class="log">${log.join("<br>")}</p>`+cards.join("")+
+    "<p><b>You made knockouts.</b></p>"+myFormHTML(),"▶ QF draw",()=>{
+    knockout({title:"Worlds",nextLabel:"▶ Final graphic",
+     rounds:[{name:"QF",wins:3,pairs:seedPairs(qfTeams)},{name:"SF",wins:3,pairs:null},{name:"Final",wins:3,pairs:null}],
+     pairNext:w=>w.length===4?seedPairs(w):[[w[0],w[1]]],
+     onDone:(champ,myRound)=>{if(champ.me){legacy+=10;notes.push("🏆 Worlds champions +10");}
+      else if(myRound==="Final"){legacy+=7;notes.push("Worlds finalists +7");}
+      else if(myRound==="SF"){legacy+=5;notes.push("Worlds semifinals +5");}
+      else if(myRound==="QF"){legacy+=3;notes.push("Worlds quarterfinals +3");}
+      finishSeason();}});});});}
+function finishSeason(){$("simCard").hidden=true;if(window.__finish)window.__finish();
+ const roster=ROLES.map(r=>{const p=slots[r];
+  return `${RL[r]}: <b>${esc(p.name)}</b> (${esc(p.team)} ${p.year}, eff ${eff(p,r).toFixed(1)}, ${champOf({name:p.name,role:r})})`;}).join("<br>");
+ $("finalBox").innerHTML=`<div class="final"><div class="big">League Era Ball</div>
+  <p>Team rating ${teamRating().toFixed(1)} · form ${formStr(myTeam)} · MVPs ${myMvps}</p>
+  <p class="log">${roster}</p>${myFormHTML()}
+  <p class="hint">Strategies used: ${stratHistory.map(esc).join(" → ")||"Steady"}</p>
+  <p>${notes.join(" · ")||"No legacy earned"}</p>
+  <div class="legacy">Legacy: ${legacy} pts</div>
+  <button class="btn" style="margin-top:14px" onclick="location.reload()">↻ Play again</button></div>`;
  window.scrollTo(0,0);}
+
 renderSlots();
+
+// ---- carried-over features ----
+const COACHES=["kkOma","Heart","Score","Mata","BeryL","NoFe","cvMax","KIM","Reapered","Dylan Falco","GrabbZ","Homme"];
+let mode="classic",season=1,bank=0,careerLegacy=0,spent=0,retired=[],owned={},coach=null,finished=false;
+try{const sv=JSON.parse(localStorage.getItem("league-era-ball-save")||"null");if(sv){season=sv.season||1;bank=sv.bank||0;careerLegacy=sv.careerLegacy||0;retired=sv.retired||[];}}catch(e){}
+function save(){try{localStorage.setItem("league-era-ball-save",JSON.stringify({season,bank,careerLegacy,retired}));}catch(e){}}
+function syncSettings(){window.__var=+$("setVar").value;$("varVal").textContent=(+$("setVar").value).toFixed(1);
+ window.__diff=+$("setDiff").value;window.__show=$("setShow").checked;window.__fast=$("setFast").checked;
+ window.__ext=$("setExt").checked;$("stratSel").disabled=!$("setStrat").checked;
+ $("careerInfo").textContent=mode==="career"?`Season ${season} of 5 · Bank ${bank} legacy · Career legacy ${careerLegacy}`:"One season. Shop is career only.";
+ renderShop();renderScores();}
+["setVar","setDiff","setShow","setFast","setExt","setStrat","setCoach","setDual","setAdv"].forEach(id=>$(id).onchange=syncSettings);
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;
+ document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));syncSettings();});
+document.querySelectorAll("#presetSeg button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("#presetSeg button").forEach(x=>x.classList.toggle("on",x===b));
+ const p=b.dataset.preset;$("setStrat").checked=p!=="casual";$("setCoach").checked=p==="advanced";
+ $("setDual").checked=p==="advanced";$("setAdv").checked=p!=="casual";
+ $("setExt").checked=p==="advanced";$("setVar").value=p==="casual"?0.8:1;$("setDiff").value=p==="advanced"?0.4:0;syncSettings();});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+ const el=$(b.dataset.tab);if(el&&!el.hidden)el.scrollIntoView({behavior:"smooth"});});
+const SHOP=[["reel","🎰 Reel Again",4,"+1 respin"],["look","🔭 Second Look",2,"+1 reveal"],
+["trials","🧪 Trials",3,"Reveal all your ratings"],["steroids","💉 Steroids",6,"+1 rating, one player"],
+["wager","🏆 Worlds Wager",5,"+20 if you win Worlds"],["sweep","🎯 Clean Sweep",4,"+12 if you win playoffs + Worlds"],
+["insurance","🛡️ Insurance",3,"+8 if out in Worlds groups"],["doubler","✖️2 Legacy Doubler",10,"Next season legacy ×2 (cap +20)"],
+["cryo","🧊 Cryo Chamber",8,"Revive a random retired player"],
+["dual","🎯 Dual Licence",8,"Unlock secondary strategy this season"]];
+function renderShop(){const box=$("shopBox");if(mode!=="career"){box.innerHTML="";return;}
+ box.innerHTML=`<h3>🛒 Shop — bank ${bank}</h3>`+SHOP.map(([k,n,c,d])=>
+ `<div class="shopitem"><span><b>${n}</b> ${c} · ${d}${owned[k]?" ✓":""}</span><button class="ghost" data-shop="${k}" ${bank<c||owned[k]?"disabled":""}>Buy</button></div>`).join("");
+ box.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>buy(b.dataset.shop));}
+function buy(k){const item=SHOP.find(x=>x[0]===k);if(!item||bank<item[2]||owned[k])return;
+ if(k==="cryo"&&!retired.length){alert("No retired players yet.");return;}
+ bank-=item[2];spent+=item[2];owned[k]=1;
+ if(k==="reel")respins++; if(k==="look")reveals++;
+ if(k==="trials"){window.__trials=true;renderRoster();}
+ if(k==="steroids"){const ps=ROLES.map(r=>slots[r]).filter(Boolean);
+  if(!ps.length){alert("Draft a player first — steroids apply to your lowest-rated player.");bank+=item[2];spent-=item[2];delete owned[k];}
+  else ps.sort((a,b)=>a.rating-b.rating)[0].rating=Math.min(90,ps[0].rating+1);}
+ if(k==="cryo"){const p=retired.splice(Math.floor(Math.random()*retired.length),1)[0];
+  const open=ROLES.find(r=>!slots[r]);if(open&&p){slots[open]=p;taken.add(p.name+p.year);}else if(p)retired.push(p);}
+ save();renderSlots();syncSettings();}
+function renderScores(){let h=[];try{h=JSON.parse(localStorage.getItem("league-era-ball-history")||"[]");}catch(e){}
+ $("scoreBox").innerHTML=h.length?`<h3>🏆 Past games</h3><p class="hint">Best legacy ${Math.max(...h.map(x=>x.legacy))} · ${h.length} games<br>`+
+ h.slice(-5).reverse().map(x=>`${x.date} — ${x.legacy} pts (${x.mode})`).join("<br>")+"</p>":"";}
+window.__applyStrat=function(stage){ // coach only; strategies are picked per series in the draw
+ if($("setCoach").checked){if(!coach)coach={name:rnd(COACHES),skill:1+Math.floor(Math.random()*10)};
+  window.__coachSd=1+(5.5-coach.skill)*0.06;$("coachLine").textContent=`Coach: ${coach.name} (skill ${coach.skill}/10 — steadier if good)`;}
+ else{$("coachLine").textContent="";window.__coachSd=1;}};
+window.__finish=function(){if(finished)return;finished=true;
+ if(owned.wager&&notes.some(n=>n.includes("Worlds champions"))){legacy+=20;notes.push("Worlds Wager +20");}
+ if(owned.sweep&&notes.some(n=>n.includes("Playoff champions"))&&notes.some(n=>n.includes("Worlds champions"))){legacy+=12;notes.push("Clean Sweep +12");}
+ if(owned.insurance&&notes.some(n=>n.includes("Worlds groups"))){legacy+=8;notes.push("Insurance +8");}
+ if(contentUsed){legacy+=1;notes.push("Content game +1");}
+ if(window.__doublerActive){const bonus=Math.min(20,legacy);legacy+=bonus;notes.push(`Doubler +${bonus}`);}
+ if(mode==="career"){bank+=legacy;careerLegacy+=legacy;window.__doublerActive=!!owned.doubler;
+  retired=ROLES.map(r=>slots[r]).filter(Boolean);}
+ let h=[];try{h=JSON.parse(localStorage.getItem("league-era-ball-history")||"[]");}catch(e){}
+ h.push({date:new Date().toISOString().slice(0,10),legacy,mode});localStorage.setItem("league-era-ball-history",JSON.stringify(h.slice(-50)));
+ save();};
+const _sim=$("simBtn").onclick;$("simBtn").onclick=e=>{syncSettings();_sim(e);};
+// career next-season button injected into final box via observer
+new MutationObserver(()=>{const f=$("finalBox");if(mode==="career"&&season<5&&f.innerHTML&&!$("nextSeason")){
+ const b=document.createElement("button");b.className="btn";b.id="nextSeason";b.style.marginTop="8px";
+ b.textContent=`▶ Season ${season+1} (retain up to 3: tick in roster next draft — simplified: top 3 retained)`;
+ b.onclick=()=>{season++;const keep=ROLES.map(r=>slots[r]).filter(Boolean).sort((a,b)=>b.rating-a.rating).slice(0,3);
+  retired=ROLES.map(r=>slots[r]).filter(p=>p&&!keep.includes(p));
+  slots={T:null,J:null,M:null,A:null,S:null};taken.clear();cur=null;sel=null;respins=3;reveals=1;
+  legacy=0;notes=[];stage=0;finished=false;owned={};coach=null;window.__trials=false;if(window.__resetRun)window.__resetRun();
+  keep.forEach(p=>{p.rating=Math.max(70,Math.min(90,p.rating+gauss()));const open=ROLES.find(r=>!slots[r]&&penalty(p,r)===0)||ROLES.find(r=>!slots[r]);if(open){slots[open]=p;taken.add(p.name+p.year);}});
+  $("finalBox").innerHTML="";$("draftCard").hidden=false;$("simCard").hidden=true;save();renderSlots();renderRoster();syncSettings();window.scrollTo(0,0);};
+ f.querySelector(".final")?.appendChild(b);}}).observe($("finalBox"),{childList:true});
+syncSettings();
+
 </script></body></html>
