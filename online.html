@@ -58,7 +58,7 @@ header.nav{background:var(--nav);color:var(--ink);padding:16px 0 14px;border-bot
 .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 #tour{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:0 36px 0 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--pri);cursor:pointer}
 header.nav h1{font-size:clamp(28px,5vw,38px);font-weight:800;display:flex;align-items:center;gap:12px}
-header.nav h1 .eye{content:"";display:block;cursor:pointer;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none}
+header.nav h1 .eye{content:"";display:block;cursor:pointer;width:.9em;height:.9em;aspect-ratio:1/1;min-width:.9em;min-height:0;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none}
 header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .moderow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px}
 .modes{display:inline-flex;gap:4px}
@@ -357,7 +357,7 @@ dialog#shopd .sx{background:none;border:0;color:var(--soft);font-size:20px;line-
 </head>
 <body>
 <header class="nav"><div class="wrap">
-<div class="ttl"><h1><a class="eye" href="index.html" title="Play Era Ball single-player" aria-label="Play Era Ball single-player"></a>WUDC Era Ball Online</h1><span id="tname" hidden></span><select id="tour" aria-label="Tournament" hidden><option value="WUDC">WUDC</option><option value="ABP">ABP</option><option value="EUDC">EUDC</option><option value="HWS">HWS</option><option value="ALL">All Majors</option></select></div>
+<div class="ttl"><h1><button type="button" class="eye" id="modeeye" title="Select mode" aria-label="Select mode"></button>WUDC Era Ball Online</h1><span id="tname" hidden></span><select id="tour" aria-label="Tournament" hidden><option value="WUDC">WUDC</option><option value="ABP">ABP</option><option value="EUDC">EUDC</option><option value="HWS">HWS</option><option value="ALL">All Majors</option></select></div>
 <p id="intro"></p>
 <div class="moderow" hidden><nav class="modes" aria-label="Game mode"><button id="m-classic" aria-pressed="true">Classic mode</button><button id="m-career" aria-pressed="false">Career mode</button></nav><label class="advl"><input type="checkbox" id="adv"> Advanced simulation</label></div>
 </div></header>
@@ -2569,7 +2569,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v71 · 17 Dec";
+const BUILD="v72 · 17 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3084,7 +3084,7 @@ function sbHTML(){
 /* ---- local past-games history (this device, localStorage erb-history, deduped by gid) ---- */
 function histLoad(){
   if(HIST)return HIST;
-  try{const v=JSON.parse(localStorage.getItem("erb-history")||"[]");HIST=Array.isArray(v)?v.filter(r=>r&&r.gid):[];}catch(e){HIST=[];}
+  try{const v=JSON.parse(localStorage.getItem("erb-history")||"[]");HIST=Array.isArray(v)?v.filter(r=>r&&typeof r==="object"&&r.gid).map(r=>({...r,players:(Array.isArray(r.players)?r.players:[]).filter(q=>q&&typeof q==="object"),groups:(Array.isArray(r.groups)?r.groups:[]).filter(x=>x&&typeof x==="object").map(x=>({...x,members:Array.isArray(x.members)?x.members:[]}))})):[];}catch(e){HIST=[];} /* corrupt entries crashed the past-games render */
   return HIST;
 }
 function histSave(){try{localStorage.setItem("erb-history",JSON.stringify(HIST.slice(0,50)));}catch(e){}}
@@ -3829,6 +3829,45 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   });
 }
+</script>
+<style>
+#modemenu{position:fixed;z-index:9999;background:#241733;color:#fff;border:1px solid #8a5cc9;border-radius:14px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.45);min-width:210px;font-family:inherit}
+#modemenu[hidden]{display:none}
+#modemenu .mm-t{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;padding:4px 10px 6px}
+#modemenu a{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:9px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+#modemenu a:hover,#modemenu a:focus{background:#3a2457}
+#modemenu a small{display:block;font-weight:400;font-size:12px;opacity:.7}
+#modemenu .mm-dot{width:18px;height:18px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86)}
+#modemenu .mm-cur{margin-left:auto;color:#c9a7ff}
+#modemenu a.mm-off{opacity:.42;filter:grayscale(.7);cursor:not-allowed;pointer-events:none}
+#modemenu .mm-cur+.mm-offline{margin-left:6px}
+#modemenu .mm-offline{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffb4ab;border:1px solid #8a4a44;border-radius:999px;padding:2px 7px}
+button.eye{border:0;padding:0;aspect-ratio:1/1;flex:none;min-width:0;min-height:0}
+</style>
+<div id="modemenu" role="menu" hidden><div class="mm-t">Select mode</div>
+<a role="menuitem" href="./index.html" data-mode="eraball"><span class="mm-dot"></span><span>Era Ball<small>Draft teams &amp; simulate tournaments</small></span><span class="mm-cur" hidden>✓</span></a>
+<a role="menuitem" href="./online.html" data-mode="online" class="mm-net"><span class="mm-dot"></span><span>Era Ball Online<small>Room-code multiplayer</small></span><span class="mm-cur" hidden>✓</span><span class="mm-offline" hidden>Offline</span></a>
+<a role="menuitem" href="./myplayer.html" data-mode="myplayer"><span class="mm-dot"></span><span>MyPlayer<small>One debater's university career</small></span><span class="mm-cur" hidden>✓</span></a>
+<a role="menuitem" href="./myplayer-online.html" data-mode="mponline" class="mm-net"><span class="mm-dot"></span><span>MyPlayer Online<small>Career mode with friends</small></span><span class="mm-cur" hidden>✓</span><span class="mm-offline" hidden>Offline</span></a></div>
+<script>
+(function(){
+ var p=location.pathname,cur=/myplayer-online\.html$/.test(p)?"mponline":/online\.html$/.test(p)?"online":/myplayer\.html$/.test(p)?"myplayer":"eraball";
+ var menu=document.getElementById("modemenu"),eye=document.getElementById("modeeye");
+ var curEl=menu.querySelector('[data-mode="'+cur+'"] .mm-cur');if(curEl)curEl.hidden=false;
+ var nets=menu.querySelectorAll(".mm-net");
+ function netState(){var off=!navigator.onLine;nets.forEach(function(a){a.classList.toggle("mm-off",off);a.setAttribute("aria-disabled",off?"true":"false");a.tabIndex=off?-1:0;a.querySelector(".mm-offline").hidden=!off;});}
+ netState();addEventListener("online",netState);addEventListener("offline",netState);
+ nets.forEach(function(a){a.addEventListener("click",function(e){if(!navigator.onLine){e.preventDefault();netState();}});});
+ function close(){menu.hidden=true;if(eye)eye.setAttribute("aria-expanded","false");}
+ if(eye){eye.setAttribute("aria-haspopup","menu");eye.setAttribute("aria-expanded","false");
+  eye.addEventListener("click",function(e){e.stopPropagation();
+   if(!menu.hidden){close();return;}netState();
+   var r=eye.getBoundingClientRect();menu.hidden=false;
+   menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+"px";
+   menu.style.top=(r.bottom+8)+"px";eye.setAttribute("aria-expanded","true");});}
+ document.addEventListener("click",function(e){if(!menu.hidden&&!menu.contains(e.target))close();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+})();
 </script>
 </body>
 </html>
