@@ -110,6 +110,7 @@ details.more summary{cursor:pointer;color:var(--pri);font-weight:700;font-size:1
 .count{font-variant-numeric:tabular-nums}
 @keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:none;opacity:1}}.pop{animation:pop .35s ease-out}
 /* reels */
+.tiles{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}.tile{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;font:inherit;color:inherit;cursor:pointer;line-height:1.45}.tile:hover{border-color:var(--pri)}.tile.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}.tile .tier{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px}.tier-steady{color:var(--ok,#2e9e5b)}.tier-gamble{color:var(--warn,#d9930d)}.tier-swing{color:var(--bad,#d64545)}.in-trig{color:#7c4dff;font-weight:700}.in-eff{color:#2e9e5b;font-weight:700}.in-restr{color:#d64545;font-weight:700}
 .reels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .reelc{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center;background:var(--card)}
 .reelc .lbl{font-size:12px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
@@ -222,7 +223,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=44;
+const SAVE_KEY="myplayer-v1", VER=45;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -246,9 +247,9 @@ const clubId=(region,i)=>region+":"+i;
 const clubById=id=>{let m=String(id).match(/^(Europe|Asia):(\d+)$/);return m?{region:m[1],i:+m[2],id:clubId(m[1],+m[2]),club:CLUBS[m[1]][+m[2]]}:null};
 const appPool=()=>["Europe","Asia"].flatMap(region=>CLUBS[region].map((club,i)=>({region,i,club,id:clubId(region,i)})));
 const PRESETS={
- Casual:{numbers:false,fast:true,adv:false,var:1,strat:false,judges:false,riv:false,teamDiff:false,chem:false},
- Default:{numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:false,teamDiff:false,chem:true},
- Advanced:{numbers:true,fast:false,adv:true,var:1.5,strat:true,judges:true,riv:true,teamDiff:true,chem:true}};
+ Casual:{numbers:false,fast:true,adv:false,var:1,strat:false,judges:false,riv:false,teamDiff:false,chem:false,innate:true},
+ Default:{numbers:false,fast:false,adv:true,var:1,strat:true,judges:true,riv:false,teamDiff:false,chem:true,innate:true},
+ Advanced:{numbers:true,fast:false,adv:true,var:1.5,strat:true,judges:true,riv:true,teamDiff:true,chem:true,innate:true}};
 const DEFSET={theme:"system",...PRESETS.Default};
 function presetName(S){for(const n in PRESETS)if(Object.entries(PRESETS[n]).every(([k,v])=>S[k]==v))return n;return "Custom"}
 
@@ -387,7 +388,7 @@ function normalizeSave(){
  G.trainCounts=obj(G.trainCounts);for(const k in G.trainCounts)G.trainCounts[k]=Math.max(0,Math.round(num(G.trainCounts[k],0)));
  G.event=G.event&&typeof G.event==="object"&&G.event.type?{type:String(G.event.type),phase:String(G.event.phase||""),then:G.event.then?String(G.event.then):null,
   a:String(G.event.a||""),b:String(G.event.b||""),major:String(G.event.major||""),partner:G.event.partner?String(G.event.partner):null,
-  title:String(G.event.title||"Event"),body:String(G.event.body||""),choices:arr(G.event.choices).map(String).slice(0,3)}:null;
+  title:String(G.event.title||"Event"),body:String(G.event.body||""),choices:arr(G.event.choices).map(String).slice(0,3),hints:arr(G.event.hints).map(String).slice(0,3),tiers:arr(G.event.tiers).map(String).slice(0,3),timing:String(G.event.timing||"")}:null;
  if(G.event&&!G.event.choices.length)G.event=null;
  G.eventResult=G.eventResult&&typeof G.eventResult==="object"?{title:String(G.eventResult.title||""),out:String(G.eventResult.out||"")}:null;
  G.evFlags=obj(G.evFlags);G.evSeen=obj(G.evSeen);G.dating=G.dating?String(G.dating):null;
@@ -408,9 +409,23 @@ function normalizeSave(){
   return{year:num(a.year,G.year)+(oldV<41&&(ev==="Worlds"||ev==="Euros"||ev==="HWS Round Robin"||ev==="Vienna IV")?1:0),event:ev,kind,label:String(a.label),detail:String(a.detail||""),partner:String(a.partner||"")}});
  [...G.prep,...G.majors].forEach(r=>{if(r&&!r.skipped&&!r.blocked&&r.finish)recordAccolades(r)});G.titles.forEach(t=>{let m=t.match(/^(.*) (\d{4})$/);if(m)addAccolade({year:+m[2],event:m[1],kind:"major",label:"Champions",detail:""})});
  G.seasonStart=obj(G.seasonStart);for(const k of["avg","pot","legacy"])G.seasonStart[k]=num(G.seasonStart[k],k==="legacy"?0:G[k]);G.peak=num(G.peak,G.avg);
+ {const normInnate=x=>{if(!x||typeof x!=="object")return null;
+    let trig=arr(x.trig).filter(t=>IN_TRIG[t]).slice(0,2);
+    let eff=arr(x.eff).filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:clamp(num(e.mag,0),0,.4)}));
+    if(!trig.length||!eff.length)return null;
+    let restr=x.restr&&IN_RESTR[x.restr.id]?{id:x.restr.id,mag:clamp(num(x.restr.mag,.1),0,.3)}:null;
+    return{name:String(x.name||"").slice(0,40),trig,eff,restr,edits:Math.max(0,Math.round(num(x.edits,0)))}};
+   G.innate=normInnate(G.innate);
+   G.innateOffers=arr(G.innateOffers).map(normInnate).filter(Boolean).slice(0,3);
+   if(G.phase==="career"&&!G.innate&&!G.innateOffers.length)G.innateOffers=innateOffers("legacy|"+G.name+"|"+G.startYear);
+   G.innateEdit=G.innateEdit&&G.innate&&Array.isArray(G.innateEdit.offers)?{reason:String(G.innateEdit.reason||"Breakpoint"),
+     offers:G.innateEdit.offers.slice(0,3).map(o=>({kind:String(o.kind||""),label:String(o.label||""),skill:normInnate(o.skill)})).filter(o=>o.skill)}:null;
+   if(G.innateEdit&&!G.innateEdit.offers.length)G.innateEdit=null;
+   G.innateRespins=clamp(Math.round(num(G.innateRespins,RESPINS[G.diff])),0,999);
+   G.bpSeen=obj(G.bpSeen);G.swingUsed=Math.max(0,Math.round(num(G.swingUsed,0)))}
  G.set={...DEFSET,...obj(G.set)};for(const k in G.set)if(!(k in DEFSET))delete G.set[k];
  if(!["system","light","dark"].includes(G.set.theme))G.set.theme="system";
- for(const k of["numbers","fast","adv","strat","judges","riv","teamDiff","chem"])G.set[k]=!!G.set[k];
+ for(const k of["numbers","fast","adv","strat","judges","riv","teamDiff","chem","innate"])G.set[k]=k==="innate"?G.set[k]!==false:!!G.set[k];
  G.set.var=[1,1.5,2].includes(+G.set.var)?+G.set.var:1;
  /* Live tournament: default/repair nested arrays; drop it only if the
     essential field (teams/rooms/partner/format/phase) is unusable. */
@@ -460,8 +475,8 @@ function newGame(){
   style:pick(["Matter","Manner","Balanced"]),pos:pick(["Opening","Closing","Flexible"]),temp:pick(["Consistent","Volatile"]),
   apps:[],offers:[],club:null,clubName:null,avg:0,pot:0,potU:1.8,potA:rnd(),form:0,burnout:0,ap:3,coach:null,roster:[],rel:{},history:[],legacy:0,
   elig:{worlds:0,region:0},degreeDone:false,masters:false,mastersYear:false,finalScore:null,clubsHistory:[],stage:"train1",log:[],prep:[],prepChoice:"ask",ill:false,trials:null,teams:{region:null,worlds:null},
-  failureChoices:{},majors:[],hws:{done:false,declined:false},hwsPool:[],preMajor:{done:{},key:null},live:null,set,prove:0,retired:false,prefs:{region:{want:[],avoid:null},worlds:{want:[],avoid:null}},going:{region:null,worlds:null},offers4:[],trainLog:[],trainWithCounts:{},lectureCount:0,ask:null,h2h:{},partners:{},titles:[],accolades:[],runs:{},recap:null,seasonStart:{},peak:0};
- G.avg=effAttrs().base;G.pot=effAttrs().ceil;tab="season";save();render()}
+  failureChoices:{},majors:[],hws:{done:false,declined:false},hwsPool:[],preMajor:{done:{},key:null},live:null,set,prove:0,retired:false,prefs:{region:{want:[],avoid:null},worlds:{want:[],avoid:null}},going:{region:null,worlds:null},offers4:[],trainLog:[],trainWithCounts:{},lectureCount:0,ask:null,h2h:{},partners:{},titles:[],accolades:[],runs:{},recap:null,seasonStart:{},peak:0,innate:null,innateOffers:[],innateEdit:null,innateRespins:RESPINS[d],bpSeen:{},swingUsed:0,evFlags:{},evSeen:{}};
+ G.avg=effAttrs().base;G.pot=effAttrs().ceil;G.innateOffers=innateOffers("create|"+Date.now());tab="season";save();render()}
 
 /* ---------- club & people ---------- */
 function baseline(club){return r1(70.5+(club[1]-76)*1.65)}
@@ -668,6 +683,143 @@ function doTrain(id){
 }
 
 
+
+/* ---------- innate skill: one sentence, grown by edits ----------
+   "When [when], you get [effect] — but [restriction]." Creation offers
+   three complete sentences; breakpoints offer three edits (add/swap a
+   when, add/swap an effect, strengthen, soften). Max 2 whens, 2 effects,
+   1 restriction, so it always stays one readable sentence. */
+const IN_TRIG={
+ closing:["you're on closing bench",.5],opening:["you're on opening bench",.5],
+ outround:["you're in an outround",.13],bubble:["it's the last prelim and you're on the bubble",.11],
+ after4:["your team took a 4th last round",.25],after1:["your team took a 1st last round",.25],
+ rival:["there's a rival team in the room",.25],weaker:["your partner is weaker than you",.4],
+ stronger:["your partner is stronger than you",.4],major:["you're at a major",.45],
+ prep:["you're at a prep IV",.35],cooked:["you're ill or cooked",.2],
+ r1:["it's round 1 of a comp",.14],finalprelim:["it's the final prelim round",.14]};
+const IN_EFF={
+ speaks:m=>`your speaks get +${m}`,partner:m=>`your partner gets +${m}`,
+ both:m=>`you both get +${m}`,steady:()=>`your speaks are steadier`,
+ wild:()=>`your speaks swing wilder`,floor:()=>`a bad round gets lifted partway`,
+ carry:m=>`your next round gets +${m}`,form:()=>`you gain form after the comp`,
+ fresh:()=>`the comp costs you less burnout`,rel:()=>`your partner trusts you more after the comp`,
+ legacy:()=>`a major final earns +1 legacy`};
+const IN_RESTR={
+ opening:["you're weaker in opening",.5],closing:["you're weaker in closing",.5],
+ prep:["you're weaker at prep IVs",.35],major:["you're weaker at majors",.45],
+ r1:["you start comps slowly (round 1)",.14],fresh:["you're weaker when fresh",.4],
+ stronger:["you shrink beside a stronger partner",.4],norival:["you need a rival to wake up",.6],
+ ballhog:["firing a lot annoys your partner",.3],tired:["firing costs extra burnout",.3]};
+const IN_TEMPLATES=[
+ ["closing","speaks",.2,"opening",.1],["opening","speaks",.2,"closing",.1],
+ ["outround","speaks",.35,"prep",.05],["bubble","speaks",.3,"r1",.1],
+ ["after4","speaks",.25,"fresh",.08],["after1","carry",.2,"prep",.06],
+ ["rival","speaks",.25,"norival",.06],["weaker","both",.12,"stronger",.1],
+ ["stronger","partner",.18,"opening",.08],["major","speaks",.18,"prep",.08],
+ ["prep","speaks",.2,"major",.07],["cooked","floor",0,"fresh",.08],
+ ["r1","speaks",.3,"closing",.06],["finalprelim","speaks",.3,"r1",.1],
+ ["closing","steady",0,"opening",.08],["opening","wild",0,"closing",.08],
+ ["outround","legacy",0,"prep",.06],["bubble","floor",0,"fresh",.08],
+ ["after4","form",0,"ballhog",.05],["major","rel",0,"prep",.06],
+ ["cooked","fresh",0,"r1",.08],["rival","partner",.2,"norival",.06]];
+function innateFromTemplate(t){return{name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0}}
+function innateRate(s){if(!s)return 0;let miss=1;s.trig.forEach(t=>miss*=1-(IN_TRIG[t]?IN_TRIG[t][1]:.2));return 1-miss}
+function innateFreq(s){let r=innateRate(s);return r>=.55?"Fires in about 1 round in 2":r>=.3?"Fires in about 1 round in 3":r>=.16?"Fires in about 1 round in 5":"Fires rarely — but when it matters"}
+function innateSentence(s,plain){if(!s||!s.trig||!s.trig.length)return"";
+ const T=t=>IN_TRIG[t]?IN_TRIG[t][0]:t, E=e=>IN_EFF[e.id]?IN_EFF[e.id](e.mag):e.id;
+ let when=s.trig.map(T).join(" or "),eff=s.eff.map(E).join(" and ");
+ let re=s.restr&&IN_RESTR[s.restr.id]?` — but ${IN_RESTR[s.restr.id][0]}${s.restr.mag?` (−${s.restr.mag})`:""}`:"";
+ if(plain)return `When ${when}, ${eff}${re}.`;
+ return `When <span class="in-trig">${esc(when)}</span>, <span class="in-eff">${esc(eff)}</span>${s.restr?` — but <span class="in-restr">${esc(IN_RESTR[s.restr.id][0])}${s.restr.mag?` (−${s.restr.mag})`:""}</span>`:""}.`}
+function innateOffers(seedKey){
+ let pool=IN_TEMPLATES.map((t,i)=>[hashStr(seedKey+"|"+i+"|"+(G?G.background.name+G.style+G.pos:"")),t]).sort((a,b)=>a[0]-b[0]);
+ let out=[],usedTrig=new Set();
+ for(const[,t]of pool){if(usedTrig.has(t[0]))continue;usedTrig.add(t[0]);out.push(innateFromTemplate(t));if(out.length===3)break}
+ return out}
+function clubmateInnate(name){let t=IN_TEMPLATES[hashStr("innate|"+name)%IN_TEMPLATES.length];return innateFromTemplate(t)}
+function innateCtx(room,i,opts){let L=G.live,t=room[i],p=t.speakers.find(x=>!x.you),fmt=L?FMT[L.fmtKey]:null;
+ let st=L?standingsOf(L.teams):[],me=st.find(x=>x.you);
+ return{pos:i,elim:!!(opts&&opts.elim),major:!!(L&&L.major),prep:!!(L&&L.kind==="prep"),
+  round:L?L.round:1,rounds:fmt?fmt.R:9,prevRank:t.res&&t.res.length?3-t.res[t.res.length-1]+1:null,
+  rival:room.some((o,j)=>j!==i&&isRival(o)),partnerAvg:p?p.avg:G.avg,
+  bubble:!!(L&&fmt&&L.round===fmt.R&&me&&Math.abs(me.rank-fmt.brk)<=8)}}
+function innateTrigHit(id,c){switch(id){
+ case "closing":return c.pos>=2;case "opening":return c.pos<2;case "outround":return c.elim;
+ case "bubble":return c.bubble;case "after4":return c.prevRank===4;case "after1":return c.prevRank===1;
+ case "rival":return c.rival;case "weaker":return c.partnerAvg<G.avg-.3;case "stronger":return c.partnerAvg>G.avg+.3;
+ case "major":return c.major;case "prep":return c.prep;case "cooked":return G.ill||G.burnout>=75;
+ case "r1":return c.round===1&&!c.elim;case "finalprelim":return c.round===c.rounds&&!c.elim;default:return false}}
+function innateRestrHit(id,c){switch(id){
+ case "opening":return c.pos<2;case "closing":return c.pos>=2;case "prep":return c.prep;
+ case "major":return c.major;case "r1":return c.round===1&&!c.elim;case "fresh":return G.burnout<30&&!G.ill;
+ case "stronger":return c.partnerAvg>G.avg+.3;case "norival":return !c.rival;
+ case "ballhog":case "tired":return false;default:return false}}
+/* Returns {you,partner,sdMul,floor,carry,note} for your team this round. */
+function innateApply(room,i,opts){
+ let out={you:0,partner:0,sdMul:1,floor:false,carry:0,note:""};
+ if(!G.set.innate||!G.innate)return out;
+ let s=G.innate,c=innateCtx(room,i,opts),L=G.live;
+ if(L&&L.innateCarry){out.you+=L.innateCarry;out.note=`Innate skill: carryover +${L.innateCarry}`;L.innateCarry=0}
+ let fired=s.trig.some(t=>innateTrigHit(t,c));
+ if(fired){if(L)L.innateFired=(L.innateFired||0)+1;
+  for(const e of s.eff){let m=e.mag||0;
+   if(e.id==="speaks")out.you+=m;else if(e.id==="partner")out.partner+=m;
+   else if(e.id==="both"){out.you+=m;out.partner+=m}
+   else if(e.id==="steady")out.sdMul*=.82;else if(e.id==="wild")out.sdMul*=1.28;
+   else if(e.id==="floor")out.floor=true;else if(e.id==="carry")out.carry+=m}
+  let lbl=s.trig.find(t=>innateTrigHit(t,c));
+  out.note=`Innate skill: ${IN_TRIG[lbl][0]}${out.you?` +${r2(out.you)}`:""}${out.partner?` partner +${r2(out.partner)}`:""}`}
+ if(s.restr&&innateRestrHit(s.restr.id,c)&&s.restr.mag){out.you-=s.restr.mag;
+  if(!out.note)out.note=`Innate skill: ${IN_RESTR[s.restr.id][0]} (−${s.restr.mag})`}
+ return out}
+function innatePostComp(L,res){
+ if(!G.set.innate||!G.innate||!L.innateFired)return;
+ for(const e of G.innate.eff){
+  if(e.id==="form")gainForm(.05);
+  if(e.id==="fresh")addBurnout(-4);
+  if(e.id==="rel"&&res.rank<=res.breakSize)addRel(L.partner,4,"Your innate skill showed up");
+  if(e.id==="legacy"&&L.major&&res.finish==="Grand final"&&!G.evFlags.innateLegacySeason){G.evFlags.innateLegacySeason=1;G.legacy+=1;res.legacy+=1}}
+ if(G.innate.restr&&G.innate.restr.id==="ballhog"&&L.innateFired>=4)addRel(L.partner,-4,"Ball-hogging");
+ if(G.innate.restr&&G.innate.restr.id==="tired"&&L.innateFired>=3)addBurnout(4)}
+function innateEditOffers(s){
+ let out=[],cur=JSON.stringify(s);
+ const add=(kind,label,mut)=>{let n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n})};
+ let trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t));
+ let effPool=["speaks","partner","both","steady","floor","carry","form"].filter(e=>!s.eff.some(x=>x.id===e));
+ if(s.trig.length<2&&trigPool.length){let t=trigPool[hashStr(cur+"at")%trigPool.length];
+  add("addTrig",`Add a when: ${IN_TRIG[t][0]}`,n=>n.trig.push(t))}
+ if(s.eff.length<2&&effPool.length){let e=effPool[hashStr(cur+"ae")%effPool.length];
+  add("addEff",`Add an effect: ${IN_EFF[e](e==="both"?.08:.12)}`,n=>n.eff.push({id:e,mag:e==="both"?.08:.12}))}
+ if(trigPool.length){let t=trigPool[hashStr(cur+"st")%trigPool.length];
+  add("swapTrig",`Swap the when to: ${IN_TRIG[t][0]}`,n=>n.trig=[t,...n.trig.slice(1)])}
+ if(effPool.length){let e=effPool[hashStr(cur+"se")%effPool.length];
+  add("swapEff",`Swap the effect to: ${IN_EFF[e](e==="both"?.1:.15)}`,n=>n.eff=[{id:e,mag:e==="both"?.1:.15},...n.eff.slice(1)])}
+ if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<.35)
+  add("strengthen","Strengthen the main effect",n=>n.eff[0].mag=r2(Math.min(.35,n.eff[0].mag+.05)));
+ if(s.restr)add("soften",s.restr.mag>.05?"Soften the restriction":"Remove the restriction",
+  n=>{if(n.restr.mag>.05)n.restr.mag=r2(n.restr.mag/2);else n.restr=null});
+ /* three varied offers, deterministic per skill+edit count */
+ out.sort((a,b)=>hashStr(cur+a.kind)-hashStr(cur+b.kind));
+ let picked=[],kinds=new Set();
+ for(const o of out){let fam=o.kind.replace(/Trig|Eff/,"");if(kinds.has(fam)&&picked.length<2)continue;kinds.add(fam);picked.push(o);if(picked.length===3)break}
+ return picked}
+function queueInnateEdit(reason){
+ if(!G.set.innate||!G.innate||G.innateEdit)return false;
+ G.innateEdit={reason,offers:innateEditOffers(G.innate)};return true}
+function innateTiles(offers,act){
+ return `<div class="tiles">${offers.map((o,i)=>{
+  let s=o.skill||o;
+  return `<button class="tile" data-act="${act}" data-i="${i}">${o.label?`<b>${esc(o.label)}</b><br>`:""}<span>${innateSentence(s)}</span><br><span class="soft tiny">${innateFreq(s)}</span></button>`}).join("")}</div>`}
+function innateCard(){
+ if(!G.set.innate)return"";
+ if(G.phase==="career"&&!G.innate&&G.innateOffers&&G.innateOffers.length)
+  return `<div class="card pop"><h2>Your innate skill</h2><p class="small">Pick one. It grows at big moments.</p>${innateTiles(G.innateOffers,"innatepick")}</div>`;
+ if(G.innateEdit)
+  return `<div class="card pop"><h2>${esc(G.innateEdit.reason)} — your innate skill grows</h2>
+  <p class="small soft">Now: ${innateSentence(G.innate)}</p>${innateTiles(G.innateEdit.offers,"innateedit")}
+  ${!G.innate.name?`<div class="row" style="margin-top:8px"><label class="fld grow">Name your skill (optional)<input type="text" id="innatename" placeholder="e.g. Closing Time"></label></div>`:""}<div class="row" style="margin-top:8px"><button class="btn-o btn-sm" data-act="innateleave">Leave it as it is (+form)</button></div></div>`;
+ return ""}
+
 /* ---------- random life events + volatile relationships ----------
    Chance at every phase boundary: before trials, after trials, after
    each comp, before and after each major. Choices have material
@@ -701,61 +853,114 @@ function maybeEvent(phase,then,ctx){
   ["dating",G.dating?0:3],["breakup",G.dating?4:0],["beef",4],["picksides",(G.beefs&&G.beefs.length)?5:2],
   ["illness",G.burnout>=55?6:3],["inspiration",4],["friendship",4],["fight",3],
   ["flight",(phase==="beforeMajor"||phase==="afterTrials")?5:phase==="beforeTrials"?1:2],
-  ["mentor",3],["thesis",3],["socials",3],["rivalry",2],["funding",2],["viral",2]
+  ["mentor",3],["thesis",3],["socials",3],["rivalry",2],["funding",2],["viral",2],
+  ["breakthrough",(G.innate&&G.set.innate&&!G.bpSeen.breakthrough&&G.season>=2)?2:0]
  ].filter(([k,w])=>w>0&&!G.evSeen[k]);
+ if(G.evFlags.chain)pool.forEach(x=>{if(x[0]===G.evFlags.chain)x[1]*=3});
  if(!pool.length)return false;
  let tot=pool.reduce((x,y)=>x+y[1],0),r=rnd()*tot,type=pool[0][0];
  for(const[k,w]of pool){r-=w;if(r<=0){type=k;break}}
- G.evSeen[type]=1;
+ G.evSeen[type]=1;let chained=G.evFlags.chain===type;if(chained)delete G.evFlags.chain;
  const major=ctx&&ctx.major?ctx.major:(phase==="beforeMajor"&&ctx&&ctx.key?KEYLABEL(ctx.key):"the comp");
  const T={
-  dating:[`Something with ${a}?`,`Late-night prep with ${a} has stopped being entirely about prep. There's a moment after training.`,["Go for it","Keep it professional"]],
+  dating:[`Something with ${a}?`,`Late-night prep with ${a} has stopped being entirely about prep. There's a moment after training.`,["Go for it","Keep it professional","Tell everyone"]],
   breakup:[`Trouble with ${G.dating}`,`You and ${G.dating} have been snapping at each other since the last comp. It's coming to a head.`,["Talk it through","Call it off","Bury it in prep"]],
   beef:[`Beef brewing`,`${a} is convinced ${b} threw a round to protect their trials spot, and is telling anyone who'll listen.`,["Back "+a,"Tell "+a+" to drop it","Stay out of it"]],
   picksides:[`Pick a side`,`${a} and ${b} are openly at war and both want you in their corner before selections. Neutrality is also a statement.`,["Side with "+a,"Side with "+b,"Refuse to pick"]],
-  illness:[`Under the weather`,`You wake up with a splitting headache and a throat like sandpaper${phase==="beforeMajor"?` — right before ${major}`:""}.`,["Rest properly","Push through"]],
-  inspiration:[`It clicks`,`Watching ${a} dismantle a closing half, something about extension structure finally clicks for you.`,["Drill it all week","Note it and move on"]],
-  friendship:[`${a} has your back`,`${a} stayed late to run your speeches and told the selectors you're the real deal.`,["Return the favour","Just say thanks"]],
-  fight:[`Blow-up with ${a}`,`A prep session with ${a} turns into a shouting match about who cost the last round.`,["Apologise first","Double down"]],
+  illness:[`Under the weather`,`You wake up with a splitting headache and a throat like sandpaper${phase==="beforeMajor"?` — right before ${major}`:""}.`,["Rest properly","Push through","Power through on adrenaline"]],
+  inspiration:[`It clicks`,`Watching ${a} dismantle a closing half, something about extension structure finally clicks for you.`,["Drill it all week","Note it and move on","Rebuild your whole style around it"]],
+  friendship:[`${a} has your back`,`${a} stayed late to run your speeches and told the selectors you're the real deal.`,["Return the favour","Just say thanks","Make a pact: partners for life"]],
+  fight:[`Blow-up with ${a}`,`A prep session with ${a} turns into a shouting match about who cost the last round.`,["Apologise first","Double down","Settle it in a spar"]],
   flight:[`Flight delay`,`Your flight is delayed six hours${phase==="beforeMajor"?` on the way to ${major}`:""}. The airport is not a prep room.`,["Red-eye it","Prep in the terminal","Sleep on the floor"]],
-  mentor:[`Alumni mentor`,`A club legend offers to coach you personally this month — if you commit the hours.`,["Commit","Politely decline"]],
+  mentor:[`Alumni mentor`,`A club legend offers to coach you personally this month — if you commit the hours.`,["Commit","Politely decline","Ask them to coach your trials prep"]],
   thesis:[`Deadline clash`,`A coursework deadline lands the same week as your biggest prep block.`,["Prioritise uni","Prioritise debate","All-nighters, both"]],
-  socials:[`Host the socials`,`The club wants you to host this week's socials. Everyone will be there. So will the 2am finish.`,["Host it","Skip it"]],
-  rivalry:[`Rivalry heats up`,`${b} has been talking. Apparently your break was luck and they're coming for you at the next comp.`,["Use it as fuel","Ignore it"]],
-  funding:[`Funding cut`,`The club budget got slashed. Someone has to fundraise or comps get cut.`,["Lead the fundraiser","Let someone else"]],
-  viral:[`Clip goes around`,`A clip of your best rebuttal is circulating in debate group chats. People know your name now.`,["Lean into it","Keep your head down"]]}[type];
- const HINTS={dating:["+REL +FORM / +BURN, gossip risk","+RAT −BURN / −REL"],
-  breakup:["coin-flip: fix it or worse","−REL −FORM / −BURN +PROVE","+RAT / +BURN −REL −FORM"],
+  socials:[`Host the socials`,`The club wants you to host this week's socials. Everyone will be there. So will the 2am finish.`,["Host it","Skip it","Throw the party of the year"]],
+  rivalry:[`Rivalry heats up`,`${b} has been talking. Apparently your break was luck and they're coming for you at the next comp.`,["Use it as fuel","Ignore it","Call them out publicly"]],
+  funding:[`Funding cut`,`The club budget got slashed. Someone has to fundraise or comps get cut.`,["Lead the fundraiser","Let someone else","Bet the budget on one big event"]],
+  viral:[`Clip goes around`,`A clip of your best rebuttal is circulating in debate group chats. People know your name now.`,["Lean into it","Keep your head down","Milk it all season"]],
+  breakthrough:[`Breakthrough`,`Something in your debating wants to change shape. You could rewrite part of your innate skill — if it clicks.`,["Leave it alone","Tweak it","Rewrite it"]]}[type];
+ const HINTS={dating:["60%: +REL +FORM / 40%: gossip, −REL −FORM","+RAT −BURN / −REL","35%: +REL club-wide +FORM / 65%: gossip war, beef"],
+  breakup:["55%: fix it, +REL +FORM / 45%: worse, −REL −FORM","−REL −FORM / −BURN +PROVE","+RAT / +BURN −REL −FORM"],
   beef:["+REL(a) +PROVE / −REL(b) +BURN","−REL(a) +REL(b) +FORM / +BURN","−REL both / −BURN, safe"],
   picksides:["+REL +PROVE / −REL other +BURN","+REL +PROVE / −REL other +BURN","−REL both / −BURN +RAT +FORM"],
-  illness:["cure −BURN / −RAT, partner annoyed","ILL −FORM +BURN / +RAT +PROVE"],
-  inspiration:["+RAT POT gamble / +BURN −REL","+FORM +REL / may fade, no RAT"],
-  friendship:["+REL +PROVE / +BURN −FORM","−BURN +FORM / REL coin-flip"],
-  fight:["+REL +FORM / +BURN −PROVE","+PROVE / −REL −FORM"],
-  flight:["+REL +PROVE / +BURN −FORM","+RAT / +BURN −FORM −REL","−BURN / −FORM, illness risk"],
-  mentor:["+RAT POT gamble / +BURN −REL","−BURN +FORM / −REL −PROVE"],
-  thesis:["−BURN +REL / −FORM −RAT","+RAT / +BURN −REL","+RAT +REL / +BURN −FORM, illness risk"],
-  socials:["+REL club, legacy chance / +BURN −FORM","−BURN +FORM / −REL −PROVE"],
-  rivalry:["+PROVE / +BURN −FORM −REL","+FORM −BURN +REL / −PROVE"],
-  funding:["legacy chance +REL / +BURN −FORM","−BURN +FORM / −REL, comp-cut risk"],
-  viral:["legacy chance +FORM / +BURN −REL","+FORM −BURN POT gamble / −REL, no legacy"]};
+  illness:["cure −BURN / −RAT, partner annoyed","65%: +RAT +PROVE, shake it off / 35%: ill, −FORM +BURN","35%: +RAT +PROVE +FORM / 65%: properly ill, −FORM +BURN"],
+  inspiration:["+RAT POT gamble / +BURN −REL","55%: +FORM +REL / 45%: it fades","35%: +RAT +POT / 65%: style in pieces, −FORM +BURN"],
+  friendship:["+REL +PROVE / +BURN −FORM","50%: +REL −BURN / 50%: cooled, −REL","40%: ride-or-die +PROVE / 60%: pressure, −REL +BURN"],
+  fight:["+REL +FORM / +BURN −PROVE","+PROVE / −REL −FORM","40%: win respect +REL +PROVE / 60%: humiliated, −REL −FORM"],
+  flight:["+REL +PROVE / +BURN −FORM","+RAT / +BURN −FORM −REL","75%: −BURN rest / 25%: wake up ill"],
+  mentor:["70%: +RAT POT gamble / 30%: crushed, −FORM; +BURN either way","−BURN +FORM / −REL −PROVE","40%: +PROVE partner +REL / 60%: public no, −REL −PROVE"],
+  thesis:["−BURN +REL / −FORM −RAT","+RAT / +BURN −REL","65%: +RAT +REL / 35%: ill, +BURN −FORM"],
+  socials:["60%: +REL club +legacy / 40%: just wrecked, +BURN −FORM","−BURN +FORM / −REL −PROVE","35%: +2 legacy club loves you / 65%: mess, −REL +BURN −FORM"],
+  rivalry:["+PROVE / +BURN −FORM −REL","+FORM −BURN +REL / −PROVE","35%: +PROVE +legacy / 65%: they humiliate you, −FORM −REL"],
+  funding:["70%: +legacy +REL / 30%: falls short; +BURN −FORM either way","−BURN +FORM / 25%: comp cut, −FORM −PROVE","35%: +2 legacy +REL / 65%: budget hole, −REL +BURN"],
+  viral:["60%: +legacy +FORM / 40%: flops, −REL +BURN","+FORM −BURN POT gamble / −REL, no legacy","35%: +2 legacy +PROVE +REL / 65%: backlash beef, −FORM +BURN"],
+  breakthrough:["+FORM / nothing changes","65%: edit your innate skill / 35%: −FORM relearning","35%: bigger edit +PROVE / 65%: −FORM −REL while you relearn"]};
+ const TIERS={dating:["gamble","steady","swing"],breakup:["gamble","steady","steady"],
+  beef:["gamble","steady","steady"],picksides:["gamble","gamble","steady"],
+  illness:["steady","gamble","swing"],inspiration:["gamble","gamble","swing"],
+  friendship:["steady","gamble","swing"],fight:["steady","gamble","swing"],
+  flight:["gamble","steady","gamble"],mentor:["gamble","steady","swing"],
+  thesis:["steady","gamble","gamble"],socials:["gamble","steady","swing"],
+  rivalry:["gamble","steady","swing"],funding:["gamble","steady","swing"],
+  viral:["gamble","steady","swing"],breakthrough:["steady","gamble","swing"]};
+ let choices=T[2].slice(),hints=(HINTS[type]||[]).slice(),tiers=(TIERS[type]||[]).slice();
+ if((G.swingUsed||0)>=2){let si=tiers.indexOf("swing");if(si>=0){choices.splice(si,1);hints.splice(si,1);tiers.splice(si,1)}}
+ const timing={beforeTrials:"Trials are next — protect the run, or gamble for an edge.",
+  afterTrials:"Trials are done. The season opens up from here.",
+  beforeMajor:`${major} is next. A backfire lands right before it.`,
+  afterMajor:`${major} is behind you. Time to recover — or press on.`,
+  afterComp:"Between comps. A gamble here has time to heal."}[phase]||"";
  G.event={type,phase,then:then||null,a,b,major,partner:(ctx&&ctx.partner)||null,
-  title:T[0],body:T[1],choices:T[2],hints:HINTS[type]||[]};
+  title:T[0],body:(chained?"After last time, this was always coming. ":"")+T[1],choices,hints,tiers,timing};
  logp(`Event: ${T[0]}`);save();return true;
 }
 function resolveEvent(i){
  let ev=G.event;if(!ev)return;G.event=null;
- let a=ev.a,b=ev.b,out="";
+ let a=ev.a,b=ev.b,out="";if(ev.tiers&&ev.tiers[i]==="swing")G.swingUsed=(G.swingUsed||0)+1;
+ const evRoll=p=>rnd()<p-(G.burnout>=75?.05:0);
  const rel=(n,d,why)=>{if(n)addRel(n,d,why)};
- switch(ev.type){
+ if(ev.type==="breakthrough"){
+  G.bpSeen.breakthrough=1;
+  if(i===0){gainForm(.05);out=`You leave your innate skill alone. It knows what it is.`}
+  else if(evRoll(i===1?.65:.35)){queueInnateEdit("Breakthrough");if(i===2)G.prove=Math.max(G.prove||0,.15);
+   out=`It clicks. Your innate skill is ready to grow — pick the edit.`}
+  else{gainForm(-.15);if(i===2)rel(a,-10,"Distracted relearning your style");
+   out=`It doesn't click. Weeks of relearning, form down.`}
+ }else if(i===2){
+  const win=evRoll(.35);
+  switch(ev.type){
+   case "dating": if(win){G.dating=a;rel(a,22,"Went public");sample(G.roster,3).forEach(p=>rel(p.name,5,"Happy for you two"));gainForm(.12);out=`Everyone knows, and everyone loves it. You and ${a}, officially.`}
+    else{G.dating=a;rel(b,-20,"Gossip war");rel(a,-6,"The gossip got to you");G.beefs=G.beefs||[];G.beefs.push({a,b});G.evFlags.chain="picksides";gainForm(-.08);out=`The announcement starts a gossip war. ${b} is leading the opposition.`}break;
+   case "illness": if(win){G.ill=false;gainForm(.1);gainRating(.1);G.prove=Math.max(G.prove||0,.18);out=`Adrenaline carries you. Best prep week of your life, somehow.`}
+    else{G.ill=true;gainForm(-.2);addBurnout(16);out=`Adrenaline was a lie. Properly ill now.`}break;
+   case "inspiration": if(win){let dr=gainRating(.14),dp=rollPot(.3,.25);addBurnout(10);out=`The rebuild works: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}.`}
+    else{gainForm(-.16);addBurnout(12);gainRating(-.04);G.evFlags.chain="mentor";out=`Your style is in pieces. You need someone to put it back together.`}break;
+   case "friendship": if(win){rel(a,30,"Partners for life pact");G.prove=Math.max(G.prove||0,.15);out=`${a} shakes on it. Ride-or-die, selectors be damned.`}
+    else{rel(a,-14,"The pact felt like pressure");addBurnout(6);out=`${a} backs away from the intensity. Awkward.`}break;
+   case "fight": if(win){rel(a,16,"Settled it in a spar");G.prove=Math.max(G.prove||0,.15);gainForm(.06);out=`You spar it out and win clean. Respect, restored.`}
+    else{rel(a,-20,"Humiliated in the spar");gainForm(-.14);G.evFlags.chain="rivalry";out=`${a} dismantles you in front of the club. That will be talked about.`}break;
+   case "mentor": if(win){G.prove=Math.max(G.prove||0,.25);rel(ev.partner||a,10,"Legend vouched for you");out=`The legend agrees — and tells the selectors why. Trials boost banked.`}
+    else{sample(G.roster.filter(p=>p.senior>=3),3).forEach(p=>rel(p.name,-8,"Heard the legend say no"));G.prove=(G.prove||0)-.08;out=`They say no, publicly. The seniors heard.`}break;
+   case "socials": if(win){G.legacy+=2;sample(G.roster,5).forEach(p=>rel(p.name,9,"Party of the year"));addBurnout(10);out=`Party of the year. Legacy +2, club adores you, you're wrecked.`}
+    else{sample(G.roster,3).forEach(p=>rel(p.name,-8,"The party was a mess"));addBurnout(14);gainForm(-.12);out=`It gets out of hand. Complaints, mess, no legacy.`}break;
+   case "rivalry": if(win){G.legacy+=1;G.prove=Math.max(G.prove||0,.2);rel(b,-10,"Called out and beaten");out=`You call ${b} out — and the club backs you. Legacy +1.`}
+    else{gainForm(-.15);rel(b,-16,"Public humiliation");G.evFlags.chain="fight";out=`${b} replies with receipts. Public humiliation.`}break;
+   case "funding": if(win){G.legacy+=2;sample(G.roster,4).forEach(p=>rel(p.name,7,"Saved the budget in style"));addBurnout(10);out=`The big event prints money. Legacy +2, budget saved.`}
+    else{sample(G.roster,3).forEach(p=>rel(p.name,-9,"Budget hole"));addBurnout(12);gainForm(-.08);out=`The event flops and the budget has a hole in it.`}break;
+   case "viral": if(win){G.legacy+=2;G.prove=Math.max(G.prove||0,.15);sample(G.roster,3).forEach(p=>rel(p.name,6,"Club celebrity"));out=`You milk it perfectly. Legacy +2 and selectors know your name.`}
+    else{rel(b,-18,"Clip backlash");G.beefs=G.beefs||[];G.beefs.push({a,b});G.evFlags.chain="fight";gainForm(-.1);addBurnout(14);out=`Backlash. ${b} leads the pile-on and a beef is born.`}break;
+   default: out="Nothing happens.";
+  }
+ }
+ if(!out)switch(ev.type){
   case "dating":
-   if(i===0){G.dating=a;rel(a,18,"Started dating");gainForm(.10);addBurnout(8);let gossip=rnd()<.35;
+   if(i===0){G.dating=a;rel(a,18,"Started dating");gainForm(.10);addBurnout(8);let gossip=!evRoll(.6);if(gossip)G.evFlags.chain="beef";
     if(gossip){rel(b,-10,"Gossip about you two");gainForm(-.04)}
     out=`You and ${a} are a thing. Form and chemistry up, late nights cost burnout${gossip?` — and ${b} is spreading gossip about it`:""}.`}
    else{rel(a,-12,"Kept it professional");addBurnout(-6);let dr=gainRating(.05);gainForm(.03);
     out=`${a} takes it hard. But your head is clear: rating +${r2(dr)}, burnout down, training awkward.`}break;
   case "breakup":
-   if(i===0){addBurnout(5);if(rnd()<.55){rel(G.dating,14,"Talked it through");gainForm(.06);out=`You talk until 1am and actually fix it. Stronger than before, wrecked tomorrow.`}
+   if(i===0){addBurnout(5);if(evRoll(.55)){rel(G.dating,14,"Talked it through");gainForm(.06);out=`You talk until 1am and actually fix it. Stronger than before, wrecked tomorrow.`}
     else{rel(G.dating,-16,"The talk went badly");gainForm(-.14);out=`The talk goes badly. You're still together, technically.`}}
    else if(i===1){rel(G.dating,-24,"Broke up");gainForm(-.10);addBurnout(-10);G.prove=Math.max(G.prove||0,.14);
     out=`It's over with ${G.dating}. It hurts — but you're free, rested, and out to prove something.`;G.dating=null}
@@ -777,18 +982,19 @@ function resolveEvent(i){
   case "illness":
    if(i===0){G.ill=false;addBurnout(-16);gainForm(.04);gainRating(-.07);if(ev.partner)rel(ev.partner,-8,"Rested instead of prepping");
     out=`You rest and shake it off — but you miss a prep block and go rusty${ev.partner?`, and ${ev.partner} prepped alone`:""}.`}
-   else{G.ill=true;gainForm(-.16);addBurnout(9);let dr=gainRating(.09);G.prove=Math.max(G.prove||0,.12);
-    out=`You push through, ill. Form and health down, but the grind taught you something (+${r2(dr)} rating) and selectors notice grit.`}break;
+   else if(i===1){let dr=gainRating(.09);G.prove=Math.max(G.prove||0,.12);
+    if(evRoll(.65)){G.ill=false;addBurnout(4);gainForm(.02);out=`You push through and shake it off. Rating +${r2(dr)}, selectors notice grit.`}
+    else{G.ill=true;gainForm(-.16);addBurnout(9);out=`You push through and it wins. Ill, form down — but the grind taught you something (+${r2(dr)} rating).`}}break;
   case "inspiration":
    if(i===0){addBurnout(9);rel(a,-4,"No time for anyone");let dp=rollPot(.22,.25),dr=gainRating(.07);
     out=`You drill it all week: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:dp<0?`, potential ${r2(dp)}`:""}, burnout up, social life down.`}
-   else{rel(a,5,"Credited their speech");let sticks=rnd()<.55;gainForm(sticks?.12:0);
+   else{rel(a,5,"Credited their speech");let sticks=evRoll(.55);gainForm(sticks?.12:0);
     out=sticks?`You note it and thank ${a}. It sticks — form up, but no rating growth.`
               :`You note it and thank ${a} — but a week later the insight has faded. No growth.`}break;
   case "friendship":
    if(i===0){rel(a,18,"Returned the favour");addBurnout(6);gainForm(-.03);G.prove=Math.max(G.prove||0,.08);
     out=`You run ${a}'s speeches in return. Ride-or-die status and selectors hear about it — your own prep slips.`}
-   else{addBurnout(-6);gainForm(.06);if(rnd()<.5){rel(a,10,"Thanked them");out=`${a} shrugs it off, still in your corner. You rest instead.`}
+   else{addBurnout(-6);gainForm(.06);if(evRoll(.5)){rel(a,10,"Thanked them");out=`${a} shrugs it off, still in your corner. You rest instead.`}
     else{rel(a,-8,"Only thanked them");out=`${a} wanted more than thanks. You rest, but something cooled.`}}break;
   case "fight":
    if(i===0){rel(a,12,"Apologised first");gainForm(.03);addBurnout(4);G.prove=(G.prove||0)-.05;
@@ -800,11 +1006,13 @@ function resolveEvent(i){
     out=`Red-eye arrival, wrecked — but you showed up, and ${ev.partner||a} won't forget it. Selectors hear about the commitment.`}
    else if(i===1){addBurnout(7);gainForm(-.05);let dr=gainRating(.08);rel(ev.partner||a,-5,"Prepped instead of talking");
     out=`Terminal prep: rating +${r2(dr)}, but you're fried and ${ev.partner||a} got ignored for six hours.`}
-   else{addBurnout(-12);gainForm(-.05);let sick=rnd()<.25;if(sick)G.ill=true;
+   else{addBurnout(-12);gainForm(-.05);let sick=!evRoll(.75);if(sick)G.ill=true;
     out=`Floor sleep. Real rest, form dips${sick?" — and you wake up ill":""}.`}break;
   case "mentor":
-   if(i===0){addBurnout(13);rel(a,-8,"Vanished into mentor sessions");let dp=rollPot(.2,.2),dr=gainRating(.08);
-    out=`A month of brutal feedback: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}, burnout way up, club barely sees you.`}
+   if(i===0){addBurnout(13);rel(a,-8,"Vanished into mentor sessions");
+    if(evRoll(.7)){let dp=rollPot(.2,.2),dr=gainRating(.08);
+     out=`A month of brutal feedback: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}, burnout way up, club barely sees you.`}
+    else{gainForm(-.12);out=`The feedback crushes you. Form down, burnout up, nothing to show yet.`}}
    else{addBurnout(-10);gainForm(.07);rel(a,-8,"Declined the mentor");G.prove=(G.prove||0)-.04;
     out=`You decline and rest. Fresh and in form — but the legend mentors a rival instead.`}break;
   case "thesis":
@@ -812,10 +1020,10 @@ function resolveEvent(i){
     out=`Uni first. Stress down and people see you — debate goes a little rusty.`}
    else if(i===1){let dr=gainRating(.07);addBurnout(11);rel(a,-10,"Vanished into prep");
     out=`Debate first: rating +${r2(dr)}, burnout up, essay and friendships be damned.`}
-   else{addBurnout(16);gainForm(-.12);let dr=gainRating(.11);rel(a,4,"Suffered together");G.ill=G.ill||rnd()<.35;
+   else{addBurnout(16);gainForm(-.12);let dr=gainRating(.11);rel(a,4,"Suffered together");G.ill=G.ill||!evRoll(.65);
     out=`All-nighters both ways: rating +${r2(dr)} and respect earned, burnout way up${G.ill?", and you're ill":""}.`}break;
   case "socials":
-   if(i===0){sample(G.roster,4).forEach(p=>rel(p.name,7,"Hosted the socials"));addBurnout(9);gainForm(-.08);G.legacy+=rnd()<.4?1:0;
+   if(i===0){sample(G.roster,4).forEach(p=>rel(p.name,7,"Hosted the socials"));addBurnout(9);gainForm(-.08);G.legacy+=evRoll(.6)?1:0;
     out=`Legendary socials. Half the club loves you; you're wrecked.`}
    else{addBurnout(-10);gainForm(.05);rel(a,-9,"Skipped the socials");G.prove=(G.prove||0)-.03;
     out=`You rest instead. Fresh — but ${a} noticed, and so did the selectors who were there.`}break;
@@ -825,16 +1033,16 @@ function resolveEvent(i){
    else{gainForm(.07);addBurnout(-4);rel(b,4,"Disarmed the rival");G.prove=(G.prove||0)-.08;
     out=`You ignore it and disarm ${b}. Head clear, rested — and no fire for selections.`}break;
   case "funding":
-   if(i===0){let saved=rnd()<.7;if(saved)G.legacy+=1;sample(G.roster,3).forEach(p=>rel(p.name,5,"Led the fundraiser"));addBurnout(10);gainForm(-.07);
+   if(i===0){let saved=evRoll(.7);if(saved)G.legacy+=1;sample(G.roster,3).forEach(p=>rel(p.name,5,"Led the fundraiser"));addBurnout(10);gainForm(-.07);
     out=saved?`You save the comp budget. Legacy +1, club grateful, you're drained.`
              :`You fundraise all week and it still falls short. Club grateful, no legacy, you're drained.`}
-   else{addBurnout(-8);gainForm(.05);rel(a,-10,"Didn't help fundraise");let cut=rnd()<.25;
+   else{addBurnout(-8);gainForm(.05);rel(a,-10,"Didn't help fundraise");let cut=!evRoll(.75);
     if(cut){gainForm(-.10);G.prove=(G.prove||0)-.06}
     out=cut?`You rest — then a comp gets cut for budget. ${a} remembers who didn't help.`
            :`Someone else does it. You rest; ${a} remembers who didn't.`}break;
   case "viral":
-   if(i===0){let lands=rnd()<.6;if(lands)G.legacy+=1;gainForm(.07);addBurnout(8);rel(b,-12,"Jealous of the clip");
-    out=lands?`Legacy +1 and form up. ${b} is seething and the attention drains you.`
+   if(i===0){let lands=evRoll(.6);if(lands)G.legacy+=1;gainForm(.07);addBurnout(8);rel(b,-12,"Jealous of the clip");
+    if(!lands)G.evFlags.chain="fight";out=lands?`Legacy +1 and form up. ${b} is seething and the attention drains you.`
              :`You chase the moment and it flops. No legacy, ${b} is seething, you're drained.`}
    else{gainForm(.03);addBurnout(-5);rel(a,-9,"Refused the publicity");let dp=rollPot(.12,.1);
     out=`Head down, back to work, rested.${dp>0?` Potential +${r2(dp)}.`:""} The club wanted the publicity, though.`}break;
@@ -851,7 +1059,9 @@ function eventCard(){
  if(G.event){let ev=G.event;
   return `<div class="card pop" style="border:2px solid var(--acc,#8a5cc9)"><h2>⚡ ${esc(ev.title)}</h2>
   <p class="small">${esc(ev.body)}</p>
-  <div class="row" style="flex-wrap:wrap;gap:8px">${ev.choices.map((c,i)=>`<button class="btn-p" data-act="event" data-i="${i}">${esc(c)}${ev.hints&&ev.hints[i]?`<br><span class="tiny" style="font-weight:400;opacity:.85">${esc(ev.hints[i])}</span>`:""}</button>`).join("")}</div></div>`}
+  ${ev.timing?`<p class="small soft">${esc(ev.timing)}${G.burnout>=75?" You're cooked — gamble odds are 5% worse.":""}</p>`:""}
+  <div class="tiles">${ev.choices.map((c,i)=>{let t=(ev.tiers&&ev.tiers[i])||"steady";
+   return `<button class="tile" data-act="event" data-i="${i}"><span class="tier tier-${t}">${t==="swing"?"Swing big":t}</span><br><b>${esc(c)}</b>${ev.hints&&ev.hints[i]?`<br><span class="tiny soft">${esc(ev.hints[i])}</span>`:""}</button>`}).join("")}</div></div>`}
  if(G.eventResult){let r=G.eventResult;
   return `<div class="card pop"><h3>${esc(r.title)}</h3><p class="small">${esc(r.out)}</p>
   <button class="btn-o btn-sm" data-act="eventok">Continue</button></div>`}
@@ -886,7 +1096,9 @@ function teamChem(t){ // Era Ball: chemistry from the pairing, capped at 0.6
 function playRoom(room,judge,strats,countPts,opts){
  opts=opts||{};let L=G.live;
  let judgeSD=G.set.judges?clamp((5.5-judge.skill)*.11,-.5,.5):0, anySep=strats.includes("seppuku");
- room.forEach((t,i)=>{t.pos=POS[i];t.strat=strats[i]||"na";
+ let inn=null,youIdx=room.findIndex(t=>t.you);
+ if(youIdx>=0&&!opts.dualSecond)inn=innateApply(room,youIdx,opts);
+ room.forEach((t,i)=>{t.pos=POS[i];t.strat=strats[i]||"na";t.innateNote=t.you&&inn?inn.note:"";
   let carry=t.carry||0;t.carryNext=t.strat==="rest"?.3:t.strat==="allin"?-.5:0;
   let flat=carry+(t.strat==="rest"?-.5:t.strat==="allin"?.3:t.strat==="aurafarm"?-1:0)+POSADJ[i]+teamChem(t);
   let xv=(t.strat==="risk"?.3:t.strat==="safe"?-.3:0)+(anySep?2:0)+(t.strat==="chaos"&&strats.some((k,j)=>j!==i&&k==="seppuku")?2:0);
@@ -896,7 +1108,9 @@ function playRoom(room,judge,strats,countPts,opts){
    let own=sp.you?(G.form-burnoutPenalty()):0,diffAdj=0;
    if(G.set.teamDiff){let o=t.speakers.find(x=>x!==sp);let gap=sp.avg-o.avg;diffAdj=gap>0?-Math.min(.3,gap*.06):Math.min(.45,-gap*.09)}
    let sd=Math.max(.1,.5*(G.set.var||1)+judgeSD+xv+riv+(opts.elim?.2:0)+(sp.you?burnoutSD()+(G.temp==="Volatile"?.35:0):0));
-   sp.speak=r1(clamp(sp.avg+own+flat+diffAdj+gauss()*sd,65,90));
+   let innFlat=0;if(t.you&&inn){innFlat=sp.you?inn.you:inn.partner;if(sp.you)sd*=inn.sdMul}
+   sp.speak=r1(clamp(sp.avg+own+flat+diffAdj+innFlat+gauss()*sd,65,90));
+   if(t.you&&sp.you&&inn&&inn.floor&&sp.speak<sp.avg)sp.speak=r1(Math.min(sp.avg,sp.speak+(sp.avg-sp.speak)*.5));
   });
   t.roundSpk=r1(t.speakers.reduce((a,x)=>a+x.speak,0));
  });
@@ -910,6 +1124,7 @@ function playRoom(room,judge,strats,countPts,opts){
   t.speakers.forEach(sp=>sp.speak=Math.min(sp.speak,low));t.roundSpk=r1(t.speakers.reduce((a,x)=>a+x.speak,0))});
  [...room].sort((a,b)=>b.roundSpk-a.roundSpk).forEach((t,i)=>{t.roundRank=i+1;t.roundPts=3-i;
   if(countPts){t.pts+=3-i;t.res.push(3-i);t.spk=r1(t.spk+t.roundSpk);t.speakers.forEach(sp=>sp.total=r1(sp.total+sp.speak))}});
+ if(inn&&inn.carry&&L&&!opts.dualSecond)L.innateCarry=inn.carry;
  room.forEach(t=>{if(!opts.dualSecond){t.carry=t.carryNext||0;delete t.carryNext}
   if(L&&!opts.dualSecond){room.forEach(o=>{if(o===t)return;let key=[t.name,o.name].sort().join("|");L.riv=L.riv||{};let h=L.riv[key]||{n:0,w:null};
    if(t.roundRank<o.roundRank){h.n=h.w===t.name?h.n+1:1;h.w=t.name}L.riv[key]=h})}});
@@ -918,7 +1133,7 @@ function playRoom(room,judge,strats,countPts,opts){
 }
 function isRival(t){return !t.you&&t.speakers.some(sp=>{let h=G.h2h[sp.name];return h&&h.l>=3&&h.l>=h.w+2})}
 function roomView(room,judge,judge2){return{judges:judge.names,judges2:judge2?judge2.names:null,room:room.map(t=>({pos:t.pos,name:t.name,you:!!t.you,rank:t.roundRank,panelRanks:t.panelRanks||null,pts:t.roundPts,totalPts:t.pts,spk:t.roundSpk,
- strat:t.strat||"na",trig:t.trig,riv:isRival(t),speakers:t.speakers.map(sp=>({name:sp.name,speak:sp.speak,you:!!sp.you}))}))}}
+ strat:t.strat||"na",trig:t.trig,riv:isRival(t),innateNote:t.innateNote||"",speakers:t.speakers.map(sp=>({name:sp.name,speak:sp.speak,you:!!sp.you}))}))}}
 
 /* judges: alumni of other clubs, never anyone from your club */
 function judgePool(clubs,year){let mine=G.club[0],out=[];
@@ -1119,6 +1334,13 @@ function continueLive(){
   compRel(L,res,1.6);addBurnout(12);G.majors.push(res);
  }
  logp(`${res.name}: ${res.finish} with ${L.partner} (${res.pts} pts, ${ord(res.rank)}; ${ord(res.speakerRank)} speaker).`);
+ innatePostComp(L,res);
+ {let broke=res.rank<=res.breakSize,bp=G.bpSeen=G.bpSeen||{},reason=null;
+  if(L.major&&broke&&!bp.firstBreak){bp.firstBreak=1;reason="First major break"}
+  if(L.kind==="worlds"&&broke&&!bp.worldsBreak){bp.worldsBreak=1;reason=reason||"First Worlds break"}
+  if(((L.major&&res.finish==="Champions")||(L.kind==="hws"&&res.finish==="Grand final"))&&!bp.titleHws){bp.titleHws=1;reason=reason||(res.finish==="Champions"?"Major title":"HWS final")}
+  if(G.region==="Asia"&&L.kind==="region"&&res.finish==="Grand final"&&!bp.regionFinal){bp.regionFinal=1;reason=reason||"Regional major final"}
+  if(reason)queueInnateEdit(reason)}
  G.live=null;liveView="room";viewStage=null;
  maybeEvent(L.major?"afterMajor":"afterComp",null,{partner:L.partner,major:res.name});
  save();render();scrollTo(0,0);
@@ -1151,7 +1373,7 @@ function enterPreMajor(key){G.evFlags=G.evFlags||{};
  if(!G.evFlags["bm:"+key]){G.evFlags["bm:"+key]=1;
   if(maybeEvent("beforeMajor","premajor:"+key,{key,partner:G.teams[key]&&G.teams[key].partner,major:KEYLABEL(key)})){save();render();scrollTo(0,0);return}}
  G.preMajor=G.preMajor||{done:{},key:null};G.preMajor.key=key;G.stage="premajor";G.ap=1;G.offers4=rollOffers();G.trainLog=[];G.doneStage=[];save();render();scrollTo(0,0)}
-function finishPrep(){G.ask=null;G.prepChoice="ask";G.prepClosed=true;let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
+function finishPrep(){G.ask=null;G.prepChoice="ask";let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
 function playPrep(){let A=G.ask;if(!A||!A.partner)return;let names=PREP[G.region],p=G.roster.find(x=>x.name===A.partner)||{name:A.partner,avg:G.avg-1};
  let clubTeams=[],seen=new Set(),k=0;for(const a in A.taken){if(seen.has(a))continue;let b=A.taken[a];seen.add(a);seen.add(b);if(k<3)clubTeams.push(botPairTeam([a,b],"ABCD"[k+1]));k++}
  // you're A unless stronger pairs exist
@@ -1178,7 +1400,10 @@ function cleanPrefs(key){let names=new Set(ensureGoing(key)),P=G.prefs[key];
 /* Trials are not determinative: each trial speech is noisy (SD 0.9, Volatile
    1.25), your form shifts your trial mean and burnout both drags it down and
    widens the variance. Selector noise is added in runTrialsFor. */
-function speakTrial(avg,isYou){let sd=(isYou&&G.temp==="Volatile"?1.25:.9)+(isYou?burnoutSD():0);return clamp(avg+(isYou?G.form-burnoutPenalty():0)+gauss()*sd,65,90)}
+function speakTrial(avg,isYou){let sd=(isYou&&G.temp==="Volatile"?1.25:.9)+(isYou?burnoutSD():0);
+ let inn=0;if(isYou&&G.set.innate&&G.innate){for(const e of G.innate.eff)if(e.id==="speaks"||e.id==="both")inn+=(e.mag||0)/2;
+  if(G.innate.restr)inn-=(G.innate.restr.mag||0)/4}
+ return clamp(avg+(isYou?G.form-burnoutPenalty()+inn:0)+gauss()*sd,65,90)}
 function runTrialsFor(key){
  let label=evLabel(key),hist=new Set(histNames(key));
  let going=new Set(ensureGoing(key));
@@ -1286,7 +1511,7 @@ function failureActivity(kind,key){let label=KEYLABEL(key),line;
  else{addBurnout(12);gainRating(.2);G.prove=.25*burnoutBoost();line="Trained instead — growth, and a trials boost next season."}
  G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line,year:eventYear(key,label),seasonYear:G.year,kind:key});logp(`${label}: ${line}`);maybeEvent("afterMajor",null,{major:label})}
 function startSeason(){
- G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.prepClosed=false;G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
+ G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.swingUsed=0;G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
  G.roster=clubRoster(G.club,G.year);if(!G.coach||rnd()<.25||G.roster.some(p=>p.name===G.coach.name))G.coach=pickCoach();if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.seasonStart={avg:G.avg,pot:G.pot,legacy:G.legacy};G.offers4=rollOffers();G.doneStage=[];
  G.log=[`${seasonLabel(G.year)} · ${G.club[0]} · Coach: ${coachLabel()} — ${coachQuality().toLowerCase()} coach, growth ×${coachGrowth().toFixed(2)}.`];save()}
@@ -1297,7 +1522,7 @@ function endSeason(){
  G.history.push({who:"Season",why:`${G.year} ${G.club[0]} · ${G.recap.majors.join(" · ")||"no majors"}`,year:G.year});
  if(G.mastersYear||G.season>=6){G.retired=true;G.stage="retired";G.finalScore=G.legacy;tab="season";save();render();scrollTo(0,0);return}
  let degreeYears=G.region==="Europe"?3:4;
- if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.prepClosed=false;G.ask=null;save();render();return}
+ if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.ask=null;save();render();return}
  G.year++;G.season++;startSeason();render();scrollTo(0,0)}
 function nextStage(){
  if(G.phase!=="career"||G.retired||G.event)return;
@@ -1314,7 +1539,7 @@ function nextStage(){
  else if(G.stage==="majors"){
   for(const key of majorOrder()){if(G.majors.some(m=>m.name===KEYLABEL(key)))continue;
    if(G.region==="Europe"&&key==="region"&&!G.hws.done&&!G.hws.declined){G.stage="hws";save();render();scrollTo(0,0);return}
-   if(G.region==="Asia"&&key==="worlds"&&G.prep.length<4&&!G.prepClosed){G.stage="prep";G.ask=null;G.prepChoice="ask";save();render();scrollTo(0,0);return}
+   if(G.region==="Asia"&&key==="worlds"&&G.prep.length<4){G.stage="prep";G.ask=null;G.prepChoice="ask";save();render();scrollTo(0,0);return}
    if(needsPreMajor(key))return enterPreMajor(key);
    if(G.teams[key])return simMajor(key);
    if(G.elig[key]>=4){G.majors.push({name:KEYLABEL(key),blocked:true,finish:"Out of eligibility"});save();render();return}
@@ -1336,7 +1561,7 @@ function acceptOffer(id){if(G.phase!=="apply"||!G.offers.includes(id))return;let
  G.region=q.region;G.club=q.club;G.clubName=q.club[0];G.phase="career";G.apps=[];G.offers=[];
  G.mastersYear=G.applyKind==="masters";
  G.clubsHistory=G.clubsHistory||[];G.clubsHistory.push({club:G.clubName,region:G.region,year:G.year,kind:G.applyKind});
- if(!G.pot||G.applyKind==="initial"){G.pot=Math.max(effAttrs().ceil,G.avg)}G.coach=null;startSeason();tab="season";render();scrollTo(0,0)}
+ if(!G.pot||G.applyKind==="initial"){G.pot=Math.max(effAttrs().ceil,G.avg)}G.coach=null;startSeason();if(G.applyKind==="masters"&&G.innate&&!(G.bpSeen=G.bpSeen||{}).masters){G.bpSeen.masters=1;queueInnateEdit("Masters year")}tab="season";render();scrollTo(0,0)}
 
 
 /* ================= MyPlayer v12 — UI ================= */
@@ -1362,7 +1587,7 @@ function statsDialog(){if(!G||!G.club)return;let t=burnoutTier(),[lo,hi]=potRang
  <dt>${attrLabel("pot")}</dt><dd>${potVal()} <span class="soft small">your ceiling — rating can't grow past it</span></dd>
  <dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${t[0]} <span class="soft small">stat boosts ${boostPct()}%</span></dd>
  <dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("like")}</dt><dd>${likeVal(effAttrs().like)}</dd>
- <dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd><dt>${attrLabel("elig")}</dt><dd>Worlds ${G.elig.worlds}/4 · ${RL()} ${G.elig.region}/4</dd></dl>
+ <dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd>${G.set.innate&&G.innate?`<dt>Innate skill</dt><dd>${innateSentence(G.innate)}</dd>`:""}<dt>${attrLabel("elig")}</dt><dd>Worlds ${G.elig.worlds}/4 · ${RL()} ${G.elig.region}/4</dd></dl>
  <div class="bar" style="margin:12px 0 4px"><i style="width:${Math.round(G.burnout)}%;background:${burnCol()}"></i></div>
  <p class="soft small">Burnout carries between seasons. ${t[0]==="Fresh"?"You're fresh.":t[0]==="Tired"?"Slightly flatter speaks; stat boosts at 90%.":`Speaks down, more variance, stat boosts at ${boostPct()}%${G.burnout>=55?", illness risk":""}.`}${G.ill?" <b>You're ill:</b> rest before competing.":""}</p>
  ${G.set.numbers?`<p class="soft small">Burnout ${Math.round(G.burnout)}/100 · form ${G.form>=0?"+":""}${r2(G.form)}</p>`:""}
@@ -1377,7 +1602,7 @@ function whoDialog(n){if(!G)return;let ro=(G.roster||[]).find(p=>p.name===n),h=G
  <dl class="kv">${sp||ro?`<dt>${attrLabel("rat")}</dt><dd>${sp&&sp.you?ratingVal(G.avg):tierVal(sp?sp.avg:ro.avg)}</dd>`:""}
  ${ro||rel?`<dt>With you</dt><dd>${relLabel(rel)}</dd>`:""}
  ${h?`<dt>Head to head</dt><dd>${h.w}–${h.l} in rooms ${h.l>=3&&h.l>=h.w+2?attr("riv","Rival"):""}</dd>`:""}
- ${part?`<dt>Partnered</dt><dd>${part.n}× · best: ${esc(part.best)}</dd>`:""}</dl>
+ ${part?`<dt>Partnered</dt><dd>${part.n}× · best: ${esc(part.best)}</dd>`:""}${ro&&G.set.innate?`<dt>Innate skill</dt><dd>${innateSentence(clubmateInnate(n))}</dd>`:""}</dl>
  <div class="sheetfoot"><button class="btn-p" data-act="close">Close</button></div>`)}
 
 /* ---------- render root ---------- */
@@ -1401,7 +1626,7 @@ function bgIcons(b){let o=[];if(b.base)o.push(attr("rat",(b.base>0?"+":"")+b.bas
 function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  const reel=(k,lbl,val)=>`<div class="reelc"><div class="lbl">${lbl}</div><div class="reel" id="reel-${k}">${val}</div>
   <button class="btn-o btn-sm" style="width:100%" ${G.rerolls[k]&&!spinning?"":"disabled"} data-act="reroll" data-k="${k}">↻ Respin ${inf?"":`(${G.rerolls[k]})`}</button></div>`;
- pin("Choose universities →",()=>{if(spinning)return;capCreate();G.phase="apply";G.applyKind="initial";G.apps=[];G.offers=[];save();render();scrollTo(0,0)});
+ pin("Choose universities →",()=>{if(spinning)return;capCreate();if(!G.innate&&G.innateOffers&&G.innateOffers.length)G.innate=G.innateOffers[0];G.phase="apply";G.applyKind="initial";G.apps=[];G.offers=[];save();render();scrollTo(0,0)});
  return `<div class="card" style="margin-top:16px"><h2>Create your player</h2>
  <div class="row" style="margin-top:8px"><label class="fld grow">Name<input type="text" id="nm" value="${esc(G.name==="You"?"":G.name)}" placeholder="Your name"></label>
  <label class="fld">Start (autumn)<select id="yr">${[2018,2019,2020,2021,2022,2023,2024,2025,2026].map(y=>`<option ${y===G.startYear?"selected":""}>${y}</option>`).join("")}</select></label>
@@ -1410,7 +1635,10 @@ function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  <div class="reels">${reel("base",attrLabel("rat"),`<span>${ea.base.toFixed(1)}</span>`)}${reel("ceil",attrLabel("pot"),`<span>${ea.ceil.toFixed(1)}</span>`)}
  ${reel("like",attrLabel("like"),`<span>${ea.like}<span class="soft" style="font-size:15px">/10</span></span>`)}${reel("bg",attrLabel("bg"),`<span style="font-size:17px">${esc(G.background.name)}</span>`)}</div>
  <div class="card"><b>${esc(G.background.name)}</b> ${bgIcons(G.background)}<br><span class="soft small">${esc(G.background.desc.split(". ")[0].replace(/\.$/,""))}.</span>
- <p class="small" style="margin:8px 0 0">Style <b>${G.style}</b> · Seat <b>${G.pos}</b> · Temperament <b>${G.temp}</b>${admissionBoost().trait?` <span class="chip okc">+${Math.round(admissionBoost().trait*100)}% offers</span>`:""}</p></div>`}
+ </div>
+ ${G.set.innate?`<div class="card"><h3>Your innate skill</h3><p class="soft small">Pick one sentence. It grows at big moments.</p>${innateTiles(G.innateOffers&&G.innateOffers.length?G.innateOffers:(G.innateOffers=innateOffers("create|"+G.name)),"innatepick")}
+ <div class="row" style="margin-top:8px"><button class="btn-o btn-sm" data-act="innatereroll" ${G.innateRespins?"":"disabled"}>↻ Reroll skills ${G.innateRespins>100?"":`(${G.innateRespins})`}</button>${G.innate?`<span class="chip okc">Chosen</span>`:""}</div></div>`:""}
+ <div class="card"><p class="small" style="margin:8px 0 0">Style <b>${G.style}</b> · Seat <b>${G.pos}</b> · Temperament <b>${G.temp}</b>${admissionBoost().trait?` <span class="chip okc">+${Math.round(admissionBoost().trait*100)}% offers</span>`:""}</p></div>`}
 function capCreate(){let nm=$("#nm"),yr=$("#yr");if(nm)G.name=nm.value.trim();if(yr){G.startYear=+yr.value;G.year=G.startYear}}
 function reroll(k){if(spinning||!G.rerolls[k])return;capCreate();spinning=true;G.rerolls[k]--;G.respinUsed[k]++;render();
  let el=$("#reel-"+k);el.classList.add("spinning");let n=0,iv=setInterval(()=>{n++;el.innerHTML=k==="bg"?esc(pick(BACKGROUNDS)[0]):k==="like"?`<span>${1+Math.floor(Math.random()*10)}<span class="soft" style="font-size:15px">/10</span></span>`:(k==="base"?77+(Math.random()+Math.random()+Math.random()-1.5)*1.6:Math.min(82,80+(Math.random()+Math.random()+Math.random()-1.5)*1.1)).toFixed(1);
@@ -1439,7 +1667,7 @@ function renderApply(){let pool=appPool(),order=[...pool].sort((a,b)=>baseline(b
 /* ---------- side card (desktop) ---------- */
 function sideCard(){let p=lastPartner();
  return `<div class="card"><h3>${esc(pname())}</h3><p class="soft small">${esc(G.club[0])} · season ${G.season} · coach ${esc(coachLabel())}</p>
- <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${ratingVal(G.avg)}</dd><dt>${attrLabel("pot")}</dt><dd>${potVal()}</dd><dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${burnWord()}${burnoutBoost()<1?` <span class="soft small">boosts ${boostPct()}%</span>`:""}</dd><dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd>${p?`<dt>Partner</dt><dd>${nm(p)}</dd>`:""}</dl></div>
+ <dl class="kv"><dt>${attrLabel("rat")}</dt><dd>${ratingVal(G.avg)}</dd><dt>${attrLabel("pot")}</dt><dd>${potVal()}</dd><dt>${attrLabel("burn")}</dt><dd><span class="dot" style="background:${burnCol()}"></span> ${burnWord()}${burnoutBoost()<1?` <span class="soft small">boosts ${boostPct()}%</span>`:""}</dd><dt>${attrLabel("form")}</dt><dd>${formArrow()}</dd><dt>${attrLabel("leg")}</dt><dd>${attr("leg",G.legacy)}</dd>${p?`<dt>Partner</dt><dd>${nm(p)}</dd>`:""}</dl>${G.set.innate&&G.innate?`<p class="small"><b>Innate skill${G.innate.name?` · ${esc(G.innate.name)}`:""}</b><br>${innateSentence(G.innate)}</p>`:""}</div>
  ${G.live?liveSide():`<div class="card"><h3>This season</h3><div class="small">${G.log.slice(-6).reverse().map(l=>`<div style="padding:4px 0;border-top:1px solid var(--line)">${esc(l)}</div>`).join("")}</div></div>`}`}
 
 /* ---------- season ---------- */
@@ -1449,7 +1677,7 @@ function track(){let STAGES=G.region==="Europe"?[["train1","Training"],["trials"
 function renderSeason(){
  if(G.live)return liveView_();
  if(G.retired)return careerCard(true);
- let h=`${track()}`+eventCard();
+ let h=`${track()}`+eventCard()+innateCard();
  if(G.recap&&G.stage==="train1")h+=recapCard();
  if(G.stage==="train1"||G.stage==="premajor")h+=trainView();
  else if(G.stage==="trials")h+=trialsView();
@@ -1579,7 +1807,7 @@ function resultCard(r){return `<div class="card"><div class="row spread"><h3>${e
 function roomCard(v,title,hide,adv){if(!v||!v.room)return"";let me=v.room.some(t=>t.you);
  const cell=(t,pi)=>{let a=adv&&adv(t);
   return `<div class="cellp ${t.you?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span>${hide?"":`<span class="rk r${t.rank}">${t.panelRanks?t.panelRanks.map(ord).join("+"):ord(t.rank)}</span>`}</div>
-  <div class="tn">${esc(t.name)}${t.riv?" "+attr("riv"):""}${!hide&&t.strat&&t.strat!=="na"?`<span class="sg ${t.trig===true?"y":t.trig===false?"n":""}">${SGL[t.strat]}${t.trig===true?" ✓":t.trig===false?" ✗":""}</span>`:""}</div>
+  <div class="tn">${esc(t.name)}${t.riv?" "+attr("riv"):""}${!hide&&t.strat&&t.strat!=="na"?`<span class="sg ${t.trig===true?"y":t.trig===false?"n":""}">${SGL[t.strat]}${t.trig===true?" ✓":t.trig===false?" ✗":""}</span>`:""}${t.innateNote?`<span class="sg y">${esc(t.innateNote)}</span>`:""}</div>
   ${t.speakers.map(s=>`<div class="sv"><span>${s.you?"<b>":""}${nm(s.name)}${s.you?"</b>":""}</span><span>${hide?"":`<b class="count" data-to="${s.speak}">${s.speak}</b>`}</span></div>`).join("")}
   <div class="tt"><span>${hide?`${t.totalPts} pt${t.totalPts===1?"":"s"}`:`${t.pts>0?"+":""}${t.pts} pt${t.pts===1?"":"s"}`}</span><span>${hide?"":`<span class="count" data-to="${t.spk}">${t.spk}</span>`}</span></div></div>`};
  return `<div class="room ${me?"me":""}"><h4><span>${esc(title)}</span></h4><div class="rg">${v.room.map(cell).join("")}</div>
@@ -1716,68 +1944,92 @@ function fitFont(x,text,maxW,size,weight,min){let s=size;min=min||18;
  while(s>min){x.font=`${weight} ${s}px Inter,Arial,sans-serif`;if(x.measureText(text).width<=maxW)break;s-=2}
  x.font=`${weight} ${s}px Inter,Arial,sans-serif`;return s}
 function buildFinalCanvas(){
- /* Era Ball share-card style: light page, white header band, purple hero
-    card, white list cards, purple footer bar. Height fits the content. */
- const W=1080,M=60,CW=W-2*M,F="Inter,Arial,sans-serif",PUR="#5f2f9e",LIL="#e3d6f3",INK="#212529",SOFT="#6c757d",LINE="#dee2e6",TINT="#f2ecfa",GOLD="#b8860b";
- const clubs=(G.clubsHistory&&G.clubsHistory.length?G.clubsHistory:[{club:G.club?G.club[0]:"",region:G.region}]);
- const gs=groupedAccolades().filter(g=>g.kind!=="prep");
- const rows=gs.map(g=>{const f=accFinish(g),sp=accSpeaker(g);
-  const tag=f==="Champions"?"CHAMPS":f==="Grand final"?"FINAL":f==="Semifinals"?"SEMIS":f==="Quarterfinals"?"QUARTERS":/Octofinals/.test(f)?"OCTOS":/Partial/.test(f)?"PARTIALS":"";
-  return{f,sp,tag,title:`${g.event} ${g.year}`,partner:g.partner||""}});
- const titles=rows.filter(r=>r.f==="Champions").length,finals=rows.filter(r=>r.f==="Champions"||r.f==="Grand final").length;
- const sps=rows.map(r=>r.sp).filter(Boolean),bestSp=sps.length?Math.min(...sps):null;
- const comp=comparableDebater(),cd=comp&&comp.debater;
- const RH=96,listH=rows.length?rows.length*RH:84;
- const H=212+40+300+30+(cd?130+30:0)+60+listH+40+90;
- const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
- const fit=(t,max,font)=>{x.font=font;let s=String(t);if(x.measureText(s).width<=max)return s;while(x.measureText(s+"…").width>max&&s.length>3)s=s.slice(0,-1);return s.trim()+"…"};
- const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
- const big=(t,max,start,min,weight)=>{let fs=start;do{x.font=`${weight||900} ${fs}px ${F}`}while(x.measureText(t).width>max&&--fs>min);return fs};
- x.textBaseline="alphabetic";x.textAlign="left";
- /* page, header band, footer bar */
- x.fillStyle="#f5f6fa";x.fillRect(0,0,W,H);x.fillStyle="#fff";x.fillRect(0,0,W,212);x.fillStyle=LINE;x.fillRect(0,212,W,2);x.fillStyle=PUR;x.fillRect(0,H-90,W,90);
- x.fillStyle=PUR;x.font=`900 84px ${F}`;x.fillText("MYPLAYER",M,124);
- x.fillStyle=SOFT;x.fillText(fit(`Career complete · ${G.startYear}–${G.year+1} · ${G.diff||"Normal"} difficulty`,CW,`500 30px ${F}`),M,184);
- /* hero */
- let y=252;
- x.fillStyle=PUR;rr(M,y,CW,300,26);x.fill();
- x.fillStyle=LIL;x.font=`800 28px ${F}`;x.fillText("CAREER",M+36,y+56);
- x.fillStyle="#fff";big(pname(),CW-72,72,34);x.fillText(pname(),M+36,y+138);
- x.fillStyle=LIL;x.fillText(fit(clubs.map(q=>`${q.club} (${q.region})`).join("  →  "),CW-72,`500 28px ${F}`),M+36,y+186);
- const peak=(G.peak||G.avg);
- const st=[[finalScore(),"legacy pts"],[titles,titles===1?"title":"titles"],[finals,finals===1?"final":"finals"],[bestSp?"#"+bestSp:"—","best spk rank"],[peak.toFixed(1),"peak rating"]];
- st.forEach(([v,l],i)=>{const a=M+36+i*182;x.fillStyle="#fff";x.font=`900 44px ${F}`;x.fillText(String(v),a,y+252);x.fillStyle=LIL;x.font=`600 20px ${F}`;x.fillText(l,a,y+280)});
- y+=330;
- /* comparable debater */
- if(cd){x.fillStyle="#fff";rr(M,y,CW,130,22);x.fill();x.strokeStyle=LINE;x.lineWidth=2;rr(M,y,CW,130,22);x.stroke();
-  x.fillStyle=SOFT;x.font=`800 22px ${F}`;x.fillText("COMPARABLE DEBATER",M+32,y+44);
-  x.textAlign="right";x.fillStyle=PUR;x.font=`900 34px ${F}`;const tierW=x.measureText(comp.tier||"").width;x.fillText(comp.tier||"",W-M-32,y+96);x.textAlign="left";
-  x.fillStyle=INK;x.fillText(fit(cd[0],CW-96-tierW,`800 44px ${F}`),M+32,y+98);
-  y+=160}
- /* majors */
- x.fillStyle=INK;x.font=`900 36px ${F}`;x.fillText("MAJORS",M,y+36);const hw=x.measureText("MAJORS").width;
- x.fillStyle=SOFT;x.font=`600 26px ${F}`;x.fillText(`${rows.length} accolade${rows.length===1?"":"s"} · ABP / EUDC / Worlds / HWS`,M+hw+18,y+36);
- y+=60;
- if(!rows.length){x.fillStyle="#fff";rr(M,y,CW,72,18);x.fill();x.fillStyle=SOFT;x.font=`600 28px ${F}`;x.fillText("No majors accolades — a quiet career.",M+32,y+46)}
- rows.forEach((r,i)=>{const y0=y+i*RH,champ=r.f==="Champions";
-  x.fillStyle=champ?TINT:"#fff";rr(M,y0,CW,RH-12,18);x.fill();
-  if(champ){x.fillStyle=PUR;rr(M,y0,10,RH-12,5);x.fill()}
-  /* finish pill */
-  const pillW=150;
-  if(r.tag){x.fillStyle=champ?PUR:"#f8f9fa";rr(M+26,y0+24,pillW,36,18);x.fill();if(!champ){x.strokeStyle=LINE;x.lineWidth=2;rr(M+26,y0+24,pillW,36,18);x.stroke()}
-   x.fillStyle=champ?"#fff":SOFT;x.textAlign="center";x.font=`800 19px ${F}`;x.fillText(r.tag,M+26+pillW/2,y0+49);x.textAlign="left"}
-  else{x.fillStyle=SOFT;x.font=`700 19px ${F}`;x.textAlign="center";x.fillText("—",M+26+pillW/2,y0+49);x.textAlign="left"}
-  const tx=M+26+pillW+24,spTxt=r.sp?(r.sp===1?"Best speaker":`${ord(r.sp)} speaker`):"";
-  x.font=`800 24px ${F}`;const spW=spTxt?x.measureText(spTxt).width:0;
-  x.fillStyle=INK;x.fillText(fit(r.title,CW-(tx-M)-spW-60,`800 30px ${F}`),tx,y0+44);
-  if(r.partner){x.fillStyle=SOFT;x.fillText(fit(`with ${r.partner}`,CW-(tx-M)-spW-60,`500 22px ${F}`),tx,y0+72)}
-  if(spTxt){x.textAlign="right";x.fillStyle=r.sp===1?GOLD:r.sp<=10?PUR:SOFT;x.font=`800 24px ${F}`;x.fillText(spTxt,W-M-28,y0+54);x.textAlign="left"}});
- /* footer */
- const fy=H-36;x.fillStyle=LIL;x.font=`500 26px ${F}`;x.fillText("Debate Era Ball · MyPlayer",M,fy);
- x.textAlign="right";x.fillStyle="#fff";x.font=`700 26px ${F}`;x.fillText("Made by Joshua",W-M,fy);x.textAlign="left";
- return cv}
-async function finalFontsReady(){try{await Promise.all(["900 84px Inter","800 30px Inter","600 20px Inter","500 26px Inter"].map(f=>document.fonts.load(f)))}catch(e){}}
-function finalBlob(){return finalFontsReady().then(()=>new Promise(res=>buildFinalCanvas().toBlob(res,"image/png")))}
+ const W=1080,M=64,CW=W-2*M;
+ /* Measure everything first on a scratch canvas, then size the real
+    canvas to the exact content height — nothing can clip or chop. */
+ let mc=document.createElement("canvas").getContext("2d");
+ let clubs=(G.clubsHistory&&G.clubsHistory.length?G.clubsHistory:[{club:G.club?G.club[0]:"",region:G.region}]);
+ let nameSize=76;
+ while(nameSize>44){mc.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
+  if(Math.max(...pname().split(/\s+/).map(w=>mc.measureText(w).width))<=CW)break;nameSize-=4}
+ mc.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
+ let nameLines=wrapText(mc,pname(),CW),nameLH=nameSize+8;
+ mc.font="500 34px Inter,Arial,sans-serif";
+ let clubLines=wrapText(mc,clubs.map(q=>`${q.club} (${q.region})`).join("  →  ")+`  ·  ${G.startYear}–${G.year+1}`,CW);
+ let comp=comparableDebater(),cd=comp.debater;
+ mc.font="600 32px Inter,Arial,sans-serif";
+ let innLines=G.set.innate&&G.innate?wrapText(mc,(G.innate.name?G.innate.name+": ":"")+innateSentence(G.innate,true),CW):[];
+ let compText=cd?`${cd[0]} · ${comp.tier}`:"";
+ mc.font="800 42px Inter,Arial,sans-serif";
+ let compLines=cd?wrapText(mc,compText,CW):[];
+ /* ALL majors accolades (regional major + Worlds + HWS), chronological.
+    Prep IVs stay in the in-app cabinet, off the graphic. */
+ let gs=groupedAccolades().filter(g=>g.kind!=="prep");
+ const colGap=24,rowGap=14,colW=(CW-colGap)/2,cellH=118;
+ let cells=gs.map(g=>{let f=accFinish(g),sp=accSpeaker(g);
+  let badge=f==="Champions"?"★ CHAMP":f==="Grand final"?"FINAL":f==="Semifinals"?"SEMI":f==="Quarterfinals"?"QF":/Octofinals|Partial/.test(f)?"OCTO":sp===1?"OBS":sp?("#"+sp+" SPK"):"—";
+  let detail=[f||"",sp?(sp===1?"overall best speaker":ord(sp)+" speaker"):""].filter(Boolean).join(" · ");
+  return{g,f,sp,badge,title:`${g.event} ${g.year}`,detail,partner:g.partner?`with ${g.partner}`:""}});
+ let rows=Math.ceil(cells.length/2);
+ /* Layout arithmetic (must mirror the drawing cursor below) */
+ let H=64                /* top margin */
+  +40                    /* eyebrow */
+  +nameLines.length*nameLH /* name */
+  +10+clubLines.length*44/* clubs */
+  +30+176                /* score box */
+  +(cd?34+compLines.length*50:0) /* comparable: name · tier only */
+  +(G.set.innate&&G.innate?34+innLines.length*42:0) /* innate sentence */
+  +44+24                 /* majors heading + gap */
+  +(cells.length?rows*cellH+(rows-1)*rowGap:52)
+  +44+34+56;             /* footer + bottom margin */
+ let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");
+ let grad=x.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#2a1450");grad.addColorStop(.55,"#5f2f9e");grad.addColorStop(1,"#12081f");
+ x.fillStyle=grad;x.fillRect(0,0,W,H);
+ x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.arc(920,150,300,0,7);x.fill();x.beginPath();x.arc(80,H-110,260,0,7);x.fill();
+ x.textAlign="left";x.textBaseline="alphabetic";
+ let y=64;
+ x.font="700 32px Inter,Arial,sans-serif";x.fillStyle="#d9c8ff";
+ fitFont(x,"MYPLAYER ERA BALL · CAREER COMPLETE",CW,32,700,20);
+ x.fillText("MYPLAYER ERA BALL · CAREER COMPLETE",M,y+32);y+=40;
+ x.fillStyle="#fff";x.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
+ nameLines.forEach(l=>{x.fillText(l,M,y+nameSize-4);y+=nameLH});
+ y+=10;x.font="500 34px Inter,Arial,sans-serif";x.fillStyle="#e7defc";
+ clubLines.forEach(l=>{x.fillText(l,M,y+34);y+=44});
+ y+=30;
+ /* final score */
+ x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,CW,176,28);x.fill();
+ x.fillStyle="#d9c8ff";x.font="700 29px Inter,Arial,sans-serif";x.fillText("FINAL SCORE · LEGACY POINTS",M+34,y+54);
+ x.fillStyle="#ffd75e";fitFont(x,String(finalScore()),520,104,800,44);x.fillText(String(finalScore()),M+34,y+156);
+ x.fillStyle="#fff";x.font="600 33px Inter,Arial,sans-serif";x.textAlign="right";
+ x.fillText("Peak "+(G.peak||G.avg).toFixed(1),M+CW-34,y+88);
+ x.fillText("Final "+G.avg.toFixed(1),M+CW-34,y+138);x.textAlign="left";y+=176;
+ /* comparable debater: name and tier only, no explanation */
+ if(cd){y+=34;x.fillStyle="#d9c8ff";x.font="700 27px Inter,Arial,sans-serif";x.fillText("COMPARABLE DEBATER",M,y);
+  x.fillStyle="#fff";x.font="800 42px Inter,Arial,sans-serif";
+  compLines.forEach(l=>{y+=50;x.fillText(l,M,y)})}
+ if(innLines.length){y+=34;x.fillStyle="#d9c8ff";x.font="700 27px Inter,Arial,sans-serif";x.fillText("INNATE SKILL",M,y);
+  x.fillStyle="#fff";x.font="600 32px Inter,Arial,sans-serif";
+  innLines.forEach(l=>{y+=42;x.fillText(l,M,y)})}
+ /* all majors accolades, two-column grid */
+ y+=44;x.fillStyle="#d9c8ff";x.font="700 30px Inter,Arial,sans-serif";
+ x.fillText(`MAJORS ACCOLADES · ${cells.length}`,M,y);y+=24;
+ if(!cells.length){x.fillStyle="#fff";x.font="500 32px Inter,Arial,sans-serif";x.fillText("No majors accolades — a quiet career.",M,y+28);y+=52}
+ cells.forEach((cell,i)=>{
+  let cx=M+(i%2)*(colW+colGap),cy=y+Math.floor(i/2)*(cellH+rowGap);
+  x.fillStyle="rgba(255,255,255,.10)";x.beginPath();x.roundRect(cx,cy,colW,cellH,22);x.fill();
+  let champ=cell.f==="Champions";
+  x.fillStyle=champ?"#ffd75e":"rgba(255,255,255,.18)";x.beginPath();x.roundRect(cx+18,cy+16,126,38,19);x.fill();
+  x.fillStyle=champ?"#2a1450":"#fff";x.textAlign="center";
+  fitFont(x,cell.badge,112,23,800,16);x.fillText(cell.badge,cx+81,cy+42);x.textAlign="left";
+  x.fillStyle="#fff";fitFont(x,cell.title,colW-176,30,700,19);x.fillText(cell.title,cx+158,cy+43);
+  if(cell.detail){x.fillStyle="#e7defc";fitFont(x,cell.detail,colW-36,25,600,17);x.fillText(cell.detail,cx+18,cy+82)}
+  if(cell.partner){x.fillStyle="#b9a6e8";fitFont(x,cell.partner,colW-36,23,500,16);x.fillText(cell.partner,cx+18,cy+108)}});
+ if(cells.length)y+=rows*cellH+(rows-1)*rowGap;
+ y+=44;x.fillStyle="#b9a6e8";x.font="600 27px Inter,Arial,sans-serif";
+ x.fillText("joshzylow.github.io/Debate-Era-Ball/myplayer.html",M,y+34);
+ return c}
+
+function finalBlob(){return new Promise(res=>buildFinalCanvas().toBlob(res,"image/png"))}
 async function downloadFinalCard(){let b=await finalBlob();if(!b)return toast("Could not generate graphic");
  let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`myplayer-${pname().replace(/[^\w-]+/g,"-")}-career.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Career graphic downloaded")}
 async function copyFinalCard(){
@@ -1830,6 +2082,7 @@ function settingsDialog(){if(!G)newGame();let S=G.set,lk=!!G.live;
  ${cb("judges","Judges","Panels of alumni judge each room; weak panels add variance.",lk)}
  ${cb("chem","Chemistry","Your relationship with your partner lifts or drags both your speaks (cap +0.6).",lk)}
  ${cb("riv","Rivalries","Teams that keep beating each other get more volatile rooms. RIVAL marks your rivals.",lk)}
+ ${cb("innate","Innate skills","Your one-sentence skill, grown by edits at big moments. Clubmates have their own.",lk)}
  ${cb("teamDiff","Team difference","The stronger speaker in a pair underspeaks slightly; the weaker one lifts.",lk)}
  <label class="sopt ${lk?"dis":""}"><span class="grow"><b>Variance</b><small>How much speaks swing round to round.</small></span><select data-set="var" ${lk?"disabled":""}>${[[1,"Normal"],[1.5,"High"],[2,"Chaotic"]].map(([v,l])=>`<option value="${v}" ${S.var==v?"selected":""}>${l}</option>`).join("")}</select></label>
  ${lk?'<p class="soft small">🔒 Simulation settings are locked mid-tournament.</p>':""}
@@ -1849,6 +2102,10 @@ document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b
  else if(a==="prepgo"){G.prepChoice="go";save();render();scrollTo(0,0)}else if(a==="prepdone")finishPrep();else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
  else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;render()}
  else if(a==="who"){e.preventDefault();e.stopPropagation();whoDialog(d.n)}
+ else if(a==="innatepick"){let o=G.innateOffers&&G.innateOffers[+d.i];if(o){G.innate=o;G.innateOffers=[];save();render()}}
+ else if(a==="innatereroll"){if(G.innateRespins>0){G.innateRespins--;G.innate=null;G.innateOffers=innateOffers("reroll|"+Date.now()+"|"+rnd());save();render()}}
+ else if(a==="innateedit"){let o=G.innateEdit&&G.innateEdit.offers[+d.i];if(o){let nmEl=$("#innatename");o.skill.name=(nmEl&&nmEl.value.trim())||(G.innate&&G.innate.name)||"";G.innate=o.skill;G.innateEdit=null;logp("Innate skill grew: "+innateSentence(G.innate,true));save();render()}}
+ else if(a==="innateleave"){G.innateEdit=null;gainForm(.05);save();render()}
  else if(a==="event")resolveEvent(+d.i);else if(a==="eventok"){G.eventResult=null;save();render()}
  else if(a==="close")$("#dlg").close();else if(a==="newconfirm"){if(confirm("Start a new career?")){$("#dlg").close();newGame()}}});
 document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.chg==="diff")setDiff(e.target.value);if(e.target.id==="trainWithSel")trainWithSel=e.target.value});
