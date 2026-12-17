@@ -1151,7 +1151,7 @@ function enterPreMajor(key){G.evFlags=G.evFlags||{};
  if(!G.evFlags["bm:"+key]){G.evFlags["bm:"+key]=1;
   if(maybeEvent("beforeMajor","premajor:"+key,{key,partner:G.teams[key]&&G.teams[key].partner,major:KEYLABEL(key)})){save();render();scrollTo(0,0);return}}
  G.preMajor=G.preMajor||{done:{},key:null};G.preMajor.key=key;G.stage="premajor";G.ap=1;G.offers4=rollOffers();G.trainLog=[];G.doneStage=[];save();render();scrollTo(0,0)}
-function finishPrep(){G.ask=null;G.prepChoice="ask";let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
+function finishPrep(){G.ask=null;G.prepChoice="ask";G.prepClosed=true;let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
 function playPrep(){let A=G.ask;if(!A||!A.partner)return;let names=PREP[G.region],p=G.roster.find(x=>x.name===A.partner)||{name:A.partner,avg:G.avg-1};
  let clubTeams=[],seen=new Set(),k=0;for(const a in A.taken){if(seen.has(a))continue;let b=A.taken[a];seen.add(a);seen.add(b);if(k<3)clubTeams.push(botPairTeam([a,b],"ABCD"[k+1]));k++}
  // you're A unless stronger pairs exist
@@ -1286,7 +1286,7 @@ function failureActivity(kind,key){let label=KEYLABEL(key),line;
  else{addBurnout(12);gainRating(.2);G.prove=.25*burnoutBoost();line="Trained instead — growth, and a trials boost next season."}
  G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line,year:eventYear(key,label),seasonYear:G.year,kind:key});logp(`${label}: ${line}`);maybeEvent("afterMajor",null,{major:label})}
 function startSeason(){
- G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
+ G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.prepClosed=false;G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
  G.roster=clubRoster(G.club,G.year);if(!G.coach||rnd()<.25||G.roster.some(p=>p.name===G.coach.name))G.coach=pickCoach();if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.seasonStart={avg:G.avg,pot:G.pot,legacy:G.legacy};G.offers4=rollOffers();G.doneStage=[];
  G.log=[`${seasonLabel(G.year)} · ${G.club[0]} · Coach: ${coachLabel()} — ${coachQuality().toLowerCase()} coach, growth ×${coachGrowth().toFixed(2)}.`];save()}
@@ -1297,7 +1297,7 @@ function endSeason(){
  G.history.push({who:"Season",why:`${G.year} ${G.club[0]} · ${G.recap.majors.join(" · ")||"no majors"}`,year:G.year});
  if(G.mastersYear||G.season>=6){G.retired=true;G.stage="retired";G.finalScore=G.legacy;tab="season";save();render();scrollTo(0,0);return}
  let degreeYears=G.region==="Europe"?3:4;
- if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.ask=null;save();render();return}
+ if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.prepClosed=false;G.ask=null;save();render();return}
  G.year++;G.season++;startSeason();render();scrollTo(0,0)}
 function nextStage(){
  if(G.phase!=="career"||G.retired||G.event)return;
@@ -1314,7 +1314,7 @@ function nextStage(){
  else if(G.stage==="majors"){
   for(const key of majorOrder()){if(G.majors.some(m=>m.name===KEYLABEL(key)))continue;
    if(G.region==="Europe"&&key==="region"&&!G.hws.done&&!G.hws.declined){G.stage="hws";save();render();scrollTo(0,0);return}
-   if(G.region==="Asia"&&key==="worlds"&&G.prep.length<4){G.stage="prep";G.ask=null;G.prepChoice="ask";save();render();scrollTo(0,0);return}
+   if(G.region==="Asia"&&key==="worlds"&&G.prep.length<4&&!G.prepClosed){G.stage="prep";G.ask=null;G.prepChoice="ask";save();render();scrollTo(0,0);return}
    if(needsPreMajor(key))return enterPreMajor(key);
    if(G.teams[key])return simMajor(key);
    if(G.elig[key]>=4){G.majors.push({name:KEYLABEL(key),blocked:true,finish:"Out of eligibility"});save();render();return}
