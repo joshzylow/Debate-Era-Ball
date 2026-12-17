@@ -135,7 +135,7 @@ dialog::backdrop{background:#0008}.sheet{padding:16px;max-height:84dvh;overflow:
 }
 @media(max-width:999px){aside.side{display:none}}
 </style></head><body>
-<div id="top"><div class="wrap"><div class="brand"><i></i><span class="hide-s">MyPlayer</span></div><div id="strip" role="button" tabindex="0" aria-label="Player stats"></div><span id="navslot"></span><button class="btn-s gear" id="gear" aria-label="Settings">⚙</button></div></div>
+<div id="top"><div class="wrap"><div class="brand"><button type="button" class="eye" id="modeeye" title="Select mode" aria-label="Select mode" style="display:block;width:16px;height:16px;aspect-ratio:1/1;min-width:16px;min-height:0;padding:0;border:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none"></button><span class="hide-s">MyPlayer</span></div><div id="strip" role="button" tabindex="0" aria-label="Player stats"></div><span id="navslot"></span><button class="btn-s gear" id="gear" aria-label="Settings">⚙</button></div></div>
 <main class="wrap" id="app"></main>
 <div id="pinbar"><button id="pin" class="btn-p" hidden></button></div>
 <div id="toast" class="hide"></div>
@@ -1563,7 +1563,7 @@ normalizeSave();render();
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>#onbar{position:fixed;left:0;right:0;top:0;z-index:999;background:#241243;color:#fff;padding:8px 12px;font:14px system-ui;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#onbar input{padding:6px;border-radius:6px;border:0}#onbar button{padding:6px 12px;border-radius:8px;border:0;background:#7c4dff;color:#fff;font-weight:700;cursor:pointer}#onwait{position:fixed;inset:0;z-index:998;background:rgba(10,5,25,.72);color:#fff;display:none;place-items:center;text-align:center;padding:20px}body{padding-top:52px}</style>
-<div id="onbar"><b>MyPlayer Online v1</b><input id="onnick" placeholder="Name"><input id="oncode" placeholder="Room code" size="9"><button id="onhost">Host</button><button id="onjoin">Join</button><button id="ondemo">Demo vs bots</button><span id="onstat">Create/join a room — careers run in lockstep by phase barriers. ⚠ Shares the single-player save slot on this device.</span><button id="onready" style="display:none">Ready for next phase</button></div>
+<div id="onbar"><b>MyPlayer Online v2</b><input id="onnick" placeholder="Name"><input id="oncode" placeholder="Room code" size="9"><button id="onhost">Host</button><button id="onjoin">Join</button><button id="ondemo">Demo vs bots</button><span id="onstat">Create/join a room — careers run in lockstep by phase barriers. ⚠ Shares the single-player save slot on this device.</span><button id="onready" style="display:none">Ready for next phase</button></div>
 <div id="onwait"><div><h2>Waiting for the room</h2><p id="onwaitmsg"></p></div></div>
 <script>
 /* MyPlayer Online: host-authoritative phase barriers.
@@ -1594,7 +1594,7 @@ function firebaseRoom(){if(!window.firebase)return null;if(!firebase.apps.length
 async function enter(code){if(ON.R||!code){if(!code)$o("onstat").textContent="Enter a room code, or Host.";return}ON.room=firebaseRoom();if(!ON.room){$o("onstat").textContent="Firebase unavailable — use Demo.";return}
  ON.R=await ON.room.join(code.toLowerCase());ON.code=code;
  ON.R.onPeers(ch=>{ON.peers=ch.peers;const me=ch.peers.find(p=>p.isMe);if(me)ON.me=me.peer;sync()});
- pres({nick:$o("onnick").value||"Player",build:"mp-online-v1",sum:summary()});}
+ pres({nick:$o("onnick").value||"Player",build:"mp-online-v2",sum:summary()});}
 function sync(){if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({phase:0,players:[ON.me],seed:(Math.random()*1e9)|0,startYear:2020,diff:"normal"});return}
  let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(x&&typeof x.ver==="number"&&(!best||x.ver>best.ver))best=x}
  if(best&&(!ON.g||best.ver>ON.g.ver))ON.g=best;
@@ -1603,7 +1603,7 @@ function sync(){if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({phase:0,pla
  applyG()}
 function applyG(){const g=ON.g;if(!g)return;ON.ver=Math.max(ON.ver,g.ver);
  /* version gate */
- const bad=ON.peers.filter(p=>p.presence&&p.presence.build&&p.presence.build!=="mp-online-v1");
+ const bad=ON.peers.filter(p=>p.presence&&p.presence.build&&p.presence.build!=="mp-online-v2");
  /* seed shared RNG at phase entry: deterministic bot fields/results */
  /* NOTE: core sim uses its own rnd() LCG, so bot fields are NOT shared/deterministic across players. */
  const lp=localPhase(),ahead=lp>g.phase&&g.phase>0;
@@ -1625,7 +1625,7 @@ $o("onhost").onclick=async()=>{ON.pendingHost=true;await enter(Array.from({lengt
 $o("onjoin").onclick=()=>enter($o("oncode").value.trim().toUpperCase());
 $o("ondemo").onclick=()=>{ON.demo=true;ON.me="me";ON.code="DEMO";ON.g={ver:1,host:"me",phase:1,players:["me","Bot Ana","Bot Ben"],seed:12345,startYear:2020};applyG();
  setInterval(()=>{pres({});applyG()},3000)};
-$o("onready").onclick=()=>{const g=ON.g;if(!g)return;ON.readyFor=ON.readyFor===readyKey(g)?-1:readyKey(g);pres({readyFor:ON.readyFor,sum:summary(),build:"mp-online-v1"});applyG()};
+$o("onready").onclick=()=>{const g=ON.g;if(!g)return;ON.readyFor=ON.readyFor===readyKey(g)?-1:readyKey(g);pres({readyFor:ON.readyFor,sum:summary(),build:"mp-online-v2"});applyG()};
 setInterval(()=>{if(ON.g){pres({sum:summary(),readyFor:ON.readyFor});applyG()}},4000);
 </script>
 
@@ -1682,5 +1682,179 @@ function renderClub(){const el=$o("onclub"),mates=clubmates();
 setInterval(()=>{if(ON.g){let ts=null,tm="";
   try{if(hasG()&&G.trials)for(const k of["worlds","region"]){const t=G.trials[k];const me=t&&t.ranking&&t.ranking.find(r=>r.you);if(me){ts=me.score;tm=k;break}}}catch(e){}
   pubIntent(ts==null?{}:{trialScore:ts,trialMajor:tm});renderClub();resolveConflicts()}},6000);
+</script>
+
+<script>
+/* ===== Same-club core wiring =====
+   Clubmates are injected into the core roster + going pools, so they appear
+   in trials/prep partner lists and can displace you. The acting host runs
+   the shared trials pool (its roster contains every clubmate) and publishes
+   a canonical ranking+lineup in room resolutions; every client adopts it,
+   so selection, tiers and majors partners agree. Pairing in that lineup
+   honours published mutual preferences. Prep: asking a clubmate resolves
+   from their published intent (mutual want = guaranteed yes). */
+const TIERMID={"S+":82.75,S:81.25,"A+":79.75,A:78.25,"B+":76.75,B:75.25,C:73.75,D:72};
+const mateName=m=>(m.sum&&m.sum.name)||m.pp;
+function syncMatesToRoster(){if(!hasG()||!G.club||!Array.isArray(G.roster))return[];
+ const mates=clubmates(),names=[];
+ for(const m of mates){const n=mateName(m);if(!n||n===pname())continue;names.push(n);
+  const avg=TIERMID[m.intent&&m.intent.tier]||78.25;
+  let r=G.roster.find(x=>x.name===n);
+  if(!r){G.roster.push({name:n,avg,real:0,senior:1,online:1});r=G.roster[G.roster.length-1]}
+  else{r.avg=avg;r.online=1}
+  /* clubmates are going to both majors: they trial against you */
+  if(G.going)for(const k of["region","worlds"])if(Array.isArray(G.going[k])&&!G.going[k].includes(n))G.going[k].push(n);
+  /* published preference for you counts as relationship for core pairing */
+  const wantsMe=((m.intent&&m.intent.prefs)||{}) ;
+  if(Object.values(wantsMe).some(w=>Array.isArray(w)&&w.includes(pname())))G.rel[n]=Math.max(G.rel[n]||0,40);
+ }
+ return names}
+function publishPrefs(){if(!hasG()||!G.prefs)return;
+ pubIntent({prefs:{region:[...(G.prefs.region.want||[])],worlds:[...(G.prefs.worlds.want||[])]}})}
+function prefOf(pp,key){const it=(PMAP()[pp]||{}).intent||{};return (it.prefs&&it.prefs[key])||[]}
+function nameOfPeer(pp){return pp===ON.me?pname():(((PMAP()[pp]||{}).sum||{}).name||pp)}
+function peerOfName(n){if(n===pname())return ON.me;const m=clubmates().find(x=>mateName(x)===n);return m?m.pp:null}
+/* Re-pair a selected pool honouring mutual published prefs (host canonical). */
+function pairSelected(sel,key){
+ const wants=(a,b)=>{const pa=peerOfName(a.name),pb=peerOfName(b.name);
+   if(pa&&pb)return prefOf(pa,key).includes(b.name);
+   if(a.you)return (G.prefs[key].want||[]).includes(b.name);
+   return false};
+ let rem=[...sel],lineup=[];
+ while(rem.length>=2){const X=rem[0],win=rem.slice(1,4);
+  let Y=win.find(y=>wants(X,y)&&wants(y,X));
+  let tag=Y?"mutual preference":"ranked pairing";
+  if(!Y)Y=win[0];
+  lineup.push({tier:"ABC"[lineup.length]||"D",a:X.name,b:Y.name,aAvg:X.avg,bAvg:Y.avg,
+    you:!!(X.you||Y.you),tag});
+  rem=rem.filter(c=>c!==X&&c!==Y)}
+ return lineup}
+function trialResKey(key){return "trial:"+clubName()+":"+key+":"+((ON.g&&ON.g.seasonN)||1)+":"+(hasG()?G.season:0)}
+function hostPublishTrial(key,t){
+ if(!actingHost()||!t||t.capped)return;
+ const n=Math.min(3,Math.floor(t.ranking.length/2));
+ const sel=t.ranking.slice(0,n*2).map(r=>({name:r.name,avg:r.avg,you:r.name===pname()}));
+ const lineup=pairSelected(sel,key);
+ const res={...(ON.g.resolutions||{})};
+ res[trialResKey(key)]={ranking:t.ranking,lineup,size:t.size,label:t.label,season:G.season};
+ /* apply re-paired lineup locally too */
+ applyTrialResolution(key,res[trialResKey(key)],true);
+ setG({...ON.g,resolutions:res})}
+function applyTrialResolution(key,R,skipSave){
+ if(!R||!hasG()||R.season!==G.season)return false;
+ if(!G.trials)G.trials={region:null,worlds:null};
+ const mine=R.lineup.find(l=>l.a===pname()||l.b===pname());
+ const team=mine?{tier:mine.tier,partner:mine.a===pname()?mine.b:mine.a,
+   partnerAvg:mine.a===pname()?mine.bAvg:mine.aAvg}:null;
+ const me=R.ranking.find(r=>r.name===pname());
+ const ranking=R.ranking.map(r=>({...r,you:r.name===pname()}));
+ const lineup=R.lineup.map(l=>({...l,you:l.a===pname()||l.b===pname()}));
+ G.trials[key]={key,label:R.label||KEYLABEL(key),lineup,team,
+   rank:me?me.rank:ranking.length+1,size:R.size||ranking.length,
+   note:"Shared club trials — host-confirmed ranking.",msgs:[team?
+     `Selected: ${clubName()} ${team.tier} with ${team.partner}.`:
+     "Not selected — clubmates/bots ranked above you in the shared pool."],
+   ranking,out:[]};
+ G.teams=G.teams||{region:null,worlds:null};G.teams[key]=team;
+ if(!skipSave){save();render()}
+ return true}
+function adoptResolutions(){
+ const res=(ON.g&&ON.g.resolutions)||{};let changed=false;
+ for(const key of["region","worlds"]){const R=res[trialResKey(key)];
+   if(R&&hasG()&&G.stage==="trials"&&(!G.trials||!G.trials[key]||
+     JSON.stringify(G.trials[key].ranking)!==JSON.stringify(R.ranking.map(r=>({...r,you:r.name===pname()})))))
+     changed=applyTrialResolution(key,R,true)||changed}
+ /* prep mutual pairing resolution */
+ const pr=res["prepPair:"+clubName()+":"+((ON.g&&ON.g.seasonN)||1)];
+ if(pr&&hasG()&&G.ask&&!G.ask.partner&&pr[pname()]){
+   G.ask.partner=pr[pname()];G.ask.asked[pr[pname()]]="yes";changed=true;
+   toast(pr[pname()]+" is your prep partner (mutual preference).")}
+ if(changed){save();render()}
+ return changed}
+/* --- wrap core entry points --- */
+const _runOneTrial=runOneTrial;
+runOneTrial=function(key){
+ syncMatesToRoster();publishPrefs();
+ const R=((ON.g&&ON.g.resolutions)||{})[trialResKey(key)];
+ if(R&&!actingHost()){applyTrialResolution(key,R);logp(KEYLABEL(key)+" trials: shared club ranking adopted.");return}
+ _runOneTrial(key);
+ const t=G.trials&&G.trials[key];
+ if(t&&!t.capped){pubIntent({trialScore:(t.ranking.find(r=>r.you)||{}).score,trialMajor:key});
+   if(actingHost())hostPublishTrial(key,t);save();render()}};
+const _togglePref=togglePref;
+togglePref=function(n,kind,key){syncMatesToRoster();_togglePref(n,kind,key);publishPrefs();resolveConflicts()};
+const _initAsk=initAsk;
+initAsk=function(){syncMatesToRoster();_initAsk();
+ /* clubmates never randomly paired off; mutual prep want pairs immediately */
+ if(G.ask){for(const n of clubmates().map(mateName)){const o=G.ask.taken[n];
+   if(o){delete G.ask.taken[n];delete G.ask.taken[o]}}
+  const mutual=clubmates().find(m=>((m.intent&&m.intent.prepWant)===pname()));
+  if(mutual&&!G.ask.partner&&(ON.intent.prepWant===mutual.pp||(ON.intent.want||[]).includes(mutual.pp))){
+    G.ask.partner=mateName(mutual);G.ask.asked[mateName(mutual)]="yes"}}};
+const _askPartner=askPartner;
+askPartner=function(n){const m=clubmates().find(x=>mateName(x)===n);
+ if(!m)return _askPartner(n);
+ syncMatesToRoster();
+ pubIntent({prepWant:m.pp,want:[m.pp,...(ON.intent.want||[]).filter(x=>x!==m.pp)]});
+ const A=G.ask;if(!A||A.partner)return;
+ if(m.intent&&m.intent.prepWant===ON.me){A.asked[n]="yes";A.partner=n;
+   addRel(n,6,"Mutual prep preference");toast(n+" is in — mutual preference.");
+   if(actingHost())publishPrepPairs();save();render();return}
+ /* not (yet) mutual: seeded deterministic answer, same on both clients */
+ const roll=onHash((ON.g?ON.g.seed:0)+":prep:"+ON.me+":"+m.pp)%100;
+ const ch=acceptChance(G.roster.find(x=>x.name===n)||{name:n,avg:78.25,senior:1});
+ if(roll<ch){A.asked[n]="yes";A.partner=n;addRel(n,4,"Agreed to partner you");toast(n+" is in.")}
+ else{A.asked[n]="no:Waiting on a mutual preference — rank each other and ask again";toast(n+" hasn't committed yet.")}
+ save();render()};
+function publishPrepPairs(){if(!actingHost())return;
+ const pairs={};const intents={};for(const pp of ON.g.players)intents[pp]=(PMAP()[pp]||{}).intent||{};
+ for(const pp of ON.g.players){const w=intents[pp].prepWant;
+   if(w&&intents[w]&&intents[w].prepWant===pp&&intents[pp].club===intents[w].club){
+     pairs[nameOfPeer(pp)]=nameOfPeer(w)}}
+ const res={...(ON.g.resolutions||{})};
+ res["prepPair:"+clubName()+":"+((ON.g&&ON.g.seasonN)||1)]=pairs;
+ setG({...ON.g,resolutions:res})}
+const _resolveConflicts=resolveConflicts;
+resolveConflicts=function(){_resolveConflicts();publishPrepPairs()};
+setInterval(()=>{if(ON.g){syncMatesToRoster();adoptResolutions()}},5000);
+</script>
+<style>
+#modemenu{position:fixed;z-index:9999;background:#241733;color:#fff;border:1px solid #8a5cc9;border-radius:14px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.45);min-width:210px;font-family:inherit}
+#modemenu[hidden]{display:none}
+#modemenu .mm-t{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;padding:4px 10px 6px}
+#modemenu a{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:9px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+#modemenu a:hover,#modemenu a:focus{background:#3a2457}
+#modemenu a small{display:block;font-weight:400;font-size:12px;opacity:.7}
+#modemenu .mm-dot{width:18px;height:18px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86)}
+#modemenu .mm-cur{margin-left:auto;color:#c9a7ff}
+#modemenu a.mm-off{opacity:.42;filter:grayscale(.7);cursor:not-allowed;pointer-events:none}
+#modemenu .mm-cur+.mm-offline{margin-left:6px}
+#modemenu .mm-offline{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffb4ab;border:1px solid #8a4a44;border-radius:999px;padding:2px 7px}
+button.eye{border:0;padding:0;aspect-ratio:1/1;flex:none;min-width:0;min-height:0}
+</style>
+<div id="modemenu" role="menu" hidden><div class="mm-t">Select mode</div>
+<a role="menuitem" href="./index.html" data-mode="eraball"><span class="mm-dot"></span><span>Era Ball<small>Draft teams &amp; simulate tournaments</small></span><span class="mm-cur" hidden>✓</span></a>
+<a role="menuitem" href="./online.html" data-mode="online" class="mm-net"><span class="mm-dot"></span><span>Era Ball Online<small>Room-code multiplayer</small></span><span class="mm-cur" hidden>✓</span><span class="mm-offline" hidden>Offline</span></a>
+<a role="menuitem" href="./myplayer.html" data-mode="myplayer"><span class="mm-dot"></span><span>MyPlayer<small>One debater's university career</small></span><span class="mm-cur" hidden>✓</span></a>
+<a role="menuitem" href="./myplayer-online.html" data-mode="mponline" class="mm-net"><span class="mm-dot"></span><span>MyPlayer Online<small>Career mode with friends</small></span><span class="mm-cur" hidden>✓</span><span class="mm-offline" hidden>Offline</span></a></div>
+<script>
+(function(){
+ var p=location.pathname,cur=/myplayer-online\.html$/.test(p)?"mponline":/online\.html$/.test(p)?"online":/myplayer\.html$/.test(p)?"myplayer":"eraball";
+ var menu=document.getElementById("modemenu"),eye=document.getElementById("modeeye");
+ var curEl=menu.querySelector('[data-mode="'+cur+'"] .mm-cur');if(curEl)curEl.hidden=false;
+ var nets=menu.querySelectorAll(".mm-net");
+ function netState(){var off=!navigator.onLine;nets.forEach(function(a){a.classList.toggle("mm-off",off);a.setAttribute("aria-disabled",off?"true":"false");a.tabIndex=off?-1:0;a.querySelector(".mm-offline").hidden=!off;});}
+ netState();addEventListener("online",netState);addEventListener("offline",netState);
+ nets.forEach(function(a){a.addEventListener("click",function(e){if(!navigator.onLine){e.preventDefault();netState();}});});
+ function close(){menu.hidden=true;if(eye)eye.setAttribute("aria-expanded","false");}
+ if(eye){eye.setAttribute("aria-haspopup","menu");eye.setAttribute("aria-expanded","false");
+  eye.addEventListener("click",function(e){e.stopPropagation();
+   if(!menu.hidden){close();return;}netState();
+   var r=eye.getBoundingClientRect();menu.hidden=false;
+   menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+"px";
+   menu.style.top=(r.bottom+8)+"px";eye.setAttribute("aria-expanded","true");});}
+ document.addEventListener("click",function(e){if(!menu.hidden&&!menu.contains(e.target))close();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+})();
 </script>
 </body></html>
