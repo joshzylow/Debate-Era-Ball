@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=41;
+const SAVE_KEY="myplayer-v1", VER=42;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -384,6 +384,14 @@ function normalizeSave(){
   G.prefs=G.prefs.region||G.prefs.worlds?{region:normPref(G.prefs.region),worlds:normPref(G.prefs.worlds)}:{region:normPref(G.prefs),worlds:normPref(G.prefs)}};
  G.going=obj(G.going);for(const k of["region","worlds"])G.going[k]=Array.isArray(G.going[k])?[...new Set(G.going[k].map(String))].filter(n=>G.roster.some(p=>p.name===n)):null;
  G.offers4=arr(G.offers4).filter(id=>TRAIN.some(t=>t.id===id));G.trainLog=arr(G.trainLog).filter(r=>r&&typeof r==="object").map(r=>({n:String(r.n||""),verdict:String(r.verdict||""),ch:String(r.ch||""),cls:String(r.cls||"")}));G.trainWithCounts=obj(G.trainWithCounts);for(const k in G.trainWithCounts)G.trainWithCounts[k]=Math.max(0,Math.round(num(G.trainWithCounts[k],0)));G.lectureCount=Math.max(0,Math.round(num(G.lectureCount,0)));
+ G.trainCounts=obj(G.trainCounts);for(const k in G.trainCounts)G.trainCounts[k]=Math.max(0,Math.round(num(G.trainCounts[k],0)));
+ G.event=G.event&&typeof G.event==="object"&&G.event.type?{type:String(G.event.type),phase:String(G.event.phase||""),then:G.event.then?String(G.event.then):null,
+  a:String(G.event.a||""),b:String(G.event.b||""),major:String(G.event.major||""),partner:G.event.partner?String(G.event.partner):null,
+  title:String(G.event.title||"Event"),body:String(G.event.body||""),choices:arr(G.event.choices).map(String).slice(0,3)}:null;
+ if(G.event&&!G.event.choices.length)G.event=null;
+ G.eventResult=G.eventResult&&typeof G.eventResult==="object"?{title:String(G.eventResult.title||""),out:String(G.eventResult.out||"")}:null;
+ G.evFlags=obj(G.evFlags);G.evSeen=obj(G.evSeen);G.dating=G.dating?String(G.dating):null;
+ G.beefs=arr(G.beefs).filter(x=>x&&x.a&&x.b).map(x=>({a:String(x.a),b:String(x.b)})).slice(0,6);
  G.ask=G.ask&&typeof G.ask==="object"&&!Array.isArray(G.ask)?{i:Math.round(num(G.ask.i,-1)),partner:G.ask.partner?String(G.ask.partner):null,
   asked:Object.fromEntries(Object.entries(obj(G.ask.asked)).map(([n,v])=>[n,String(v)])),
   taken:Object.fromEntries(Object.entries(obj(G.ask.taken)).map(([n,v])=>[n,String(v)]))}:null;
@@ -507,7 +515,12 @@ function clubRoster(club,year){
 }
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return Math.abs(h)}
 function relOf(n){return G.rel[n]||0}
-function addRel(n,d,why){let like=effAttrs().like;let mult=d>0?(0.7+like/12)*burnoutBoost()*(coach()[0]==="Technician"?.8:1):(1.25-like/20);G.rel[n]=clamp(Math.round(relOf(n)+d*mult),-100,100);if(why)G.history.push({who:n,why,year:G.year})}
+function addRel(n,d,why){let like=effAttrs().like,cur=relOf(n);
+ /* Volatile: close friends are harder to please further and take slights
+    harder (high expectations); repairing a bad relationship moves faster. */
+ let mult=d>0?(0.7+like/12)*burnoutBoost()*(coach()[0]==="Technician"?.8:1)*(cur>=60?.55:cur>=30?.8:cur<=-30?1.35:1)
+           :(1.3-like/20)*(cur>=60?1.5:cur>=30?1.25:cur<=-50?.7:1);
+ G.rel[n]=clamp(Math.round(cur+d*mult),-100,100);if(why)G.history.push({who:n,why,year:G.year})}
 function coach(){let t=G.coach&&G.coach.type;return COACHES.find(c=>c[0]===t)||COACHES[5]}
 /* Named coach: randomly picked from your region's tab speakers averaging
    79+ (up to the current year), never a current clubmate. Coaching quality
@@ -556,20 +569,20 @@ function narrowPot(){G.potU=Math.max(.2,G.potU*.78)}
 // Training effects use the ATTRS icon+word set: RAT/POT/BURN/REC/REL/FORM/RISK/ILL/LEG.
 const TRAIN=[
  {id:"spar",n:"Club spar",r:2,b:1},
- {id:"alumni",n:"Spar the alumni",r:2,p:1,risk:1,rel:1,who:"senior"},
- {id:"online",n:"Online spar at 2am",r:2,b:2,ill:1},
- {id:"internals",n:"Internals",r:1,f:1},
+ {id:"alumni",n:"Spar the alumni",r:2,p:1,risk:1,rel:1,b:1,who:"senior"},
+ {id:"online",n:"Online spar at 2am",r:2,f:1,b:1,ill:1},
+ {id:"internals",n:"Internals",r:1,f:1,rel:1},
  {id:"partner",n:"Prep with your partner",r:1,rel:2,who:"partner",need:"partner"},
  {id:"casefile",n:"Build your casefile",r:1,p:1,b:1},
  {id:"drills",n:"15-minute prep drills",r:1,f:2},
- {id:"rebuttal",n:"Rebuttal drills",r:2,risk:1},
- {id:"watch",n:"Watch debate rounds",p:1},
- {id:"economist",n:"Read the Economist",p:1},
- {id:"judge",n:"Judge a schools comp",p:1,rel:2,leg:1,b:1},
- {id:"ca",n:"Get feedback from a CA",p:2,rare:1},
+ {id:"rebuttal",n:"Rebuttal drills",r:3,risk:1,b:1},
+ {id:"watch",n:"Watch debate rounds",p:1,rel:1,rec:1},
+ {id:"economist",n:"Read the Economist",p:1,r:1,b:1},
+ {id:"judge",n:"Judge a schools comp",p:1,rel:1,leg:1,b:1},
+ {id:"ca",n:"Get feedback from a CA",p:2,rare:1,b:1},
  {id:"drinks",n:"Post-training drinks",rec:1,rel:2,fd:1},
- {id:"off",n:"Take the week off",rec:2},
- {id:"cram",n:"Cram the night before",r:3,b:3,ill:1}];
+ {id:"off",n:"Take the week off",rec:2,f:1},
+ {id:"cram",n:"Cram the night before",r:3,f:2,b:3,ill:1,risk:1}];
 function trainIcons(t){let o=[];
  if(t.r)o.push(attrFx("rat",t.r));if(t.p)o.push(attrFx("pot",t.p));
  if(t.b)o.push(attrFx("burn",t.b));if(t.rec)o.push(attrFx("rec",t.rec));
@@ -595,7 +608,8 @@ function trainWith(name){
  // weaker clubmates gain most from you; repeats diminish
  let amt=Math.min(.35,.22*clamp(1+(G.avg-p.avg)*.08,.55,1.45)/(1+n*.7)*mult),dp=boostClubmate(p,amt);
  let ch=[`${esc(p.name)} ${attrFx("rat",1)} <span class="soft tiny">their speaks up</span> · now ${tierVal(p.avg)}`];
- addRel(p.name,8,`Trained with ${p.name}`);ch.push(attrFx("rel",2)+" "+esc(p.name));
+ if(rnd()<.12){addRel(p.name,-6,`Friction training with ${p.name}`);ch.push(`<span class="bad">friction — ${esc(p.name)} took the feedback badly</span>`)}
+ else{addRel(p.name,8,`Trained with ${p.name}`);ch.push(attrFx("rel",2)+" "+esc(p.name))}
  if(rnd()<.5){let dr=gainRating(.04*mult);if(dr)ch.push("you "+attr("rat","+"+r2(dr)))} /* chance-based: chip never reveals stronger/weaker */
  let bo=G.burnout;addBurnout(6+rnd()*3);if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
  if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
@@ -610,9 +624,9 @@ function clubLecture(){
  let bnote=boostNote();let n=G.lectureCount||0;G.lectureCount=n+1;
  let amt=.09/(1+n),gains=G.roster.map(p=>boostClubmate(p,amt));
  let avgGain=gains.length?r2(gains.reduce((a,b)=>a+b,0)/gains.length):0;
- G.roster.forEach(p=>addRel(p.name,3));G.legacy+=1;
+ G.roster.forEach(p=>addRel(p.name,3));if(n===0)G.legacy+=1;
  let bo=G.burnout;addBurnout(8+rnd()*3);G.form=clamp(G.form-.03,-.5,.5);
- let ch=[`every clubmate ${attrFx("rat",1)} <span class="soft tiny">speaks up</span>`,attrFx("rel",1)+" whole club",attr("leg","+1")];
+ let ch=[`every clubmate ${attrFx("rat",1)} <span class="soft tiny">speaks up</span>`,attrFx("rel",1)+" whole club",n===0?attr("leg","+1"):`<span class="soft tiny">legacy already earned this season</span>`];
  if(G.burnout-bo>=5)ch.push(attrFx("burn",1));
  if(checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
  if(bnote)ch.push(bnote);
@@ -623,11 +637,13 @@ function clubLecture(){
 }
 function doTrain(id){
  if(G.phase!=="career"||!G.ap||!G.offers4.includes(id))return;let t=TRAIN.find(x=>x.id===id);G.ap--;
+ G.trainCounts=G.trainCounts||{};let repN=G.trainCounts[id]||0;G.trainCounts[id]=repN+1;
+ let dim=1/(1+repN*.45); /* repeating the same session all season diminishes */
  let bnote=boostNote();let roll=rnd(),mult,verdict,cls="";
  if(roll<.15){mult=1.8;verdict="Great week";cls="good"}else if(roll<(t.risk?.45:.27)){mult=t.risk?-.6:.3;verdict=t.risk?"Rough week":"Flat week";cls=t.risk?"bad":""}else{mult=.7+rnd()*.5;verdict="Solid week"}
  let ch=[],dr=0,dp=0;
- if(t.r){dr=gainRating(.13*t.r*mult);if(dr)ch.push(attr("rat",(dr>0?"+":"")+r2(dr)))}
- if(t.p){dp=rollPot(.12*t.p,mult>1?.16:mult<0?-.22:mult<.5?-.08:0);
+ if(t.r){dr=gainRating(.13*t.r*mult*(mult>0?dim:1));if(dr)ch.push(attr("rat",(dr>0?"+":"")+r2(dr)))}
+ if(t.p){dp=rollPot(.15*t.p*dim,mult>1?.16:mult<0?-.22:mult<.5?-.08:0);
   if(dp>0)ch.push(attr("pot","+"+r2(dp)));else if(dp<0)ch.push(`<span class="bad">${attr("pot",r2(dp))} potential fell</span>`);
   else ch.push(`<span class="soft tiny">${attr("pot")} unchanged</span>`)}
  let bo=G.burnout;
@@ -637,12 +653,12 @@ function doTrain(id){
  if(t.fd){G.form=clamp(G.form-.05,-.5,.5);ch.push(attrFx("form",1,"−"))}
  if(t.rel){let ppl=t.who==="partner"&&lastPartner()?[lastPartner()]:t.who==="senior"?sample(G.roster.filter(p=>p.senior>=3).map(p=>p.name),2):sample(G.roster.map(p=>p.name),2);
   ppl.forEach(n=>addRel(n,(t.who==="partner"?8:5)*t.rel*(mult>0?1:.4),t.n));if(ppl.length)ch.push(attrFx("rel",t.rel)+" "+ppl.map(esc).join(", "))}
- if(t.leg){G.legacy+=1;ch.push(attr("leg","+1"))}
+ if(t.leg){if(repN===0){G.legacy+=1;ch.push(attr("leg","+1"))}else ch.push(`<span class="soft tiny">legacy already earned this season</span>`)}
  if(t.ill&&checkIllness(.08))ch.push(`<span class="bad">${attr("ill")} Got ill — form down, forced rest</span>`);
  else if(!t.ill&&t.b&&checkIllness(0))ch.push(`<span class="bad">${attr("ill")} Got ill — form down</span>`);
  if(bnote&&(t.r||t.p||t.f||t.rel))ch.push(bnote);
  if(G.set.numbers)ch.push(`<span class="soft tiny">(burnout ${Math.round(G.burnout)}/100)</span>`);
- G.trainLog.unshift({n:t.n,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
+ if(repN)ch.push(`<span class="soft tiny">repeat session — gains diminished</span>`);G.trainLog.unshift({n:t.n,verdict,cls,ch:ch.join(" · ")});G.trainLog=G.trainLog.slice(0,3);
  logp(`${t.n}: ${verdict.toLowerCase()}.`);
  // the used option is replaced so the board stays fresh
  G.doneStage=G.doneStage||[];G.doneStage.push(id);
@@ -650,6 +666,153 @@ function doTrain(id){
  let i=G.offers4.indexOf(id);if(pool.length)G.offers4[i]=pick(pool).id;
  save();render();
 }
+
+
+/* ---------- random life events + volatile relationships ----------
+   Chance at every phase boundary: before trials, after trials, after
+   each comp, before and after each major. Choices have material
+   effects (rating/potential/form/burnout/relationships/legacy/trials
+   prove) but are capped so no single event bricks a career. */
+function compRel(L,res,scale){
+ /* Going to a comp together is profitable when it goes well; bad runs
+    breed blame — especially if you were the weaker speaker. */
+ let deep=["Champions","Grand final","Semifinals"].includes(res.finish),broke=res.rank<=res.breakSize;
+ let gap=res.yourAvg-(L.partnerAvg||res.yourAvg),swing=gauss()*5,d,why;
+ if(deep){d=18;why=`Deep run together at ${L.name}`}
+ else if(broke){d=12;why=`Broke together at ${L.name}`}
+ else if(res.pts>=7){d=5;why=`Solid run at ${L.name}`}
+ else if(gap<-0.35){d=-12;why=`${L.partner} carried a bad run at ${L.name} — and knows it`}
+ else if(gap>0.35){d=3;why=`You carried ${L.partner} at ${L.name}; they owe you`}
+ else{d=-6;why=`Bad run together at ${L.name}`}
+ addRel(L.partner,Math.round(Math.max(-16,Math.min(20,(d+swing)*scale))),why);
+ if(G.dating===L.partner)addRel(L.partner,broke?6:-8,broke?"Winning together":"Losing together as a couple");
+}
+function evName(exclude){let pool=G.roster.filter(p=>p.name!==exclude);return pool.length?pick(pool).name:null}
+function evPartner(ctx){return (ctx&&ctx.partner)||lastPartner()||evName()}
+const EV_PHASE_P={beforeTrials:.45,afterTrials:.45,afterComp:.40,beforeMajor:.50,afterMajor:.55};
+function maybeEvent(phase,then,ctx){
+ if(!G||G.phase!=="career"||G.retired||G.event||!G.roster.length)return false;
+ G.evFlags=G.evFlags||{};G.evSeen=G.evSeen||{};
+ let p=EV_PHASE_P[phase]||.4;
+ if(G.burnout>=75)p+=.1; /* cooked players attract drama/illness */
+ if(rnd()>=p)return false;
+ let a=evPartner(ctx),b=evName(a);if(!a)return false;
+ let pool=[
+  ["dating",G.dating?0:3],["breakup",G.dating?4:0],["beef",4],["picksides",(G.beefs&&G.beefs.length)?5:2],
+  ["illness",G.burnout>=55?6:3],["inspiration",4],["friendship",4],["fight",3],
+  ["flight",(phase==="beforeMajor"||phase==="afterTrials")?5:phase==="beforeTrials"?1:2],
+  ["mentor",3],["thesis",3],["socials",3],["rivalry",2],["funding",2],["viral",2]
+ ].filter(([k,w])=>w>0&&!G.evSeen[k]);
+ if(!pool.length)return false;
+ let tot=pool.reduce((x,y)=>x+y[1],0),r=rnd()*tot,type=pool[0][0];
+ for(const[k,w]of pool){r-=w;if(r<=0){type=k;break}}
+ G.evSeen[type]=1;
+ const major=ctx&&ctx.major?ctx.major:(phase==="beforeMajor"&&ctx&&ctx.key?KEYLABEL(ctx.key):"the comp");
+ const T={
+  dating:[`Something with ${a}?`,`Late-night prep with ${a} has stopped being entirely about prep. There's a moment after training.`,["Go for it","Keep it professional"]],
+  breakup:[`Trouble with ${G.dating}`,`You and ${G.dating} have been snapping at each other since the last comp. It's coming to a head.`,["Talk it through","Call it off","Bury it in prep"]],
+  beef:[`Beef brewing`,`${a} is convinced ${b} threw a round to protect their trials spot, and is telling anyone who'll listen.`,["Back "+a,"Tell "+a+" to drop it","Stay out of it"]],
+  picksides:[`Pick a side`,`${a} and ${b} are openly at war and both want you in their corner before selections. Neutrality is also a statement.`,["Side with "+a,"Side with "+b,"Refuse to pick"]],
+  illness:[`Under the weather`,`You wake up with a splitting headache and a throat like sandpaper${phase==="beforeMajor"?` — right before ${major}`:""}.`,["Rest properly","Push through"]],
+  inspiration:[`It clicks`,`Watching ${a} dismantle a closing half, something about extension structure finally clicks for you.`,["Drill it all week","Note it and move on"]],
+  friendship:[`${a} has your back`,`${a} stayed late to run your speeches and told the selectors you're the real deal.`,["Return the favour","Just say thanks"]],
+  fight:[`Blow-up with ${a}`,`A prep session with ${a} turns into a shouting match about who cost the last round.`,["Apologise first","Double down"]],
+  flight:[`Flight delay`,`Your flight is delayed six hours${phase==="beforeMajor"?` on the way to ${major}`:""}. The airport is not a prep room.`,["Red-eye it","Prep in the terminal","Sleep on the floor"]],
+  mentor:[`Alumni mentor`,`A club legend offers to coach you personally this month — if you commit the hours.`,["Commit","Politely decline"]],
+  thesis:[`Deadline clash`,`A coursework deadline lands the same week as your biggest prep block.`,["Prioritise uni","Prioritise debate","All-nighters, both"]],
+  socials:[`Host the socials`,`The club wants you to host this week's socials. Everyone will be there. So will the 2am finish.`,["Host it","Skip it"]],
+  rivalry:[`Rivalry heats up`,`${b} has been talking. Apparently your break was luck and they're coming for you at the next comp.`,["Use it as fuel","Ignore it"]],
+  funding:[`Funding cut`,`The club budget got slashed. Someone has to fundraise or comps get cut.`,["Lead the fundraiser","Let someone else"]],
+  viral:[`Clip goes around`,`A clip of your best rebuttal is circulating in debate group chats. People know your name now.`,["Lean into it","Keep your head down"]]}[type];
+ G.event={type,phase,then:then||null,a,b,major,partner:(ctx&&ctx.partner)||null,
+  title:T[0],body:T[1],choices:T[2]};
+ logp(`Event: ${T[0]}`);save();return true;
+}
+function resolveEvent(i){
+ let ev=G.event;if(!ev)return;G.event=null;
+ let a=ev.a,b=ev.b,out="";
+ const rel=(n,d,why)=>{if(n)addRel(n,d,why)};
+ switch(ev.type){
+  case "dating":
+   if(i===0){G.dating=a;rel(a,20,"Started dating");gainForm(.12);addBurnout(6);
+    out=`You and ${a} are a thing. Form up, chemistry up — and late nights cost burnout.`}
+   else{rel(a,-8,"Kept it professional");gainForm(-.05);out=`${a} takes it gracefully, mostly. Slightly awkward training sessions ahead.`}break;
+  case "breakup":
+   if(i===0){if(rnd()<.6){rel(G.dating,14,"Talked it through");gainForm(.08);out=`You talk until 1am and actually fix it. Stronger than before.`}
+    else{rel(G.dating,-16,"The talk went badly");gainForm(-.15);out=`The talk goes badly. You're still together, technically.`}}
+   else if(i===1){rel(G.dating,-25,"Broke up");gainForm(-.2);addBurnout(5);out=`It's over with ${G.dating}. Rough week.`;G.dating=null}
+   else{addBurnout(10);gainRating(.08);rel(G.dating,-10,"Buried it in prep");out=`You prep instead of talking. Rating up, relationship down.`}break;
+  case "beef":
+   G.beefs=G.beefs||[];G.beefs.push({a,b});
+   if(i===0){rel(a,16,"Backed them in the beef");rel(b,-20,"You sided against them");out=`${a} is loyal for life. ${b} has noted your position.`}
+   else if(i===1){rel(a,-12,"Told them to drop it");rel(b,6,"You defended them");out=`${a} feels betrayed; ${b} quietly appreciates it.`}
+   else{rel(a,-5,"Stayed out of the beef");rel(b,-5,"Stayed out of the beef");out=`Both sides think you're spineless. The beef simmers on.`}break;
+  case "picksides":
+   G.beefs=G.beefs||[];if(!G.beefs.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))G.beefs.push({a,b});
+   if(i===0){rel(a,20,"Picked their side");rel(b,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);out=`${a} will fight for you at selections. ${b} won't partner you happily.`}
+   else if(i===1){rel(b,20,"Picked their side");rel(a,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);out=`${b} will fight for you at selections. ${a} won't partner you happily.`}
+   else{rel(a,-10,"Refused to pick sides");rel(b,-10,"Refused to pick sides");gainForm(.05);out=`You refuse. Both are annoyed, but your conscience — and form — are clear.`}break;
+  case "illness":
+   if(i===0){G.ill=false;addBurnout(-16);gainForm(.05);out=`You rest properly and shake it off. Burnout down.`}
+   else{G.ill=true;gainForm(-.18);addBurnout(8);let dr=gainRating(.06);
+    out=`You push through, ill. Form down, burnout up${dr?`, but the grind still taught you something (+${r2(dr)} rating)`:""}.`}break;
+  case "inspiration":
+   if(i===0){addBurnout(8);let dp=rollPot(.22,.25),dr=gainRating(.07);
+    out=`You drill it all week: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:dp<0?`, potential ${r2(dp)}`:""}, burnout up.`}
+   else{gainForm(.1);out=`You note it down. Form up, no cost.`}break;
+  case "friendship":
+   if(i===0){rel(a,18,"Returned the favour");addBurnout(5);G.prove=Math.max(G.prove||0,.1);
+    out=`You run ${a}'s speeches in return. Ride-or-die status, and selectors hear about it.`}
+   else{rel(a,7,"Thanked them");out=`${a} shrugs it off. Still in your corner.`}break;
+  case "fight":
+   if(i===0){rel(a,10,"Apologised first");gainForm(.04);out=`You apologise first. ${a} respects it more than being right.`}
+   else{rel(a,-22,"Doubled down in the fight");G.prove=Math.max(G.prove||0,.15);gainForm(-.08);
+    out=`You double down. ${a} is furious — but you've got something to prove now.`}break;
+  case "flight":
+   if(i===0){addBurnout(14);gainForm(-.15);if(ev.partner)rel(ev.partner,-6,"Arrived wrecked");out=`Red-eye arrival. Burnout up, form down${ev.partner?`, ${ev.partner} is unimpressed`:""}.`}
+   else if(i===1){addBurnout(7);let dr=gainRating(.08);out=`Terminal prep session: rating +${r2(dr)}, burnout up a little.`}
+   else{addBurnout(-8);gainForm(-.06);out=`Floor sleep. Burnout down, dignity and form slightly down.`}break;
+  case "mentor":
+   if(i===0){addBurnout(10);let dp=rollPot(.2,.2),dr=gainRating(.1);
+    out=`A month of brutal feedback: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}, burnout up.`}
+   else{rel(a,-4,"Declined the mentor");out=`You decline. The legend shrugs and mentors someone else.`}break;
+  case "thesis":
+   if(i===0){gainForm(-.06);addBurnout(-6);out=`Uni first. Debate form dips, stress down.`}
+   else if(i===1){let dr=gainRating(.09);addBurnout(9);out=`Debate first: rating +${r2(dr)}, burnout up, essay be damned.`}
+   else{addBurnout(16);gainForm(-.12);let dr=gainRating(.05);G.ill=G.ill||rnd()<.3;
+    out=`All-nighters both ways: rating +${r2(dr)}, burnout way up${G.ill?", and you're ill":""}.`}break;
+  case "socials":
+   if(i===0){sample(G.roster,4).forEach(p=>rel(p.name,7,"Hosted the socials"));addBurnout(9);gainForm(-.08);G.legacy+=rnd()<.4?1:0;
+    out=`Legendary socials. Half the club loves you; you're wrecked.`}
+   else{addBurnout(-10);gainForm(.06);rel(a,-5,"Skipped the socials");out=`You rest instead. Fresh, but ${a} noticed your absence.`}break;
+  case "rivalry":
+   if(i===0){G.prove=Math.max(G.prove||0,.18);addBurnout(5);out=`Fuel. Trials/selection boost banked, burnout up a touch.`}
+   else{gainForm(.07);out=`You ignore it. Form up, head clear.`}break;
+  case "funding":
+   if(i===0){G.legacy+=1;sample(G.roster,3).forEach(p=>rel(p.name,6,"Led the fundraiser"));addBurnout(8);
+    out=`You save the comp budget. Legacy +1, club grateful, burnout up.`}
+   else{rel(a,-6,"Didn't help fundraise");out=`Someone else does it. ${a} remembers who didn't.`}break;
+  case "viral":
+   if(i===0){G.legacy+=1;gainForm(.1);rel(b,-8,"Jealous of the clip");out=`Legacy +1 and form up. ${b} is quietly seething.`}
+   else{gainForm(.05);let dp=rollPot(.12,.1);out=`Head down, back to work.${dp>0?` Potential +${r2(dp)}.`:""}`}break;
+ }
+ G.eventResult={title:ev.title,out};
+ logp(`${ev.title}: ${out}`);
+ let then=ev.then;save();
+ if(then==="trials"){G.stage="trials";G.trials={region:null,worlds:null};G.teams={region:null,worlds:null};G.recap=null;save();render();scrollTo(0,0)}
+ else if(then==="leaveTrials"){nextStage()}
+ else if(then&&then.startsWith("premajor:")){enterPreMajor(then.slice(9))}
+ else{render()}
+}
+function eventCard(){
+ if(G.event){let ev=G.event;
+  return `<div class="card pop" style="border:2px solid var(--acc,#8a5cc9)"><h2>⚡ ${esc(ev.title)}</h2>
+  <p class="small">${esc(ev.body)}</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px">${ev.choices.map((c,i)=>`<button class="btn-p" data-act="event" data-i="${i}">${esc(c)}</button>`).join("")}</div></div>`}
+ if(G.eventResult){let r=G.eventResult;
+  return `<div class="card pop"><h3>${esc(r.title)}</h3><p class="small">${esc(r.out)}</p>
+  <button class="btn-o btn-sm" data-act="eventok">Continue</button></div>`}
+ return ""}
 
 /* ---------- tournaments: engine (Era Ball parity) ---------- */
 const PREP={Europe:["Oxford IV","Cambridge IV","LSE IV","Vienna IV"],Asia:["Osaka IV","KIDA Open","Shanghai Open","Malaysia Debate Open"]};
@@ -903,21 +1066,23 @@ function continueLive(){
  let deep=["Champions","Grand final","Semifinals"].includes(res.finish);
  if(L.kind==="prep"){
   res.dr=gainRating(clamp(.05+perf*.06,-.05,.2));res.dp=deep?rollPot(.1,.14):res.finish==="Did not break"?rollPot(.05,-.18):0;
-  addRel(L.partner,res.rank<=res.breakSize?10:res.pts>=7?4:-3,`${L.name} ${res.year}: ${res.finish}`);
+  compRel(L,res,1);
   gainForm((res.pts-7.5)*.025);addBurnout(9);res.ill=checkIllness(0);G.prep.push(res);G.ask=null;G.prepChoice="ask";
  }else if(L.kind==="hws"){
   res.dr=gainRating(clamp(.1+perf*.08,0,.3));res.dp=res.finish==="Champions"?rollPot(.3,.24):deep?rollPot(.18,.14):res.finish==="Did not break"?rollPot(.06,-.18):0;
-  addRel(L.partner,res.rank<=res.breakSize?14:-3,`${L.name} ${res.year}: ${res.finish}`);addBurnout(10);G.majors.push(res);G.hws.done=true;
+  compRel(L,res,1.4);addBurnout(10);G.majors.push(res);G.hws.done=true;
  }else{
   res.dr=gainRating(clamp(.1+perf*.08,0,.3));res.dp=res.finish==="Champions"?rollPot(.35,.28):deep?rollPot(.2,.16):res.finish==="Did not break"?rollPot(.07,-.22):0;
-  addRel(L.partner,res.rank<=res.breakSize?14:-3,`${L.name} ${res.year}: ${res.finish}`);addBurnout(12);G.majors.push(res);
+  compRel(L,res,1.6);addBurnout(12);G.majors.push(res);
  }
  logp(`${res.name}: ${res.finish} with ${L.partner} (${res.pts} pts, ${ord(res.rank)}; ${ord(res.speakerRank)} speaker).`);
- G.live=null;liveView="room";viewStage=null;save();render();scrollTo(0,0);
+ G.live=null;liveView="room";viewStage=null;
+ maybeEvent(L.major?"afterMajor":"afterComp",null,{partner:L.partner,major:res.name});
+ save();render();scrollTo(0,0);
 }
 
 /* ---------- prep: asking partners ---------- */
-function acceptChance(p){let gap=tierMid(p.avg)-G.avg; /* tier midpoint only: label never splits a tier */return clamp(58+relOf(p.name)*.45+effAttrs().like*2-Math.max(0,gap)*9+Math.min(0,gap)*2-(p.senior>=4?6:0),5,95)}
+function acceptChance(p){let gap=tierMid(p.avg)-G.avg,beef=(G.beefs||[]).some(b=>b.a===p.name||b.b===p.name)?-18:0; /* tier midpoint only: label never splits a tier */return clamp(58+beef+relOf(p.name)*.45+effAttrs().like*2-Math.max(0,gap)*9+Math.min(0,gap)*2-(p.senior>=4?6:0),5,95)}
 function chanceLabel(c){return c>=65?["Likely","okc"]:c>=40?["Coin flip",""]:["Long shot","badc"]}
 function initAsk(){G.ask={i:G.prep.length,asked:{},taken:{},partner:null};if(rnd()<.6)formPairs(1)}
 function freeNames(){let A=G.ask;return G.roster.map(p=>p.name).filter(n=>!A.taken[n]&&A.asked[n]!=="yes")}
@@ -925,11 +1090,11 @@ function formPairs(n){let A=G.ask;for(let k=0;k<n;k++){let free=G.roster.filter(
  let a=free[Math.floor(Math.pow(rnd(),1.6)*free.length)],rest=free.filter(p=>p!==a),b=rest[Math.floor(Math.pow(rnd(),1.4)*rest.length)];A.taken[a.name]=b.name;A.taken[b.name]=a.name}}
 function askPartner(n){let A=G.ask;if(!A||A.partner||A.asked[n]||A.taken[n])return;let p=G.roster.find(x=>x.name===n);if(!p)return;
  let ch=acceptChance(p);
- if(rnd()*100<ch){A.asked[n]="yes";A.partner=n;addRel(n,4,"Agreed to partner you");toast(`${n} is in.`)}
+ if(rnd()*100<ch){A.asked[n]="yes";A.partner=n;addRel(n,6,"Agreed to partner you");toast(`${n} is in.`)}
  else{let reason,gap=tierMid(p.avg)-G.avg;
   if(gap>1.2&&rnd()<.6)reason="Wants a stronger partner";else if(relOf(n)<0)reason="Not keen to work with you";
   else{let others=G.roster.filter(x=>x.name!==n&&!A.taken[x.name]&&!A.asked[x.name]);if(others.length&&rnd()<.5){let o=pick(others);A.taken[n]=o.name;A.taken[o.name]=n;reason=`Already promised to ${o.name}`}else reason="Sitting this one out"}
-  A.asked[n]="no:"+reason;addRel(n,-1);if(rnd()<.4)formPairs(1);toast(`${n} said no.`)}
+  A.asked[n]="no:"+reason;addRel(n,-4,`Turned down your prep ask`);if(rnd()<.4)formPairs(1);toast(`${n} said no.`)}
  save();render()}
 function coachPair(){let A=G.ask;if(!A||A.partner)return;let free=G.roster.filter(p=>!A.taken[p.name]&&!A.asked[p.name]);
  /* weakest tier only, random within it — never identifies the exact weakest */
@@ -937,9 +1102,12 @@ function coachPair(){let A=G.ask;if(!A||A.partner)return;let free=G.roster.filte
  let n=pool.length?pool[Math.floor(rnd()*pool.length)].name:fakeName(G.club[0]);if(!G.roster.find(p=>p.name===n))G.roster.push({name:n,avg:r1(G.avg-1.2),real:0,senior:1});
  A.partner=n;A.asked[n]="yes";logp(`Coach paired you with ${n}.`);save();render()}
 function skipPrep(){let names=PREP[G.region],name=names[G.prep.length];if(!name)return;addBurnout(-14);G.form=clamp(G.form+.05,-.5,.5);G.ill=false;
- G.prep.push({name,skipped:true,finish:"Rested",year:eventYear("prep",name),seasonYear:G.year});G.ask=null;G.prepChoice="ask";logp(`${name}: you skipped it and rested.`);save();render();scrollTo(0,0)}
+ G.prep.push({name,skipped:true,finish:"Rested",year:eventYear("prep",name),seasonYear:G.year});G.ask=null;G.prepChoice="ask";logp(`${name}: you skipped it and rested.`);if(rnd()<.6)maybeEvent("afterComp",null,{});save();render();scrollTo(0,0)}
 function needsPreMajor(key){return !(G.preMajor&&G.preMajor.done[key])&&G.elig[key]<4}
-function enterPreMajor(key){G.preMajor=G.preMajor||{done:{},key:null};G.preMajor.key=key;G.stage="premajor";G.ap=1;G.offers4=rollOffers();G.trainLog=[];G.doneStage=[];save();render();scrollTo(0,0)}
+function enterPreMajor(key){G.evFlags=G.evFlags||{};
+ if(!G.evFlags["bm:"+key]){G.evFlags["bm:"+key]=1;
+  if(maybeEvent("beforeMajor","premajor:"+key,{key,partner:G.teams[key]&&G.teams[key].partner,major:KEYLABEL(key)})){save();render();scrollTo(0,0);return}}
+ G.preMajor=G.preMajor||{done:{},key:null};G.preMajor.key=key;G.stage="premajor";G.ap=1;G.offers4=rollOffers();G.trainLog=[];G.doneStage=[];save();render();scrollTo(0,0)}
 function finishPrep(){G.ask=null;G.prepChoice="ask";let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
 function playPrep(){let A=G.ask;if(!A||!A.partner)return;let names=PREP[G.region],p=G.roster.find(x=>x.name===A.partner)||{name:A.partner,avg:G.avg-1};
  let clubTeams=[],seen=new Set(),k=0;for(const a in A.taken){if(seen.has(a))continue;let b=A.taken[a];seen.add(a);seen.add(b);if(k<3)clubTeams.push(botPairTeam([a,b],"ABCD"[k+1]));k++}
@@ -995,7 +1163,8 @@ function runTrialsFor(key){
  if(!sel.includes(you)&&you.rank<=n*2+3){chooser=sel.find(c=>relOf(c.name)>=60)||null;if(chooser){sel=sel.slice(0,n*2-1);sel.push(you);note=`${chooser.name} pushed for you — selectors agreed.`}}
  // pairing: highest-ranked first; mutual picks within one tier, else ranking
  const P=cleanPrefs(key),prefRank=n=>P.want.indexOf(n),wants=(a,b)=>a.you?P.want.includes(b.name):b.you?(relOf(a.name)>=30||chooser===a):histPartnerOf(a.name,key)===normName(b.name);
- const avoid=(a,b)=>(a.you&&P.avoid===b.name)||(b.you&&P.avoid===a.name);
+ const beefWith=n=>(G.beefs||[]).some(x=>x.a===n||x.b===n);
+ const avoid=(a,b)=>(a.you&&P.avoid===b.name)||(b.you&&P.avoid===a.name)||((a.you||b.you)&&beefWith(a.you?b.name:a.name)&&relOf(a.you?b.name:a.name)<0);
  let rem=[...sel],lineup=[];
  while(rem.length>=2){let X=rem[0],win=rem.slice(1,4),Y,tag;
   let mutual=win.filter(y=>wants(X,y)&&wants(y,X)&&!avoid(X,y));
@@ -1072,9 +1241,9 @@ function failureActivity(kind,key){let label=KEYLABEL(key),line;
  if(kind==="judge"){sample(G.roster,3).forEach(p=>addRel(p.name,6,`Judged ${label}`));G.legacy+=1;gainForm(.1);line="Judged — relationships up, legacy +1."}
  else if(kind==="spectate"){gainRating(.08);rollPot(.1,-.05);gainForm(.15);line="Watched the rounds — small growth, form up."}
  else{addBurnout(12);gainRating(.2);G.prove=.25*burnoutBoost();line="Trained instead — growth, and a trials boost next season."}
- G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line,year:eventYear(key,label),seasonYear:G.year,kind:key});logp(`${label}: ${line}`)}
+ G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line,year:eventYear(key,label),seasonYear:G.year,kind:key});logp(`${label}: ${line}`);maybeEvent("afterMajor",null,{major:label})}
 function startSeason(){
- G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;
+ G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
  G.roster=clubRoster(G.club,G.year);if(!G.coach||rnd()<.25||G.roster.some(p=>p.name===G.coach.name))G.coach=pickCoach();if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.seasonStart={avg:G.avg,pot:G.pot,legacy:G.legacy};G.offers4=rollOffers();G.doneStage=[];
  G.log=[`${seasonLabel(G.year)} · ${G.club[0]} · Coach: ${coachLabel()} — ${coachQuality().toLowerCase()} coach, growth ×${coachGrowth().toFixed(2)}.`];save()}
@@ -1088,9 +1257,14 @@ function endSeason(){
  if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.ask=null;save();render();return}
  G.year++;G.season++;startSeason();render();scrollTo(0,0)}
 function nextStage(){
- if(G.phase!=="career"||G.retired)return;
- if(G.stage==="train1"){G.stage="trials";G.trials={region:null,worlds:null};G.teams={region:null,worlds:null};G.recap=null}
- else if(G.stage==="trials"){if(!G.trials)G.trials={region:null,worlds:null};for(const k of majorOrder())if(!G.trials[k])return runOneTrial(k);if(G.region==="Asia"){let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors"}else{G.stage="prep";G.ask=null;G.prepChoice="ask"}}
+ if(G.phase!=="career"||G.retired||G.event)return;
+ if(G.stage==="train1"){G.evFlags=G.evFlags||{};
+  if(!G.evFlags.beforeTrials){G.evFlags.beforeTrials=1;if(maybeEvent("beforeTrials","trials")){save();render();scrollTo(0,0);return}}
+  G.stage="trials";G.trials={region:null,worlds:null};G.teams={region:null,worlds:null};G.recap=null}
+ else if(G.stage==="trials"){if(!G.trials)G.trials={region:null,worlds:null};for(const k of majorOrder())if(!G.trials[k])return runOneTrial(k);
+  G.evFlags=G.evFlags||{};if(!G.evFlags.afterTrials){G.evFlags.afterTrials=1;
+   let tp=majorOrder().map(k=>G.teams[k]&&G.teams[k].partner).find(Boolean);
+   if(maybeEvent("afterTrials","leaveTrials",{partner:tp})){save();render();scrollTo(0,0);return}}if(G.region==="Asia"){let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors"}else{G.stage="prep";G.ask=null;G.prepChoice="ask"}}
  else if(G.stage==="prep"){if(G.prep.length<4){if(G.prepChoice==="go"&&G.ask&&G.ask.partner)return playPrep();return}return finishPrep()}
  else if(G.stage==="train2"||G.stage==="premajor"){let key=G.preMajor&&G.preMajor.key||majorOrder().find(needsPreMajor);
   if(key){G.preMajor.done[key]=true;G.preMajor.key=null}G.stage="majors"}
@@ -1232,7 +1406,7 @@ function track(){let STAGES=G.region==="Europe"?[["train1","Training"],["trials"
 function renderSeason(){
  if(G.live)return liveView_();
  if(G.retired)return careerCard(true);
- let h=`${track()}`;
+ let h=`${track()}`+eventCard();
  if(G.recap&&G.stage==="train1")h+=recapCard();
  if(G.stage==="train1"||G.stage==="premajor")h+=trainView();
  else if(G.stage==="trials")h+=trialsView();
@@ -1583,6 +1757,7 @@ document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(!b
  else if(a==="prepgo"){G.prepChoice="go";save();render();scrollTo(0,0)}else if(a==="prepdone")finishPrep();else if(a==="ask")askPartner(d.n);else if(a==="coachpair")coachPair();else if(a==="skipprep")skipPrep();
  else if(a==="strat"){G.live.strat=d.k;save();render()}else if(a==="lv"){liveView=d.v;render()}else if(a==="vr"){viewStage=d.v==="cur"?null:d.v;render()}
  else if(a==="who"){e.preventDefault();e.stopPropagation();whoDialog(d.n)}
+ else if(a==="event")resolveEvent(+d.i);else if(a==="eventok"){G.eventResult=null;save();render()}
  else if(a==="close")$("#dlg").close();else if(a==="newconfirm"){if(confirm("Start a new career?")){$("#dlg").close();newGame()}}});
 document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.chg==="diff")setDiff(e.target.value);if(e.target.id==="trainWithSel")trainWithSel=e.target.value});
 $("#tabs").addEventListener("click",e=>{let b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
