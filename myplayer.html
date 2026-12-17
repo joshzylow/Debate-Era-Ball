@@ -135,7 +135,7 @@ dialog::backdrop{background:#0008}.sheet{padding:16px;max-height:84dvh;overflow:
 }
 @media(max-width:999px){aside.side{display:none}}
 </style></head><body>
-<div id="top"><div class="wrap"><div class="brand"><button type="button" class="eye" id="modeeye" title="Select mode: Era Ball or MyPlayer" aria-label="Select mode: Era Ball or MyPlayer" style="display:block;width:16px;height:16px;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none"></button><span class="hide-s">MyPlayer</span></div><div id="strip" role="button" tabindex="0" aria-label="Player stats"></div><span id="navslot"></span><button class="btn-s gear" id="gear" aria-label="Settings">⚙</button></div></div>
+<div id="top"><div class="wrap"><div class="brand"><button type="button" class="eye" id="modeeye" title="Select mode" aria-label="Select mode" style="display:block;width:16px;height:16px;aspect-ratio:1/1;min-width:16px;min-height:0;padding:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86);flex:none"></button><span class="hide-s">MyPlayer</span></div><div id="strip" role="button" tabindex="0" aria-label="Player stats"></div><span id="navslot"></span><button class="btn-s gear" id="gear" aria-label="Settings">⚙</button></div></div>
 <main class="wrap" id="app"></main>
 <div id="pinbar"><button id="pin" class="btn-p" hidden></button></div>
 <div id="toast" class="hide"></div>
@@ -1569,26 +1569,35 @@ normalizeSave();render();
 #modemenu a small{display:block;font-weight:400;font-size:12px;opacity:.7}
 #modemenu .mm-dot{width:18px;height:18px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 70%,#fff 0 18%,#0000 19%),linear-gradient(140deg,#8a5cc9,#4b1f86)}
 #modemenu .mm-cur{margin-left:auto;color:#c9a7ff}
+#modemenu a.mm-off{opacity:.42;filter:grayscale(.7);cursor:not-allowed;pointer-events:none}
+#modemenu .mm-cur+.mm-offline{margin-left:6px}
+#modemenu .mm-offline{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffb4ab;border:1px solid #8a4a44;border-radius:999px;padding:2px 7px}
 #installbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9998;background:#241733;color:#fff;border:1px solid #8a5cc9;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:14px}
 #installbar[hidden]{display:none}
 #installbar button{border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer}
 #installbar .ib-go{background:#8a5cc9;color:#fff}
 #installbar .ib-x{background:transparent;color:#fff;opacity:.7;padding:9px 6px}
-button.eye{border:0;padding:0}
+button.eye{border:0;padding:0;aspect-ratio:1/1;flex:none;min-width:0;min-height:0}
 </style>
 <div id="modemenu" role="menu" hidden><div class="mm-t">Select mode</div>
 <a role="menuitem" href="./index.html" data-mode="eraball"><span class="mm-dot"></span><span>Era Ball<small>Draft teams &amp; simulate tournaments</small></span><span class="mm-cur" hidden>✓</span></a>
-<a role="menuitem" href="./myplayer.html" data-mode="myplayer"><span class="mm-dot"></span><span>MyPlayer<small>One debater's university career</small></span><span class="mm-cur" hidden>✓</span></a></div>
+<a role="menuitem" href="./online.html" data-mode="online" class="mm-net"><span class="mm-dot"></span><span>Era Ball Online<small>Room-code multiplayer</small></span><span class="mm-cur" hidden>✓</span><span class="mm-offline" hidden>Offline</span></a>
+<a role="menuitem" href="./myplayer.html" data-mode="myplayer"><span class="mm-dot"></span><span>MyPlayer<small>One debater's university career</small></span><span class="mm-cur" hidden>✓</span></a>
+<a role="menuitem" href="./myplayer-online.html" data-mode="mponline" class="mm-net"><span class="mm-dot"></span><span>MyPlayer Online<small>Career mode with friends</small></span><span class="mm-cur" hidden>✓</span><span class="mm-offline" hidden>Offline</span></a></div>
 <div id="installbar" hidden><span style="flex:1">Install Era Ball to play fully offline.</span><button class="ib-go" type="button">Install</button><button class="ib-x" type="button" aria-label="Dismiss">✕</button></div>
 <script>
 (function(){
- var cur=/myplayer\.html$/.test(location.pathname)?"myplayer":"eraball";
+ var p=location.pathname,cur=/myplayer-online\.html$/.test(p)?"mponline":/online\.html$/.test(p)?"online":/myplayer\.html$/.test(p)?"myplayer":"eraball";
  var menu=document.getElementById("modemenu"),eye=document.getElementById("modeeye");
- menu.querySelector('[data-mode="'+cur+'"] .mm-cur').hidden=false;
+ var curEl=menu.querySelector('[data-mode="'+cur+'"] .mm-cur');if(curEl)curEl.hidden=false;
+ var nets=menu.querySelectorAll(".mm-net");
+ function netState(){var off=!navigator.onLine;nets.forEach(function(a){a.classList.toggle("mm-off",off);a.setAttribute("aria-disabled",off?"true":"false");a.tabIndex=off?-1:0;a.querySelector(".mm-offline").hidden=!off;});}
+ netState();addEventListener("online",netState);addEventListener("offline",netState);
+ nets.forEach(function(a){a.addEventListener("click",function(e){if(!navigator.onLine){e.preventDefault();netState();}});});
  function close(){menu.hidden=true;if(eye)eye.setAttribute("aria-expanded","false");}
  if(eye){eye.setAttribute("aria-haspopup","menu");eye.setAttribute("aria-expanded","false");
   eye.addEventListener("click",function(e){e.stopPropagation();
-   if(!menu.hidden){close();return;}
+   if(!menu.hidden){close();return;}netState();
    var r=eye.getBoundingClientRect();menu.hidden=false;
    menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+"px";
    menu.style.top=(r.bottom+8)+"px";eye.setAttribute("aria-expanded","true");});}
