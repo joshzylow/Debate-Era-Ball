@@ -1717,86 +1717,68 @@ function fitFont(x,text,maxW,size,weight,min){let s=size;min=min||18;
  while(s>min){x.font=`${weight} ${s}px Inter,Arial,sans-serif`;if(x.measureText(text).width<=maxW)break;s-=2}
  x.font=`${weight} ${s}px Inter,Arial,sans-serif`;return s}
 function buildFinalCanvas(){
- const W=1080,M=64,CW=W-2*M;
- /* Measure everything first on a scratch canvas, then size the real
-    canvas to the exact content height — nothing can clip or chop. */
- let mc=document.createElement("canvas").getContext("2d");
- let clubs=(G.clubsHistory&&G.clubsHistory.length?G.clubsHistory:[{club:G.club?G.club[0]:"",region:G.region}]);
- let nameSize=76;
- while(nameSize>44){mc.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
-  if(Math.max(...pname().split(/\s+/).map(w=>mc.measureText(w).width))<=CW)break;nameSize-=4}
- mc.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
- let nameLines=wrapText(mc,pname(),CW),nameLH=nameSize+8;
- mc.font="500 34px Inter,Arial,sans-serif";
- let clubLines=wrapText(mc,clubs.map(q=>`${q.club} (${q.region})`).join("  →  ")+`  ·  ${G.startYear}–${G.year+1}`,CW);
- let comp=comparableDebater(),cd=comp.debater;
- let compText=cd?`${cd[0]} · ${comp.tier}`:"";
- mc.font="800 42px Inter,Arial,sans-serif";
- let compLines=cd?wrapText(mc,compText,CW):[];
- /* ALL majors accolades (regional major + Worlds + HWS), chronological.
-    Prep IVs stay in the in-app cabinet, off the graphic. */
- let gs=groupedAccolades().filter(g=>g.kind!=="prep");
- const colGap=24,rowGap=14,colW=(CW-colGap)/2,cellH=118;
- let cells=gs.map(g=>{let f=accFinish(g),sp=accSpeaker(g);
-  let badge=f==="Champions"?"★ CHAMP":f==="Grand final"?"FINAL":f==="Semifinals"?"SEMI":f==="Quarterfinals"?"QF":/Octofinals|Partial/.test(f)?"OCTO":sp===1?"OBS":sp?("#"+sp+" SPK"):"—";
-  let detail=[f||"",sp?(sp===1?"overall best speaker":ord(sp)+" speaker"):""].filter(Boolean).join(" · ");
-  return{g,f,sp,badge,title:`${g.event} ${g.year}`,detail,partner:g.partner?`with ${g.partner}`:""}});
- let rows=Math.ceil(cells.length/2);
- /* Layout arithmetic (must mirror the drawing cursor below) */
- let H=64                /* top margin */
-  +40                    /* eyebrow */
-  +nameLines.length*nameLH /* name */
-  +10+clubLines.length*44/* clubs */
-  +30+176                /* score box */
-  +(cd?34+compLines.length*50:0) /* comparable: name · tier only */
-  +44+24                 /* majors heading + gap */
-  +(cells.length?rows*cellH+(rows-1)*rowGap:52)
-  +44+34+56;             /* footer + bottom margin */
- let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");
- let grad=x.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#2a1450");grad.addColorStop(.55,"#5f2f9e");grad.addColorStop(1,"#12081f");
- x.fillStyle=grad;x.fillRect(0,0,W,H);
- x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.arc(920,150,300,0,7);x.fill();x.beginPath();x.arc(80,H-110,260,0,7);x.fill();
- x.textAlign="left";x.textBaseline="alphabetic";
- let y=64;
- x.font="700 32px Inter,Arial,sans-serif";x.fillStyle="#d9c8ff";
- fitFont(x,"MYPLAYER ERA BALL · CAREER COMPLETE",CW,32,700,20);
- x.fillText("MYPLAYER ERA BALL · CAREER COMPLETE",M,y+32);y+=40;
- x.fillStyle="#fff";x.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
- nameLines.forEach(l=>{x.fillText(l,M,y+nameSize-4);y+=nameLH});
- y+=10;x.font="500 34px Inter,Arial,sans-serif";x.fillStyle="#e7defc";
- clubLines.forEach(l=>{x.fillText(l,M,y+34);y+=44});
- y+=30;
- /* final score */
- x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,CW,176,28);x.fill();
- x.fillStyle="#d9c8ff";x.font="700 29px Inter,Arial,sans-serif";x.fillText("FINAL SCORE · LEGACY POINTS",M+34,y+54);
- x.fillStyle="#ffd75e";fitFont(x,String(finalScore()),520,104,800,44);x.fillText(String(finalScore()),M+34,y+156);
- x.fillStyle="#fff";x.font="600 33px Inter,Arial,sans-serif";x.textAlign="right";
- x.fillText("Peak "+(G.peak||G.avg).toFixed(1),M+CW-34,y+88);
- x.fillText("Final "+G.avg.toFixed(1),M+CW-34,y+138);x.textAlign="left";y+=176;
- /* comparable debater: name and tier only, no explanation */
- if(cd){y+=34;x.fillStyle="#d9c8ff";x.font="700 27px Inter,Arial,sans-serif";x.fillText("COMPARABLE DEBATER",M,y);
-  x.fillStyle="#fff";x.font="800 42px Inter,Arial,sans-serif";
-  compLines.forEach(l=>{y+=50;x.fillText(l,M,y)})}
- /* all majors accolades, two-column grid */
- y+=44;x.fillStyle="#d9c8ff";x.font="700 30px Inter,Arial,sans-serif";
- x.fillText(`MAJORS ACCOLADES · ${cells.length}`,M,y);y+=24;
- if(!cells.length){x.fillStyle="#fff";x.font="500 32px Inter,Arial,sans-serif";x.fillText("No majors accolades — a quiet career.",M,y+28);y+=52}
- cells.forEach((cell,i)=>{
-  let cx=M+(i%2)*(colW+colGap),cy=y+Math.floor(i/2)*(cellH+rowGap);
-  x.fillStyle="rgba(255,255,255,.10)";x.beginPath();x.roundRect(cx,cy,colW,cellH,22);x.fill();
-  let champ=cell.f==="Champions";
-  x.fillStyle=champ?"#ffd75e":"rgba(255,255,255,.18)";x.beginPath();x.roundRect(cx+18,cy+16,126,38,19);x.fill();
-  x.fillStyle=champ?"#2a1450":"#fff";x.textAlign="center";
-  fitFont(x,cell.badge,112,23,800,16);x.fillText(cell.badge,cx+81,cy+42);x.textAlign="left";
-  x.fillStyle="#fff";fitFont(x,cell.title,colW-176,30,700,19);x.fillText(cell.title,cx+158,cy+43);
-  if(cell.detail){x.fillStyle="#e7defc";fitFont(x,cell.detail,colW-36,25,600,17);x.fillText(cell.detail,cx+18,cy+82)}
-  if(cell.partner){x.fillStyle="#b9a6e8";fitFont(x,cell.partner,colW-36,23,500,16);x.fillText(cell.partner,cx+18,cy+108)}});
- if(cells.length)y+=rows*cellH+(rows-1)*rowGap;
- y+=44;x.fillStyle="#b9a6e8";x.font="600 27px Inter,Arial,sans-serif";
- x.fillText("joshzylow.github.io/Debate-Era-Ball/myplayer.html",M,y+34);
- return c}
-
-function finalBlob(){return new Promise(res=>buildFinalCanvas().toBlob(res,"image/png"))}
+ /* Era Ball share-card style: light page, white header band, purple hero
+    card, white list cards, purple footer bar. Height fits the content. */
+ const W=1080,M=60,CW=W-2*M,F="Inter,Arial,sans-serif",PUR="#5f2f9e",LIL="#e3d6f3",INK="#212529",SOFT="#6c757d",LINE="#dee2e6",TINT="#f2ecfa",GOLD="#b8860b";
+ const clubs=(G.clubsHistory&&G.clubsHistory.length?G.clubsHistory:[{club:G.club?G.club[0]:"",region:G.region}]);
+ const gs=groupedAccolades().filter(g=>g.kind!=="prep");
+ const rows=gs.map(g=>{const f=accFinish(g),sp=accSpeaker(g);
+  const tag=f==="Champions"?"CHAMPS":f==="Grand final"?"FINAL":f==="Semifinals"?"SEMIS":f==="Quarterfinals"?"QUARTERS":/Octofinals/.test(f)?"OCTOS":/Partial/.test(f)?"PARTIALS":"";
+  return{f,sp,tag,title:`${g.event} ${g.year}`,partner:g.partner||""}});
+ const titles=rows.filter(r=>r.f==="Champions").length,finals=rows.filter(r=>r.f==="Champions"||r.f==="Grand final").length;
+ const sps=rows.map(r=>r.sp).filter(Boolean),bestSp=sps.length?Math.min(...sps):null;
+ const comp=comparableDebater(),cd=comp&&comp.debater;
+ const RH=96,listH=rows.length?rows.length*RH:84;
+ const H=212+40+300+30+(cd?130+30:0)+60+listH+40+90;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ const fit=(t,max,font)=>{x.font=font;let s=String(t);if(x.measureText(s).width<=max)return s;while(x.measureText(s+"…").width>max&&s.length>3)s=s.slice(0,-1);return s.trim()+"…"};
+ const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ const big=(t,max,start,min,weight)=>{let fs=start;do{x.font=`${weight||900} ${fs}px ${F}`}while(x.measureText(t).width>max&&--fs>min);return fs};
+ x.textBaseline="alphabetic";x.textAlign="left";
+ /* page, header band, footer bar */
+ x.fillStyle="#f5f6fa";x.fillRect(0,0,W,H);x.fillStyle="#fff";x.fillRect(0,0,W,212);x.fillStyle=LINE;x.fillRect(0,212,W,2);x.fillStyle=PUR;x.fillRect(0,H-90,W,90);
+ x.fillStyle=PUR;x.font=`900 84px ${F}`;x.fillText("MYPLAYER",M,124);
+ x.fillStyle=SOFT;x.fillText(fit(`Career complete · ${G.startYear}–${G.year+1} · ${G.diff||"Normal"} difficulty`,CW,`500 30px ${F}`),M,184);
+ /* hero */
+ let y=252;
+ x.fillStyle=PUR;rr(M,y,CW,300,26);x.fill();
+ x.fillStyle=LIL;x.font=`800 28px ${F}`;x.fillText("CAREER",M+36,y+56);
+ x.fillStyle="#fff";big(pname(),CW-72,72,34);x.fillText(pname(),M+36,y+138);
+ x.fillStyle=LIL;x.fillText(fit(clubs.map(q=>`${q.club} (${q.region})`).join("  →  "),CW-72,`500 28px ${F}`),M+36,y+186);
+ const peak=(G.peak||G.avg);
+ const st=[[finalScore(),"legacy pts"],[titles,titles===1?"title":"titles"],[finals,finals===1?"final":"finals"],[bestSp?"#"+bestSp:"—","best spk rank"],[peak.toFixed(1),"peak rating"]];
+ st.forEach(([v,l],i)=>{const a=M+36+i*182;x.fillStyle="#fff";x.font=`900 44px ${F}`;x.fillText(String(v),a,y+252);x.fillStyle=LIL;x.font=`600 20px ${F}`;x.fillText(l,a,y+280)});
+ y+=330;
+ /* comparable debater */
+ if(cd){x.fillStyle="#fff";rr(M,y,CW,130,22);x.fill();x.strokeStyle=LINE;x.lineWidth=2;rr(M,y,CW,130,22);x.stroke();
+  x.fillStyle=SOFT;x.font=`800 22px ${F}`;x.fillText("COMPARABLE DEBATER",M+32,y+44);
+  x.textAlign="right";x.fillStyle=PUR;x.font=`900 34px ${F}`;const tierW=x.measureText(comp.tier||"").width;x.fillText(comp.tier||"",W-M-32,y+96);x.textAlign="left";
+  x.fillStyle=INK;x.fillText(fit(cd[0],CW-96-tierW,`800 44px ${F}`),M+32,y+98);
+  y+=160}
+ /* majors */
+ x.fillStyle=INK;x.font=`900 36px ${F}`;x.fillText("MAJORS",M,y+36);const hw=x.measureText("MAJORS").width;
+ x.fillStyle=SOFT;x.font=`600 26px ${F}`;x.fillText(`${rows.length} accolade${rows.length===1?"":"s"} · ABP / EUDC / Worlds / HWS`,M+hw+18,y+36);
+ y+=60;
+ if(!rows.length){x.fillStyle="#fff";rr(M,y,CW,72,18);x.fill();x.fillStyle=SOFT;x.font=`600 28px ${F}`;x.fillText("No majors accolades — a quiet career.",M+32,y+46)}
+ rows.forEach((r,i)=>{const y0=y+i*RH,champ=r.f==="Champions";
+  x.fillStyle=champ?TINT:"#fff";rr(M,y0,CW,RH-12,18);x.fill();
+  if(champ){x.fillStyle=PUR;rr(M,y0,10,RH-12,5);x.fill()}
+  /* finish pill */
+  const pillW=150;
+  if(r.tag){x.fillStyle=champ?PUR:"#f8f9fa";rr(M+26,y0+24,pillW,36,18);x.fill();if(!champ){x.strokeStyle=LINE;x.lineWidth=2;rr(M+26,y0+24,pillW,36,18);x.stroke()}
+   x.fillStyle=champ?"#fff":SOFT;x.textAlign="center";x.font=`800 19px ${F}`;x.fillText(r.tag,M+26+pillW/2,y0+49);x.textAlign="left"}
+  else{x.fillStyle=SOFT;x.font=`700 19px ${F}`;x.textAlign="center";x.fillText("—",M+26+pillW/2,y0+49);x.textAlign="left"}
+  const tx=M+26+pillW+24,spTxt=r.sp?(r.sp===1?"Best speaker":`${ord(r.sp)} speaker`):"";
+  x.font=`800 24px ${F}`;const spW=spTxt?x.measureText(spTxt).width:0;
+  x.fillStyle=INK;x.fillText(fit(r.title,CW-(tx-M)-spW-60,`800 30px ${F}`),tx,y0+44);
+  if(r.partner){x.fillStyle=SOFT;x.fillText(fit(`with ${r.partner}`,CW-(tx-M)-spW-60,`500 22px ${F}`),tx,y0+72)}
+  if(spTxt){x.textAlign="right";x.fillStyle=r.sp===1?GOLD:r.sp<=10?PUR:SOFT;x.font=`800 24px ${F}`;x.fillText(spTxt,W-M-28,y0+54);x.textAlign="left"}});
+ /* footer */
+ const fy=H-36;x.fillStyle=LIL;x.font=`500 26px ${F}`;x.fillText("Debate Era Ball · MyPlayer",M,fy);
+ x.textAlign="right";x.fillStyle="#fff";x.font=`700 26px ${F}`;x.fillText("Made by Joshua",W-M,fy);x.textAlign="left";
+ return cv}
+async function finalFontsReady(){try{await Promise.all(["900 84px Inter","800 30px Inter","600 20px Inter","500 26px Inter"].map(f=>document.fonts.load(f)))}catch(e){}}
+function finalBlob(){return finalFontsReady().then(()=>new Promise(res=>buildFinalCanvas().toBlob(res,"image/png")))}
 async function downloadFinalCard(){let b=await finalBlob();if(!b)return toast("Could not generate graphic");
  let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`myplayer-${pname().replace(/[^\w-]+/g,"-")}-career.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Career graphic downloaded")}
 async function copyFinalCard(){
