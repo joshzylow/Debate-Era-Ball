@@ -222,7 +222,7 @@ function fakeName(clubName){let pool=NAME_POOLS[CLUB_POOL[clubName]]||NAME_POOLS
 
 
 /* ================= MyPlayer v12 — core ================= */
-const SAVE_KEY="myplayer-v1", VER=38;
+const SAVE_KEY="myplayer-v1", VER=39;
 let G=null, tab="season", spinning=false, liveView="room", viewStage=null, accTab="majors";
 try{G=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
 const pname=()=>G&&G.name&&G.name!=="You"?G.name:"You";
@@ -466,12 +466,19 @@ function appEligible(id){let q=clubById(id);if(!q||!q.club)return false;
  let weakest=appPool().sort((a,b)=>baseline(a.club)-baseline(b.club)).slice(0,5).map(x=>x.id);return weakest.includes(id)}
 function clubTier(club){return club[1]>=79.5?"Elite":club[1]>=77.8?"Strong":club[1]>=76?"Established":"Developing"}
 function seniority(club,name,year){let c=0;for(const y in club[2])if(+y<=year&&club[2][y].some(x=>x[0]===name))c++;return clamp(c,1,5)}
+/* Season Y starts autumn Y. ABP is Sep/Oct Y (Asia roster = ABP Y), but
+   Worlds is Dec Y/Jan Y+1 (WUDC Y+1) and Euros is Jul/Aug Y+1 (EUDC Y+1),
+   so Europe rosters must read the Y+1 tab or everyone shows a year early. */
+function regionOfClub(club){return CLUBS.Europe.includes(club)?"Europe":"Asia"}
+function dataYear(club,year){return year+(regionOfClub(club)==="Europe"?1:0)}
 const rosterCache={};
 function clubRoster(club,year){
  let key=club[0]+"|"+year;if(rosterCache[key])return rosterCache[key].map(x=>({...x}));
- const years=Object.keys(club[2]).map(Number).sort((a,b)=>a-b);let y=years.filter(v=>v<=year).pop()||years[0];
- let real=(club[2][y]||[]).map(([n,r])=>({name:n,avg:r,real:1,senior:seniority(club,n,year)}));let used=new Set(real.map(x=>x.name));
- for(const dy of[-1,1,-2,2,-3,3]){for(const[n,r]of(club[2][y+dy]||[])){if(real.length>=12)break;if(used.has(n))continue;used.add(n);real.push({name:n,avg:r,real:1,senior:seniority(club,n,year)})}if(real.length>=12)break}
+ const dyear=dataYear(club,year),years=Object.keys(club[2]).map(Number).sort((a,b)=>a-b);let y=years.filter(v=>v<=dyear).pop()||years[0];
+ let real=(club[2][y]||[]).map(([n,r])=>({name:n,avg:r,real:1,senior:seniority(club,n,dyear)}));let used=new Set(real.map(x=>x.name));
+ /* Supplement from past cohorts only — pulling y+1 put next year's
+    freshers on this year's roster (a year early). */
+ for(const dy of[-1,-2,-3]){for(const[n,r]of(club[2][y+dy]||[])){if(real.length>=12)break;if(used.has(n))continue;used.add(n);real.push({name:n,avg:r,real:1,senior:seniority(club,n,dyear)})}if(real.length>=12)break}
  let s0=seed;seed=(hashStr(key)%2147483646)+1; // deterministic filler names per club-year
  while(real.length<12){let n=fakeName(club[0]);if(used.has(n))continue;used.add(n);real.push({name:n,avg:r1(clamp((club[1]-2.2)+gauss()*1.4,70,82)),real:0,senior:1+Math.floor(rnd()*4)})}
  seed=s0;
@@ -697,7 +704,7 @@ function judgePanel(n,pool,used){let names=[];
 /* fields: stable real pairs per club-year */
 function clubPairs(c,year,key){
  let roster=clubRoster(c,year),pairs=[];
- if(key==="worlds"){let w=((WORLDS[c[0]]||{})[year]||[]);let byN=new Map(roster.map(p=>[normName(p.name),p]));
+ if(key==="worlds"){let w=((WORLDS[c[0]]||{})[year+1]||[]);let byN=new Map(roster.map(p=>[normName(p.name),p]));
   for(let i=0;i+1<w.length;i+=2){let a=byN.get(normName(w[i])),b=byN.get(normName(w[i+1]));if(a&&b)pairs.push([a,b])}}
  let used=new Set(pairs.flat().map(p=>p.name)),rest=roster.filter(p=>!used.has(p.name));
  for(let i=0;i+1<rest.length;i+=2)pairs.push([rest[i],rest[i+1]]);return pairs}
@@ -920,7 +927,7 @@ function playPrep(){let A=G.ask;if(!A||!A.partner)return;let names=PREP[G.region
 
 /* ---------- trials with preferences ---------- */
 function normName(n){return String(n).normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
-function histNames(key){if(key==="worlds")return((WORLDS[G.club[0]]||{})[G.year]||[]).map(normName);return(G.club[2][G.year]||[]).map(x=>normName(x[0]))}
+function histNames(key){if(key==="worlds")return((WORLDS[G.club[0]]||{})[G.year+1]||[]).map(normName);return(G.club[2][dataYear(G.club,G.year)]||[]).map(x=>normName(x[0]))}
 function histPartnerOf(name,key){let h=histNames(key),i=h.indexOf(normName(name));if(i<0||key!=="worlds")return null;let j=i%2===0?i+1:i-1;return h[j]||null}
 function ensureGoing(key){
  G.going=G.going||{region:null,worlds:null};
@@ -1594,7 +1601,7 @@ function firebaseRoom(){if(!window.firebase)return null;if(!firebase.apps.length
 async function enter(code){if(ON.R||!code){if(!code)$o("onstat").textContent="Enter a room code, or Host.";return}ON.room=firebaseRoom();if(!ON.room){$o("onstat").textContent="Firebase unavailable — use Demo.";return}
  ON.R=await ON.room.join(code.toLowerCase());ON.code=code;
  ON.R.onPeers(ch=>{ON.peers=ch.peers;const me=ch.peers.find(p=>p.isMe);if(me)ON.me=me.peer;sync()});
- pres({nick:$o("onnick").value||"Player",build:"mp-online-v2",sum:summary()});}
+ pres({nick:$o("onnick").value||"Player",build:"mp-online-v3",sum:summary()});}
 function sync(){if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({phase:0,players:[ON.me],seed:(Math.random()*1e9)|0,startYear:2020,diff:"normal"});return}
  let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(x&&typeof x.ver==="number"&&(!best||x.ver>best.ver))best=x}
  if(best&&(!ON.g||best.ver>ON.g.ver))ON.g=best;
@@ -1603,7 +1610,7 @@ function sync(){if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({phase:0,pla
  applyG()}
 function applyG(){const g=ON.g;if(!g)return;ON.ver=Math.max(ON.ver,g.ver);
  /* version gate */
- const bad=ON.peers.filter(p=>p.presence&&p.presence.build&&p.presence.build!=="mp-online-v2");
+ const bad=ON.peers.filter(p=>p.presence&&p.presence.build&&p.presence.build!=="mp-online-v3");
  /* seed shared RNG at phase entry: deterministic bot fields/results */
  /* NOTE: core sim uses its own rnd() LCG, so bot fields are NOT shared/deterministic across players. */
  const lp=localPhase(),ahead=lp>g.phase&&g.phase>0;
@@ -1625,7 +1632,7 @@ $o("onhost").onclick=async()=>{ON.pendingHost=true;await enter(Array.from({lengt
 $o("onjoin").onclick=()=>enter($o("oncode").value.trim().toUpperCase());
 $o("ondemo").onclick=()=>{ON.demo=true;ON.me="me";ON.code="DEMO";ON.g={ver:1,host:"me",phase:1,players:["me","Bot Ana","Bot Ben"],seed:12345,startYear:2020};applyG();
  setInterval(()=>{pres({});applyG()},3000)};
-$o("onready").onclick=()=>{const g=ON.g;if(!g)return;ON.readyFor=ON.readyFor===readyKey(g)?-1:readyKey(g);pres({readyFor:ON.readyFor,sum:summary(),build:"mp-online-v2"});applyG()};
+$o("onready").onclick=()=>{const g=ON.g;if(!g)return;ON.readyFor=ON.readyFor===readyKey(g)?-1:readyKey(g);pres({readyFor:ON.readyFor,sum:summary(),build:"mp-online-v3"});applyG()};
 setInterval(()=>{if(ON.g){pres({sum:summary(),readyFor:ON.readyFor});applyG()}},4000);
 </script>
 
