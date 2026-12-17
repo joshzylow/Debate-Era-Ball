@@ -1,16 +1,19 @@
-/* Debate Era Ball service worker — network-first, cache fallback.
+/* Debate Era Ball service worker — offline single-player (Era Ball + MyPlayer).
+   Network-first, cache fallback. Online modes are deliberately NOT cached.
    Bump CACHE_VERSION when shipping a build you want to force-refresh. */
-const CACHE_VERSION = "era-ball-v1";
+const CACHE_VERSION = "era-ball-v2";
 const CORE = [
   "./",
   "./index.html",
-  "./online.html",
+  "./myplayer.html",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png"
 ];
+/* Never precache or runtime-cache the online pages. */
+const NO_CACHE = /\/(online|league-online|myplayer-online)\.html$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -37,6 +40,7 @@ self.addEventListener("fetch", (event) => {
   /* Only handle same-origin requests. Firebase / other cross-origin
      traffic (online rooms, scoreboard) always goes to the network. */
   if (url.origin !== self.location.origin) return;
+  if (NO_CACHE.test(url.pathname)) return; /* online: network only */
 
   event.respondWith(
     fetch(req)
@@ -50,7 +54,12 @@ self.addEventListener("fetch", (event) => {
       .catch(() =>
         caches.match(req, { ignoreSearch: true }).then((cached) => {
           if (cached) return cached;
-          if (req.mode === "navigate") return caches.match("./index.html");
+          if (req.mode === "navigate") {
+            const fallback = /myplayer\.html$/.test(url.pathname)
+              ? "./myplayer.html"
+              : "./index.html";
+            return caches.match(fallback);
+          }
           return Response.error();
         })
       )
