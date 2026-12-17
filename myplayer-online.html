@@ -1917,7 +1917,7 @@ body.on-mirror .strats,body.on-mirror [data-act=strat]{pointer-events:none;opaci
    - A human pair plays ONE tournament: the captain (lower id) simulates it
      and publishes each step; the partner follows live, then gets their own
      result, legacy and growth from the same rounds.
-   Firebase layout: mpRooms/{code}/meta · /members/{id} · /peers/{id} (presence)
+   Firebase layout: myplayerRooms/{code}/meta · /members/{id} · /peers/{id} (presence)
    · /res/{key} (JSON strings, write-once) · /live/{key} (JSON string). */
 const ONB="mp-online-v10";
 const FIREBASE_CONFIG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
@@ -1959,7 +1959,7 @@ function summary(){const s={name:hasG()?pname():"",nick:ON.nick||"",club:myClub(
   s.prepPartner=G.ask&&G.ask.partner||"";s.prepI=G.ask?G.ask.i:-1}
  s.ask=ON.ask||null;s.trialReq={};for(const k in ON.trialReq)if(ON.trialReq[k])s.trialReq[k]=1;return s}
 function publish(force){if(!ON.db||!ON.code)return;const s=summary(),j=JSON.stringify(s);if(!force&&j===ON.lastPub)return;ON.lastPub=j;
- ON.db.ref(`mpRooms/${ON.code}/peers/${ON.me}`).update({sum:j,build:ONB,nick:ON.nick||s.name||"Player",at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
+ ON.db.ref(`myplayerRooms/${ON.code}/peers/${ON.me}`).update({sum:j,build:ONB,nick:ON.nick||s.name||"Player",at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
 function peerSum(id){let p=ON.peers[id];if(!p||!p.sum)return null;try{return JSON.parse(p.sum)}catch(e){return null}}
 function presentIds(){return Object.keys(ON.peers).filter(id=>ON.members[id])}
 function nickOf(id){let s=peerSum(id),p=ON.peers[id]||{},m=ON.members[id]||{};return(s&&s.name&&s.name!=="You"?s.name:"")||p.nick||m.nick||"Player"}
@@ -1971,30 +1971,30 @@ function setStatus(s){ON.status=s;drawPanel()}
 function genCode(){return Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[(Math.random()*32)|0]).join("")}
 async function hostRoom(){const db=fb();if(!db)return setStatus("Can't reach the online server. Check your connection and refresh.");
  ON.nick=readNick();const code=genCode();
- await db.ref(`mpRooms/${code}/meta`).set({host:peerId(),seed:(Math.random()*1e9)|0,created:firebase.database.ServerValue.TIMESTAMP,build:ONB,started:false});
+ await db.ref(`myplayerRooms/${code}/meta`).set({host:peerId(),seed:(Math.random()*1e9)|0,created:firebase.database.ServerValue.TIMESTAMP,build:ONB,started:false});
  await joinRoom(code,true)}
 async function joinRoom(code,isNew){const db=fb();if(!db)return setStatus("Can't reach the online server. Check your connection and refresh.");
  code=String(code||"").trim().toUpperCase();if(!/^[A-Z0-9]{4,8}$/.test(code))return setStatus("Enter the 5-character room code.");
  ON.nick=readNick();setStatus("Joining "+code+"…");
- const metaSnap=await db.ref(`mpRooms/${code}/meta`).once("value");const meta=metaSnap.val();
+ const metaSnap=await db.ref(`myplayerRooms/${code}/meta`).once("value");const meta=metaSnap.val();
  if(!meta){sessionStorage.removeItem("mpo-room");return setStatus("No room "+code+". Check the code.")}
  if(meta.build!==ONB)return setStatus(`Room ${code} is on a different version. Everyone needs to refresh, then host a new room.`);
- const me=peerId(),memSnap=await db.ref(`mpRooms/${code}/members/${me}`).once("value");
+ const me=peerId(),memSnap=await db.ref(`myplayerRooms/${code}/members/${me}`).once("value");
  if(meta.started&&!memSnap.exists())return setStatus(`Room ${code} has already started. Ask the host for a new room.`);
  ON.code=code;ON.me=me;sessionStorage.setItem("mpo-room",code);
- await db.ref(`mpRooms/${code}/members/${me}`).update({nick:ON.nick||"Player",joined:firebase.database.ServerValue.TIMESTAMP});
- const peerRef=db.ref(`mpRooms/${code}/peers/${me}`),conn=db.ref(".info/connected");
+ await db.ref(`myplayerRooms/${code}/members/${me}`).update({nick:ON.nick||"Player",joined:firebase.database.ServerValue.TIMESTAMP});
+ const peerRef=db.ref(`myplayerRooms/${code}/peers/${me}`),conn=db.ref(".info/connected");
  const onConn=s=>{if(s.val()===true){peerRef.onDisconnect().remove();ON.lastPub="";publish(true)}};
  conn.on("value",onConn);ON.offs.push(()=>conn.off("value",onConn));
- const sub=(path,fn)=>{const r=db.ref(`mpRooms/${code}/${path}`),h=s=>fn(s.val());r.on("value",h);ON.offs.push(()=>r.off("value",h))};
+ const sub=(path,fn)=>{const r=db.ref(`myplayerRooms/${code}/${path}`),h=s=>fn(s.val());r.on("value",h);ON.offs.push(()=>r.off("value",h))};
  sub("meta",v=>{ON.meta=v;tick()});sub("members",v=>{ON.members=v||{};tick()});sub("peers",v=>{ON.peers=v||{};tick()});
  sub("res",v=>{ON.res=v||{};adoptRes();tick()});
  document.body.classList.add("on-room");setStatus("");if(hasG())render();publish(true)}
 async function leaveRoom(){if(!ON.code)return;if(!confirm("Leave this room? Your online career stays saved on this device."))return;
  const db=fb();ON.offs.forEach(f=>{try{f()}catch(e){}});ON.offs=[];subLive(null);
- try{await db.ref(`mpRooms/${ON.code}/peers/${ON.me}`).onDisconnect().cancel();await db.ref(`mpRooms/${ON.code}/peers/${ON.me}`).remove();await db.ref(`mpRooms/${ON.code}/members/${ON.me}`).remove()}catch(e){}
+ try{await db.ref(`myplayerRooms/${ON.code}/peers/${ON.me}`).onDisconnect().cancel();await db.ref(`myplayerRooms/${ON.code}/peers/${ON.me}`).remove();await db.ref(`myplayerRooms/${ON.code}/members/${ON.me}`).remove()}catch(e){}
  ON.code=null;ON.meta=null;ON.members={};ON.peers={};ON.res={};sessionStorage.removeItem("mpo-room");document.body.classList.remove("on-room","on-block","on-mirror");dropMates();save();render();setStatus("You left the room.")}
-async function startRoom(){if(!isHost()||!ON.meta||ON.meta.started)return;await ON.db.ref(`mpRooms/${ON.code}/meta/started`).set(true)}
+async function startRoom(){if(!isHost()||!ON.meta||ON.meta.started)return;await ON.db.ref(`myplayerRooms/${ON.code}/meta/started`).set(true)}
 function readNick(){let el=document.getElementById("onnick");let v=el?el.value.trim():"";if(v)localStorage.setItem("mpo-nick",v);return v||localStorage.getItem("mpo-nick")||(hasG()&&G.name)||"Player"}
 
 /* ---------- barrier ---------- */
@@ -2075,7 +2075,7 @@ runOneTrial=function(key){
  const lineup=repairHumans(t,key);
  const R={label:t.label,size:t.size,captain:pname(),captainName:pname(),ranking:t.ranking.map(r=>({...r,you:false})),lineup:lineup.map(l=>({...l,you:false})),out:t.out||[]};
  const mineJ=JSON.stringify(R);ON.waitTrial=null;
- ON.db.ref(`mpRooms/${ON.code}/res/${rk}`).transaction(cur=>cur||mineJ).then(r=>{let v=r.snapshot.val();if(v&&v!==mineJ){G.trials[key]=null;applyTrial(key,JSON.parse(v));save();render()}}).catch(()=>{});
+ ON.db.ref(`myplayerRooms/${ON.code}/res/${rk}`).transaction(cur=>cur||mineJ).then(r=>{let v=r.snapshot.val();if(v&&v!==mineJ){G.trials[key]=null;applyTrial(key,JSON.parse(v));save();render()}}).catch(()=>{});
  G.trials[key]=null;applyTrial(key,R,true);save();render()};
 const _togglePref=togglePref;
 togglePref=function(n,kind,key){if(ON.code&&hasG()&&ON.trialReq[trialKey(key)]){toast("Your preferences are locked in for these trials");return}_togglePref(n,kind,key);publish(true)};
@@ -2124,9 +2124,9 @@ function checkWaitFallback(){const w=G.onWaitLive;if(!w||G.live)return;const cap
  save();render()}
 function pushLive(force){if(!ON.code||!hasG()||!G.live||!G.live.shared||G.live.mirror)return;
  const L={...G.live};delete L.jpool;const j=JSON.stringify(L);if(!force&&j===ON.lastLiveJSON)return;ON.lastLiveJSON=j;
- ON.db.ref(`mpRooms/${ON.code}/live/${G.live.shared.key}`).set(j).catch(()=>{})}
+ ON.db.ref(`myplayerRooms/${ON.code}/live/${G.live.shared.key}`).set(j).catch(()=>{})}
 function subLive(key){if(ON.liveKey===key)return;if(ON.liveSub){ON.liveSub();ON.liveSub=null}ON.liveKey=key;if(!key||!ON.db||!ON.code)return;
- const r=ON.db.ref(`mpRooms/${ON.code}/live/${key}`),h=s=>onLive(s.val());r.on("value",h);ON.liveSub=()=>r.off("value",h)}
+ const r=ON.db.ref(`myplayerRooms/${ON.code}/live/${key}`),h=s=>onLive(s.val());r.on("value",h);ON.liveSub=()=>r.off("value",h)}
 function onLive(raw){if(!raw||!hasG())return;let S;try{S=JSON.parse(raw)}catch(e){return}
  const w=G.onWaitLive,cur=G.live;
  if(!(w&&w.key===S.shared.key)&&!(cur&&cur.mirror&&cur.shared&&cur.shared.key===S.shared.key))return;
