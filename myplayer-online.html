@@ -110,7 +110,7 @@ details.more summary{cursor:pointer;color:var(--pri);font-weight:700;font-size:1
 .count{font-variant-numeric:tabular-nums}
 @keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:none;opacity:1}}.pop{animation:pop .35s ease-out}
 /* reels */
-.tiles{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}.tile{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;font:inherit;color:inherit;cursor:pointer;line-height:1.45}.tile:hover{border-color:var(--pri)}.tile.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}.tile .tier{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px}.tier-steady{color:var(--ok,#2e9e5b)}.tier-gamble{color:var(--warn,#d9930d)}.tier-swing{color:var(--bad,#d64545)}.in-trig{color:#7c4dff;font-weight:700}.in-eff{color:#2e9e5b;font-weight:700}.in-restr{color:#d64545;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}.tile{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;font:inherit;color:inherit;cursor:pointer;line-height:1.45}.tile:hover{border-color:var(--pri)}.tile.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}.tile .tier{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px}.tier-steady{color:var(--ok,#2e9e5b)}.tier-gamble{color:var(--warn,#d9930d)}.tier-swing{color:var(--bad,#d64545)}.in-line{display:block;margin-top:3px}.in-k{display:inline-block;min-width:54px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}.in-trig{font-weight:700}.in-eff{color:var(--ok,#2e9e5b);font-weight:700}.in-restr{color:var(--bad,#d64545);font-weight:700}
 .reels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .reelc{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center;background:var(--card)}
 .reelc .lbl{font-size:12px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
@@ -142,6 +142,7 @@ dialog::backdrop{background:#0008}.sheet{padding:16px;max-height:84dvh;overflow:
 <div id="toast" class="hide"></div>
 <nav class="tabs" id="tabs"><button data-tab="season"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4.5A2.5 2.5 0 0 0 7 9.5M17 5h2.5A2.5 2.5 0 0 1 17 9.5"/><path d="M12 14v4M8.5 21h7M10 18h4v3h-4z"/></svg>Season</button><button data-tab="career"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6z"/><path d="M6 3v18M9.5 7.5h6"/></svg>Career</button></nav>
 <dialog id="dlg"><div class="sheet" id="dlgbody"></div></dialog>
+<script>/* MyPlayer Online keeps its own save, separate from single-player MyPlayer */(function(){var K="myplayer-v1",O="myplayer-online-v1",P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem;P.getItem=function(k){return g.call(this,k===K?O:k)};P.setItem=function(k,v){return s.call(this,k===K?O:k,v)};P.removeItem=function(k){return r.call(this,k===K?O:k)}})();</script>
 <script>
 "use strict";
 const CLUBS={"Europe": [["Oxford", 80.9, {"2018": [["Teck Wei Tan", 83.0], ["Vikki Perijainen", 81.2], ["Ana Vilhelmina Verdnik", 80.4], ["Louis Collier", 79.8]], "2019": [["Kit Mercer", 82.9], ["Jason Xiao", 82.4], ["Jack Solomon", 82.1], ["Rachel O’Nunain", 81.8], ["Geneva Roy", 80.1], ["Oskar Sherry", 79.8], ["Vikki Perijainen", 79.0]], "2020": [["Oskar Sherry", 81.3], ["Jack Solomon", 80.7], ["Sukhmani Kaur", 79.2], ["Louisa Broeg", 79.0], ["Andrew Chen", 77.8], ["Ethan Stewart", 77.6]], "2021": [["Rachel O'Nunain", 81.4], ["Oskar Sherry", 80.9], ["Andrew Chen", 80.4], ["Kuberan Hansrajh Kumaresan", 80.4], ["Lukas Joosten", 78.0], ["Anqi Li", 77.7], ["Olivia Railton", 75.4], ["Sharon Chau", 75.3], ["Zara Watson", 75.1], ["Benedict Carroll", 74.9]], "2022": [["Samuel Scheuer", 82.0], ["Patrick Mayhew", 81.3], ["Gaby Lin", 80.4], ["Aniket Chakravorty", 80.1], ["Tanae Rao", 79.2], ["Madigan Copley", 79.1], ["Adya Manoj", 77.2], ["Hannah Edwards", 77.0], ["Peter Wu", 76.8], ["Chansol Park", 76.7]], "2023": [["Zarina Bell-Gam", 81.4], ["Mark Rothery", 81.2], ["Andrew Chen", 80.7], ["Aniket Chakravorty", 80.6], ["Elena Radulescu", 80.3], ["Ahmed Hussain", 80.3], ["Aidan Woo", 80.2], ["Gabrielle Lin", 80.2], ["Pranav Baskar", 80.1], ["Samuel Scheuer", 80.0], ["David Logan", 77.9], ["Heather Li", 77.8], ["Tanae Rao", 77.6], ["Patrick Mayhew", 77.1]], "2024": [["Aidan Woo", 82.7], ["Chris Mentis Cravaris", 82.3], ["Pranav Baskar", 80.9], ["Ahmed Hussain", 80.3], ["David Logan", 79.4], ["Heather Li", 79.2], ["Bharath Anantham", 79.1], ["Amelia P", 78.9], ["Gareth Lim Yefeng", 78.7], ["Bonfilio Dazzle Valeriano Gyula", 78.6], ["Lwandle Ntshangase", 78.6], ["Tanush Agarwal", 78.4], ["Lexi Scholefield", 77.3], ["Hannah Edwards", 77.1], ["Abram Chan", 77.0], ["Justine Leung", 76.8]], "2025": [["Max Papaioannides", 81.3], ["Leo Marinopoulos", 80.7], ["Bonfilio Dazzle Valeriano Gyula", 80.4], ["Hans Deepak", 79.9], ["Jess Williamson", 79.8], ["Ahmed Hussain", 79.6], ["Gareth Lim Yefeng", 79.3], ["Alex Chan", 79.0], ["Nicole Wong", 79.0], ["Dhruv Leekha", 78.9], ["Lwandle Ntshangase", 78.6], ["Theo Cunningham", 78.1], ["Tori Chittmittrapap", 78.1], ["Tanvir Thamid", 77.9]], "2026": [["Bharath Anantham", 82.3], ["Gareth Lim Yefeng", 82.0], ["Tori Chittmittrapap", 80.7], ["Chris Ye", 80.1], ["Zach Fleesler", 79.0], ["Ellie Bean", 79.0]]}], ["LSE", 80.4, {"2018": [["Sarah Tay", 80.4], ["Ciara Mitchell", 80.2], ["Hamza Tariq Chaudhry", 78.0], ["Damal Kandadai Keshav Arvind", 77.8]], "2019": [["Arth Mishra", 83.0], ["Abdurrazzaq Bin Hazrin Fazail", 82.4], ["Damal Kandadai Keshav Arvind", 81.3], ["Abhinav Reddy Bathula", 81.2], ["Ciara Mitchell", 80.9]], "2020": [["Hamza Tariq Chaudhry", 83.2], ["Ciara Mitchell", 82.2], ["Katya Broomberg", 79.7], ["Andrea D'Souza", 79.3], ["Mingxuan Lin", 78.8], ["Murtaza Zaidi", 78.2]], "2021": [["Ana Vilhelmina Verdnik", 81.4], ["Taha Iqbal", 81.3], ["Josh Kemp", 80.9], ["Keerthana Bathula", 80.3], ["Abhijith Subramanian", 77.8], ["Joshua Paren Paul", 77.6]], "2022": [["Matt Caito", 82.6], ["Ahmed El Sammak", 82.3], ["Ted Chang", 80.0], ["Shaurya Chandravanshi", 79.7], ["Shaquille Scott Davis", 79.4], ["Keerthana Bathula", 78.8], ["Josh Kemp", 77.7], ["Sachin Tissera", 76.7], ["Stefan Milicescu", 76.6], ["Kate Seddon", 76.3]], "2023": [["Ted Chang", 79.7], ["Keerthana Bathula", 79.3], ["Stefan Milicescu", 78.6], ["Sachin Tissera", 78.3], ["Emma Heijnen", 76.9], ["Maraia Chissa", 76.4], ["Cherry Yu", 74.7], ["Arthur Chan", 74.6]], "2024": [["Deon Kiew", 80.9], ["Redacted (Expelled)", 80.7], ["Sachin Tissera", 80.7], ["Tanae Rao", 80.3], ["Arjun Gunalan", 78.3], ["Stefan Milicescu", 77.3], ["Mihika Chechi", 74.8], ["Dominic Camino", 74.2]], "2025": [["Aniket Godbole", 81.1], ["Arjun Gunalan", 81.0], ["Stefan Milicescu", 79.4], ["Michele Liu", 78.6], ["Priyansh Shah", 78.1], ["Rayaan Aly Khan", 78.1]], "2026": [["Annamária Wirtz", 80.6], ["Efe Aslan Tataroğlu", 79.4]]}], ["TCD Hist", 79.9, {"2018": [["Rory O'Sullivan", 80.4]], "2019": [["Caoimhin Hamill", 78.6], ["Jack Williams", 74.4]], "2020": [["Jack Synnott", 80.7], ["Caoimhin Hamill", 80.2], ["Aodh Ó Laoide", 79.3], ["Jack Williams", 78.6], ["Gabrielle Fullam", 78.1], ["Aisling Rooney", 77.3], ["Sébastien Dunne Fulmer", 75.1], ["Harry Oke-Osanyintolu", 74.3], ["Marie Bishop", 73.8], ["Iga Manulak", 73.4]], "2021": [["Jack Synnott", 83.1], ["Caoimhin Hamill", 82.6], ["Gabrielle Fullam", 79.7], ["Jack Williams", 79.2], ["Sébastien Dunne Fulmer", 78.0], ["Daniela Williams", 77.8], ["Sinziana Stanciu", 77.7], ["Aisling Rooney", 77.0], ["Martha McKinney-Perry", 76.7], ["Aoileann Ní Mhurchú", 76.1]], "2022": [["Jack Williams", 81.7], ["Martha McKinney-Perry", 81.3], ["Sinziana Stanciu", 79.3], ["Daniela Williams", 78.4], ["Donncha Murphy", 78.3], ["David Wolfe", 77.1], ["Niall Dinneen", 75.7], ["Molly Thérèse Carroll", 75.6], ["Constantine Iordanov", 74.6], ["Tom Francis", 74.3]], "2023": [["Naomi Panovka", 81.4], ["Daniela Williams", 80.1], ["Tom Francis", 77.3], ["Ziyad Anwer", 77.3], ["Rehan Haneef", 77.1], ["Molly Thérèse Carroll", 77.0], ["Katy Harrington", 75.1], ["Anya Wilson", 75.1]], "2024": [["Martha McKinney-Perry", 82.8], ["Andy Cullinan", 81.9], ["Ziyad Anwer", 78.7], ["Ava Murphy", 78.1], ["Katy Harrington", 76.7], ["Anna Sawicka", 76.0], ["Amy Jennifer Kennedy", 75.4], ["Ella Eskola", 74.4]], "2025": [["Ziyad Anwer", 79.6], ["Anna Sawicka", 78.8], ["Ava Murphy", 78.2], ["Katy Harrington", 78.2], ["Tom Francis", 77.3], ["Maia Nowlan", 76.8], ["Ritvik Kumar", 76.2], ["Prachi Agrawal", 76.0], ["Niall OMeara", 75.9], ["Niamh Bugler", 75.9]]}], ["Cambridge", 79.7, {"2018": [["Lucía Arce Cubas", 84.0], ["Alasdair Donovan", 82.8], ["Srishti Krishnamoorthy-Cavell", 82.4], ["Ian Wu", 80.0], ["Trenton Sewell", 79.4], ["Matt Hankin", 79.4], ["Tudor Musat", 78.6]], "2019": [["Srishti Krishnamoorthy-Cavell", 83.4], ["Tudor Musat", 82.6], ["Ian Wu", 82.1], ["Trenton Sewell", 82.0], ["Christoph Marshall", 79.4], ["Muhammed Aqib Ullah Khan", 79.1]], "2020": [["Joshua Yeung", 82.2], ["Goh Han Yang", 81.3], ["Atiyu Mehta", 78.0], ["Clinton Wee Yuan", 77.6], ["Teen Jui Chow", 75.3], ["Nerinat Yongphiphatwong", 73.9]], "2021": [["Siddharth Pai", 79.1], ["Goh Han Yang", 79.1], ["Zahari Nickolaev", 78.9], ["Jonathan Yap", 78.8], ["Jonathan Heywood", 77.1], ["Caitlin Farrell", 75.8]], "2022": [["Goh Han Yang", 79.6], ["Isabelle Sim Yun Yi", 79.2], ["Karen Chen", 77.9], ["Bernd Wong", 77.8], ["Sundar Karthick Vellaiyappan", 76.9], ["Toby Mayhew", 76.4]], "2023": [["Fraser McConachie", 79.2], ["Luke Ashworth", 79.0], ["Maya Hollander", 78.2], ["Dharani Shashidaran", 78.1], ["Karen Chen", 77.2], ["Zahari Nikolaev", 77.0]], "2024": [["Fraser McConachie", 81.4], ["Luke Ashworth", 81.2]], "2025": [["Sophie Hannigan", 81.4], ["Max Rosen", 81.3], ["Fraser McConachie", 80.8], ["Olivia Arbour", 79.9], ["James Cater", 78.1], ["Yit", 78.0], ["Theo Innes", 76.8], ["Elena Rees", 76.2]], "2026": [["Olivia Arbour", 80.2], ["James Cater", 79.3]]}], ["Zagreb", 79.4, {"2018": [["Tin Puljić", 79.2], ["Lovro Šprem", 78.2]], "2019": [["Tin Puljić", 82.9], ["Lovro Šprem", 81.6], ["Petar Zec", 77.7], ["Olja Bošnjak", 77.1]], "2020": [["Luka Petrović", 79.5], ["Eta Krpanec", 78.2], ["Olja Bošnjak", 78.0], ["Petar Zec", 76.7], ["Iris Jukić Šućur", 74.4], ["Paula Djaković", 74.4], ["Bruno De Zan", 74.3], ["Vladimira Šuflaj", 74.1], ["Viktoria Zorić", 74.0], ["Petar Žnidar", 73.9]], "2021": [["Olja Bošnjak", 79.8], ["Petar Zec", 79.1], ["Petar Žnidar", 78.3], ["Lara Dragojević", 77.6], ["Vladimira Šuflaj", 76.3], ["Bruno De Zan", 75.9]], "2022": [["Petar Žnidar", 80.2], ["Olja Bošnjak", 79.6], ["Vladimira Šuflaj", 79.3], ["Paula Djaković", 78.6], ["Lara-Nika Holjevac Stasiow", 78.0], ["Mislav Mikota", 78.0], ["Lovro Marušić", 77.8], ["Rina Baljak", 77.8]], "2023": [["Petar Žnidar", 80.2], ["Mislav Mikota", 80.2], ["Paula Djaković", 79.8], ["Robert Raos", 79.7], ["Lara-Nika Holjevac Stasiow", 79.4], ["Vladimira Šuflaj", 78.9], ["Patrik Branšajd", 76.2], ["Dominik Gračner", 75.6]], "2024": [["Petar Žnidar", 82.7], ["Jagoda Sabljić", 82.1], ["Lovro Marušić", 77.8], ["Lara Subotičanec", 77.4], ["Ivan Džepina", 75.9], ["Patrik Branšajd", 75.7], ["Maša Karapandža", 75.4], ["Iva Gojanović", 75.1], ["Marta Vukić", 75.0], ["Sara Krpan", 74.9]], "2025": [["Jagoda Sabljić", 80.9], ["Robert Raos", 80.9], ["Petar Žnidar", 80.8], ["Paula Djaković", 80.5], ["Lea Pogač", 78.3], ["Lovro Marušić", 78.3], ["Brina Verdnik", 75.9], ["Marta Vukić", 75.3]], "2026": [["Patrik Branšajd", 78.8], ["Brina Verdnik", 78.4]]}], ["Edinburgh", 79.2, {"2018": [["Mark Wilson", 80.4], ["Anita Carroll", 80.2]], "2019": [["Mark Wilson", 80.7], ["Jamie Beverstock", 78.8], ["Anita Carroll", 78.0]], "2020": [["Cerys Walsh", 79.8], ["Jamie Beverstock", 79.7], ["Jason Woods", 79.7], ["Sara Brdnik", 79.0], ["Georgia Bentley", 78.6], ["Adam Mallis", 77.6]], "2021": [["Jason Woods", 80.7], ["Cerys Walsh", 80.3], ["Alexandr Sušić", 78.4], ["Henrik Bermanis", 77.9], ["Adam Mallis", 77.8], ["Callum Duffy", 77.6], ["Cecilia Conway", 74.8], ["Lane Deamant", 74.3]], "2022": [["Jamie Beverstock", 79.2], ["Cerys Walsh", 78.8], ["Alexandr Sušić", 78.7], ["Georgia Bentley", 78.2], ["Alishba irfan", 76.1], ["Abhinav Mohanty", 75.8], ["Dominic Westwood", 75.7], ["Yasmine Hamud", 75.1], ["Cian Delahunty", 75.0], ["Henrik Bermanis", 74.8]], "2023": [["Alexandr Sušić", 79.1], ["Dominic Westwood", 78.2], ["Adam Mallis", 78.1], ["Nav Mohanty", 77.6], ["Callum Duffy", 77.4], ["Zainab Sardar", 76.8], ["Frances Douglas Thomson", 75.6], ["Tom Milling", 75.6]], "2024": [["Adam Mallis", 80.0], ["Wurdaan Kashif", 79.8], ["Cyrus Braden", 78.8], ["Eli Ferrell", 78.6], ["Zainab Sardar", 78.0], ["Dominic Westwood", 78.0], ["Tom Milling", 78.0], ["Nora Flynn-McIver", 78.0], ["Esme Thornhill-Davis", 77.8], ["Eoghan Connolly", 77.0]], "2025": [["Alishba irfan", 80.6], ["Eli Ferrell", 80.2], ["Wurdaan Kashif", 80.1], ["Aymaan Sheikh", 80.1], ["Cyrus Braden", 79.7], ["Tom Milling", 79.6], ["Esme Thornhill-Davis", 76.8], ["Carol Chan", 76.4]], "2026": [["Zainab Sardar", 81.8]]}], ["Belgrade", 79.1, {"2018": [["Miloš Marjanović", 80.0], ["Marta Vasić", 77.0], ["Đorđe Radosavljević", 76.2]], "2019": [["Marta Vasić", 78.4], ["Đorđe Radosavljević", 77.8]], "2020": [["Marta Vasić", 79.9], ["Đorđe Radosavljević", 79.1], ["Novak Celebic", 77.4], ["Mihajlo Pavlović", 77.3], ["Srdjan Milicevic", 76.7], ["Filip Branović", 76.7], ["Ilija Kosanin", 75.4], ["Katarina Lazic", 75.4]], "2021": [["Đorđe Radosavljević", 79.0], ["Novak Celebic", 78.7], ["Mihailo Babić", 77.1], ["Katarina Lazic", 76.3]], "2022": [["Đorđe Radosavljević", 80.9], ["Novak Celebic", 80.3], ["Mihailo Babić", 78.0], ["Lazar Popović", 76.7], ["Katarina Lazic", 76.3], ["Đorđe Mirković", 76.2], ["Pavle Mačkić", 76.2], ["Pavle Antonijević", 75.6], ["Andrijana Ristić", 75.0], ["Strahinja Batanjski", 74.7]], "2023": [["Mihailo Babić", 80.4], ["Novak Celebic", 80.2], ["Đorđe Radosavljević", 80.2], ["Lazar Popović", 79.8], ["Katarina Lazic", 79.2], ["Pavle Antonijević", 79.0], ["Djordje Mirkovic", 78.7], ["Miloš Prokić", 78.4], ["Strahinja Batanjski", 74.8], ["Obrad Kostic", 74.7]], "2024": [["Đorđe Mirković", 79.4], ["Miloš Prokić", 79.3], ["Mihailo Babić", 79.1], ["Lazar Popović", 79.0], ["Pavle Antonijević", 78.2], ["Katarina Lazic", 78.0], ["Obrad", 77.6], ["Strahinja Batanjski", 77.1], ["Kristina Lazić", 75.9], ["Luka Maksić", 75.1]], "2025": [["Novak Celebic", 81.2], ["Katarina Lazic", 79.9], ["Pavle Antonijević", 79.0], ["Vasilije Milačić", 78.3], ["Микарић", 77.0], ["Filip Ubovic", 76.3], ["Filip Vuksanović", 75.0], ["Luka Maksić", 75.0]], "2026": [["Mihailo Babić", 80.1], ["Pavle Antonijević", 79.7]]}], ["HUJI", 79.0, {"2018": [["Miriam Kalman", 78.6], ["Neta Kenneth Portal", 78.2], ["Yishai Binnes", 74.6]], "2019": [["Miriam Kalman", 82.1], ["Neta Kenneth Portal", 81.1], ["Tamar Ben Meir", 77.8], ["Lior Sokol", 74.7]], "2020": [["Miriam Kalman", 80.3], ["Neta Kenneth Portal", 79.6], ["Tamar Ben Meir", 78.3], ["Lior Sokol", 78.0], ["Yishai Binnes", 77.4], ["Tamir West*", 77.1], ["Aliza Faber", 77.0], ["Rachel Homnick", 76.4]], "2021": [["Tamar Ben Meir", 80.6], ["Lior Sokol", 79.6], ["Yishai Binnes", 77.7], ["Aliza Faber", 77.4], ["Rachel Homnick", 77.0], ["Naomi Gillis", 76.8], ["Hodaya Levy", 75.4], ["Michael Khalfin", 75.0], ["Michal Rubin", 74.9], ["Ofri Raz", 74.5]], "2023": [["Yishai Binnes", 81.4], ["Naomi Gillis", 81.3], ["Amitai Ben Porat", 78.7], ["Michal Rubin", 77.1], ["Maayan Amid", 76.3], ["Tomer Moz", 76.0], ["Uri Argaman", 75.7], ["Itamar Zangvil", 75.2]], "2024": [["Hadar Goldberg", 84.0], ["Yishai Binnes", 82.6], ["Ayal Mor", 81.3], ["Amitai Ben Porat", 80.6], ["Michal Rubin", 77.0], ["Maayan Amid", 76.9], ["Shachar Enteen", 75.9], ["Itamar Zangvil", 75.3], ["Iris", 74.3], ["Yiftach", 74.2]], "2025": [["Amitai Wagner", 78.8], ["Itamar Zangvil", 77.8], ["Michael Khalfin", 77.0], ["Shachar Enteen", 76.9], ["Itay Orgil", 75.0], ["Uri Argaman", 74.3], ["Roey Reznikov", 72.6], ["Azzarya Itskovitch", 72.6], ["Yuval Dinur", 72.6], ["Noa Lee Pikovsky", 72.0], ["Meirit Nir Harwood", 72.0], ["hillel", 70.6]], "2026": [["Michael Khalfin", 77.6], ["Shachar Enteen", 77.4], ["Noam Furman", 76.7], ["Omer Sarig", 75.0]]}], ["Vienna", 78.5, {"2018": [["Ingo Bandhauer", 77.4]], "2020": [["Miri Muntean", 79.3], ["Ingo Bandhauer", 77.7], ["Katrin Fallmann", 77.4], ["Mira Eberdorfer", 77.0], ["Marina Kojić", 77.0], ["Alexandra Mayerweg", 76.6], ["Joy Edobor", 75.2], ["Barbara Neuwirth", 75.2]], "2021": [["Miri Muntean", 79.1], ["Marina Kojić", 77.8], ["Mira Eberdorfer", 75.8], ["Victor Bervoets", 75.6], ["Paula Breyer", 75.2], ["Liam Urban", 75.2]], "2022": [["Miri Muntean", 81.4], ["Marina Kojić", 81.1], ["Mira Eberdorfer", 79.3], ["Victor Bervoets", 78.2], ["Paula Breyer", 76.4], ["Aleksandra Durbazeva", 76.4], ["Liam Urban", 75.3], ["Theo Dorfner", 74.7]], "2023": [["Marina Kojić", 78.9], ["Paula Breyer", 78.4], ["Mira Eberdorfer", 77.9], ["Aleksandra Durbazeva", 77.3], ["Adora Sabau", 76.8], ["Anton Gonta", 76.7], ["Sebastian Thaller", 72.6], ["Agata Bidas", 72.3]], "2024": [["Victor Bervoets", 79.8], ["Mira Eberdorfer", 79.6], ["Aleksandra Durbazeva", 76.2], ["Liam Urban", 75.7]], "2025": [["Marina Kojić", 79.4], ["Victor Bervoets", 79.2], ["Mira Eberdorfer", 78.7], ["Anton Gonta", 78.1], ["Theo Dorfner", 77.4], ["Aleksandra Durbazeva", 77.1], ["Felix Baldauf", 76.0], ["Samuel Summer", 75.9], ["Sebastian Thaller", 72.8], ["Lasse", 72.1], ["Dominik Rzecki", 71.8], ["Dean Velikov", 69.8]], "2026": [["Victor Bervoets", 79.8], ["Adora Sabau", 79.4]]}], ["Technion", 78.5, {"2020": [["Tomer Dovzhenko", 77.4], ["Nadav Barak", 77.3], ["Ramy Masalha", 77.2], ["Noor Athamnah", 77.1], ["RaHel Rosen", 75.4], ["Inbal Geva", 74.6]], "2021": [["Nadav Barak", 78.7], ["Natan Benish", 78.0], ["Tomer Dovzhenko", 77.7], ["Ramy Masalha", 76.6], ["Guy Wolf", 76.2], ["Inbal Argov", 76.1]], "2022": [["Tomer Dovzhenko", 79.4], ["Nadav Kiri", 79.2], ["Guy Wolf", 76.8], ["Yael Wolff", 76.6], ["Murad Ektilat", 75.0], ["Inbal Geva", 74.9], ["Omer Bareket", 74.2], ["Yaarit Segal", 73.2]], "2023": [["Guy Wolf", 80.2], ["Nadav Barak", 80.1], ["Nadav Kiri", 79.8], ["Yael Wolff", 79.4], ["Itay Tal", 77.0], ["Omer Bareket", 76.7], ["Karni Shifrin", 76.2], ["Nadav Keren", 76.1]], "2024": [["Guy Wolf", 79.8], ["Yael Wolff", 79.7], ["Omer Bareket", 78.1], ["Karni Shifrin", 77.6], ["Nevo Werner-Reiss", 76.8], ["Oz shiber", 76.2], ["Rina Hendrie", 75.3], ["Nadav Keren", 74.6]], "2025": [["Guy Wolf", 79.8], ["Nadav Barak", 79.6], ["Karni Shifrin", 78.7], ["Nevo Werner-Reiss", 78.4], ["Oz shiber", 77.6], ["Rina Hendrie", 77.3], ["Yuval Gamzon-Kapeller", 77.3], ["Nadav Keren", 77.0]], "2026": [["Avital Stahl", 79.3], ["Yael Wolff", 79.2], ["Oz shiber", 78.4]]}], ["UCL", 78.4, {"2018": [["Francesca Reynolds", 76.6]], "2019": [["Wei Sheng Neo", 79.0], ["Francesca Reynolds", 77.9]], "2020": [["Tom Robinson", 78.7], ["Hanwei Low", 77.7], ["Isaac Marchant", 77.3], ["Sheerwan O'Shea-Nejad", 76.8], ["Ioana Maxineanu", 75.9], ["Ali Erkmen", 74.9]], "2021": [["Josh Freeman", 80.3], ["Tom Robinson", 80.2], ["Edith Chow", 76.8], ["Manca Rakun", 75.6], ["Ajwad Hossain", 75.3], ["Antonis Zafeirakis", 74.5]], "2022": [["Han-Wei Low", 77.8], ["Igor Pemberton", 77.8], ["Judah Purwanto", 77.3], ["Christian DaSilva", 77.1], ["Umar Buckus", 77.1], ["Manca Rakun", 77.0], ["Ishayu Nath", 77.0], ["Yelyzaveta Zhura", 76.8]], "2023": [["Umar Buckus", 79.0], ["Stella Stenou", 78.6], ["Mateusz Kosson", 76.1], ["Aleksandra Dagil", 75.8]], "2024": [["Rick Tan", 80.3], ["Umar Buckus", 80.2], ["Rohan campion", 77.6], ["Nav Dhaliwal", 77.1], ["Wendy Lian", 76.3], ["Javi Bermejo Vilas", 75.2]], "2025": [["Jack Story", 82.8], ["Rick Tan", 81.8], ["Rohan campion", 80.0], ["Santiago Luca Jimenez-Rowe", 79.4], ["Esther Lüscher", 77.7], ["Jay Ooi", 77.6]]}], ["Copenhagen", 78.3, {"2021": [["Laura Pilmark", 75.3], ["Alejandra Lescun Ortega", 75.1], ["Shaunak Sarker", 74.9], ["Freya Høgsbro", 74.2]], "2022": [["Kai Zhang", 77.3], ["Laura Serafine Pilmark", 76.8], ["Sandra Martinková", 76.1], ["Lars Bum Laugesen", 76.0], ["Malika Bassarova", 71.0], ["Toni Teschke", 69.6]], "2024": [["Laura Serafine Pilmark", 79.8], ["Martha Johanne Schou", 79.8], ["Alisa Popova", 75.3], ["Lars Bum Laugesen", 75.1], ["Arnulf", 74.8], ["Rasmus Schade", 72.5]], "2025": [["Darin Mansurbeg", 80.8], ["Alisa Popova", 80.6]], "2026": [["Laura Serafine Pilmark", 81.7], ["Darin Mansurbeg", 81.6]]}], ["Tel Aviv", 78.2, {"2018": [["Noam Dahan", 83.2], ["Tom Manor", 83.2], ["Ido Kotler", 80.4], ["Amichay Even Chen", 79.4], ["Gil Peled", 78.0], ["Annie Schwartz", 78.0], ["Idan Bressler", 78.0], ["Dafna Haran", 77.7], ["Assaph Hanany", 76.8]], "2019": [["Ido Kotler", 81.6], ["Amichay Even Chen", 79.9], ["Assaph Hanany", 79.4], ["Idan Bressler", 79.3], ["Gil Peled", 79.1], ["Dafna Haran", 78.8]], "2020": [["Ido Bar-Sella", 80.6], ["Gil Peled", 79.8], ["Joseph Kalman", 79.6], ["Assaph Hanany", 79.2], ["Yuval Gamzon-Kappeller", 75.7], ["Eyal Horowitz", 75.4], ["Omer Abramovich", 74.9], ["Ori Amram*", 74.7]], "2021": [["Gil Peled", 80.3], ["Assaph Hanany", 80.2], ["Omer Abramovich", 77.0], ["Ohad Amon", 76.9], ["Yoav Gelberg", 76.7], ["Eyal Horowitz", 76.6]], "2022": [["Tamar Ben Meir", 83.0], ["Hadar Goldberg", 82.7], ["Boaz Katzir", 78.9], ["Annie Schwartz", 78.3], ["Eyal Horowitz", 78.1], ["Maya Hollander", 78.0], ["Oren Shacham", 73.4], ["Oren Aminof", 73.0], ["Aviv Bar Or", 72.9], ["Or Toledano", 72.2]], "2023": [["Boaz Katzir", 79.8], ["Annie Schwartz", 79.7], ["Omer Abramovich", 76.3], ["Or Toledano", 75.8], ["Reut Ginat", 75.8], ["Emanuel Sygal", 75.7], ["Yuval Shapira", 75.3], ["Or Katz", 75.3]], "2024": [["Annie Schwartz", 80.8], ["Boaz Katzir", 79.8], ["Oren Shacham", 77.1], ["Reut Ginat", 76.7], ["Or Katz", 76.6], ["Yuval Shapira", 76.3], ["Oren Aminof", 74.2], ["Or Toledano", 74.0]], "2025": [["Jessica Gurevich", 78.0], ["Gabriella Troen", 77.4], ["Adi Stiassnie", 76.2], ["Itay Tal", 75.8], ["Oren Shacham", 75.4], ["Reut Ginat", 75.4], ["Rennen Rabi", 73.7], ["Sela Hanany", 73.7]], "2026": [["Oren Shacham", 76.6], ["Ofek RK", 74.9], ["Leary Barr", 74.6], ["Sela Hanany", 74.2], ["Itay Barr", 74.1]]}], ["GUU", 78.2, {"2018": [["Suzanne Elliott", 76.8]], "2019": [["Lorna Staines", 79.9], ["Suzanne Elliott", 79.0], ["Alexander Fraser", 78.8]], "2020": [["Julie Nyerges", 78.6], ["Emma Chan", 77.8], ["Benedict Anslow", 76.6], ["Matilda Handley", 76.3], ["Sarah Dewar", 76.1], ["Sajid Chowdhury", 75.8]], "2021": [["Matej Ballaty", 80.0], ["Alexander Fraser", 79.7], ["Julie Nyerges", 79.0], ["Emma Chan", 78.9], ["Sarah Dewar", 78.0], ["Ananya Venkatesan", 77.7], ["Meera Mohankrishnan", 76.2], ["Matilda Handley", 76.0]], "2023": [["Harvey Olden", 78.8], ["Joseph Hutchison", 78.2], ["Rhea Abraham", 78.0], ["Emma Walker", 77.7], ["Alyssa Mills", 75.8], ["Isaac Gilbert", 75.1], ["Ella Clayton", 74.8], ["Patrick Stewart", 73.8]], "2024": [["Harvey Olden", 78.9], ["Isaac Gilbert", 78.6], ["Mahathir Mahmud", 78.3], ["Rhea Abraham", 78.3], ["Amy Simmons", 76.8], ["Zoe McFadyen", 76.7], ["Harry Smith", 76.1], ["Connor Murphy", 74.8]], "2025": [["Amy Simmons", 78.9], ["Zoe McFadyen", 78.6], ["Isaac Gilbert", 76.9], ["Natasha Cameron", 76.7], ["Harry Braid", 76.4], ["Jamie Ghosh", 75.8]]}], ["Imperial", 78.1, {"2018": [["Ivan Kapelyukh", 75.0]], "2019": [["Ivan Kapelyukh", 78.2]], "2020": [["Rhys Steele", 81.2], ["Ivan Kapelyukh", 80.2], ["Thomas Lindsay", 78.6], ["Chris Mentis Cravaris", 77.8], ["Olga Enikeeva", 76.3], ["Alexander Nielsen", 76.2], ["Amal Ahmed", 72.4], ["Kamila Kutyla", 72.4]], "2021": [["Chris Mentis Cravaris", 80.2], ["Ivan Kapelyukh", 80.0], ["Olga Enikeeva", 78.1], ["Matthew Hamer", 77.3], ["Alex Nielsen", 76.0], ["Ashvin Arsakularatne", 75.4], ["Giannis Paschos", 75.0], ["Robert Weingart", 74.1]], "2022": [["Ivan Kapelyukh", 81.6], ["Chris Mentis Cravaris", 80.4], ["Daanish Sonawala", 74.7], ["Robert Weingart", 73.3]], "2023": [["Matthew Hamer", 78.1], ["Laura Hallmark", 77.9], ["Daanish Sonawala", 77.6], ["Emmanuella Li", 77.6], ["Aarit Bhattacharya", 74.4], ["Arabella Hurrell", 74.1]], "2024": [["Matthew Hamer", 79.4], ["Aarit Bhattacharya", 79.3], ["Daanish Sonawala", 77.8], ["Laura Hallmark", 77.7], ["Tik Sze", 74.3], ["Shalini Sellam", 74.2]], "2025": [["Mustafaa Khan", 76.6], ["Ritwik Mittapalli", 76.4], ["Anaira Jalan", 75.8], ["Frederick S.", 75.7]], "2026": [["Aarit Bhattacharya", 81.0]]}], ["Amsterdam", 78.1, {"2020": [["Nikola Michaylov", 80.1], ["Marike Breed", 79.7]], "2024": [["Irina Chicus", 78.1], ["Oana Nitu", 78.0], ["Saskia Bergmann", 76.7], ["Flora Aarts", 76.1], ["Daan Zieren", 75.8], ["Emily Rödel", 75.8], ["Elton Högklint", 74.9], ["Erika", 74.8]], "2025": [["Irina Chicus", 77.9], ["Oana Nitu", 77.1], ["Lina Fefer", 77.1], ["Matěj Marek", 76.6], ["Joep van Heugten", 75.6], ["Emily Rödel", 75.3], ["Daan Zieren", 74.7], ["Roza Bracic", 74.6]]}], ["Ljubljana", 78.0, {"2018": [["Matija Pušnik", 75.8]], "2019": [["Matija Pušnik", 80.2], ["Rok Hafner", 79.1]], "2021": [["Rok Hafner", 79.6], ["Filip Korošec", 79.0], ["Jerneja Logaj", 76.2], ["Jana Usen", 75.4], ["Ana Dimic Benko", 75.4], ["Nika Gradišek", 75.2], ["Elizabeta Korenčan", 74.4], ["Helena Nena Beznec", 73.7]], "2022": [["Matija Pušnik", 79.0], ["Lucija Ivanuša", 78.7], ["Maj Hrovatin", 78.0], ["Teja Sapač", 77.6], ["Jerneja Logaj", 76.7], ["Ana Dimic Benko", 76.6], ["Lora Gržin", 73.7], ["Žiga Koren", 73.2]], "2023": [["Matija Pušnik", 78.7], ["Lucija Ivanuša", 78.4], ["Maj Hrovatin", 77.2], ["Teja Sapač", 76.8]], "2024": [["Maj Hrovatin", 75.0], ["Teja Sapač", 74.4]], "2025": [["David Safro", 81.8], ["Maj Hrovatin", 80.9], ["Jerneja Logaj", 77.1], ["Lovro Klinc", 77.0], ["Teja Sapač", 76.6], ["Martin Norčič", 75.6]], "2026": [["David Safro", 82.1], ["Maj Hrovatin", 81.6], ["Teja Sapač", 78.1]]}], ["Trivium", 78.0, {"2021": [["Daan Spackler", 79.2], ["Pjotr Koster", 78.6]], "2022": [["Daan Spackler", 81.3], ["Pjotr Koster", 80.7], ["Robert Raos", 78.9], ["Martin Horák", 77.9]], "2023": [["Alex Steinmetz", 77.1], ["Noraly Jonis", 75.9]], "2024": [["Pjotr Koster", 79.3], ["Adrianna Mazur", 78.4], ["Alex Steinmetz", 77.0], ["Noraly Jonis", 75.9]], "2025": [["Alex Steinmetz", 77.6], ["Noraly Jonis", 76.7]]}], ["Tartu", 77.9, {"2018": [["Erik Haamer", 76.2], ["Carl-Martin Keerberg", 76.0]], "2019": [["Erik Haamer", 79.2], ["Carl-Martin Keerberg", 78.9]], "2024": [["Kristjan Suuder", 79.4], ["Tanel Mütt", 78.8], ["Karmen Laud", 75.3], ["Ellen Roper", 75.3]], "2025": [["Kristjan Suuder", 82.0], ["Tanel Mütt", 81.3], ["Arp Harald Tamm", 75.2], ["Breca Borga", 75.0], ["Karin-Annika Luga", 74.4], ["Aleksandr Bruskin", 73.9]], "2026": [["Mirtel Etverk", 80.0], ["Richard Käsper", 79.6], ["Karl Toom", 76.3], ["Triinu Vaher", 76.1], ["Oskar Samuel Rebane", 76.0], ["Breca Borga", 75.9], ["Linda Triinu Altnurme", 74.7], ["Aleksandr Bruskin", 73.7], ["Aleksei Laurand", 73.4]]}], ["St Andrews", 77.7, {"2020": [["Alastair Bowyer", 75.6], ["William Smith", 75.3]], "2022": [["Alastair Bowyer", 78.0], ["William Smith", 78.0], ["Cara Shepherd", 77.9], ["Aimee Bebbington", 77.2]], "2023": [["Parth Pandya", 79.8], ["William Smith", 79.7], ["Jack Jillings", 76.7], ["Owen Goodacre", 76.1]], "2024": [["William Smith", 79.2], ["Parth Pandya", 78.9], ["Alastair Bowyer", 78.7], ["Jack Jillings", 78.4], ["Cara Shepherd", 78.1], ["Freddy Simonnet-Lefevre", 78.0], ["Agnes Li", 75.9], ["Myra K", 75.7]], "2025": [["Miya Turner", 79.7], ["Freddy Simonnet-Lefevre", 79.6], ["Abbie Lewis", 77.4], ["Ksenia Baatz", 77.2], ["Owen Goodacre", 76.9], ["Myra kong", 76.7]]}], ["KCL", 77.7, {"2018": [["Darion Hotan", 82.0], ["Alberto Polimeni", 77.2], ["Cveta Gotovats", 77.0]], "2019": [["Darion Hotan", 81.7], ["Seyoung Jeon", 80.3], ["Cveta Gotovats", 78.8], ["Alberto Polimeni", 78.8]], "2020": [["Rachel Tong", 75.1], ["Vaishnav Rajkumar", 74.9]], "2021": [["Marius Buga", 78.7], ["Wajeeh Ur Rehman Maaz", 78.4], ["Prashasti Saxena", 78.0], ["Zeynep Tavşanlı", 77.3]], "2022": [["Wajeeh Ur Rehman Maaz", 78.8], ["Daphne Wong", 78.7], ["Katalina Collison", 76.8], ["Kamila Kawczak", 76.0], ["Nicole Cheung", 74.7], ["Kacper Żakowicz", 74.7]], "2023": [["Arjun Raman", 78.7], ["Kamila Kawczak", 78.4]], "2024": [["Kamila Kawczak", 79.2], ["Arjun Raman", 79.0], ["Joshua Stone", 77.9], ["Aurora Zhang", 77.3]], "2025": [["Robert Armstrong", 81.3], ["Joshua Stone", 80.8], ["Nicole Cheng", 76.1], ["Rachel Soon", 75.3]]}], ["Berlin", 77.6, {"2018": [["Josef Moscovici", 78.4], ["Calyxx Peucker", 76.4]], "2019": [["Braedon Lehman", 78.6], ["Josef Moscovici", 78.6], ["Calyxx Peucker", 77.8], ["Marc-Andre Schulz", 77.3]], "2020": [["Braedon Lehman", 80.3], ["Marc-Andre Schulz", 80.0], ["Christof Kebschull", 77.8], ["Elena Müller", 76.8], ["Anna Filiptseva", 76.3], ["Anna-Catharina Nunes-Heinzmann", 75.8]], "2021": [["Braedon Lehman", 79.2], ["Marc-Andre Schulz", 78.1]], "2023": [["Felix Reischl", 78.2], ["Agata Konopka", 77.6], ["Emma Hansen", 74.8], ["Manuel Englert", 74.7]], "2024": [["Emma Hansen", 77.4], ["Manuel Englert", 77.0], ["Alex Weber-Herrmann", 75.4], ["Pavel Kalinnikov", 75.2], ["Karlin Tabbara", 75.2], ["Marc Bode", 74.7]], "2025": [["Inga Peters", 78.1], ["Pavel Kalinnikov", 78.1], ["Emma Hansen", 77.8], ["Manuel Englert", 77.3], ["Isabella Priego Wessel", 76.4], ["Marc Bélorgey", 76.2], ["Ferdinand Ermel", 74.7], ["Karlin Tabbara", 74.6], ["Valeriia Malashenko", 74.6], ["Takeshi Himeno", 74.4]], "2026": [["Inga Peters", 78.1]]}], ["UCD", 77.5, {"2018": [["Aishling Kinsella", 81.0], ["Aisling Tully", 80.2]], "2019": [["Aisling Tully", 81.7], ["Aishling Kinsella", 81.0]], "2020": [["Anthony Treacy", 76.1], ["Alice Treacy", 74.4]], "2021": [["Shane Tully", 77.1], ["Rob Fitzpatrick", 75.8], ["Sarah Jones", 75.6], ["Owen O'Grady", 75.2], ["Jack Cummins", 75.0], ["Lucas Carraher", 74.9]], "2022": [["Shane Tully", 77.0], ["Adrianne Ward", 76.9], ["Rob Fitzpatrick", 75.8], ["Jack Cummins", 75.6], ["Hilary Igbinomwanhia", 75.3], ["Palakshi Rattan", 75.2]], "2023": [["Shane Tully", 79.7], ["Rob Fitzpatrick", 79.4], ["Dino Wildi", 79.1], ["Ayman Memon", 78.3]], "2024": [["Rob Fitzpatrick", 81.1], ["Shane Tully", 81.0], ["Adrianne Ward", 77.9], ["Aisling O'Reilly", 76.7], ["Ayman Memon", 75.7], ["Niall Martin", 75.6], ["Stéphane de Bairéid", 75.4], ["Dónal O'Byrne", 75.1]], "2025": [["Adrianne Ward", 81.1], ["Rob Fitzpatrick", 80.9], ["Katie Kiely", 77.7], ["Oisín William Power", 77.7], ["Colmán Hegarty", 77.3], ["Nicolas Ivanov", 77.2], ["Barbora Votlučková", 77.1], ["Olivia Monahan", 76.7], ["Jake O'Loughlin", 76.6], ["Mark McNally", 76.1]]}], ["OpenU", 77.5, {"2018": [["Hadar Goldberg", 77.3]], "2019": [["Hadar Goldberg", 79.9], ["David Hundia", 77.8]], "2020": [["Daniel Bareket", 78.9], ["David Hundia", 78.6], ["Itay Nourian", 78.0], ["Yarin Samuel", 77.4], ["Or Weinstein", 75.0], ["Noga Diamant", 74.7]], "2023": [["Ayal Mor", 80.9], ["Menachem Weber", 79.9], ["Yarin Samuel", 76.9], ["Omer Hadari", 76.8], ["Yoni Ramot", 74.6], ["Adi Stiassnie", 74.4], ["Gal Friedman", 74.2], ["Tamar Galer", 73.8], ["Avshalom Yonai Liberman", 72.6], ["Ofek Shapira", 71.6]], "2024": [["Adi Stiassnie", 77.2], ["Avshalom Yonai Liberman", 76.0], ["Itay Cohen", 75.1], ["Tamar Peretz", 74.8], ["David Carmon", 73.3], ["Linoy Raz", 73.0]], "2025": [["Amitai Ben Porat", 81.2], ["Ayal Mor", 80.6], ["Ofek Shapira", 74.4], ["Linoy Raz", 74.0], ["Sofia Stroozer", 73.9], ["Lidor David", 73.3]]}], ["Bucharest", 77.3, {"2019": [["Ana Coman", 77.2]], "2020": [["Victor Bajan", 78.0], ["Ana Coman", 77.9]], "2021": [["Ana Coman", 76.4], ["Alexandra Rizoiu", 75.9]], "2022": [["Ana Coman", 78.4], ["Carasel Valeriu", 78.4]], "2023": [["Ana Coman", 80.3], ["Carasel Valeriu", 80.0], ["Dragos Sassu", 77.3], ["Theo Simion", 76.3]], "2024": [["Pop Vlad", 76.3], ["Arina Dumitru", 76.3], ["Bobby Ungureanu", 74.8], ["Mihai Mihaiescu", 74.8]]}], ["Sciences Po", 77.1, {"2022": [["Emily Ni", 78.8], ["Gabrijela Papec", 77.9], ["Parker Keeley", 74.8], ["Laszlo Ivan Dolgos", 74.0]], "2023": [["Tarun Ruschmeier", 78.4], ["Tania Acsinte", 78.2], ["Victor Tong", 76.3], ["Mara Bulzan", 76.2], ["Katrina Simanovska", 74.7], ["Žygimantas Lukša", 74.3], ["David Niculae", 74.1], ["Raluca Bleier", 73.7]], "2024": [["Victor Tong", 78.8], ["Tarun R.", 78.3], ["Antonio Vrabec", 76.4], ["Selma Lyhne", 76.0], ["Tania Acsinte", 75.1], ["Lilia Hessabi", 74.6], ["Vija Turulytė", 74.2], ["Alicia Wang", 73.9]], "2025": [["Patriks Zilins", 77.6], ["Karlīna Jansone", 77.3]]}], ["TCD Phil", 77.0, {"2018": [["Christopher Costigan", 81.2]], "2019": [["Christopher Costigan", 79.6], ["Ronan Daly", 79.2]], "2021": [["Oisín Browne", 75.0], ["Tom Comer", 74.0]], "2022": [["Dylan McCarthy", 82.0], ["Jack Palmer", 81.9], ["Henrietta Igbinomwanhia", 74.3], ["Oisín Browne", 74.1], ["Ámhra Carey", 73.9], ["Tommy Koh", 73.8], ["Louise Cullen", 73.8], ["Jonathan Kelly", 73.7]], "2023": [["Isabelle Healy", 77.1], ["Amy Cox", 76.9], ["Oisín Browne", 76.4], ["David Kelly", 76.2], ["Alfie Devine-Wright", 76.2], ["Tommy Koh", 76.0]], "2024": [["Srishti Nautiyal", 79.0], ["Oisín Browne", 78.8], ["Henrietta Vanni", 77.4], ["David Kelly", 77.3], ["Tommy Koh", 77.2], ["Hilary Vanni", 77.2], ["Kitty Beattie", 76.5], ["Oisín Ward", 76.4], ["Vikram Balasubramanian", 76.3], ["Raluca Bleier", 75.3]], "2025": [["Hilary Vanni", 78.1], ["Henrietta Vanni", 77.8], ["Adrianna Mazur", 77.3], ["Mark Heanue", 76.9], ["Zoya Shahid", 76.8], ["Lorcan O’Brien", 76.1], ["Kitty Beattie", 74.9], ["Harvey Callaghan", 74.6], ["Brendan Ryan", 74.3], ["James O’Dowd", 73.6]]}], ["Nazarbayev", 76.9, {"2020": [["Alisher Juzgenbayev", 81.2], ["Mukhtar Tashkenbayev", 80.9], ["Nurlan Muratbek", 77.4], ["Samat Sayakov", 76.3], ["Nazerke Mukhlissova", 75.2], ["Adelya Dauletkyzy", 74.7], ["Mukamed-Ali Duisebayev", 74.1], ["Nursat Kulumkanov", 73.4], ["Lyazzat Toleutay", 73.1], ["Kanat Islambekov", 73.1], ["Tleukhan Mussin", 73.0], ["Amirlan Kassymov", 73.0], ["Dmitriy Bessedin", 72.6], ["Ainagul Alzhanova", 71.8]], "2021": [["Arsen Abulgazimov", 76.2], ["Daniyar Baimagambetov", 76.0], ["Nurlan Muratbek", 75.4], ["Alinur Beisenbay", 75.4], ["Amirlan Kassymov", 75.2], ["Adelya Dauletkyzy", 75.1]], "2023": [["Aigerim Aibassova", 76.9], ["Altynay Zamanbekova", 76.3]], "2024": [["Aigerim Aibassova", 77.2], ["Altynay Zamanbekova", 77.0], ["Merey Balgabayeva", 74.2], ["Zhibek Akimova", 73.4]], "2025": [["Aigerim Aibassova", 75.9], ["Altynay Zamanbekova", 75.7], ["Sultan Satybaldy", 75.4], ["Meiirzhan Yerulan", 75.2], ["Merey Balgabayeva", 74.7], ["Ainagul Agibaykizi", 74.3]], "2026": [["Aigerim Aibassova", 79.6], ["Daniyar Baimagambetov", 78.7]]}], ["Warsaw", 76.7, {"2020": [["Michał Kruszyński", 77.6], ["Adam Drożyński", 76.1], ["Tomasz Palmi", 74.7], ["Maciej Tarnowski", 74.2]], "2021": [["Maciej Tarnowski", 78.3], ["Michał Kruszyński", 78.0]], "2022": [["Maciej Tarnowski", 76.1], ["Ignacy Krzewski", 76.1], ["Aleksandra Dagil", 75.9], ["Paweł Miłkowski", 74.9]], "2023": [["Alicja Filbier", 78.7], ["Grzegorz Zińczuk", 77.3], ["Ignacy Krzewski", 76.0], ["Paweł Miłkowski", 74.7], ["Hanna Pabiś", 74.6], ["Igor Szar", 74.3]], "2024": [["Hanna Pabiś", 77.7], ["Igor Szar", 77.6], ["Mati Wójtowicz", 76.7], ["Grzegorz Zińczuk", 76.1], ["Ignacy Krzewski", 75.4], ["Marta Sanz Wawer", 75.2], ["Patryk Biernat", 74.6], ["Weronika Hupert", 74.4]]}], ["Bristol", 76.5, {"2018": [["Timothy Lo", 76.2]], "2019": [["Ifeoluwapo Grillo", 81.2], ["Luke Kosky", 79.8]], "2020": [["Ron Leizrowice", 79.7], ["Timothy Lo", 79.1], ["Elise Kapferer", 76.8], ["Chloe Yeung", 76.7], ["Rohan Kompella", 76.3], ["Matthew Chang", 75.9]], "2021": [["Dilyana Ilieva", 75.0], ["Ed Woodvine", 74.7]], "2022": [["Izzie Blackburn", 79.8], ["Ed Woodvine", 78.2], ["Aimee Morris", 76.4], ["Amelia Simmons", 75.3], ["Nancy Kelly", 73.1], ["Ellie Haywood", 72.9]], "2023": [["Kate Pearey", 77.6], ["Amelia Simmons", 77.4], ["Yorgo Kyriakopoulos", 74.8], ["Lydia Mason", 73.8], ["Chris Lai", 73.3], ["Lola Wylie", 72.7]], "2024": [["Lauren", 76.8], ["Amelie Willars", 76.0], ["Yorgo Kyriakopoulos", 75.7], ["Brian Jones", 75.2]], "2025": [["Lauren Fletcher", 78.1], ["Joel Thompson", 77.1], ["Nikhil Akappuram", 76.8], ["Aimee Morris", 75.9], ["Brian Jones", 75.9], ["Yorgo Kyriakopoulos", 75.8]]}], ["Weizmann", 76.4, {"2020": [["Anna Uzonyi", 75.4], ["Jan Kadlec", 74.7]], "2021": [["Anna Uzonyi", 75.4], ["Jan Kadlec", 74.6]], "2022": [["Shachar Gold", 76.3], ["Ro’i Makov", 75.6], ["Navve Wasserman", 75.2], ["Dror Bar", 75.1], ["Dror Ettlinger", 75.1], ["Michal Tamir", 74.7], ["Michal Hartstein", 74.6], ["Navot Silberstein", 73.8]], "2023": [["Ro’i Makov", 79.3], ["Dror Brook", 78.3], ["Shachar Gold", 78.1], ["Dafna Haran", 77.8], ["Michal Hartstein", 76.3], ["Noam Ottolenghi", 75.8], ["Karin Matkovski", 75.6], ["Navve Wasserman", 75.6], ["Maya Segal", 74.0], ["Gil Amoyal", 73.4]], "2024": [["Dafna Peled", 76.9], ["Shachar Gold", 76.6], ["Ro’i Makov", 76.2], ["Dror Brook", 76.0], ["Noam Ottolenghi", 75.1], ["Alexander Allée", 74.7], ["Aditi Kakkad", 73.2], ["Yotam Kenneth", 73.1]], "2025": [["Shachar Gold", 78.7], ["Maya Segal", 78.2], ["Alexander Allée", 75.4], ["Mor Benedek", 75.2], ["Yoad Oxman", 75.2], ["Yuval Natan", 74.2], ["Noam Ottolenghi", 73.1], ["Oryna Ivashtenko", 73.1]], "2026": [["Shachar Gold", 78.6], ["Dvij Mankad", 77.9], ["Ofek shapira", 77.7], ["Mor Bendek", 75.4], ["Alexander Allée", 73.9], ["Rosario Valenti", 73.1]]}], ["UCD LawSoc", 76.4, {"2020": [["Caoilainn Carey", 77.4], ["Alysia Cloake", 77.1], ["Fiachra Nolan", 74.0], ["Emer Nolan", 73.3]], "2021": [["Alysia Cloake", 77.4], ["Aisling O'Reilly", 76.9]], "2022": [["Fiachra Nolan", 77.6], ["Bevin Armstrong", 76.4], ["Conor Twomey", 73.6], ["Ryan Westwood", 72.3]], "2023": [["Fiachra Nolan", 78.8], ["Bev Armstrong", 78.0]], "2024": [["Matthew O'Donnell", 76.3], ["Liadáin O'Sullivan", 76.0], ["Emma Flanagan", 75.9], ["Pearse Woods", 75.7]], "2025": [["Matthew O'Donnell", 78.1], ["Emma Flanagan", 77.9], ["Minnie Mansfield", 75.1], ["Cathal Shiel", 74.7], ["Mya Madigan", 74.1], ["Georgiana Clare", 73.9]]}], ["Manchester", 76.2, {"2021": [["Yusuf Steel", 78.2], ["Tom Kuson", 77.6]], "2022": [["Tom Kusonsuphanimit", 78.2], ["Theodora Mocanasu", 77.1], ["Miranda Sim", 75.3], ["Maria Obrebska", 74.6]], "2023": [["Ibrahim Ejaz", 75.7], ["Ignas Sarva", 74.9]], "2024": [["Lucie Slamova", 82.0], ["Wajeeh Maaz", 81.7], ["Abdullah Atassi", 74.8], ["Ibrahim Ejaz", 74.7]], "2025": [["Ibrahim Ejaz", 75.3], ["Kiara Pinto", 75.1]], "2026": [["Kiruththikah Karthikeyan", 74.4], ["Hana Aggarwal", 74.0]]}], ["Warwick", 76.1, {"2018": [["Rafael Shimabukuro", 77.0], ["Lucie Slamova", 76.8]], "2019": [["Lucie Slamova", 78.0], ["Rafael Shimabukuro", 77.2]], "2020": [["Lucie Slamova", 79.7], ["Rafael Shimabukuro", 79.2], ["Elakiya Ananthakrishnan", 75.7], ["Cyrus Ma", 75.6]], "2022": [["Ieva Varanauskaite", 75.3], ["Oscar Smitheman", 74.9], ["Caitlin Henry", 73.1], ["Kavirang Biswas", 73.0]], "2024": [["Zachary Too", 78.9], ["Yit", 78.4], ["Asmi Banerjee", 75.3], ["Sreyas Nagarajan", 74.3]], "2025": [["Krish Singh", 78.1], ["Zach Beardsmore", 76.8], ["Silvia Greco", 74.8], ["Toby F", 74.3]], "2026": [["Zach Beardsmore", 76.1]]}], ["Haifa", 76.0, {"2019": [["Ayal Mor", 74.7], ["Tal Ratner", 74.4]], "2020": [["Lilach Ben David", 77.7], ["Anna Shreder", 77.4], ["Ayal Mor", 77.4], ["Morad Khoury", 77.2], ["Tal Ratner", 76.8], ["Amit Shpilberg", 75.6]], "2021": [["Lilach Ben David", 77.3], ["Ayal Mor", 77.2], ["Amitai Wagner", 74.0], ["Peli Meir", 73.7], ["Tomer Tzur", 73.5], ["Avishai Mualem", 73.1]], "2022": [["Ayal Mor", 79.7], ["Tal Ratner", 79.3], ["Amitai Wagner", 75.7], ["Peli Meir", 75.7], ["Avishai Mualem", 73.2], ["Shirel Ladyjensky", 72.7], ["Karin Wasserman", 72.2], ["Shelly Weinblatt", 72.2], ["Unique Nuns", 71.7], ["Zohar Sagman", 71.4]], "2023": [["Amitai Wagner", 77.4], ["Peli Meir", 77.3], ["Yuval Homsky", 73.0], ["Shelly Weinblatt", 73.0], ["Avishai Mualem", 71.9], ["Almog Lalo", 71.6]], "2024": [["Amitai Wagner", 78.0], ["Ramy Masalha", 77.7], ["Noam Levin", 73.3], ["Almog Lalo", 72.6], ["Jordan Pressel", 72.5], ["Yuval Davidi", 71.6], ["Yuval Homsky", 71.2], ["Tal Adler", 70.8]], "2025": [["Ramy Massalha", 76.2], ["Jordan Preasel", 75.4], ["Peli Meir", 75.3], ["Tamir Roitman", 75.0], ["Daniel Gill", 74.4], ["Yuval Davidi", 74.3]], "2026": [["Ramy Masalha", 76.3], ["Tamir Roitman", 75.6], ["Aiyana Joy Kuik", 74.8], ["Yuval Davidi", 74.2]]}], ["Durham", 76.0, {"2018": [["Martha Muir", 80.2]], "2019": [["Martha Muir", 80.9], ["Vasileios Ioannis Karellis", 80.4], ["Madigan Copley", 78.1], ["Hannah Cook", 77.1]], "2020": [["George Filippopoulos", 79.4], ["Hannah Cook", 79.3], ["Alastair Sledge", 78.1], ["Alex Broadbridge-Kirbitson", 77.7]], "2021": [["Alastair Sledge", 77.7], ["Alex B-K", 77.3], ["Meg Wishart", 76.8], ["Yash Raju", 76.1], ["Muhammad Ali Khan", 75.6], ["Matthew Midlane", 75.4]], "2022": [["Jamie Smallbone", 76.9], ["Matthew Midlane", 76.9], ["Laura White", 74.1], ["Yiyi Li", 72.8]], "2023": [["Josh Oxley", 74.4], ["Severino Bonvini", 74.3], ["Emma Zaoli", 72.2], ["Max Pilkington", 71.6]], "2024": [["Radith Nanayakkara", 76.9], ["Diya Perry", 76.7], ["Luca Lombardo", 76.2], ["Josh Oxley", 76.2]], "2025": [["Callum Hendry", 77.3], ["Evan Tan", 77.2], ["Louise Brown", 73.8], ["Haya Chaudhri", 73.2]], "2026": [["Lara Livaković", 81.0]]}], ["BGU", 75.8, {"2018": [["Hilla Schwartz", 76.8]], "2019": [["Yonatan Shapira", 81.0], ["Hilla Schwartz", 80.9]], "2020": [["Hodaya Turgeman", 76.8], ["Ma'ayan Dekel", 76.7], ["Gilad Goodman", 72.3], ["Ephraim Reifel", 71.5]], "2021": [["Gal Mercado", 72.8], ["Ephraim Reifel", 72.4]], "2023": [["Rina Neiman", 76.7], ["Roy Perri", 76.2], ["Roy Yaron", 76.1], ["Jessica Gurevich", 75.8], ["Victor David Awerianow", 73.9], ["Noa Maimon", 73.0]], "2024": [["Rina Neiman", 78.4], ["Jessica Gurevich", 77.2], ["Roy Yaron", 77.1], ["Roy Perri", 77.0], ["Yuval Lurie", 74.6], ["Daniel Khlebnikov", 73.9], ["Victor David Awerianow", 73.7], ["Noa Maimon", 72.4]], "2025": [["Roy Perri", 80.0], ["Rina Neiman", 79.8], ["Yuval Lurie", 75.9], ["Shiri Nitzan-Tzahor", 75.3], ["Noa Maimon", 74.4], ["Naama", 74.3], ["Victor David Awerianow", 73.7], ["roey lavie sturm", 73.2]], "2026": [["Yuval Lurie", 76.8], ["Naama Rodrigues Garcia", 76.0]]}], ["Leiden", 75.4, {"2018": [["David Metz", 80.0], ["Louis Honee", 79.2], ["Romée Lind", 78.8]], "2019": [["David Metz", 80.1], ["Louis Honee", 79.3]], "2020": [["Emma Lucas", 83.1], ["Romée Lind", 82.6], ["David Metz", 82.1], ["Roel Becker", 81.7], ["Katharina Margareta Jansen", 80.1], ["Louis Honee", 78.6], ["Franka Boender", 76.3], ["Fabian Beitsma", 76.0]], "2021": [["Nikola Michaylov", 78.9], ["Franka Boender", 78.3], ["Ilinca Berinde", 77.4], ["Linsey Keur", 77.3]], "2022": [["Sagida Zhatkanbayeva", 74.8], ["Brenda Reuver", 74.7], ["Anna Golova", 73.7], ["Isaac Moloney", 72.9], ["Derk Beemer", 71.2], ["Hanne Louisa", 70.4]], "2023": [["Peter Hale", 72.9], ["Hanne", 72.7]], "2024": [["Rosan Speek", 75.2], ["Aafke Moltzer", 74.3], ["Mert", 71.0], ["Sebastiaan Noordam", 70.8]], "2025": [["Bence Posta", 72.7], ["Laura", 72.3]]}], ["Reichman", 75.1, {"2022": [["Omar Shalabby", 76.8], ["Maya Tamir", 76.0], ["Shira Shturman", 75.4], ["Tal Schwartz", 74.6], ["Rotem Almog", 74.0], ["Carmel Cohen", 73.7]], "2023": [["Omar Shalabby", 76.1], ["Maya Tamir", 76.1], ["Rotem Almog", 73.9], ["Ariel Meir", 73.8], ["Elia Leitner", 73.2], ["Jenny Sidikov", 72.7], ["Idan Zamir", 72.2], ["Evyatar Fluhr", 72.1]], "2024": [["Shani Sheinblat", 75.0], ["Yonatan Etzion-Rosenberg", 74.9], ["Dan Kritzer", 74.6], ["Adina", 74.1], ["Rotem Kalal", 74.0], ["Daniel Geffen", 73.9], ["Idan Zamir", 73.0], ["Arin Rosner", 72.1]]}], ["Aberdeen", 74.7, {"2021": [["Helen Whalley", 74.8], ["Maxwell Denson", 74.3], ["Robert Ferguson", 74.0], ["Jack Boag", 73.8]], "2022": [["Robert Ferguson", 74.8], ["Jack Boag", 74.4], ["Helen Whalley", 73.0], ["Maxwell Denson", 72.1]], "2023": [["Helen Whalley", 75.2], ["Cal Birtley", 74.9]], "2024": [["Helen Whalley", 76.2], ["Cal Birtley", 75.7]], "2025": [["Cal Birtley", 76.8], ["Stanley Wilcox", 75.6], ["Lucca Ellery", 73.1], ["Maja Patynowska", 72.4]], "2026": [["Joe Cunningham", 77.4]]}], ["RRIS", 74.4, {"2020": [["Tori Ichikowitz", 76.1], ["Eden Raviv", 75.3], ["Mai Texerman", 75.2], ["Atara Kevelson", 74.8]], "2021": [["Eden Raviv", 76.8], ["Mai Texerman", 76.1], ["Benjamin Brent", 74.8], ["Max Dunbar", 74.2]], "2022": [["Hans-Reiner Jauch", 74.3], ["Benjamin Brent", 74.3], ["Max Dunbar", 73.9], ["Jacob Laznik", 73.8], ["Efraim Liebman", 71.8], ["Jonathan Seidel", 71.6]], "2023": [["Hans-Reiner Jauch", 76.7], ["Jacob Laznik", 76.0], ["Shannah Saul", 75.1], ["Max Dunbar", 74.9], ["Abigail Kane", 74.3], ["Jonathan Seidel", 74.3], ["Jai Goldberg", 72.0], ["Joseph Gitarts", 71.3]], "2024": [["El-ly Namatinia", 75.6], ["Shannah Saul", 75.3], ["Tom S", 71.9], ["Petel Dubnov", 71.4]], "2025": [["Tevel Matas", 72.2], ["Guy Zuk", 72.1], ["Benjamin Shapiro", 71.9], ["Jacob Rosenbloom", 71.9], ["Ari Bornstein", 69.6], ["Asher Smith", 69.4]]}], ["Bar-Ilan", 74.0, {"2019": [["Menachem Weber", 75.2]], "2020": [["Menachem Weber", 79.1], ["Daria Chill", 78.1], ["Guy Wolf", 74.9], ["Liad Chamiel", 74.2]], "2021": [["Menachem Weber", 76.0], ["Daria Chill", 75.7], ["Ayelet Reina", 74.4], ["Yair Korngut", 74.2]], "2022": [["Ayelet Reina", 74.3], ["Omer Kaspi", 73.6], ["Daniel Kariv", 72.8], ["Reut Lazar", 72.1]], "2023": [["Ayelet Reina", 79.0], ["Yair Korngut", 75.4], ["Ziv bental", 71.6], ["matanel", 71.4]], "2024": [["Liron Kol", 74.1], ["Hila Amir", 74.0], ["Ziv bental", 72.4], ["Tzvia Ohovsky", 71.4]], "2025": [["Ziv bental", 72.7], ["Dolev Dilmoney", 72.2], ["Jonathan naftali Steinmetz", 72.1], ["Tzvia Ohovsky", 71.4], ["Noa nadin sarfati", 70.1], ["Shira Doytch", 70.1]], "2026": [["Yehonathan Shayovich", 75.2]]}], ["Split", 74.0, {"2020": [["Zvonimir Kuzmanić", 75.1], ["Veronica Minesso", 74.9], ["Katarina Maljković", 74.1], ["Renco Balić", 73.8], ["Petra Dadić", 73.2], ["Damira Čotić", 72.8]], "2021": [["Lucia Radić", 74.3], ["Josip Pavić", 74.0], ["Sara Burazer Turko", 73.6], ["Damir Jurić", 73.3]], "2022": [["Josip Pavić", 74.2], ["Katarina Maljković", 74.2], ["Sara Burazer Turko", 74.2], ["Damir Jurić", 73.8]], "2023": [["Sara Burazer Turko", 74.0], ["Mateo Pažin", 72.9]]}], ["Liverpool", 73.3, {"2020": [["Olivia Mackender", 75.1], ["Joshua Forrester", 74.8], ["Josie Sawtell Cousins", 73.0], ["Alfie Devine-Wright", 72.6]], "2021": [["Olivia Mackender", 76.9], ["Joshua Forrester", 76.2], ["Alfred Devine-Wright", 74.9], ["Cormac Quinn", 74.6], ["Elinor Griffiths", 72.8], ["Tilda Richards", 70.8]], "2022": [["Elliott Truesdale", 72.3], ["Iris Sit", 72.3]], "2024": [["Peter Harris", 72.2], ["Harry Ross Gorman", 71.7], ["James Bradley", 71.3], ["Eleanor Murdoch", 70.4], ["Tilda Richards", 70.2], ["Rui", 69.7]], "2025": [["Callum Smith", 73.7], ["Eleanor Murdoch", 73.4], ["Samren Reddy", 73.3], ["Ben Sharp", 73.0], ["Carys Hoggan", 72.6], ["Peter Harris", 71.7]]}]], "Asia": [["Ateneo", 80.7, {"2017": [["Mika Filoteo", 82.3], ["Katrina Chan", 82.0], ["Lui Manguiat", 79.3], ["Adrian Padilla", 79.3], ["Inna Fermin", 79.0], ["Roi Lim", 79.0], ["Ignacio Villareal", 78.8], ["Mikkel Neri", 78.7], ["Samantha Eala", 78.3], ["Luigi Alcaneses", 78.2]], "2020": [["Mikko Vitug", 83.2], ["Ignacio Villareal", 83.0], ["David Africa", 82.3], ["Luigi Alcaneses", 81.7], ["Javi Del Mundo", 79.3], ["Quintin Armando Chua", 79.3], ["Bea Cuizon", 78.5], ["Aly Barranda", 77.8]], "2021": [["David Africa", 83.1], ["Maeca Pansensoy", 82.2], ["Irene Dela Cruz", 81.5], ["Tobi Leung", 81.1]], "2022": [["Tobi Leung", 83.2], ["David Africa", 82.7], ["Aly Barranda", 80.5], ["Quintin Armando Chua", 80.3], ["Kyle Go", 79.5], ["David Benjamin W. Bejarin", 79.3], ["Rivaldo Aquino", 79.0], ["Beatrice Cuizon", 79.0], ["Alexandra Ypil", 77.2], ["Alyssa Salazar", 76.8]], "2023": [["Beatrice Cuizon", 80.2], ["Rivaldo Aquino", 80.0], ["Aly Barranda", 79.0], ["Riva Fong", 78.5], ["Pao Taino", 78.3], ["Alyssa Salazar", 77.8], ["Kyle Go", 77.8], ["David Benjamin W. Bejarin", 77.7], ["Alexandra Ypil", 77.7], ["Terena Ines Neri", 77.7], ["Adriane Zen Yu Tiangco", 76.8], ["Johann Ricci B. Bernardo", 76.7]], "2024": [["Riva Fong", 80.2], ["Sam Tango", 79.5], ["Kyle Go", 79.5], ["Terena Ines Neri", 79.3], ["Rogelio Largo", 79.0], ["Adriane Zen Yu Tiangco", 78.8], ["Pio Ventura", 78.8], ["Alyssa Salazar", 78.5], ["David Benjamin W. Bejarin", 78.5], ["Chelsea Fernandez", 78.3], ["Alexandra Ypil", 78.2], ["Cara Reyes", 77.8]], "2025": [["Chelsea Fernandez", 80.0], ["Sam Tango", 79.8], ["Zen Tiangco", 79.7], ["Cara Reyes", 79.2], ["Angela Ragasa", 78.8], ["Aki Peyra", 78.7], ["Pio Ventura", 78.7], ["Jacob Ty", 78.3]], "2026": [["Sam Tango", 80.5], ["Cara Reyes", 80.1], ["Chelsea Fernandez", 79.6], ["Jasmin Ang", 78.8], ["Pio Ventura", 78.8], ["Jacob Ty", 78.5], ["Wilben Ong", 78.5], ["Angela Ragasa", 78.2], ["Kristen Reyes", 77.5], ["Aki Delos Santos", 77.4]]}], ["NUS", 80.0, {"2017": [["Li Guangsheng Lucas", 81.0], ["Muhammad Farhansyah bin Musa", 79.5], ["Colin Wu Guo Lin", 79.0], ["John Zhang Sipeng", 78.8], ["Ang Meng Leng", 78.5], ["Ng Aik Wei Marcus", 78.3], ["Teo En Qi", 78.0], ["Ariel Lim Song Fang", 77.8], ["Stella Hill", 75.5], ["Frederic Augustin", 74.8]], "2020": [["Shaun Lee", 81.2], ["Teo En Qi", 81.0], ["Vedant Sandhu", 79.2], ["Issac Ko", 78.7], ["Rachel Han", 78.3], ["Kavindra Senaratna", 78.3], ["Ernest Cheong", 78.0], ["Deon", 77.8]], "2021": [["Shaun Lee", 80.6], ["Issac Ko", 80.1], ["Clairene Tan", 78.0], ["Amy Lee", 77.6]], "2022": [["Shaun Lee", 81.3], ["Cavan Tay", 80.2], ["Amy Lee", 80.0], ["Reana Yan", 79.2], ["Lois Naomi Ang", 78.8], ["Kiran Bodasing", 77.8], ["Rdu Dillon", 77.5], ["Roger Luo", 77.0]], "2023": [["Cavan", 80.2], ["Lois Naomi Ang", 79.8], ["Ian Dylan Chai", 79.3], ["Chen Beiqi", 78.8], ["Justin Tay", 78.3], ["Rei Ya Yeo", 78.0], ["Ashley Wee", 76.0], ["Lisa Lim Yu Qi", 76.0]], "2024": [["Lois Naomi Ang", 82.0], ["Cavan Tay", 81.2], ["Rdu Dillon", 80.5], ["Ian Dylan Chai", 80.3], ["Justin Tay", 79.7], ["Ashley Wee", 78.7], ["Wei Le Lee", 78.7], ["Zed Wong", 78.2], ["Zixuan Yeo", 78.0], ["Rachel Chen (RC)", 78.0], ["Ji Yang Nga", 77.2], ["Francisco Javier Bermejo Vilas", 76.7]], "2025": [["Wei Le Lee", 80.5], ["Ian Dylan Chai", 79.8], ["Rdu Dillon", 79.8], ["Ashley Wee", 79.8], ["Kavindra Senaratna", 79.5], ["Zixuan Yeo", 78.7], ["Daniel Svirsky", 77.8], ["Ji Yang Nga", 76.8], ["Rui Qi Rachel Lee", 75.8], ["Marcus", 75.5]], "2026": [["Rei Ya Yeo", 80.5], ["Justin Tay", 80.4], ["Wei Le Lee", 79.9], ["Kavindra Senaratna", 79.2], ["Ashley Wee", 79.0], ["Isaac David Tan", 78.5], ["Rui Qi Rachel Lee", 78.5], ["Zixuan Yeo", 78.5], ["Edward Tang", 77.2], ["Marcus Cheang", 77.0], ["Mengjia Wu", 76.1]]}], ["IGNOU", 79.8, {"2017": [["Souradip Sen", 80.7], ["Jaya Jain", 78.8]], "2024": [["Angad Singh Chawla", 79.8], ["Vansh Chadha", 79.8], ["Manasija Das", 79.0], ["V Sayiram", 79.0], ["Aniket Patra", 77.8], ["Aditya Jha", 77.8]], "2025": [["Angad Singh Chawla", 80.5], ["Vansh Chadha", 80.5], ["Prabhav Narang", 79.0], ["Aniket Patra", 78.8], ["Krishaang Kohli", 78.2], ["Aryan Khokher", 77.8], ["Garvit Gosain", 77.7], ["Saatvik Dabral", 77.2]], "2026": [["Shishir Jha", 80.6], ["Vishwa Raghav Raj Balakrishnan", 80.5], ["Krishaang Kohli", 80.1], ["Himan Nayak", 79.9], ["Prabhav Narang", 79.8], ["Aryan Khokher", 79.6], ["Rishabh Gupta", 79.6], ["Abdul Bari Khan", 79.5], ["Shaunak Prasad Shirgaonkar", 78.5], ["Rushdoon Ahmed", 78.4], ["Vaishnavi Karthick Prasad", 78.2], ["Tanishka Vaishali", 78.1]]}], ["UPD", 79.4, {"2020": [["Clarice Tee", 79.5], ["Miguel Sulit", 79.2], ["Alia Yao", 79.2], ["Pep Danguilan", 79.2], ["Nicky Solis", 79.2], ["Bea Legaspi", 77.0], ["Czarina Endaya", 76.8]], "2021": [["Bea Legaspi", 80.8], ["Miggy Sulit", 80.0], ["Pep Danguilan", 79.2], ["Christopher Jose Carlos", 79.1]], "2022": [["Bea Legaspi", 81.3], ["Miguel Sulit", 80.2]], "2023": [["Luigi Alcañeses", 81.5], ["Bea Legaspi", 81.5], ["Jaed Bengzon", 78.5], ["Luis Garcia", 78.3], ["Gabrielle Pacaño", 78.3], ["David Holandez Mencias", 78.2], ["Neil De Jesus", 78.0], ["Sarah Gatmen", 78.0], ["Jonathan Tuliao", 77.8], ["Kyle Louis Ramos", 77.2], ["Jaime Castro", 77.0], ["Matcha Cual", 76.3], ["Gabriel Quial Ordoñez", 74.8], ["Issa Roque", 74.7]], "2024": [["Bea Legaspi", 80.5], ["Luigi Alcañeses", 80.2], ["David Holandez Mencias", 79.2], ["Jaed Bengzon", 78.8], ["Matcha Cual", 78.8], ["Jaime Castro", 78.7]], "2025": [["David Holandez Mencias", 78.8], ["Jaed Bengzon", 78.5], ["El Laudico", 78.5], ["Jonathan Tuliao", 78.2], ["Miranda Autor", 78.0], ["Thea Madrilejo", 77.8], ["Arles Kiel Mirandilla", 76.8], ["Kyle Louis Ramos", 76.7], ["Joseph Asis", 76.0], ["Carlo Alberto Recio", 75.8]], "2026": [["Kyle Louis Ramos", 78.0], ["Stephen Remo Chua", 77.9], ["Rafael Carasig", 77.6], ["Ramya Espiritu", 77.4], ["Marga Francesca Foronda", 77.1], ["Miranda Autor", 77.1], ["Carlo Alberto Recio", 76.4], ["Arles Kiel Mirandilla", 76.2], ["Solborn Balawas", 76.1], ["Annika Monterola", 75.9]]}], ["Tokyo", 79.4, {"2017": [["Takayuki Watanabe", 76.5], ["Kiyoshi Kawakami", 76.2]], "2020": [["Tota Takahashi", 79.8], ["Kanan Ishizaka", 79.3]], "2021": [["Tota Takahashi", 82.0], ["Kanan Ishizaka", 81.9], ["Ryosuke Yoshida", 79.8], ["Nasa Tsuchiya", 79.4]], "2024": [["Nasa Tsuchiya", 80.2], ["Kotaro Yoshida", 80.0], ["Rina Kajitani", 78.5], ["Takeshi Matsuda", 78.5], ["Riho Takahashi", 78.3], ["Daisuke Fujikawa", 77.8], ["Jo Watanabe", 77.3], ["Yuki Saito", 77.2], ["Emi Negita", 76.5], ["Riko Mimura", 76.2]], "2025": [["minami matsushima", 80.3], ["Riho Takahashi", 79.2], ["Rina Kajitani", 78.8], ["Haruka Sawazaki", 78.3], ["Taiki Tsuchiya", 78.0], ["Yuki Saito", 77.8], ["Seiichiro Tsutagawa", 77.3], ["Kei Kashioka", 76.2], ["Ryo Narukami", 75.7], ["Yamato Obinata", 75.3]], "2026": [["minami matsushima", 79.6], ["Natsuki Mogi", 79.0], ["Ryo Narukami", 77.2], ["Yamato Obinata", 76.9], ["Tomoaki Sano", 76.6], ["Haruto Fukuda", 76.5], ["Mihi Maruyama", 73.2], ["Kaori Fujiwara", 73.1]]}], ["Malaya", 78.9, {"2017": [["Leeroy Ting", 80.8], ["Vinod Kuppusamy", 80.2], ["Amanda Chan", 78.3], ["Tessmin Bhattal", 77.7], ["Manroshan Singh Bhatt", 76.0], ["Kivaandra Dayaa Rao", 75.8]], "2020": [["Danesh Ram Aggarwal", 78.5], ["Sharwin", 78.5], ["Kuhan", 78.2], ["Luc Choong", 78.2], ["Nevyn", 78.0], ["Aaron L. Raj", 77.3], ["Vishal Sidhu", 77.0], ["Qihui", 77.0], ["Kamara Azlie Kamarazaman", 75.8], ["Leezzie John", 75.8]], "2021": [["Catherine Alicia Nathan", 78.6], ["Kuhan Karttikeyn", 78.4], ["Muhyuddin Ahsan", 77.8], ["Melveer Jay", 77.1]], "2022": [["Catherine Alicia Nathan", 79.7], ["Ahsan", 79.3], ["Kuhan Karttikeyn", 76.3], ["Danesh Ram Aggarwal", 76.0]], "2023": [["Kuhan Karttikeyn", 78.8], ["Ahsan", 78.3]], "2024": [["Kuhan Karttikeyn", 79.5], ["Rashrvin Pillay", 79.0], ["Wesley Pu", 78.8], ["Muhyuddin Ahsan", 78.7], ["Syed Akasyah", 76.3], ["Vigneshwaran Sundrasagar", 76.0]], "2025": [["Muhyuddin Ahsan", 80.8], ["Vigneshwaran Sundrasagar", 80.7], ["Raymond Kimura", 80.5], ["Wesley Pu", 80.5], ["Praveen", 78.2], ["Kavisshnu Nadarajah", 77.2], ["Azureen", 77.2], ["Yap Ern See", 76.3]], "2026": [["Wesley Pu", 81.4], ["Raymond Kimura", 81.1], ["Kavisshnu Nadarajah", 79.6], ["Thivagar", 78.9], ["Tanish Rajah", 78.8], ["Praveendran Jayabala", 78.8], ["Vigneshwaran Sundrasagar", 78.0], ["Yap Ern See", 78.0], ["Mior Arif", 77.5], ["Azureen Ridzuan", 77.4], ["Michelle Chiong Sung Ting", 75.8], ["Aaron Avinash", 74.8]]}], ["NTU", 78.8, {"2017": [["Virat Krishan Chopra", 81.3], ["Mohammad Sharique Zaman", 80.5], ["Justin John Surin", 77.2], ["Andrea Toh", 75.3], ["Daniel Wongso", 74.7], ["Soumya Gosain", 73.5]], "2020": [["Ong Zhen Zhen", 78.8], ["Rohan Kapur", 78.7], ["Balachander Prashanthi", 78.2], ["Jose Yip", 77.5], ["Sam Shrivastava", 76.5], ["Chaitanya Gupta", 76.0]], "2021": [["Rohan Kapur", 79.4], ["Darren Woo", 78.8], ["Wayne Lim", 78.4], ["Ong Zhen Zhen", 78.1]], "2022": [["Ha Duy Thanh", 78.7], ["Wayne Lim", 78.5], ["Kay Boon Soh", 78.3], ["Sharleen Goh", 78.3], ["Christine Ong", 76.5], ["Hana Nagib", 76.3], ["Gareth Tan", 75.3], ["Yi Zhi Lee", 75.2]], "2023": [["Ha Duy Thanh", 79.8], ["Wayne Lim", 79.7], ["James Mario Figo", 76.0], ["Yi Zhi Lee", 75.8]], "2024": [["Neo Way De", 80.5], ["Lit Wen Wong", 80.3], ["Wayne Lim", 80.2], ["Ha Duy Thanh", 80.0], ["Hana Bajrai", 79.7], ["Kay Boon Soh", 79.5], ["Raymond Qiu", 79.0], ["Anton Abiera", 78.2], ["Yi Chen Huang", 78.0], ["Stacy Wang", 76.8]], "2025": [["Ha Duy Thanh", 81.5], ["Lit Wen Wong", 81.2], ["Andy Cullinan", 79.5], ["Neo Way De", 79.2], ["Gillean Woo", 77.0], ["Cadence Lim Tong Xuan", 76.8]], "2026": [["Lit Wen Wong", 78.5], ["Ming Kai Yap", 77.6], ["Gillean Woo", 77.0], ["Cadence Lim Tong Xuan", 76.5]]}], ["DLSU", 78.7, {"2020": [["Ken Alunan", 79.0], ["Joshua Dita", 78.7], ["Tonie Peralta", 78.2], ["Ethan Limkakeng", 77.2], ["Raphael Estacio", 77.2], ["Kristine Barbosa", 77.2], ["Charlotte Reyes", 76.8], ["Vincent Co", 76.7]], "2021": [["Ethan Limkakeng", 79.6], ["Charlotte Reyes", 78.9]], "2023": [["Kenny Alunan", 78.5], ["Xanthipi Pontejos", 78.2], ["Mezen Lababidi", 78.0], ["Kimberly Lopez", 77.8], ["Daniel Christopher Haduca", 77.5], ["Lorine David", 77.3], ["Daniela Jacinto", 77.0], ["Desher Empeño", 76.8], ["Jill Aycardo", 76.5], ["Therese Genota", 76.2]], "2025": [["Lorine David", 79.0], ["Kimberly Lopez", 78.8], ["Mezen Lababidi", 78.8], ["Daniel Christopher Haduca", 78.3], ["Jean Atong", 78.0], ["Gabe Tumanan", 77.7], ["Yael Inventor", 77.2], ["xandre unay", 76.5]], "2026": [["Kara Elise Porciuncula", 79.9], ["Vivienne Naomi Tai Chan", 79.4], ["Lorine David", 79.0], ["Annika Chua", 78.6]]}], ["VIT", 78.5, {"2020": [["Suhas Athreya", 78.7], ["Aviral Bhatia", 78.3], ["Rajiv Chandrasekhar", 77.3], ["Nitin Kumar Saidha", 77.3], ["Lavanya Prabhat", 77.2], ["Kritika Sharma", 76.5]], "2024": [["Shaurya K Sharma", 78.0], ["Namay Modi", 77.7]], "2025": [["Yashovardhan Balakrishnan", 80.0], ["Archit Lahiri", 79.8]]}], ["LUMS", 78.3, {"2020": [["Ashar Imran", 79.8], ["Ahsan Muhammad", 79.5], ["Zaid Abro", 77.8], ["Lyba Bashir Choudhry", 77.6], ["Zoha Mirza", 76.8], ["Muaz Jadoon", 76.8]], "2021": [["Ozair Zafar", 77.5], ["Muhammad Azeem", 77.5]], "2025": [["Daud Kharal", 79.7], ["Syed Hasan Askari", 79.3], ["Mustapha Vasi", 79.3], ["Ahmad Bin Tahir", 79.2], ["Marziya Rasheed", 77.0], ["Shezreen Shah", 77.0], ["Fardeen", 76.7], ["Huzaifa", 76.3]], "2026": [["Rai Daud Ali Saif", 78.0], ["Syed Hasan Askari", 77.4]]}], ["IITB", 78.0, {"2017": [["Karan Bhuwalka", 79.8], ["Danyel Desa", 79.3], ["Heena Dabke", 78.8], ["Abhishek Gore", 78.2], ["Aniruddha Deshpande", 78.0], ["Himani Mehta", 78.0], ["Saman Siddiqui", 76.2], ["Aditya Narayan", 75.7]], "2020": [["Jaymal Lodha", 81.7], ["Pushkar Mohile", 80.5], ["Parshva Shah", 78.3], ["Ananga Rana", 77.8], ["Soham Purohit", 76.2], ["Abhishek Acharya", 75.7]], "2021": [["Jaymal Lodha", 79.5], ["Abhishek Acharya", 79.0], ["Shubhneet Soni", 76.6], ["Anish Shivamani", 76.4]], "2022": [["Mahor Nagda", 77.5], ["Harsith R", 77.3]], "2023": [["Nayantara", 79.2], ["Sharun", 78.8]], "2024": [["Gautam Khona", 78.0], ["Pranjal Chakraborty", 77.8], ["Vishwa Raghav Raj", 76.5], ["Manan Mehta", 76.2]], "2025": [["Manan Mehta", 78.5], ["Parul Khicha", 78.3], ["Vishwa Raghav Raj", 78.3], ["Pranjal Chakraborty", 77.8], ["Vihang Vidwans", 77.2], ["Ojas Joshi", 76.7]], "2026": [["Manan Mehta", 77.1], ["Janani Rajesh Kumar", 76.8], ["Ojas Joshi", 76.2], ["Vedant Sachin Bidwe", 76.0], ["Vidit Vikram Nagpurkar", 75.9], ["Gautam Siddharth Kunumalla", 75.6]]}], ["UPLB", 78.0, {"2020": [["JJ Pine", 79.7], ["Belle Barbin", 77.7], ["Loys Talip", 77.5], ["Farley", 77.3], ["Gielarmi Requina", 77.0], ["CJ Salayo", 75.0], ["Mark Mercene", 74.8]], "2021": [["Armi Requina", 79.4], ["Belle Barbin", 78.8]], "2022": [["Eldridge Vincent Hubilla", 77.5], ["Ben Nadzmier Bensali", 77.3]], "2023": [["Ben Nadzmier Bensali", 77.2], ["Francis Vendiola", 76.8]], "2024": [["Ben Nadzmier Bensali", 79.7], ["Lia Denise Tan", 79.2]], "2025": [["Ken Matthew Gabriel Singson", 78.8], ["Ben Nadzmier Bensali", 78.7], ["Lia Denise Tan", 78.3], ["Kyle Edrian Bensali", 78.2]], "2026": [["Ken Matthew Gabriel Singson", 77.9], ["Kyle Edrian Bensali", 77.5], ["Parish Namir Santico", 76.0], ["Marvhie Salamanca Binwag", 75.8]]}], ["Taylor's", 77.7, {"2020": [["Har Naveenjeet Singh", 82.0], ["Ploopy", 82.0], ["Kuberan Hansrajh Kumaresan", 81.2], ["Kimberley", 80.2], ["Bolade", 75.3], ["Leen Ahmed", 75.2]], "2021": [["Jaypheth Balang Paul", 77.9], ["Fatimah Az-Zahra", 77.2], ["Olawoye Oyinbolade", 75.6], ["Foo She-Qi", 74.5]], "2024": [["Salleh Nidzam", 77.7], ["Andrea Chow", 77.7], ["Adriana Firdaus", 75.8], ["Yan Cheng Lim", 75.8]], "2025": [["Yee Cheng Zu", 77.2], ["Ryan Rayner", 76.8], ["Yan Cheng Lim", 76.8], ["Vharshaa", 76.0]], "2026": [["Yee Cheng Zu", 79.0], ["Athena Christine Garcia", 77.8], ["Yan Cheng Lim", 76.9], ["Adriana", 76.0], ["Vharshaa Wigneshwaran", 75.4], ["Sue Qii Soon", 74.8]]}], ["GLC", 77.7, {"2020": [["Shakya Chandra", 78.5], ["Shvabh Chakarwarti", 78.3], ["Mallika Dandekar", 77.8], ["Rangan", 77.7], ["Ira Gosavi", 77.3], ["Kevin Santhosh", 77.2], ["Rajdeep Mukherjee", 77.0], ["Altamash Kadir", 77.0]], "2021": [["Suman Mitra", 78.9], ["Ritabrata Mitra", 78.6]], "2025": [["Athangrao", 76.3], ["Aryan Gurav", 76.3]]}], ["UT MARA", 77.6, {"2017": [["Hannah Hafidzal", 77.5], ["Amirul Asyraf", 77.5], ["Muqriz Mustaffa", 77.5], ["Mahirah Marzuki", 77.3], ["Silla Alam", 76.7], ["Azim Nadzari", 76.5], ["Hafiz Muh Riza", 76.5], ["Iman Hassan", 75.8], ["Azalea Nur", 75.2], ["Asyraf Jaafar", 74.5]], "2020": [["Hafiz Muh Riza", 77.8], ["Iman Hassan", 77.8], ["Zazuan Daud", 77.0], ["Sharyfa Habshee", 76.8], ["Amirul Syakir", 76.5], ["Aimi Shahirah", 76.2]], "2021": [["Amirul Syakir", 78.0], ["Haikal Daniel", 77.4], ["Syafiq Razak", 77.4], ["Syauqi Shuhaimi", 76.5]], "2022": [["Amirul Syakir", 78.5], ["Taqiyuddin Redzuan", 78.0], ["Haikal Daniel", 77.8], ["Sarah Aston", 77.7], ["Emma Aripin", 77.2], ["Ihsanuddin Ahmad Shabrimi", 77.0], ["Alysha Rendi", 76.8], ["Siti Aisyah Saiful", 76.8], ["Declan Dublin", 76.8], ["Hasbul Hadi Chang", 76.5]], "2023": [["Azim Nadzari", 79.2], ["Syakir", 78.7], ["Haikal Daniel", 78.3], ["Sarah Aston", 77.8], ["Alysha Rendi", 77.3], ["Adam Hafiz", 77.0], ["Aisyah", 76.8], ["Ihsanuddin", 76.5], ["Syafiq Razak", 76.3], ["Hazreel Haqim", 76.0]], "2024": [["Ikhwan Mukmin", 77.2], ["Airil Aiman", 77.0], ["Nurin Camela", 76.5], ["Emma Aripin", 76.3], ["Harisjo Haikal", 76.0], ["Fauzan Madihah", 75.8]]}], ["Sunway", 77.6, {"2020": [["Irfan", 79.3], ["Muhammad Afiq bin Mohd Muazzam", 78.8]], "2021": [["Shireen Ali", 78.8], ["Rohan Subagaran", 78.0], ["Fong Jing Xian", 76.0], ["Charisse Low", 75.6]], "2022": [["Shireen Ali", 81.0], ["Wesley Pu Chern Hsiong", 80.2], ["Rohan Subagaran", 77.7], ["Jadon Lai Zhen Hoong", 77.7], ["Ern See Yap", 76.5], ["Cheng Zu Yee", 75.8], ["Kelley Choo Yean Nee", 75.8], ["Abdul Halim Baruddin", 75.3], ["Ethan Goh Kean Yi", 74.3], ["Calvin Ng Kah Weng", 74.0]], "2023": [["Shireen Ali", 81.2], ["Raymond Kimura", 79.7], ["Lim Eu Xuan", 77.2], ["Ong Sue Pei", 77.2], ["Calvin", 75.2], ["Halim", 75.2]], "2025": [["Eitan", 77.0], ["Emir Rasyid", 76.2], ["Durghashini", 76.0], ["Jasmin Hermon", 75.5]], "2026": [["Goh Jian Wen", 75.2], ["Puteri Jasmin Umairah Binti Mohd Zuki", 75.1]]}], ["IUB", 77.5, {"2020": [["Zobayer Ahmed", 76.7], ["Wasi Azmain Chowdhury", 76.2], ["Mithi Sarwar", 75.0], ["Tazwar Bin Saleh", 74.7], ["Hosen Ankur Andalib", 73.2], ["Tasmin Zareen", 72.8]], "2021": [["Nazifa Raidah", 76.2], ["Wasi Azmain Chowdhury", 75.1]], "2022": [["Sadid Jubayer Murshed", 80.3], ["Momotaz Rahman Megha", 80.3]], "2023": [["Momotaz Rahman Megha", 78.7], ["Sreyan Kanungo", 78.3]]}], ["SNU", 77.5, {"2020": [["Seunghun Brian Jung", 79.2], ["Masfiq Rahman", 78.8]], "2022": [["Dohyun Kim", 78.2], ["Yoonchan Koo", 78.0]], "2023": [["Dohyun Kim", 77.8], ["Sunghyun Park", 77.3]], "2026": [["Seungchan Oh", 76.1], ["Kimoon Kim", 75.9], ["Sejun Jung", 75.1], ["Junseo Park", 74.9]]}], ["PKU", 77.4, {"2020": [["Ray Wang", 76.5], ["Winda Wang", 75.3]], "2021": [["Ray Wang", 77.6], ["Ben Niu", 77.6]], "2022": [["Ricky Jin", 78.3], ["Meilun Yu", 76.8], ["Annika Wang", 75.8], ["Thomas Yang", 75.7], ["Yuxiao (Nora) Qian", 75.0], ["Xiaohan Zhou", 74.7], ["Gines Marin", 74.7], ["Amy Sun", 74.7], ["Tiffany Geng", 74.3], ["Cheng Tan", 73.2]], "2023": [["Ricky Jin", 79.3], ["Ray Wang", 78.3]], "2024": [["Ivy Yu", 79.0], ["Ray Wang", 78.3]], "2025": [["Ricky Jin", 80.0], ["Daisy Jin", 78.8]], "2026": [["Lingzi Zhu", 75.1], ["Yiwen Chen", 74.9]]}], ["BAC", 77.4, {"2017": [["Kelviin Manuel Pillay", 78.0], ["Wesley Wong", 76.3], ["Kriishand Gopal", 75.2], ["Chang Harvard", 75.0]], "2021": [["Dinesh Subramaniam", 80.2], ["Trimann Johl", 80.1]], "2022": [["Chua Jun Xian", 76.3], ["Cyril Joachim Nathan", 76.0], ["Megan Chan", 75.2], ["Chloe Fu", 74.8]], "2023": [["Chris Chua", 76.8], ["Cyril Joachim (CJ)", 76.8], ["Chloe Fu", 76.5], ["Megan Chan", 75.7]]}], ["SLSP", 77.2, {"2017": [["Kavya Jain", 78.8], ["Shreya Shenolikar", 78.0], ["VG Sreeram", 77.5], ["Adiraj Bali", 77.2]], "2021": [["Vaishnavi", 77.4], ["Aashna Mansata", 77.4], ["Vikrant Dwivedi", 77.4], ["Nandita Mantha", 76.8]], "2022": [["Nandita Mantha", 78.3], ["Vikrant Dwivedi", 78.2], ["Aashna Mansata", 75.8], ["Vaishnavi Ramalingam", 75.7]], "2023": [["Gaurangi Pande", 77.8], ["Aradom Belai", 77.7], ["Taera Singh", 76.7], ["Jessica Das", 76.7], ["Srijit Talukdar", 75.3], ["Garv Chawla", 75.3]]}], ["IIUM", 77.1, {"2017": [["Syarif Fakry", 80.5], ["Shitab Akash", 79.8], ["Khalis Khalid", 79.3], ["Irtza Soomro", 79.2], ["Cellini Basri", 79.2], ["Ahmed Naufal", 79.0], ["Maryam Liyana", 76.2], ["Fal Nasrullah", 75.8]], "2020": [["Hana Zawawi", 79.5], ["Irtza Soomro", 79.3], ["Bryan Sim", 77.2], ["Shafia Zhan", 77.0], ["Sarrah Salihan", 76.8], ["Arsyad", 76.7], ["Anis Sufea", 76.7], ["Iqram Sharif", 76.2], ["Tasmia", 75.7], ["Imran", 75.3]], "2021": [["Arsyad Asyl", 78.0], ["Bryan Sim", 77.9], ["Elia Al Hakim", 77.9], ["Tasmia Toyeb Lorin", 77.8]], "2022": [["Naufal Alsagoff", 75.0], ["Munirah Abdullah", 74.8], ["Ibrahim Alhabshi", 74.7], ["Muhammad Firdaus Syamim Noorhelmee", 74.7], ["AHMAD SIRIN NABHAN YASIN AMINUDDIN ANWAR", 73.0], ["Akhtarun Naba Billah", 72.8]], "2023": [["Fattah", 76.0], ["Anas Zaharim", 75.8], ["Atifa", 75.5], ["Munirah", 74.8], ["Haadiyah", 74.2], ["Maruf", 73.7]], "2024": [["Anas Zaharim", 78.7], ["Atifa WS", 78.3], ["Hazim Rizwan", 76.5], ["Munirah Abdullah", 76.5], ["Subaita Arwaa", 76.5], ["Hanafie Haniki", 76.5], ["Ibrahim Alhabshi", 76.3], ["Nabil Hany", 75.8]], "2025": [["Atifa", 78.7], ["Anas Zaharim", 78.3], ["Ibrahim Alhabshi", 76.0], ["Hazim Rizwan", 76.0], ["Harraz Syahmi Harris Hizam", 75.7], ["Raghad Elnima", 75.2], ["Ilyas", 74.3], ["Rayyan", 74.2], ["Aisya Sofea", 74.2], ["Alia", 74.0], ["Nurul Farzana", 73.8], ["Iman Fakhrullah", 73.5], ["Luqman", 73.5], ["Ahsanul", 73.3]], "2026": [["Anas Zaharim", 79.6], ["Mohamed Amshar Bin Aziz", 78.4], ["Hazim Rizwan", 78.0], ["Subaita Arwaa", 77.8], ["Harraz Syahmi Harris Hizam", 75.8], ["Ilyas Yusri", 75.4]]}], ["UI", 77.0, {"2017": [["Alif Azadi Taufik", 78.2], ["R. Cara Riantoputra", 78.2], ["Derril Tungka", 77.5], ["Safira Majory", 77.2], ["Yandiaz Maulana", 77.0], ["Adfikri Kevin Marvel", 77.0], ["Rachel Diercie", 76.5], ["Yunindita Prasidya", 76.5]], "2020": [["Eugenia Leonetta", 78.2], ["Putri", 77.7], ["Kezia Ascencio Widayat", 77.5]], "2021": [["Elgard Mario Wiandika", 78.6], ["Kezia Ascencio Widayat", 78.4], ["Justin Gabriel Wibisono", 76.2], ["Cecilia Tiara Liong", 75.8]], "2023": [["Rizky Ananda", 76.5], ["Kimberly Roselind", 76.5], ["Ran", 75.3], ["Cecilia Tiara Liong", 75.3]]}], ["ILNU", 77.0, {"2020": [["Subham Krishna Borah", 78.3], ["Akshit Mishra", 78.0], ["Aarush Sharma", 77.3], ["Adhirath Choudhary", 76.7], ["S.S Ganesh", 75.0], ["Priyanshi Rachchh", 75.0]], "2021": [["Akshit Mishra", 78.1], ["Aarush Sharma", 78.0]], "2025": [["Shivangi Sharma", 75.5], ["Tanshi Tiwari", 75.3]]}], ["SMU", 76.9, {"2017": [["Hariharan Ambalavanan", 80.2], ["Jun Ping", 79.8], ["Subra", 79.0], ["Jordan Alsagoff", 79.0], ["Emerlyn", 77.3], ["Alastair", 77.0], ["Kuon Gwee Jia Wei", 76.3], ["You Yuan", 75.2]], "2020": [["Lu Huiyi", 80.5], ["Subra Nara", 80.5], ["Seah Pei Song", 80.3], ["Adil Hakeem", 80.3], ["Bharat Gangwani", 78.3]], "2022": [["Su Let Yati Soe", 77.2], ["Zi Yang Wong", 76.2], ["Edmond Oh", 76.2], ["Chee Yuen Lai", 76.2], ["Marcus Chew", 76.0], ["Owen Phua", 75.8]], "2024": [["Ashley Sia Yuxin", 76.5], ["Daniel Si Chuan Lim", 76.0], ["Elizabeth Nicole Poon", 76.0], ["Daniel Yee Teck Lim", 75.5]], "2026": [["Ashley Sia Yuxin", 76.8], ["Faith Ong Yee Xin", 76.5], ["Nasya Eugenia Shannon Lim", 73.4], ["Glen Austin Alyael Chen", 72.8]]}], ["BRAC", 76.9, {"2017": [["Rifayat Raisa", 80.5], ["Iffat Sumaiya", 79.7]], "2020": [["Nayara Noor", 79.0], ["Aliya Fairuz", 77.8]], "2021": [["Sajid Bin Hasnat", 77.6], ["Rahat Khan", 76.4], ["Mahdi Uddin", 76.4]], "2022": [["Al Wasee M Fahimuddaula", 75.0], ["Aonkita Dey", 75.0], ["Rahat Khab", 73.8], ["Md. Abir Hasan Siddique Rahi", 73.3]], "2025": [["Seeam Marjan", 78.5], ["Aonkita Dey", 77.8]]}], ["DAV", 76.8, {"2017": [["Nguyen Ngoc Tu Uyen", 76.0], ["Vu Anh Tuan", 74.7]], "2021": [["Hà Tuấn Hùng", 78.4], ["Nguyễn Bá Việt Dũng", 77.2], ["Ngô Minh Kiên", 77.0], ["Vũ Đức Hùng", 76.4], ["Nguyễn Khánh Linh", 76.2], ["Vũ Hoàng Anh", 76.1], ["Đỗ Thị Thu Hiền", 75.0], ["Phạm Thị Trà Mi", 74.6]], "2022": [["Vũ Đức Hùng", 77.2], ["Ngô Minh Kiên", 77.0]], "2023": [["Ngô Minh Kiên", 77.5], ["Vũ Đức Hùng", 77.0], ["Dinh Tran Phuong Linh (Evelyn)", 75.0], ["Pham Thanh Hung (Richard)", 73.7]], "2024": [["Vũ Hoàng Anh", 77.7], ["Nguyễn Khánh Linh", 77.5]], "2025": [["Vũ Hoàng Anh", 75.8], ["Thi Ngoc Anh Do", 75.5]], "2026": [["Duc Hung Vu", 78.4], ["Ngô Minh Kiên", 78.2], ["Vũ Hoàng Anh", 76.8], ["Thi Ngoc Anh Do", 75.7]]}], ["NSU", 76.7, {"2017": [["Asif Mehedi Adi", 79.0], ["Miraz Murshed Rahman", 78.2]], "2020": [["Asif Mehedi Adi", 79.2], ["Miraz Murshed Rahman", 79.2], ["Tawfiqul Wahid", 76.5], ["Momotaz Rahman Megha", 76.5]], "2021": [["Momotaz Rahman Megha", 78.2], ["Md. Serajus Salekin", 75.8], ["Sadia Ebnat Treporna", 75.2]], "2022": [["Sadia Ebnat Treporna", 75.5], ["Md. Serajus Salekin", 75.2]], "2024": [["Rafiush Safin", 77.5], ["Shadman Khan Chowdhury", 77.0], ["Md Zahid Hoshen Masud", 76.0], ["Wasit Zawad Ismam", 75.3]], "2025": [["Shadman Khan Chowdhury", 78.8], ["Rafiush Safin", 78.0], ["Saadman Sakib Mahi", 74.8]]}], ["CUHK", 76.6, {"2017": [["Ivan Chan", 76.3], ["Maggie Tsui", 75.8]], "2020": [["Joshua Yeung", 80.3], ["Ooi Hon Son", 78.8], ["Matthew Ling", 76.8], ["Jake Yeung", 76.7], ["Andrius Budiono", 76.5], ["Wilfred Wong", 75.3]], "2021": [["Ooi Hon Son", 78.8], ["Andrius Budiono", 77.9], ["Maisha Maryam", 76.2], ["Annabelle Gemmell", 75.1]], "2022": [["Cici Liu", 75.8], ["Keith Wong", 75.7]], "2023": [["Charles Wong", 76.5], ["Keith Wong", 76.3], ["Chloe Loo", 75.7], ["Happy Ng", 75.5]], "2025": [["Ooi Hon Son", 77.3], ["Charles Wong", 77.2], ["Happy", 75.5], ["Chantal", 75.3]]}], ["UGM", 76.6, {"2017": [["Noel Hasintongan", 79.0], ["Dhanny Lazuardi", 78.7], ["Syagung Gunawan", 77.7], ["Raditya Putranti", 77.3]], "2020": [["Muhammad Zufar Farhan Zuhdi", 78.3], ["Muhammad Rizki Akbar Lubis", 78.0], ["Rakyan Sekar Kinanthi", 76.5], ["Matthew Gultom", 76.2], ["Muhammad Rafly Rizky", 76.2], ["Grayson Jovandi", 75.2]], "2021": [["Muhammad Rizki Akbar Lubis", 78.0], ["Muhammad Zufar Farhan Zuhdi", 77.9], ["Mayda Rahmania", 76.9], ["Retno Anjani Dian Shinta Wulandari", 76.9]], "2022": [["Brian Hose Antonio Hambur", 75.7], ["Anak Agung Gde Satwika Ananta", 75.5]], "2023": [["Reinhart Timothy Antonio Siregar", 77.5], ["Terre Thierry Timothy", 77.3]], "2024": [["Yehezkiel Vito", 75.7], ["Nahdatu Rosyada", 75.5]], "2026": [["Yehezkiel Vito", 76.2], ["Komang Ayu Azka Pramesti Mahiswari Matsuzawa", 76.0]]}], ["UMAC", 76.5, {"2021": [["Kiki Liew", 79.1], ["Donner Tang", 78.6]], "2023": [["Donner Tang", 77.2], ["ZHANG KAI", 76.7], ["Lynnette Pang", 76.3], ["Cheong Chi I", 75.8], ["CHEANG CHI IAN", 74.8], ["Kevin", 74.8], ["Jasmine", 73.8], ["Omar", 73.7]], "2025": [["Archie Wang", 75.8], ["Siri, Xirui Wang", 75.7], ["Marvin, Wang hanyu", 75.0]], "2026": [["Archie Wang", 76.0], ["Siri, Xirui Wang", 75.9], ["Si Cen Liu", 74.8], ["Jia Rui Lu", 74.1]]}], ["Keio", 76.3, {"2017": [["Hikari Tamura", 78.0], ["Atsushi Sumida", 76.8]], "2020": [["Atsushi Sumida", 79.7], ["Owen Jinwan Park", 79.3], ["Takua Baba", 78.5], ["Toshiya Ozawa", 77.7], ["Takushi Kobayashi", 77.3], ["Jayne Yu", 76.7], ["Eiki Goro", 75.8]], "2021": [["Toshiya Ozawa", 79.2], ["Takua Baba", 78.9], ["Yohei Horiguchi", 75.6], ["Takushi Kobayashi", 75.4]], "2022": [["Yohei Horiguchi", 76.8], ["Tsubasa Ito", 76.0]], "2023": [["Taichi Fukami", 76.2], ["Nanako Kubota", 75.5]], "2024": [["Lisa Smith", 76.8], ["Natsumi Sadaoka", 76.8], ["Ryuki Iida", 75.3], ["Keisui Yamagiwa", 75.3]], "2025": [["Taisuke Yoshimura", 77.3], ["Ryunosuke Gyotoku", 76.7], ["Keisui Yamagiwa", 73.8], ["Nanako Jodai", 73.8]], "2026": [["Keita Iwamoto", 74.8], ["Katsuyuki Koike", 74.8], ["Shoka Morita", 74.6], ["Atsushi Sugawara", 74.5]]}], ["UNIMAS", 76.2, {"2017": [["Chelsea Michael", 76.7], ["Joel Leow Zi Yi", 76.3], ["Jonathan Peter-Oswin Dason", 76.0], ["Mohamad Aekram", 75.5]], "2020": [["Akasyah", 76.5], ["Ryan Adler Tan", 76.2], ["Brendan Jeremy", 75.2], ["Enoch Lim", 75.0], ["Amy Suhana", 74.8], ["GURTEJ SINGH", 74.2]], "2021": [["Amy Suhana", 77.1], ["Akasyah", 77.1], ["Ryan Adler Tan", 76.9], ["GURTEJ SINGH", 76.2]], "2025": [["Makaay", 76.5], ["Shaashita", 76.3]], "2026": [["Roy Makaay Anak Jeffrey", 76.0], ["Yong Hui Loke", 75.4]]}], ["Chula", 76.0, {"2021": [["Chayaton Subchavaroj", 77.0], ["Chanakan Wittayasakpan", 76.9]], "2022": [["Chynna Denise W. Tan", 76.7], ["Sompoom Sunpaweravong (Sam)", 76.5]], "2023": [["Sompoom Sunpaweravong (Sam)", 76.7], ["Aryan Shrestha", 75.7]], "2024": [["Aryan Shrestha", 77.0], ["Aaron Luke Reyes Nuqui", 76.7]], "2026": [["Alischa Gisch", 73.6], ["Chittawut Chueungwutigool", 73.6], ["Jirapinya Jiradechdumrong", 73.4], ["Pen-eak Songmanee", 73.1], ["Hbone Khant Aung Naing", 70.5], ["Natalie Benjapa Simatovic", 70.1]]}], ["SUFE", 75.2, {"2017": [["Jack Hou", 76.2], ["Yikun Chen", 76.0], ["Catherine Guo", 76.0], ["Junsheng Yang", 75.8], ["Daisy Sun", 75.7], ["Chong Xu", 75.2], ["Zhu Wenyi", 74.8], ["Zixu Chen", 74.2], ["Lan Yu", 74.2], ["Guofang Xue", 74.2]], "2020": [["Dolly Zhang", 75.8], ["Sharon Yang", 75.5], ["Pony Wang", 74.8]], "2021": [["Beryl Zhang", 77.2], ["Pony Wang", 76.5], ["Dolly Zhang", 76.1], ["Sharon Yang", 76.0], ["Kelly Shen", 75.0], ["Emily Song", 74.1], ["Tang Manqi", 74.1], ["Thalia Zhang", 74.1], ["Edward Wang", 73.9]], "2022": [["Lerong Xu", 76.8], ["Yiyang Luo", 76.8], ["Tang Manqi", 75.8], ["Zhangyang Shen", 75.7], ["Yang Wang", 74.8], ["Shao Hong Chew", 74.8], ["Daniel Qiyang Huang", 73.5], ["Monika Yue YAO", 73.3], ["Zhirui Li", 73.3], ["Yutong Guo", 73.2], ["Yang Fei", 73.0], ["Xinyi Wu", 73.0], ["Baoqi Shen", 73.0], ["Renee Ruohan ZHUANG", 72.8], ["Grace Shiqi Xu", 72.0], ["Andyx Qingyuan Xiao", 71.8]], "2023": [["Daniel Qiyang Huang", 74.8], ["Philippa Guo", 74.3], ["Renee Ruohan ZHUANG", 73.7], ["Monica Yue Yao", 73.5]], "2025": [["Caroline Wang", 74.7], ["Garvey Wang", 74.7], ["Hank", 73.2], ["Cathy", 73.2]]}], ["MUST", 75.2, {"2021": [["Alex Gao", 75.1], ["Sophia Xiao", 74.6]], "2022": [["Ray Yang", 75.8], ["Alex Gao", 75.2], ["Toni Wang", 75.0], ["Alyssa He", 75.0]], "2024": [["Musky Shen", 76.8], ["Alex Gao", 76.7], ["Yang Zhou", 76.3], ["Ke Xu", 75.7]], "2025": [["Alex Gao", 76.7], ["Oliver Zhou", 76.7], ["Chelsea Zheng", 76.2]], "2026": [["Zonghan Wu", 72.9], ["Liang Shikai", 72.9]]}], ["RMIT", 74.6, {"2021": [["Tam Nguyen", 74.5], ["Huynh Tan Thinh", 74.4]], "2022": [["Ta Huy Hieu", 73.2], ["Tam Nguyen", 73.2]], "2023": [["Anthony Hoang", 76.0], ["Ana Chi Pham", 75.5]], "2024": [["Ta Huy Hieu", 75.7], ["Tam Nguyen", 74.8], ["Jakub Jan Madej", 74.8], ["Huynh Tan Thinh", 74.5], ["Nguyen Diem", 74.3], ["Vy Nguyen", 74.2], ["Da Quynh Mahamongkol", 73.8], ["Viet Duong Quoc", 73.2]]}]]};
@@ -684,32 +685,35 @@ function doTrain(id){
 
 
 
-/* ---------- innate skill: one sentence, grown by edits ----------
-   "When [when], you get [effect] — but [restriction]." Creation offers
-   three complete sentences; breakpoints offer three edits (add/swap a
-   when, add/swap an effect, strengthen, soften). Max 2 whens, 2 effects,
-   1 restriction, so it always stays one readable sentence. */
+/* ---------- innate skill ----------
+   A skill is: when it fires (1–2 triggers), what it does (1–2 effects),
+   and an optional catch. Shown as three short lines, never one long
+   sentence. Breakpoints offer three edits. */
 const IN_TRIG={
- closing:["you're on closing bench",.5],opening:["you're on opening bench",.5],
- outround:["you're in an outround",.13],bubble:["it's the last prelim and you're on the bubble",.11],
- after4:["your team took a 4th last round",.25],after1:["your team took a 1st last round",.25],
- rival:["there's a rival team in the room",.25],weaker:["your partner is weaker than you",.4],
- stronger:["your partner is stronger than you",.4],major:["you're at a major",.45],
- prep:["you're at a prep IV",.35],cooked:["you're ill or cooked",.2],
- r1:["it's round 1 of a comp",.14],finalprelim:["it's the final prelim round",.14]};
+ closing:["On closing bench",.5],opening:["On opening bench",.5],
+ outround:["In outrounds",.13],bubble:["On the bubble in the last prelim",.11],
+ after4:["After taking a 4th",.25],after1:["After taking a 1st",.25],
+ rival:["With a rival in the room",.25],weaker:["With a weaker partner",.4],
+ stronger:["With a stronger partner",.4],major:["At majors",.45],
+ prep:["At prep IVs",.35],cooked:["When ill or burnt out",.2],
+ r1:["In round 1",.14],finalprelim:["In the last prelim",.14]};
 const IN_EFF={
- speaks:m=>`your speaks get +${m}`,partner:m=>`your partner gets +${m}`,
- both:m=>`you both get +${m}`,steady:()=>`your speaks are steadier`,
- wild:()=>`your speaks swing wilder`,floor:()=>`a bad round gets lifted partway`,
- carry:m=>`your next round gets +${m}`,form:()=>`you gain form after the comp`,
- fresh:()=>`the comp costs you less burnout`,rel:()=>`your partner trusts you more after the comp`,
- legacy:()=>`a major final earns +1 legacy`};
+ speaks:m=>`+${m} speaks`,partner:m=>`+${m} speaks for your partner`,
+ both:m=>`+${m} speaks for you both`,steady:()=>`Steadier speaks`,
+ wild:()=>`Bigger swings in speaks`,floor:()=>`Bad rounds hurt less`,
+ carry:m=>`+${m} speaks next round`,form:()=>`Form up after the comp`,
+ fresh:()=>`Less burnout from the comp`,rel:()=>`Partner likes you more if you break`,
+ legacy:()=>`+1 legacy for a major final`};
+/* catches: [text, how often it bites]; text takes the penalty size */
 const IN_RESTR={
- opening:["you're weaker in opening",.5],closing:["you're weaker in closing",.5],
- prep:["you're weaker at prep IVs",.35],major:["you're weaker at majors",.45],
- r1:["you start comps slowly (round 1)",.14],fresh:["you're weaker when fresh",.4],
- stronger:["you shrink beside a stronger partner",.4],norival:["you need a rival to wake up",.6],
- ballhog:["firing a lot annoys your partner",.3],tired:["firing costs extra burnout",.3]};
+ opening:[m=>`−${m} on opening bench`,.5],closing:[m=>`−${m} on closing bench`,.5],
+ prep:[m=>`−${m} at prep IVs`,.35],major:[m=>`−${m} at majors`,.45],
+ r1:[m=>`−${m} in round 1`,.14],fresh:[m=>`−${m} when fully rested`,.4],
+ stronger:[m=>`−${m} with a stronger partner`,.4],norival:[m=>`−${m} with no rival in the room`,.6],
+ ballhog:[()=>`Partner likes you less if it fires 4+ times in a comp`,.3],
+ tired:[()=>`Extra burnout if it fires 3+ times in a comp`,.3]};
+const IN_NAMES={closing:"Closer",opening:"Opener",outround:"Big Stage",bubble:"Bubble Breaker",after4:"Bounce Back",after1:"Momentum",
+ rival:"Grudge Match",weaker:"Carry",stronger:"Sidekick",major:"Big Game",prep:"Circuit Grinder",cooked:"Running on Fumes",r1:"Fast Starter",finalprelim:"Closing Time"};
 const IN_TEMPLATES=[
  ["closing","speaks",.2,"opening",.1],["opening","speaks",.2,"closing",.1],
  ["outround","speaks",.35,"prep",.05],["bubble","speaks",.3,"r1",.1],
@@ -724,13 +728,17 @@ const IN_TEMPLATES=[
  ["cooked","fresh",0,"r1",.08],["rival","partner",.2,"norival",.06]];
 function innateFromTemplate(t){return{name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0}}
 function innateRate(s){if(!s)return 0;let miss=1;s.trig.forEach(t=>miss*=1-(IN_TRIG[t]?IN_TRIG[t][1]:.2));return 1-miss}
-function innateFreq(s){let r=innateRate(s);return r>=.55?"Fires in about 1 round in 2":r>=.3?"Fires in about 1 round in 3":r>=.16?"Fires in about 1 round in 5":"Fires rarely — but when it matters"}
+function innateFreq(s){let r=innateRate(s);return r>=.55?"Fires about every other round":r>=.3?"Fires about 1 round in 3":r>=.16?"Fires about 1 round in 5":"Fires rarely, at big moments"}
+function innateName(s){return s&&(s.name||IN_NAMES[s.trig[0]])||"Innate skill"}
+const inWhen=s=>s.trig.map(t=>IN_TRIG[t]?IN_TRIG[t][0]:t).map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w).join(" or ");
+const inEff=s=>s.eff.map(e=>IN_EFF[e.id]?IN_EFF[e.id](e.mag):e.id).join(" · ");
+const inCatch=s=>s.restr&&IN_RESTR[s.restr.id]?IN_RESTR[s.restr.id][0](s.restr.mag):"";
+/* plain: one line for logs and the share card. Otherwise: three labelled lines. */
 function innateSentence(s,plain){if(!s||!s.trig||!s.trig.length)return"";
- const T=t=>IN_TRIG[t]?IN_TRIG[t][0]:t, E=e=>IN_EFF[e.id]?IN_EFF[e.id](e.mag):e.id;
- let when=s.trig.map(T).join(" or "),eff=s.eff.map(E).join(" and ");
- let re=s.restr&&IN_RESTR[s.restr.id]?` — but ${IN_RESTR[s.restr.id][0]}${s.restr.mag?` (−${s.restr.mag})`:""}`:"";
- if(plain)return `When ${when}, ${eff}${re}.`;
- return `When <span class="in-trig">${esc(when)}</span>, <span class="in-eff">${esc(eff)}</span>${s.restr?` — but <span class="in-restr">${esc(IN_RESTR[s.restr.id][0])}${s.restr.mag?` (−${s.restr.mag})`:""}</span>`:""}.`}
+ if(plain)return `${inWhen(s)}: ${inEff(s).charAt(0).toLowerCase()+inEff(s).slice(1)}.${inCatch(s)?` Catch: ${inCatch(s).charAt(0).toLowerCase()+inCatch(s).slice(1)}.`:""}`;
+ return `<span class="in-line"><span class="in-k">When</span> <span class="in-trig">${esc(inWhen(s))}</span></span>`+
+  `<span class="in-line"><span class="in-k">Effect</span> <span class="in-eff">${esc(inEff(s))}</span></span>`+
+  (inCatch(s)?`<span class="in-line"><span class="in-k">Catch</span> <span class="in-restr">${esc(inCatch(s))}</span></span>`:"")}
 function innateOffers(seedKey){
  let pool=IN_TEMPLATES.map((t,i)=>[hashStr(seedKey+"|"+i+"|"+(G?G.background.name+G.style+G.pos:"")),t]).sort((a,b)=>a[0]-b[0]);
  let out=[],usedTrig=new Set();
@@ -759,7 +767,7 @@ function innateApply(room,i,opts){
  let out={you:0,partner:0,sdMul:1,floor:false,carry:0,note:""};
  if(!G.set.innate||!G.innate)return out;
  let s=G.innate,c=innateCtx(room,i,opts),L=G.live;
- if(L&&L.innateCarry){out.you+=L.innateCarry;out.note=`Innate skill: carryover +${L.innateCarry}`;L.innateCarry=0}
+ if(L&&L.innateCarry){out.you+=L.innateCarry;out.note=`${innateName(G.innate)}: +${L.innateCarry} carried over`;L.innateCarry=0}
  let fired=s.trig.some(t=>innateTrigHit(t,c));
  if(fired){if(L)L.innateFired=(L.innateFired||0)+1;
   for(const e of s.eff){let m=e.mag||0;
@@ -768,9 +776,9 @@ function innateApply(room,i,opts){
    else if(e.id==="steady")out.sdMul*=.82;else if(e.id==="wild")out.sdMul*=1.28;
    else if(e.id==="floor")out.floor=true;else if(e.id==="carry")out.carry+=m}
   let lbl=s.trig.find(t=>innateTrigHit(t,c));
-  out.note=`Innate skill: ${IN_TRIG[lbl][0]}${out.you?` +${r2(out.you)}`:""}${out.partner?` partner +${r2(out.partner)}`:""}`}
+  out.note=`${innateName(s)}: ${IN_TRIG[lbl][0].toLowerCase()}${out.you?`, +${r2(out.you)}`:""}${out.partner?`, partner +${r2(out.partner)}`:""}`}
  if(s.restr&&innateRestrHit(s.restr.id,c)&&s.restr.mag){out.you-=s.restr.mag;
-  if(!out.note)out.note=`Innate skill: ${IN_RESTR[s.restr.id][0]} (−${s.restr.mag})`}
+  if(!out.note)out.note=`${innateName(s)}: ${inCatch(s)}`}
  return out}
 function innatePostComp(L,res){
  if(!G.set.innate||!G.innate||!L.innateFired)return;
@@ -787,16 +795,16 @@ function innateEditOffers(s){
  let trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t));
  let effPool=["speaks","partner","both","steady","floor","carry","form"].filter(e=>!s.eff.some(x=>x.id===e));
  if(s.trig.length<2&&trigPool.length){let t=trigPool[hashStr(cur+"at")%trigPool.length];
-  add("addTrig",`Add a when: ${IN_TRIG[t][0]}`,n=>n.trig.push(t))}
+  add("addTrig",`Also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t))}
  if(s.eff.length<2&&effPool.length){let e=effPool[hashStr(cur+"ae")%effPool.length];
-  add("addEff",`Add an effect: ${IN_EFF[e](e==="both"?.08:.12)}`,n=>n.eff.push({id:e,mag:e==="both"?.08:.12}))}
+  add("addEff",`New effect: ${IN_EFF[e](e==="both"?.08:.12)}`,n=>n.eff.push({id:e,mag:e==="both"?.08:.12}))}
  if(trigPool.length){let t=trigPool[hashStr(cur+"st")%trigPool.length];
-  add("swapTrig",`Swap the when to: ${IN_TRIG[t][0]}`,n=>n.trig=[t,...n.trig.slice(1)])}
+  add("swapTrig",`Fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>n.trig=[t,...n.trig.slice(1)])}
  if(effPool.length){let e=effPool[hashStr(cur+"se")%effPool.length];
-  add("swapEff",`Swap the effect to: ${IN_EFF[e](e==="both"?.1:.15)}`,n=>n.eff=[{id:e,mag:e==="both"?.1:.15},...n.eff.slice(1)])}
+  add("swapEff",`Effect becomes: ${IN_EFF[e](e==="both"?.1:.15)}`,n=>n.eff=[{id:e,mag:e==="both"?.1:.15},...n.eff.slice(1)])}
  if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<.35)
-  add("strengthen","Strengthen the main effect",n=>n.eff[0].mag=r2(Math.min(.35,n.eff[0].mag+.05)));
- if(s.restr)add("soften",s.restr.mag>.05?"Soften the restriction":"Remove the restriction",
+  add("strengthen","Main effect +0.05",n=>n.eff[0].mag=r2(Math.min(.35,n.eff[0].mag+.05)));
+ if(s.restr)add("soften",s.restr.mag>.05?"Halve the catch":"Remove the catch",
   n=>{if(n.restr.mag>.05)n.restr.mag=r2(n.restr.mag/2);else n.restr=null});
  /* three varied offers, deterministic per skill+edit count */
  out.sort((a,b)=>hashStr(cur+a.kind)-hashStr(cur+b.kind));
@@ -809,16 +817,18 @@ function queueInnateEdit(reason){
 function innateTiles(offers,act){
  return `<div class="tiles">${offers.map((o,i)=>{
   let s=o.skill||o;
-  return `<button class="tile" data-act="${act}" data-i="${i}">${o.label?`<b>${esc(o.label)}</b><br>`:""}<span>${innateSentence(s)}</span><br><span class="soft tiny">${innateFreq(s)}</span></button>`}).join("")}</div>`}
-function innateCard(){
- if(!G.set.innate)return"";
+  return `<button class="tile" data-act="${act}" data-i="${i}">${o.label?`<span class="tier" style="color:var(--pri)">${esc(o.label)}</span><br>`:`<b>${esc(innateName(s))}</b><br>`}${innateSentence(s)}<span class="soft tiny" style="display:block;margin-top:6px">${innateFreq(s)}</span></button>`}).join("")}</div>`}
+function innatePage(){pin(null);
  if(G.phase==="career"&&!G.innate&&G.innateOffers&&G.innateOffers.length)
-  return `<div class="card pop"><h2>Your innate skill</h2><p class="small">Pick one. It grows at big moments.</p>${innateTiles(G.innateOffers,"innatepick")}</div>`;
+  return `<div class="moment pop" style="text-align:left;padding:20px 18px;margin-top:12px"><div class="tiny" style="opacity:.85;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Innate skill</div><div class="big" style="font-size:26px;margin-top:6px">Pick your innate skill</div><p style="margin:8px 0 0">It can grow at big moments in your career.</p></div>${innateTiles(G.innateOffers,"innatepick")}`;
  if(G.innateEdit)
-  return `<div class="card pop"><h2>${esc(G.innateEdit.reason)} — your innate skill grows</h2>
-  <p class="small soft">Now: ${innateSentence(G.innate)}</p>${innateTiles(G.innateEdit.offers,"innateedit")}
-  ${!G.innate.name?`<div class="row" style="margin-top:8px"><label class="fld grow">Name your skill (optional)<input type="text" id="innatename" placeholder="e.g. Closing Time"></label></div>`:""}<div class="row" style="margin-top:8px"><button class="btn-o btn-sm" data-act="innateleave">Leave it as it is (+form)</button></div></div>`;
+  return `<div class="moment pop" style="text-align:left;padding:20px 18px;margin-top:12px"><div class="tiny" style="opacity:.85;font-weight:800;letter-spacing:.06em;text-transform:uppercase">${esc(G.innateEdit.reason)}</div><div class="big" style="font-size:26px;margin-top:6px">Your skill can grow</div></div>
+  <div class="card"><div class="tiny soft b" style="text-transform:uppercase;letter-spacing:.04em">Now · ${esc(innateName(G.innate))}</div>${innateSentence(G.innate)}</div>
+  ${innateTiles(G.innateEdit.offers,"innateedit")}
+  ${!G.innate.name?`<div class="row" style="margin-top:10px"><label class="fld grow">Name it (optional)<input type="text" id="innatename" placeholder="${esc(innateName(G.innate))}"></label></div>`:""}
+  <div class="row" style="margin-top:10px"><button class="btn-o btn-sm" data-act="innateleave">Keep it as it is (form up)</button></div>`;
  return ""}
+function innateCard(){return ""}
 
 /* ---------- random life events + volatile relationships ----------
    Chance at every phase boundary: before trials, after trials, after
@@ -863,38 +873,38 @@ function maybeEvent(phase,then,ctx){
  G.evSeen[type]=1;let chained=G.evFlags.chain===type;if(chained)delete G.evFlags.chain;
  const major=ctx&&ctx.major?ctx.major:(phase==="beforeMajor"&&ctx&&ctx.key?KEYLABEL(ctx.key):"the comp");
  const T={
-  dating:[`Something with ${a}?`,`Late-night prep with ${a} has stopped being entirely about prep. There's a moment after training.`,["Go for it","Keep it professional","Tell everyone"]],
-  breakup:[`Trouble with ${G.dating}`,`You and ${G.dating} have been snapping at each other since the last comp. It's coming to a head.`,["Talk it through","Call it off","Bury it in prep"]],
-  beef:[`Beef brewing`,`${a} is convinced ${b} threw a round to protect their trials spot, and is telling anyone who'll listen.`,["Back "+a,"Tell "+a+" to drop it","Stay out of it"]],
-  picksides:[`Pick a side`,`${a} and ${b} are openly at war and both want you in their corner before selections. Neutrality is also a statement.`,["Side with "+a,"Side with "+b,"Refuse to pick"]],
-  illness:[`Under the weather`,`You wake up with a splitting headache and a throat like sandpaper${phase==="beforeMajor"?` — right before ${major}`:""}.`,["Rest properly","Push through","Power through on adrenaline"]],
-  inspiration:[`It clicks`,`Watching ${a} dismantle a closing half, something about extension structure finally clicks for you.`,["Drill it all week","Note it and move on","Rebuild your whole style around it"]],
-  friendship:[`${a} has your back`,`${a} stayed late to run your speeches and told the selectors you're the real deal.`,["Return the favour","Just say thanks","Make a pact: partners for life"]],
-  fight:[`Blow-up with ${a}`,`A prep session with ${a} turns into a shouting match about who cost the last round.`,["Apologise first","Double down","Settle it in a spar"]],
-  flight:[`Flight delay`,`Your flight is delayed six hours${phase==="beforeMajor"?` on the way to ${major}`:""}. The airport is not a prep room.`,["Red-eye it","Prep in the terminal","Sleep on the floor"]],
-  mentor:[`Alumni mentor`,`A club legend offers to coach you personally this month — if you commit the hours.`,["Commit","Politely decline","Ask them to coach your trials prep"]],
-  thesis:[`Deadline clash`,`A coursework deadline lands the same week as your biggest prep block.`,["Prioritise uni","Prioritise debate","All-nighters, both"]],
-  socials:[`Host the socials`,`The club wants you to host this week's socials. Everyone will be there. So will the 2am finish.`,["Host it","Skip it","Throw the party of the year"]],
-  rivalry:[`Rivalry heats up`,`${b} has been talking. Apparently your break was luck and they're coming for you at the next comp.`,["Use it as fuel","Ignore it","Call them out publicly"]],
-  funding:[`Funding cut`,`The club budget got slashed. Someone has to fundraise or comps get cut.`,["Lead the fundraiser","Let someone else","Bet the budget on one big event"]],
-  viral:[`Clip goes around`,`A clip of your best rebuttal is circulating in debate group chats. People know your name now.`,["Lean into it","Keep your head down","Milk it all season"]],
-  breakthrough:[`Breakthrough`,`Something in your debating wants to change shape. You could rewrite part of your innate skill — if it clicks.`,["Leave it alone","Tweak it","Rewrite it"]]}[type];
- const HINTS={dating:["60%: +REL +FORM / 40%: gossip, −REL −FORM","+RAT −BURN / −REL","35%: +REL club-wide +FORM / 65%: gossip war, beef"],
-  breakup:["55%: fix it, +REL +FORM / 45%: worse, −REL −FORM","−REL −FORM / −BURN +PROVE","+RAT / +BURN −REL −FORM"],
-  beef:["+REL(a) +PROVE / −REL(b) +BURN","−REL(a) +REL(b) +FORM / +BURN","−REL both / −BURN, safe"],
-  picksides:["+REL +PROVE / −REL other +BURN","+REL +PROVE / −REL other +BURN","−REL both / −BURN +RAT +FORM"],
-  illness:["cure −BURN / −RAT, partner annoyed","65%: +RAT +PROVE, shake it off / 35%: ill, −FORM +BURN","35%: +RAT +PROVE +FORM / 65%: properly ill, −FORM +BURN"],
-  inspiration:["+RAT POT gamble / +BURN −REL","55%: +FORM +REL / 45%: it fades","35%: +RAT +POT / 65%: style in pieces, −FORM +BURN"],
-  friendship:["+REL +PROVE / +BURN −FORM","50%: +REL −BURN / 50%: cooled, −REL","40%: ride-or-die +PROVE / 60%: pressure, −REL +BURN"],
-  fight:["+REL +FORM / +BURN −PROVE","+PROVE / −REL −FORM","40%: win respect +REL +PROVE / 60%: humiliated, −REL −FORM"],
-  flight:["+REL +PROVE / +BURN −FORM","+RAT / +BURN −FORM −REL","75%: −BURN rest / 25%: wake up ill"],
-  mentor:["70%: +RAT POT gamble / 30%: crushed, −FORM; +BURN either way","−BURN +FORM / −REL −PROVE","40%: +PROVE partner +REL / 60%: public no, −REL −PROVE"],
-  thesis:["−BURN +REL / −FORM −RAT","+RAT / +BURN −REL","65%: +RAT +REL / 35%: ill, +BURN −FORM"],
-  socials:["60%: +REL club +legacy / 40%: just wrecked, +BURN −FORM","−BURN +FORM / −REL −PROVE","35%: +2 legacy club loves you / 65%: mess, −REL +BURN −FORM"],
-  rivalry:["+PROVE / +BURN −FORM −REL","+FORM −BURN +REL / −PROVE","35%: +PROVE +legacy / 65%: they humiliate you, −FORM −REL"],
-  funding:["70%: +legacy +REL / 30%: falls short; +BURN −FORM either way","−BURN +FORM / 25%: comp cut, −FORM −PROVE","35%: +2 legacy +REL / 65%: budget hole, −REL +BURN"],
-  viral:["60%: +legacy +FORM / 40%: flops, −REL +BURN","+FORM −BURN POT gamble / −REL, no legacy","35%: +2 legacy +PROVE +REL / 65%: backlash beef, −FORM +BURN"],
-  breakthrough:["+FORM / nothing changes","65%: edit your innate skill / 35%: −FORM relearning","35%: bigger edit +PROVE / 65%: −FORM −REL while you relearn"]};
+  dating:[`Something with ${a}?`,`Late-night prep with ${a} isn't only about prep any more.`,["Go for it","Keep it professional","Tell everyone"]],
+  breakup:[`Trouble with ${G.dating}`,`You and ${G.dating} have been snapping at each other since the last comp.`,["Talk it through","Call it off","Bury yourself in prep"]],
+  beef:[`Beef brewing`,`${a} thinks ${b} threw a round to protect a trials spot, and is telling everyone.`,["Back "+a,"Tell "+a+" to drop it","Stay out of it"]],
+  picksides:[`Pick a side`,`${a} and ${b} are at war, and both want you on their side before selections.`,["Side with "+a,"Side with "+b,"Stay neutral"]],
+  illness:[`Under the weather`,`You wake up with a headache and a sore throat${phase==="beforeMajor"?`, right before ${major}`:""}.`,["Rest properly","Push through","Run on adrenaline"]],
+  inspiration:[`It clicks`,`Watching ${a} take apart a closing half, extension structure finally makes sense.`,["Drill it all week","Note it and move on","Rebuild your style around it"]],
+  friendship:[`${a} has your back`,`${a} stayed late to run your speeches, and told the selectors you're the real deal.`,["Return the favour","Just say thanks","Partners for life"]],
+  fight:[`Blow-up with ${a}`,`Prep with ${a} turns into a shouting match about who lost the last round.`,["Apologise first","Double down","Settle it in a spar"]],
+  flight:[`Flight delay`,`Your flight${phase==="beforeMajor"?` to ${major}`:""} is delayed six hours.`,["Take the red-eye","Prep in the terminal","Sleep on the floor"]],
+  mentor:[`Alumni mentor`,`A club legend offers to coach you this month, if you commit the hours.`,["Commit","Decline","Ask for trials prep"]],
+  thesis:[`Deadline clash`,`A coursework deadline lands in your biggest prep week.`,["Uni first","Debate first","Pull all-nighters for both"]],
+  socials:[`Host the socials`,`The club wants you to host this week's socials. Expect a 2am finish.`,["Host it","Skip it","Throw the party of the year"]],
+  rivalry:[`Rivalry heats up`,`${b} says your break was luck, and is coming for you at the next comp.`,["Use it as fuel","Ignore it","Call them out"]],
+  funding:[`Funding cut`,`The club budget's been cut. Someone has to fundraise, or comps go.`,["Lead the fundraiser","Leave it to others","Bet it all on one big event"]],
+  viral:[`Clip goes around`,`A clip of your best rebuttal is doing the rounds in debate group chats.`,["Lean into it","Keep your head down","Milk it all season"]],
+  breakthrough:[`Breakthrough`,`Your debating wants to change shape. You could rework your innate skill, if it clicks.`,["Leave it","Tweak it","Rewrite it"]]}[type];
+ const HINTS={dating:["60%: closer, form up · 40%: gossip, form down","Rating up, rested · they're hurt","35%: the club loves it · 65%: gossip war"],
+  breakup:["55%: fixed, form up · 45%: worse, form down","Form down · rested, trials boost","Rating up · burnout up, relationship strained"],
+  beef:["Ally for life, trials boost · enemy made","They feel betrayed · the other appreciates it","Both cool on you · rested"],
+  picksides:["Ally, trials boost · the other turns on you","Ally, trials boost · the other turns on you","Both annoyed · rested, rating up"],
+  illness:["Recover fully · rating dips","65%: shake it off, rating up · 35%: fall ill","35%: rating up, trials boost · 65%: properly ill"],
+  inspiration:["Rating up, potential roll · burnout up","55%: form up · 45%: it fades","35%: big rating and potential gain · 65%: style in pieces"],
+  friendship:["Closer, trials boost · your prep slips","Rested · 50%: they cool on you","40%: ride-or-die · 60%: they back off"],
+  fight:["Closer, form up · smaller trials boost","Trials boost · they turn on you","40%: respect, trials boost · 60%: humiliated"],
+  flight:["Trials boost, partner closer · burnout up","Rating up · burnout up, partner ignored","Rested · 25%: wake up ill"],
+  mentor:["70%: rating up, potential roll · 30%: crushed · burnout up","Rested, form up · smaller trials boost","40%: trials boost · 60%: a public no"],
+  thesis:["Rested, people warm to you · rating dips","Rating up · burnout up, friends drift","Big rating gain · 35%: fall ill"],
+  socials:["60%: legacy +1, club warms to you · burnout up","Rested, form up · people notice you skipped","35%: legacy +2 · 65%: it's a mess"],
+  rivalry:["Trials boost · burnout up, enemy made","Rested, form up · smaller trials boost","35%: legacy +1, trials boost · 65%: humiliated"],
+  funding:["70%: legacy +1 · burnout up","Rested · 25%: a comp gets cut","35%: legacy +2 · 65%: budget hole"],
+  viral:["60%: legacy +1 · burnout up, someone's jealous","Rested, potential roll · the club is disappointed","35%: legacy +2, trials boost · 65%: backlash"],
+  breakthrough:["Form up · skill unchanged","65%: edit your skill · 35%: form down","35%: bigger edit, trials boost · 65%: form down"]};
  const TIERS={dating:["gamble","steady","swing"],breakup:["gamble","steady","steady"],
   beef:["gamble","steady","steady"],picksides:["gamble","gamble","steady"],
   illness:["steady","gamble","swing"],inspiration:["gamble","gamble","swing"],
@@ -911,7 +921,7 @@ function maybeEvent(phase,then,ctx){
   afterMajor:`${major} is behind you. Time to recover — or press on.`,
   afterComp:"Between comps. A gamble here has time to heal."}[phase]||"";
  G.event={type,phase,then:then||null,a,b,major,partner:(ctx&&ctx.partner)||null,
-  title:T[0],body:(chained?"After last time, this was always coming. ":"")+T[1],choices,hints,tiers,timing};
+  title:T[0],body:(chained?"After last time, this was always coming. ":"")+T[1],choices,hints,tiers};
  logp(`Event: ${T[0]}`);save();return true;
 }
 function resolveEvent(i){
@@ -921,9 +931,9 @@ function resolveEvent(i){
  const rel=(n,d,why)=>{if(n)addRel(n,d,why)};
  if(ev.type==="breakthrough"){
   G.bpSeen.breakthrough=1;
-  if(i===0){gainForm(.05);out=`You leave your innate skill alone. It knows what it is.`}
+  if(i===0){gainForm(.05);out=`You leave your skill as it is.`}
   else if(evRoll(i===1?.65:.35)){queueInnateEdit("Breakthrough");if(i===2)G.prove=Math.max(G.prove||0,.15);
-   out=`It clicks. Your innate skill is ready to grow — pick the edit.`}
+   out=`It clicks. Pick how your skill grows.`}
   else{gainForm(-.15);if(i===2)rel(a,-10,"Distracted relearning your style");
    out=`It doesn't click. Weeks of relearning, form down.`}
  }else if(i===2){
@@ -958,92 +968,92 @@ function resolveEvent(i){
     if(gossip){rel(b,-10,"Gossip about you two");gainForm(-.04)}
     out=`You and ${a} are a thing. Form and chemistry up, late nights cost burnout${gossip?` — and ${b} is spreading gossip about it`:""}.`}
    else{rel(a,-12,"Kept it professional");addBurnout(-6);let dr=gainRating(.05);gainForm(.03);
-    out=`${a} takes it hard. But your head is clear: rating +${r2(dr)}, burnout down, training awkward.`}break;
+    out=`${a} takes it hard. Clear head: rating +${r2(dr)}, burnout down.`}break;
   case "breakup":
    if(i===0){addBurnout(5);if(evRoll(.55)){rel(G.dating,14,"Talked it through");gainForm(.06);out=`You talk until 1am and actually fix it. Stronger than before, wrecked tomorrow.`}
     else{rel(G.dating,-16,"The talk went badly");gainForm(-.14);out=`The talk goes badly. You're still together, technically.`}}
    else if(i===1){rel(G.dating,-24,"Broke up");gainForm(-.10);addBurnout(-10);G.prove=Math.max(G.prove||0,.14);
-    out=`It's over with ${G.dating}. It hurts — but you're free, rested, and out to prove something.`;G.dating=null}
+    out=`It's over with ${G.dating}. It hurts, but you're rested and out to prove something.`;G.dating=null}
    else{addBurnout(10);gainRating(.06);gainForm(-.04);rel(G.dating,-10,"Buried it in prep");out=`You prep instead of talking. Rating up, relationship and form down.`}break;
   case "beef":
    G.beefs=G.beefs||[];G.beefs.push({a,b});
    if(i===0){rel(a,16,"Backed them in the beef");rel(b,-20,"You sided against them");G.prove=Math.max(G.prove||0,.06);addBurnout(4);
-    out=`${a} is loyal for life and selectors see it. ${b} has noted your position; the drama drains you.`}
+    out=`${a} is loyal for life, and the selectors notice. ${b} won't forget it.`}
    else if(i===1){rel(a,-12,"Told them to drop it");rel(b,6,"You defended them");gainForm(.05);addBurnout(3);
-    out=`${a} feels betrayed; ${b} quietly appreciates it. Mediating costs you energy.`}
+    out=`${a} feels betrayed. ${b} quietly appreciates it.`}
    else{rel(a,-8,"Stayed out of the beef");rel(b,-8,"Stayed out of the beef");addBurnout(-6);gainForm(.02);
-    out=`Both sides think you're spineless — but you sleep fine and stay out of the blast radius.`}break;
+    out=`Both think you're spineless. You sleep fine.`}break;
   case "picksides":
    G.beefs=G.beefs||[];if(!G.beefs.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))G.beefs.push({a,b});
-   if(i===0){rel(a,20,"Picked their side");rel(b,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);addBurnout(5);out=`${a} will fight for you at selections. ${b} won't partner you happily, and the war is exhausting.`}
-   else if(i===1){rel(b,20,"Picked their side");rel(a,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);addBurnout(5);out=`${b} will fight for you at selections. ${a} won't partner you happily, and the war is exhausting.`}
+   if(i===0){rel(a,20,"Picked their side");rel(b,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);addBurnout(5);out=`${a} will fight for you at selections. ${b} won't.`}
+   else if(i===1){rel(b,20,"Picked their side");rel(a,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);addBurnout(5);out=`${b} will fight for you at selections. ${a} won't.`}
    else{rel(a,-12,"Refused to pick sides");rel(b,-12,"Refused to pick sides");gainForm(.06);addBurnout(-8);gainRating(.03);
-    out=`You refuse. Both are annoyed, but you use the peace to actually prep.`}break;
+    out=`Both are annoyed. You use the quiet to prep.`}break;
   case "illness":
    if(i===0){G.ill=false;addBurnout(-16);gainForm(.04);gainRating(-.07);if(ev.partner)rel(ev.partner,-8,"Rested instead of prepping");
     out=`You rest and shake it off — but you miss a prep block and go rusty${ev.partner?`, and ${ev.partner} prepped alone`:""}.`}
    else if(i===1){let dr=gainRating(.09);G.prove=Math.max(G.prove||0,.12);
-    if(evRoll(.65)){G.ill=false;addBurnout(4);gainForm(.02);out=`You push through and shake it off. Rating +${r2(dr)}, selectors notice grit.`}
-    else{G.ill=true;gainForm(-.16);addBurnout(9);out=`You push through and it wins. Ill, form down — but the grind taught you something (+${r2(dr)} rating).`}}break;
+    if(evRoll(.65)){G.ill=false;addBurnout(4);gainForm(.02);out=`You shake it off. Rating +${r2(dr)}, and the selectors notice.`}
+    else{G.ill=true;gainForm(-.16);addBurnout(9);out=`It wins. You're ill and out of form, but rating +${r2(dr)}.`}}break;
   case "inspiration":
    if(i===0){addBurnout(9);rel(a,-4,"No time for anyone");let dp=rollPot(.22,.25),dr=gainRating(.07);
     out=`You drill it all week: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:dp<0?`, potential ${r2(dp)}`:""}, burnout up, social life down.`}
    else{rel(a,5,"Credited their speech");let sticks=evRoll(.55);gainForm(sticks?.12:0);
-    out=sticks?`You note it and thank ${a}. It sticks — form up, but no rating growth.`
-              :`You note it and thank ${a} — but a week later the insight has faded. No growth.`}break;
+    out=sticks?`You thank ${a}. It sticks: form up.`
+              :`You thank ${a}, but a week later it's gone.`}break;
   case "friendship":
    if(i===0){rel(a,18,"Returned the favour");addBurnout(6);gainForm(-.03);G.prove=Math.max(G.prove||0,.08);
-    out=`You run ${a}'s speeches in return. Ride-or-die status and selectors hear about it — your own prep slips.`}
-   else{addBurnout(-6);gainForm(.06);if(evRoll(.5)){rel(a,10,"Thanked them");out=`${a} shrugs it off, still in your corner. You rest instead.`}
-    else{rel(a,-8,"Only thanked them");out=`${a} wanted more than thanks. You rest, but something cooled.`}}break;
+    out=`You run ${a}'s speeches in return. Closer, and the selectors hear. Your own prep slips.`}
+   else{addBurnout(-6);gainForm(.06);if(evRoll(.5)){rel(a,10,"Thanked them");out=`${a} is still in your corner. You rest.`}
+    else{rel(a,-8,"Only thanked them");out=`${a} wanted more than thanks. Something cools.`}}break;
   case "fight":
    if(i===0){rel(a,12,"Apologised first");gainForm(.03);addBurnout(4);G.prove=(G.prove||0)-.05;
-    out=`You apologise first. ${a} respects it — swallowing your pride costs you fire at selections.`}
+    out=`${a} respects it. Your trials edge softens.`}
    else{rel(a,-18,"Doubled down in the fight");G.prove=Math.max(G.prove||0,.18);gainForm(-.05);addBurnout(3);
-    out=`You double down. ${a} is furious — but you've got something to prove now.`}break;
+    out=`${a} is furious. You've got something to prove.`}break;
   case "flight":
    if(i===0){addBurnout(14);gainForm(-.08);G.prove=Math.max(G.prove||0,.14);rel(ev.partner||a,14,"Showed up no matter what");
-    out=`Red-eye arrival, wrecked — but you showed up, and ${ev.partner||a} won't forget it. Selectors hear about the commitment.`}
+    out=`You arrive wrecked, but you showed up. ${ev.partner||a} and the selectors notice.`}
    else if(i===1){addBurnout(7);gainForm(-.05);let dr=gainRating(.08);rel(ev.partner||a,-5,"Prepped instead of talking");
-    out=`Terminal prep: rating +${r2(dr)}, but you're fried and ${ev.partner||a} got ignored for six hours.`}
+    out=`Rating +${r2(dr)}, but you're fried and ${ev.partner||a} felt ignored.`}
    else{addBurnout(-12);gainForm(-.05);let sick=!evRoll(.75);if(sick)G.ill=true;
-    out=`Floor sleep. Real rest, form dips${sick?" — and you wake up ill":""}.`}break;
+    out=`Real rest, form dips${sick?", and you wake up ill":""}.`}break;
   case "mentor":
    if(i===0){addBurnout(13);rel(a,-8,"Vanished into mentor sessions");
     if(evRoll(.7)){let dp=rollPot(.2,.2),dr=gainRating(.08);
      out=`A month of brutal feedback: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}, burnout way up, club barely sees you.`}
-    else{gainForm(-.12);out=`The feedback crushes you. Form down, burnout up, nothing to show yet.`}}
+    else{gainForm(-.12);out=`The feedback crushes you. Form down, burnout up.`}}
    else{addBurnout(-10);gainForm(.07);rel(a,-8,"Declined the mentor");G.prove=(G.prove||0)-.04;
-    out=`You decline and rest. Fresh and in form — but the legend mentors a rival instead.`}break;
+    out=`Rested and in form. The legend coaches a rival instead.`}break;
   case "thesis":
    if(i===0){gainForm(-.05);addBurnout(-7);gainRating(-.02);rel(a,6,"Actually present for people");
-    out=`Uni first. Stress down and people see you — debate goes a little rusty.`}
+    out=`Stress down, people see more of you. Your debating gets rusty.`}
    else if(i===1){let dr=gainRating(.07);addBurnout(11);rel(a,-10,"Vanished into prep");
-    out=`Debate first: rating +${r2(dr)}, burnout up, essay and friendships be damned.`}
+    out=`Rating +${r2(dr)}. Burnout up, friends drift.`}
    else{addBurnout(16);gainForm(-.12);let dr=gainRating(.11);rel(a,4,"Suffered together");G.ill=G.ill||!evRoll(.65);
-    out=`All-nighters both ways: rating +${r2(dr)} and respect earned, burnout way up${G.ill?", and you're ill":""}.`}break;
+    out=`Rating +${r2(dr)}, burnout way up${G.ill?", and you're ill":""}.`}break;
   case "socials":
    if(i===0){sample(G.roster,4).forEach(p=>rel(p.name,7,"Hosted the socials"));addBurnout(9);gainForm(-.08);G.legacy+=evRoll(.6)?1:0;
-    out=`Legendary socials. Half the club loves you; you're wrecked.`}
+    out=`Great night. Half the club loves you; you're wrecked.`}
    else{addBurnout(-10);gainForm(.05);rel(a,-9,"Skipped the socials");G.prove=(G.prove||0)-.03;
-    out=`You rest instead. Fresh — but ${a} noticed, and so did the selectors who were there.`}break;
+    out=`You rest. ${a} noticed you weren't there.`}break;
   case "rivalry":
    if(i===0){G.prove=Math.max(G.prove||0,.18);addBurnout(6);gainForm(-.04);rel(b,-8,"Rivalry escalated");
-    out=`Fuel. Selection boost banked — but it eats at you and ${b} is now an enemy.`}
+    out=`Trials boost banked, but ${b} is now an enemy.`}
    else{gainForm(.07);addBurnout(-4);rel(b,4,"Disarmed the rival");G.prove=(G.prove||0)-.08;
-    out=`You ignore it and disarm ${b}. Head clear, rested — and no fire for selections.`}break;
+    out=`${b} loses interest. You're rested, with less fire for trials.`}break;
   case "funding":
    if(i===0){let saved=evRoll(.7);if(saved)G.legacy+=1;sample(G.roster,3).forEach(p=>rel(p.name,5,"Led the fundraiser"));addBurnout(10);gainForm(-.07);
-    out=saved?`You save the comp budget. Legacy +1, club grateful, you're drained.`
-             :`You fundraise all week and it still falls short. Club grateful, no legacy, you're drained.`}
+    out=saved?`Budget saved. Legacy +1, and you're drained.`
+             :`It falls short. No legacy, and you're drained.`}
    else{addBurnout(-8);gainForm(.05);rel(a,-10,"Didn't help fundraise");let cut=!evRoll(.75);
     if(cut){gainForm(-.10);G.prove=(G.prove||0)-.06}
-    out=cut?`You rest — then a comp gets cut for budget. ${a} remembers who didn't help.`
-           :`Someone else does it. You rest; ${a} remembers who didn't.`}break;
+    out=cut?`A comp gets cut. ${a} remembers who didn't help.`
+           :`Someone else does it. ${a} remembers who didn't help.`}break;
   case "viral":
    if(i===0){let lands=evRoll(.6);if(lands)G.legacy+=1;gainForm(.07);addBurnout(8);rel(b,-12,"Jealous of the clip");
-    if(!lands)G.evFlags.chain="fight";out=lands?`Legacy +1 and form up. ${b} is seething and the attention drains you.`
-             :`You chase the moment and it flops. No legacy, ${b} is seething, you're drained.`}
+    if(!lands)G.evFlags.chain="fight";out=lands?`Legacy +1, form up. ${b} is jealous.`
+             :`It flops. No legacy, and ${b} is jealous.`}
    else{gainForm(.03);addBurnout(-5);rel(a,-9,"Refused the publicity");let dp=rollPot(.12,.1);
     out=`Head down, back to work, rested.${dp>0?` Potential +${r2(dp)}.`:""} The club wanted the publicity, though.`}break;
  }
@@ -1055,17 +1065,18 @@ function resolveEvent(i){
  else if(then&&then.startsWith("premajor:")){enterPreMajor(then.slice(9))}
  else{render()}
 }
-function eventCard(){
- if(G.event){let ev=G.event;
-  return `<div class="card pop" style="border:2px solid var(--acc,#8a5cc9)"><h2>⚡ ${esc(ev.title)}</h2>
-  <p class="small">${esc(ev.body)}</p>
-  ${ev.timing?`<p class="small soft">${esc(ev.timing)}${G.burnout>=75?" You're cooked — gamble odds are 5% worse.":""}</p>`:""}
-  <div class="tiles">${ev.choices.map((c,i)=>{let t=(ev.tiers&&ev.tiers[i])||"steady";
-   return `<button class="tile" data-act="event" data-i="${i}"><span class="tier tier-${t}">${t==="swing"?"Swing big":t}</span><br><b>${esc(c)}</b>${ev.hints&&ev.hints[i]?`<br><span class="tiny soft">${esc(ev.hints[i])}</span>`:""}</button>`}).join("")}</div></div>`}
- if(G.eventResult){let r=G.eventResult;
-  return `<div class="card pop"><h3>${esc(r.title)}</h3><p class="small">${esc(r.out)}</p>
-  <button class="btn-o btn-sm" data-act="eventok">Continue</button></div>`}
- return ""}
+const EV_WHEN={beforeTrials:"Before trials",afterTrials:"After trials",afterComp:"Between comps",beforeMajor:"Before the major",afterMajor:"After the major"};
+const EV_TIER={steady:"Safe",gamble:"Gamble",swing:"Big swing"};
+function eventPage(){let ev=G.event;pin(null);
+ let when=ev.phase==="beforeMajor"&&ev.major&&ev.major!=="the comp"?`Before ${ev.major}`:ev.phase==="afterMajor"&&ev.major&&ev.major!=="the comp"?`After ${ev.major}`:(EV_WHEN[ev.phase]||"Event");
+ return `<div class="moment pop" style="text-align:left;padding:20px 18px;margin-top:12px"><div class="tiny" style="opacity:.85;font-weight:800;letter-spacing:.06em;text-transform:uppercase">⚡ Event · ${esc(when)}</div>
+ <div class="big" style="font-size:26px;margin-top:6px">${esc(ev.title)}</div><p style="margin:8px 0 0">${esc(ev.body)}</p></div>
+ ${G.burnout>=75?`<p class="small bad" style="margin:4px 2px 10px">You're cooked: gambles are less likely to land.</p>`:""}
+ <div class="tiles">${ev.choices.map((c,i)=>{let t=(ev.tiers&&ev.tiers[i])||"steady";
+  return `<button class="tile" data-act="event" data-i="${i}"><span class="tier tier-${t}">${EV_TIER[t]||t}</span><br><b>${esc(c)}</b>${ev.hints&&ev.hints[i]?`<br><span class="small soft">${esc(ev.hints[i])}</span>`:""}</button>`}).join("")}</div>`}
+function eventResultCard(){if(!G.eventResult)return"";let r=G.eventResult;
+ return `<div class="res pop" style="margin-top:12px"><b>${esc(r.title)}</b> — ${esc(r.out)}</div>`}
+function eventCard(){return eventResultCard()}
 
 /* ---------- tournaments: engine (Era Ball parity) ---------- */
 const PREP={Europe:["Oxford IV","Cambridge IV","LSE IV","Vienna IV"],Asia:["Osaka IV","KIDA Open","Shanghai Open","Malaysia Debate Open"]};
@@ -1373,7 +1384,7 @@ function enterPreMajor(key){G.evFlags=G.evFlags||{};
  if(!G.evFlags["bm:"+key]){G.evFlags["bm:"+key]=1;
   if(maybeEvent("beforeMajor","premajor:"+key,{key,partner:G.teams[key]&&G.teams[key].partner,major:KEYLABEL(key)})){save();render();scrollTo(0,0);return}}
  G.preMajor=G.preMajor||{done:{},key:null};G.preMajor.key=key;G.stage="premajor";G.ap=1;G.offers4=rollOffers();G.trainLog=[];G.doneStage=[];save();render();scrollTo(0,0)}
-function finishPrep(){G.ask=null;G.prepChoice="ask";let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
+function finishPrep(){G.ask=null;G.prepChoice="ask";G.prepClosed=true;let key=majorOrder().find(needsPreMajor);if(key)return enterPreMajor(key);G.stage="majors";save();render();scrollTo(0,0)}
 function playPrep(){let A=G.ask;if(!A||!A.partner)return;let names=PREP[G.region],p=G.roster.find(x=>x.name===A.partner)||{name:A.partner,avg:G.avg-1};
  let clubTeams=[],seen=new Set(),k=0;for(const a in A.taken){if(seen.has(a))continue;let b=A.taken[a];seen.add(a);seen.add(b);if(k<3)clubTeams.push(botPairTeam([a,b],"ABCD"[k+1]));k++}
  // you're A unless stronger pairs exist
@@ -1511,7 +1522,7 @@ function failureActivity(kind,key){let label=KEYLABEL(key),line;
  else{addBurnout(12);gainRating(.2);G.prove=.25*burnoutBoost();line="Trained instead — growth, and a trials boost next season."}
  G.majors.push({name:label,skipped:true,finish:{judge:"Judged",spectate:"Spectated",train:"Trained"}[kind],line,year:eventYear(key,label),seasonYear:G.year,kind:key});logp(`${label}: ${line}`);maybeEvent("afterMajor",null,{major:label})}
 function startSeason(){
- G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.swingUsed=0;G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
+ G.live=null;G.prefs={region:{want:[],avoid:null},worlds:{want:[],avoid:null}};G.going={region:null,worlds:null};G.stage="train1";G.ap=3;G.form=0;G.burnout=Math.max(0,(G.burnout||0)-25);G.trials=null;G.teams={region:null,worlds:null};G.failureChoices={};G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.prep=[];G.prepChoice="ask";G.prepClosed=false;G.ill=false;G.ask=null;G.trainLog=[];G.trainWithCounts={};G.lectureCount=0;G.trainCounts={};G.evFlags={};G.evSeen={};G.swingUsed=0;G.event=null;G.eventResult=null;G.beefs=(G.beefs||[]).filter(()=>rnd()<.5);
  G.roster=clubRoster(G.club,G.year);if(!G.coach||rnd()<.25||G.roster.some(p=>p.name===G.coach.name))G.coach=pickCoach();if(coach()[0]==="Motivator"){G.burnout=Math.max(0,G.burnout-15);G.form=.1}
  G.seasonStart={avg:G.avg,pot:G.pot,legacy:G.legacy};G.offers4=rollOffers();G.doneStage=[];
  G.log=[`${seasonLabel(G.year)} · ${G.club[0]} · Coach: ${coachLabel()} — ${coachQuality().toLowerCase()} coach, growth ×${coachGrowth().toFixed(2)}.`];save()}
@@ -1522,10 +1533,10 @@ function endSeason(){
  G.history.push({who:"Season",why:`${G.year} ${G.club[0]} · ${G.recap.majors.join(" · ")||"no majors"}`,year:G.year});
  if(G.mastersYear||G.season>=6){G.retired=true;G.stage="retired";G.finalScore=G.legacy;tab="season";save();render();scrollTo(0,0);return}
  let degreeYears=G.region==="Europe"?3:4;
- if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.ask=null;save();render();return}
+ if(G.season===degreeYears&&!G.masters){G.degreeDone=true;G.phase="apply";G.applyKind="masters";G.apps=[];G.offers=[];G.masters=true;G.year++;G.season++;G.stage="train1";G.live=null;G.majors=[];G.hws={done:false,declined:false};G.hwsPool=[];G.preMajor={done:{},key:null};G.trials=null;G.teams={region:null,worlds:null};G.prep=[];G.prepChoice="ask";G.prepClosed=false;G.ask=null;save();render();return}
  G.year++;G.season++;startSeason();render();scrollTo(0,0)}
 function nextStage(){
- if(G.phase!=="career"||G.retired||G.event)return;
+ if(G.phase!=="career"||G.retired||G.event)return;G.eventResult=null;
  if(G.stage==="train1"){G.evFlags=G.evFlags||{};
   if(!G.evFlags.beforeTrials){G.evFlags.beforeTrials=1;if(maybeEvent("beforeTrials","trials")){save();render();scrollTo(0,0);return}}
   G.stage="trials";G.trials={region:null,worlds:null};G.teams={region:null,worlds:null};G.recap=null}
@@ -1539,7 +1550,7 @@ function nextStage(){
  else if(G.stage==="majors"){
   for(const key of majorOrder()){if(G.majors.some(m=>m.name===KEYLABEL(key)))continue;
    if(G.region==="Europe"&&key==="region"&&!G.hws.done&&!G.hws.declined){G.stage="hws";save();render();scrollTo(0,0);return}
-   if(G.region==="Asia"&&key==="worlds"&&G.prep.length<4){G.stage="prep";G.ask=null;G.prepChoice="ask";save();render();scrollTo(0,0);return}
+   if(G.region==="Asia"&&key==="worlds"&&G.prep.length<4&&!G.prepClosed){G.stage="prep";G.ask=null;G.prepChoice="ask";save();render();scrollTo(0,0);return}
    if(needsPreMajor(key))return enterPreMajor(key);
    if(G.teams[key])return simMajor(key);
    if(G.elig[key]>=4){G.majors.push({name:KEYLABEL(key),blocked:true,finish:"Out of eligibility"});save();render();return}
@@ -1636,8 +1647,8 @@ function renderCreate(){let ea=effAttrs(),resp=RESPINS[G.diff],inf=resp>100;
  ${reel("like",attrLabel("like"),`<span>${ea.like}<span class="soft" style="font-size:15px">/10</span></span>`)}${reel("bg",attrLabel("bg"),`<span style="font-size:17px">${esc(G.background.name)}</span>`)}</div>
  <div class="card"><b>${esc(G.background.name)}</b> ${bgIcons(G.background)}<br><span class="soft small">${esc(G.background.desc.split(". ")[0].replace(/\.$/,""))}.</span>
  </div>
- ${G.set.innate?`<div class="card"><h3>Your innate skill</h3><p class="soft small">Pick one sentence. It grows at big moments.</p>${innateTiles(G.innateOffers&&G.innateOffers.length?G.innateOffers:(G.innateOffers=innateOffers("create|"+G.name)),"innatepick")}
- <div class="row" style="margin-top:8px"><button class="btn-o btn-sm" data-act="innatereroll" ${G.innateRespins?"":"disabled"}>↻ Reroll skills ${G.innateRespins>100?"":`(${G.innateRespins})`}</button>${G.innate?`<span class="chip okc">Chosen</span>`:""}</div></div>`:""}
+ ${G.set.innate?`<div class="card"><h3>Innate skill</h3><p class="soft small">Pick one. It can grow later in your career.</p>${innateTiles(G.innateOffers&&G.innateOffers.length?G.innateOffers:(G.innateOffers=innateOffers("create|"+G.name)),"innatepick")}
+ <div class="row" style="margin-top:8px"><button class="btn-o btn-sm" data-act="innatereroll" ${G.innateRespins?"":"disabled"}>↻ New options ${G.innateRespins>100?"":`(${G.innateRespins})`}</button>${G.innate?`<span class="chip okc">Chosen</span>`:""}</div></div>`:""}
  <div class="card"><p class="small" style="margin:8px 0 0">Style <b>${G.style}</b> · Seat <b>${G.pos}</b> · Temperament <b>${G.temp}</b>${admissionBoost().trait?` <span class="chip okc">+${Math.round(admissionBoost().trait*100)}% offers</span>`:""}</p></div>`}
 function capCreate(){let nm=$("#nm"),yr=$("#yr");if(nm)G.name=nm.value.trim();if(yr){G.startYear=+yr.value;G.year=G.startYear}}
 function reroll(k){if(spinning||!G.rerolls[k])return;capCreate();spinning=true;G.rerolls[k]--;G.respinUsed[k]++;render();
@@ -1677,7 +1688,9 @@ function track(){let STAGES=G.region==="Europe"?[["train1","Training"],["trials"
 function renderSeason(){
  if(G.live)return liveView_();
  if(G.retired)return careerCard(true);
- let h=`${track()}`+eventCard()+innateCard();
+ if(G.event)return `${track()}`+eventPage();
+ if(G.innateEdit||(G.phase==="career"&&!G.innate&&G.set.innate&&G.innateOffers&&G.innateOffers.length))return `${track()}`+innatePage();
+ let h=`${track()}`+eventResultCard();
  if(G.recap&&G.stage==="train1")h+=recapCard();
  if(G.stage==="train1"||G.stage==="premajor")h+=trainView();
  else if(G.stage==="trials")h+=trialsView();
@@ -1944,92 +1957,78 @@ function fitFont(x,text,maxW,size,weight,min){let s=size;min=min||18;
  while(s>min){x.font=`${weight} ${s}px Inter,Arial,sans-serif`;if(x.measureText(text).width<=maxW)break;s-=2}
  x.font=`${weight} ${s}px Inter,Arial,sans-serif`;return s}
 function buildFinalCanvas(){
- const W=1080,M=64,CW=W-2*M;
- /* Measure everything first on a scratch canvas, then size the real
-    canvas to the exact content height — nothing can clip or chop. */
- let mc=document.createElement("canvas").getContext("2d");
- let clubs=(G.clubsHistory&&G.clubsHistory.length?G.clubsHistory:[{club:G.club?G.club[0]:"",region:G.region}]);
- let nameSize=76;
- while(nameSize>44){mc.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
-  if(Math.max(...pname().split(/\s+/).map(w=>mc.measureText(w).width))<=CW)break;nameSize-=4}
- mc.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
- let nameLines=wrapText(mc,pname(),CW),nameLH=nameSize+8;
- mc.font="500 34px Inter,Arial,sans-serif";
- let clubLines=wrapText(mc,clubs.map(q=>`${q.club} (${q.region})`).join("  →  ")+`  ·  ${G.startYear}–${G.year+1}`,CW);
- let comp=comparableDebater(),cd=comp.debater;
- mc.font="600 32px Inter,Arial,sans-serif";
- let innLines=G.set.innate&&G.innate?wrapText(mc,(G.innate.name?G.innate.name+": ":"")+innateSentence(G.innate,true),CW):[];
- let compText=cd?`${cd[0]} · ${comp.tier}`:"";
- mc.font="800 42px Inter,Arial,sans-serif";
- let compLines=cd?wrapText(mc,compText,CW):[];
- /* ALL majors accolades (regional major + Worlds + HWS), chronological.
-    Prep IVs stay in the in-app cabinet, off the graphic. */
- let gs=groupedAccolades().filter(g=>g.kind!=="prep");
- const colGap=24,rowGap=14,colW=(CW-colGap)/2,cellH=118;
- let cells=gs.map(g=>{let f=accFinish(g),sp=accSpeaker(g);
-  let badge=f==="Champions"?"★ CHAMP":f==="Grand final"?"FINAL":f==="Semifinals"?"SEMI":f==="Quarterfinals"?"QF":/Octofinals|Partial/.test(f)?"OCTO":sp===1?"OBS":sp?("#"+sp+" SPK"):"—";
-  let detail=[f||"",sp?(sp===1?"overall best speaker":ord(sp)+" speaker"):""].filter(Boolean).join(" · ");
-  return{g,f,sp,badge,title:`${g.event} ${g.year}`,detail,partner:g.partner?`with ${g.partner}`:""}});
- let rows=Math.ceil(cells.length/2);
- /* Layout arithmetic (must mirror the drawing cursor below) */
- let H=64                /* top margin */
-  +40                    /* eyebrow */
-  +nameLines.length*nameLH /* name */
-  +10+clubLines.length*44/* clubs */
-  +30+176                /* score box */
-  +(cd?34+compLines.length*50:0) /* comparable: name · tier only */
-  +(G.set.innate&&G.innate?34+innLines.length*42:0) /* innate sentence */
-  +44+24                 /* majors heading + gap */
-  +(cells.length?rows*cellH+(rows-1)*rowGap:52)
-  +44+34+56;             /* footer + bottom margin */
- let c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");
- let grad=x.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#2a1450");grad.addColorStop(.55,"#5f2f9e");grad.addColorStop(1,"#12081f");
- x.fillStyle=grad;x.fillRect(0,0,W,H);
- x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.arc(920,150,300,0,7);x.fill();x.beginPath();x.arc(80,H-110,260,0,7);x.fill();
- x.textAlign="left";x.textBaseline="alphabetic";
- let y=64;
- x.font="700 32px Inter,Arial,sans-serif";x.fillStyle="#d9c8ff";
- fitFont(x,"MYPLAYER ERA BALL · CAREER COMPLETE",CW,32,700,20);
- x.fillText("MYPLAYER ERA BALL · CAREER COMPLETE",M,y+32);y+=40;
- x.fillStyle="#fff";x.font=`800 ${nameSize}px Inter,Arial,sans-serif`;
- nameLines.forEach(l=>{x.fillText(l,M,y+nameSize-4);y+=nameLH});
- y+=10;x.font="500 34px Inter,Arial,sans-serif";x.fillStyle="#e7defc";
- clubLines.forEach(l=>{x.fillText(l,M,y+34);y+=44});
- y+=30;
- /* final score */
- x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,CW,176,28);x.fill();
- x.fillStyle="#d9c8ff";x.font="700 29px Inter,Arial,sans-serif";x.fillText("FINAL SCORE · LEGACY POINTS",M+34,y+54);
- x.fillStyle="#ffd75e";fitFont(x,String(finalScore()),520,104,800,44);x.fillText(String(finalScore()),M+34,y+156);
- x.fillStyle="#fff";x.font="600 33px Inter,Arial,sans-serif";x.textAlign="right";
- x.fillText("Peak "+(G.peak||G.avg).toFixed(1),M+CW-34,y+88);
- x.fillText("Final "+G.avg.toFixed(1),M+CW-34,y+138);x.textAlign="left";y+=176;
- /* comparable debater: name and tier only, no explanation */
- if(cd){y+=34;x.fillStyle="#d9c8ff";x.font="700 27px Inter,Arial,sans-serif";x.fillText("COMPARABLE DEBATER",M,y);
-  x.fillStyle="#fff";x.font="800 42px Inter,Arial,sans-serif";
-  compLines.forEach(l=>{y+=50;x.fillText(l,M,y)})}
- if(innLines.length){y+=34;x.fillStyle="#d9c8ff";x.font="700 27px Inter,Arial,sans-serif";x.fillText("INNATE SKILL",M,y);
-  x.fillStyle="#fff";x.font="600 32px Inter,Arial,sans-serif";
-  innLines.forEach(l=>{y+=42;x.fillText(l,M,y)})}
- /* all majors accolades, two-column grid */
- y+=44;x.fillStyle="#d9c8ff";x.font="700 30px Inter,Arial,sans-serif";
- x.fillText(`MAJORS ACCOLADES · ${cells.length}`,M,y);y+=24;
- if(!cells.length){x.fillStyle="#fff";x.font="500 32px Inter,Arial,sans-serif";x.fillText("No majors accolades — a quiet career.",M,y+28);y+=52}
- cells.forEach((cell,i)=>{
-  let cx=M+(i%2)*(colW+colGap),cy=y+Math.floor(i/2)*(cellH+rowGap);
-  x.fillStyle="rgba(255,255,255,.10)";x.beginPath();x.roundRect(cx,cy,colW,cellH,22);x.fill();
-  let champ=cell.f==="Champions";
-  x.fillStyle=champ?"#ffd75e":"rgba(255,255,255,.18)";x.beginPath();x.roundRect(cx+18,cy+16,126,38,19);x.fill();
-  x.fillStyle=champ?"#2a1450":"#fff";x.textAlign="center";
-  fitFont(x,cell.badge,112,23,800,16);x.fillText(cell.badge,cx+81,cy+42);x.textAlign="left";
-  x.fillStyle="#fff";fitFont(x,cell.title,colW-176,30,700,19);x.fillText(cell.title,cx+158,cy+43);
-  if(cell.detail){x.fillStyle="#e7defc";fitFont(x,cell.detail,colW-36,25,600,17);x.fillText(cell.detail,cx+18,cy+82)}
-  if(cell.partner){x.fillStyle="#b9a6e8";fitFont(x,cell.partner,colW-36,23,500,16);x.fillText(cell.partner,cx+18,cy+108)}});
- if(cells.length)y+=rows*cellH+(rows-1)*rowGap;
- y+=44;x.fillStyle="#b9a6e8";x.font="600 27px Inter,Arial,sans-serif";
- x.fillText("joshzylow.github.io/Debate-Era-Ball/myplayer.html",M,y+34);
- return c}
-
-function finalBlob(){return new Promise(res=>buildFinalCanvas().toBlob(res,"image/png"))}
+ /* Era Ball share-card style: light page, white header band, purple hero
+    card, white list cards, purple footer bar. Height fits the content. */
+ const W=1080,M=60,CW=W-2*M,F="Inter,Arial,sans-serif",PUR="#5f2f9e",LIL="#e3d6f3",INK="#212529",SOFT="#6c757d",LINE="#dee2e6",TINT="#f2ecfa",GOLD="#b8860b";
+ const clubs=(G.clubsHistory&&G.clubsHistory.length?G.clubsHistory:[{club:G.club?G.club[0]:"",region:G.region}]);
+ const gs=groupedAccolades().filter(g=>g.kind!=="prep");
+ const rows=gs.map(g=>{const f=accFinish(g),sp=accSpeaker(g);
+  const tag=f==="Champions"?"CHAMPS":f==="Grand final"?"FINAL":f==="Semifinals"?"SEMIS":f==="Quarterfinals"?"QUARTERS":/Octofinals/.test(f)?"OCTOS":/Partial/.test(f)?"PARTIALS":"";
+  return{f,sp,tag,title:`${g.event} ${g.year}`,partner:g.partner||""}});
+ const titles=rows.filter(r=>r.f==="Champions").length,finals=rows.filter(r=>r.f==="Champions"||r.f==="Grand final").length;
+ const sps=rows.map(r=>r.sp).filter(Boolean),bestSp=sps.length?Math.min(...sps):null;
+ const comp=comparableDebater(),cd=comp&&comp.debater;
+ const RH=96,listH=rows.length?rows.length*RH:84;
+ const inn=G.set&&G.set.innate&&G.innate?innateSentence(G.innate,true):"";
+ const mx=document.createElement("canvas").getContext("2d");mx.font=`500 26px ${F}`;
+ const innLines=[];if(inn){let cur="";for(const w of inn.split(" ")){let t=cur?cur+" "+w:w;if(mx.measureText(t).width>CW-64&&cur){innLines.push(cur);cur=w}else cur=t}if(cur)innLines.push(cur)}
+ const innH=inn?86+innLines.length*36:0;
+ const H=212+40+300+30+(cd?130+30:0)+(inn?innH+30:0)+60+listH+40+90;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ const fit=(t,max,font)=>{x.font=font;let s=String(t);if(x.measureText(s).width<=max)return s;while(x.measureText(s+"…").width>max&&s.length>3)s=s.slice(0,-1);return s.trim()+"…"};
+ const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ const big=(t,max,start,min,weight)=>{let fs=start;do{x.font=`${weight||900} ${fs}px ${F}`}while(x.measureText(t).width>max&&--fs>min);return fs};
+ x.textBaseline="alphabetic";x.textAlign="left";
+ /* page, header band, footer bar */
+ x.fillStyle="#f5f6fa";x.fillRect(0,0,W,H);x.fillStyle="#fff";x.fillRect(0,0,W,212);x.fillStyle=LINE;x.fillRect(0,212,W,2);x.fillStyle=PUR;x.fillRect(0,H-90,W,90);
+ x.fillStyle=PUR;x.font=`900 84px ${F}`;x.fillText("MYPLAYER",M,124);
+ x.fillStyle=SOFT;x.fillText(fit(`Career complete · ${G.startYear}–${G.year+1} · ${G.diff||"Normal"} difficulty`,CW,`500 30px ${F}`),M,184);
+ /* hero */
+ let y=252;
+ x.fillStyle=PUR;rr(M,y,CW,300,26);x.fill();
+ x.fillStyle=LIL;x.font=`800 28px ${F}`;x.fillText("CAREER",M+36,y+56);
+ x.fillStyle="#fff";big(pname(),CW-72,72,34);x.fillText(pname(),M+36,y+138);
+ x.fillStyle=LIL;x.fillText(fit(clubs.map(q=>`${q.club} (${q.region})`).join("  →  "),CW-72,`500 28px ${F}`),M+36,y+186);
+ const peak=(G.peak||G.avg);
+ const st=[[finalScore(),"legacy pts"],[titles,titles===1?"title":"titles"],[finals,finals===1?"final":"finals"],[bestSp?"#"+bestSp:"—","best spk rank"],[peak.toFixed(1),"peak rating"]];
+ st.forEach(([v,l],i)=>{const a=M+36+i*182;x.fillStyle="#fff";x.font=`900 44px ${F}`;x.fillText(String(v),a,y+252);x.fillStyle=LIL;x.font=`600 20px ${F}`;x.fillText(l,a,y+280)});
+ y+=330;
+ /* comparable debater */
+ if(cd){x.fillStyle="#fff";rr(M,y,CW,130,22);x.fill();x.strokeStyle=LINE;x.lineWidth=2;rr(M,y,CW,130,22);x.stroke();
+  x.fillStyle=SOFT;x.font=`800 22px ${F}`;x.fillText("COMPARABLE DEBATER",M+32,y+44);
+  x.textAlign="right";x.fillStyle=PUR;x.font=`900 34px ${F}`;const tierW=x.measureText(comp.tier||"").width;x.fillText(comp.tier||"",W-M-32,y+96);x.textAlign="left";
+  x.fillStyle=INK;x.fillText(fit(cd[0],CW-96-tierW,`800 44px ${F}`),M+32,y+98);
+  y+=160}
+ /* innate skill */
+ if(inn){x.fillStyle="#fff";rr(M,y,CW,innH,22);x.fill();x.strokeStyle=LINE;x.lineWidth=2;rr(M,y,CW,innH,22);x.stroke();
+  x.fillStyle=SOFT;x.font=`800 22px ${F}`;x.fillText("INNATE SKILL",M+32,y+44);const lw=x.measureText("INNATE SKILL").width;
+  x.fillStyle=PUR;x.fillText(fit(innateName(G.innate),CW-96-lw,`900 26px ${F}`),M+32+lw+16,y+45);
+  x.fillStyle=INK;x.font=`500 26px ${F}`;innLines.forEach((l,k)=>x.fillText(l,M+32,y+86+k*36));
+  y+=innH+30}
+ /* majors */
+ x.fillStyle=INK;x.font=`900 36px ${F}`;x.fillText("MAJORS",M,y+36);const hw=x.measureText("MAJORS").width;
+ x.fillStyle=SOFT;x.font=`600 26px ${F}`;x.fillText(`${rows.length} accolade${rows.length===1?"":"s"} · ABP / EUDC / Worlds / HWS`,M+hw+18,y+36);
+ y+=60;
+ if(!rows.length){x.fillStyle="#fff";rr(M,y,CW,72,18);x.fill();x.fillStyle=SOFT;x.font=`600 28px ${F}`;x.fillText("No majors accolades — a quiet career.",M+32,y+46)}
+ rows.forEach((r,i)=>{const y0=y+i*RH,champ=r.f==="Champions";
+  x.fillStyle=champ?TINT:"#fff";rr(M,y0,CW,RH-12,18);x.fill();
+  if(champ){x.fillStyle=PUR;rr(M,y0,10,RH-12,5);x.fill()}
+  /* finish pill */
+  const pillW=150;
+  if(r.tag){x.fillStyle=champ?PUR:"#f8f9fa";rr(M+26,y0+24,pillW,36,18);x.fill();if(!champ){x.strokeStyle=LINE;x.lineWidth=2;rr(M+26,y0+24,pillW,36,18);x.stroke()}
+   x.fillStyle=champ?"#fff":SOFT;x.textAlign="center";x.font=`800 19px ${F}`;x.fillText(r.tag,M+26+pillW/2,y0+49);x.textAlign="left"}
+  else{x.fillStyle=SOFT;x.font=`700 19px ${F}`;x.textAlign="center";x.fillText("—",M+26+pillW/2,y0+49);x.textAlign="left"}
+  const tx=M+26+pillW+24,spTxt=r.sp?(r.sp===1?"Best speaker":`${ord(r.sp)} speaker`):"";
+  x.font=`800 24px ${F}`;const spW=spTxt?x.measureText(spTxt).width:0;
+  x.fillStyle=INK;x.fillText(fit(r.title,CW-(tx-M)-spW-60,`800 30px ${F}`),tx,y0+44);
+  if(r.partner){x.fillStyle=SOFT;x.fillText(fit(`with ${r.partner}`,CW-(tx-M)-spW-60,`500 22px ${F}`),tx,y0+72)}
+  if(spTxt){x.textAlign="right";x.fillStyle=r.sp===1?GOLD:r.sp<=10?PUR:SOFT;x.font=`800 24px ${F}`;x.fillText(spTxt,W-M-28,y0+54);x.textAlign="left"}});
+ /* footer */
+ const fy=H-36;x.fillStyle=LIL;x.font=`500 26px ${F}`;x.fillText("Debate Era Ball · MyPlayer",M,fy);
+ x.textAlign="right";x.fillStyle="#fff";x.font=`700 26px ${F}`;x.fillText("Made by Joshua",W-M,fy);x.textAlign="left";
+ return cv}
+async function finalFontsReady(){try{await Promise.all(["900 84px Inter","800 30px Inter","600 20px Inter","500 26px Inter"].map(f=>document.fonts.load(f)))}catch(e){}}
+function finalBlob(){return finalFontsReady().then(()=>new Promise(res=>buildFinalCanvas().toBlob(res,"image/png")))}
 async function downloadFinalCard(){let b=await finalBlob();if(!b)return toast("Could not generate graphic");
  let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`myplayer-${pname().replace(/[^\w-]+/g,"-")}-career.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Career graphic downloaded")}
 async function copyFinalCard(){
@@ -2118,266 +2117,317 @@ normalizeSave();render();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<style>#onbar{position:fixed;left:0;right:0;top:0;z-index:999;background:#241243;color:#fff;padding:8px 12px;font:14px system-ui;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#onbar input{padding:6px;border-radius:6px;border:0}#onbar button{padding:6px 12px;border-radius:8px;border:0;background:#7c4dff;color:#fff;font-weight:700;cursor:pointer}#onwait{position:fixed;inset:0;z-index:998;background:rgba(10,5,25,.72);color:#fff;display:none;place-items:center;text-align:center;padding:20px}body{padding-top:52px}</style>
-<div id="onbar"><b>MyPlayer Online v10</b><input id="onnick" placeholder="Name"><input id="oncode" placeholder="Room code" size="9"><button id="onhost">Host</button><button id="onjoin">Join</button><button id="ondemo">Demo vs bots</button><span id="onstat">Create/join a room — careers run in lockstep by phase barriers. ⚠ Shares the single-player save slot on this device.</span><button id="onready" style="display:none">Ready for next phase</button></div>
-<div id="onwait"><div><h2>Waiting for the room</h2><p id="onwaitmsg"></p></div></div>
+<style>
+#onwrap{margin-top:10px}
+#onpanel{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#onpanel .onhead{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;min-height:44px;flex-wrap:wrap}
+#onpanel .onhead .ondot{width:9px;height:9px;border-radius:50%;background:var(--soft);flex:none}
+#onpanel .onhead .ondot.live{background:var(--ok)}#onpanel .onhead .ondot.warn{background:var(--warn)}
+#onpanel .onhead b{white-space:nowrap}#onpanel .onhead .onsum{flex:1;font-size:13px;color:var(--soft);min-width:140px}
+#onpanel .onbody{border-top:1px solid var(--line);padding:10px 12px}
+#onpanel .onrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#onpanel input{font:inherit;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:6px 8px;width:9.5em}
+#onpanel .onplayers{margin-top:10px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#onpanel .onp{display:flex;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line);font-size:14px}
+#onpanel .onp:first-child{border-top:0}#onpanel .onp.me{background:var(--prib)}
+#onpanel .onp .grow{flex:1}
+#onpanel .onnote{font-size:12.5px;color:var(--soft);margin:8px 0 0}
+#onbanner{margin-top:8px}
+body.on-block #app{pointer-events:none;opacity:.45;filter:grayscale(.3)}
+body.on-block nav.tabs button[data-tab=season]{pointer-events:auto}
+body.on-room [data-act=newconfirm]{display:none}
+body.on-mirror .strats,body.on-mirror [data-act=strat]{pointer-events:none;opacity:.5}
+</style>
 <script>
-/* MyPlayer Online: host-authoritative phase barriers.
-   Phases: lobby -> creation -> applications -> [season: training -> trials -> [Europe: prep -> Worlds -> HWS(Apr) -> Euros | Asia: ABP -> prep -> Worlds -> HWS] -> season end] x seasons -> final.
-   Each player runs own career (own club/partner/choices). Shared: room seed (deterministic bot fields/results per tournament),
-   phase barrier (nobody starts next phase until all ready; host publishes phase+seed), summaries + result hashes (divergence check).
-   Reconnect: peer id in sessionStorage, presence re-registered on .info/connected, room state adopted by highest ver. */
+"use strict";
+/* ================= MyPlayer Online v3 =================
+   Every player runs their own career; the room keeps everyone in step.
+   - Separate save slot from single-player (see the storage shim at the top).
+   - Phase barrier: each player publishes a calendar key (season*100 + phase).
+     Nobody may act beyond the slowest present player's key. Finishing a phase
+     is the "ready" signal — no manual button. Retired players never block.
+   - Lobby is locked until the host presses Start.
+   - Same club, same season: humans join each other's trial pool with their
+     real rating. The club captain (lowest player id) runs the shared trials
+     and publishes them once; everyone at that club adopts the same result.
+   - Partnering a human needs both sides: ask, and they ask you back.
+   - A human pair plays ONE tournament: the captain (lower id) simulates it
+     and publishes each step; the partner follows live, then gets their own
+     result, legacy and growth from the same rounds.
+   Firebase layout: myplayerRooms/{code}/meta · /members/{id} · /peers/{id} (presence)
+   · /res/{key} (JSON strings, write-once) · /live/{key} (JSON string). */
+const ONB="mp-online-v10";
 const FIREBASE_CONFIG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
-const ONP=["lobby","creation","applications","training","trials","first major / prep","mid-season","second major / HWS","season end","season-end","final"];
-const ON={R:null,room:null,code:null,me:null,peers:[],g:null,ver:-1,pendingHost:false,demo:false,readyFor:-1,seededPhase:-1};
-const $o=id=>document.getElementById(id);
-function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function onHash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h>>>0}
+const ON={db:null,code:null,me:null,meta:null,members:{},peers:{},res:{},offs:[],open:true,lastPub:"",liveSub:null,liveKey:null,lastLiveJSON:"",status:"",blocked:false,why:""};
+const PHASES={1:"Creating",2:"Applications",3:"Training",4:"Trials",5:"First major",6:"Prep / mid-season",7:"Second major",8:"Late season",10:"Retired"};
+function phaseName(k,region){if(k===Infinity)return"Retired";let p=k%100;if(region==="Europe")return({5:"Prep IVs",6:"Worlds",7:"HWS",8:"Euros"})[p]||PHASES[p]||"—";if(region==="Asia")return({5:"ABP",6:"Prep IVs",7:"Worlds",8:"HWS"})[p]||PHASES[p]||"—";return PHASES[p]||"—"}
+function peerId(){let id=sessionStorage.getItem("mpo-peer");if(!id){id="p"+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,7);sessionStorage.setItem("mpo-peer",id)}return id}
 const hasG=()=>typeof G!=="undefined"&&!!G;
-const readyKey=g=>((g.seasonN||1)*100+g.phase);
-const clubName=()=>hasG()&&G.club?(Array.isArray(G.club)?G.club[0]:G.club.name||String(G.club)):"";
-function localPhase(){try{if(!hasG())return 1;if(G.stage==="retired")return 10;if(G.phase==="create")return 1;if(G.phase==="apply")return 2;
- /* timeline order differs by region: Europe prep->Worlds->HWS->Euros; Asia ABP->prep->Worlds->HWS */
+const myClub=()=>hasG()&&G.club?G.club[0]:"";
+function safeKey(s){return String(s).replace(/[.#$\[\]\/]/g,"_")}
+
+/* ---------- calendar key ---------- */
+function localPhase(){
+ if(!hasG())return 1;if(G.retired||G.stage==="retired")return 10;if(G.phase==="create")return 1;if(G.phase==="apply")return 2;
+ const done=n=>(G.majors||[]).some(m=>m.name===n);
+ const L=G.live,lk=L&&L.kind;
+ if(G.region==="Europe"){
+  if(lk==="prep")return 5;if(lk==="worlds")return 6;if(lk==="hws")return 7;if(lk==="region")return 8;
+  if(G.stage==="train1")return 3;if(G.stage==="trials")return 4;if(G.stage==="prep")return 5;
+  if(done(KEYLABEL("region")))return 8;
+  if(G.stage==="hws")return 7;
+  if(done("Worlds"))return(G.hws&&(G.hws.done||G.hws.declined))?8:7;
+  return 6}
+ if(lk==="region")return 5;if(lk==="prep")return 6;if(lk==="worlds")return 7;if(lk==="hws")return 8;
  if(G.stage==="train1")return 3;if(G.stage==="trials")return 4;
- const done=n=>G.majors.some(m=>m.name===n);
- if(G.region==="Europe"){if(G.stage==="prep")return 5;if(G.stage==="hws")return 7;return done("Worlds")?8:6}
- if(G.stage==="prep")return 6;if(G.stage==="hws")return 8;return done("ABP")?7:5}catch(e){return 1}}
-function summary(){try{return{name:G.name||$o("onnick").value,club:clubName(),season:G.season,year:G.year,legacy:G.legacy||0,phase:localPhase(),innate:G.set&&G.set.innate&&G.innate&&typeof innateSentence==="function"?innateSentence(G.innate,true):""}}catch(e){return{phase:localPhase()}}}
-const PMAP=()=>{const m={};for(const p of ON.peers)m[p.peer]=p.presence||{};return m};
-const pres=patch=>ON.R?ON.R.presence(patch).catch(()=>{}):null;
-function actingHost(){if(ON.demo)return true;if(!ON.g)return false;const pr=new Set(ON.peers.map(p=>p.peer));const c=[ON.g.host,...ON.g.players].filter(x=>pr.has(x));return c[0]===ON.me}
-function setG(ng){ng.ver=Math.max(ON.ver,ON.g?ON.g.ver:0)+1;ng.host=ON.me;ON.g=ng;pres({g:ng});applyG()}
-function firebaseRoom(){if(!window.firebase)return null;if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);const db=firebase.database();let peerId=sessionStorage.getItem("mp-peer");if(!peerId){peerId="p"+Math.random().toString(36).slice(2,10);sessionStorage.setItem("mp-peer",peerId)}
- return{join(code){const ref=db.ref("myplayerRooms/"+code+"/peers"),meRef=ref.child(peerId);let last={},left=false;const connRef=db.ref(".info/connected");
-  const onConn=s=>{if(s.val()===true&&!left){meRef.onDisconnect().remove();if(Object.keys(last).length)meRef.update(last)}};connRef.on("value",onConn);
-  let cb=null;const handler=snap=>{const val=snap.val()||{};const peers=Object.entries(val).map(([peer,presence])=>({peer,presence:presence||{},isMe:peer===peerId}));if(!peers.some(p=>p.isMe))peers.push({peer:peerId,presence:{},isMe:true});if(cb)cb({peers})};
-  return Promise.resolve({presence(patch){Object.assign(last,patch);return meRef.update(patch)},onPeers(fn){cb=fn;ref.on("value",handler)},leave(){left=true;connRef.off("value",onConn);ref.off("value",handler);meRef.onDisconnect().cancel();return meRef.remove()}})}}}
-async function enter(code){if(ON.R||!code){if(!code)$o("onstat").textContent="Enter a room code, or Host.";return}ON.room=firebaseRoom();if(!ON.room){$o("onstat").textContent="Firebase unavailable — use Demo.";return}
- ON.R=await ON.room.join(code.toLowerCase());ON.code=code;
- ON.R.onPeers(ch=>{ON.peers=ch.peers;const me=ch.peers.find(p=>p.isMe);if(me)ON.me=me.peer;sync()});
- pres({nick:$o("onnick").value||"Player",build:"mp-online-v10",sum:summary()});}
-function sync(){if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({phase:0,players:[ON.me],seed:(Math.random()*1e9)|0,startYear:2020,diff:"normal"});return}
- let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(x&&typeof x.ver==="number"&&(!best||x.ver>best.ver))best=x}
- if(best&&(!ON.g||best.ver>ON.g.ver))ON.g=best;
- if(ON.g&&ON.me&&!ON.g.players.includes(ON.me)&&ON.g.phase<3){setG({...ON.g,players:[...ON.g.players,ON.me]});return}
- if(ON.g&&ON.me){const mine=(PMAP()[ON.me]||{}).g;if(!mine||mine.ver<ON.g.ver)pres({g:ON.g})}
- applyG()}
-function applyG(){const g=ON.g;if(!g)return;ON.ver=Math.max(ON.ver,g.ver);
- /* version gate */
- const bad=ON.peers.filter(p=>p.presence&&p.presence.build&&p.presence.build!=="mp-online-v10");
- /* seed shared RNG at phase entry: deterministic bot fields/results */
- /* NOTE: core sim uses its own rnd() LCG, so bot fields are NOT shared/deterministic across players. */
- const lp=localPhase(),ahead=lp>g.phase&&g.phase>0;
- $o("onwait").style.display=ahead?"grid":"none";
- if(ahead)$o("onwaitmsg").textContent="You finished "+ONP[g.phase]+". Waiting for everyone to be ready.";
- const sums=g.players.map(pp=>ON.demo?{name:pp,phase:g.phase,legacy:0}:(PMAP()[pp]||{}).sum||{});
- $o("onstat").textContent="Room "+(ON.code||"demo")+" · phase "+ONP[g.phase]+" · "+g.players.length+" players · "+sums.map(s=>(s.name||"?")+" "+(s.club||"")+" L"+(s.legacy||0)).join(" | ")+(bad.length?" · ⚠ version mismatch — refresh":"");
- $o("onready").style.display=g.phase<10?"":"none";
- $o("onready").textContent=ON.readyFor===readyKey(g)?"Ready ✓ (tap to unready)":"Ready for next phase";
- hostTick()}
-function hostTick(){const g=ON.g;if(!g||!actingHost()||g.phase>=10)return;
- const present=g.players.filter(pp=>ON.demo?pp===ON.me:ON.peers.some(p=>p.peer===pp));
- const allReady=present.length&&present.every(pp=>pp===ON.me?ON.readyFor===readyKey(g):((PMAP()[pp]||{}).readyFor===readyKey(g)));
- if(allReady){let np=g.phase+1,seasonN=g.seasonN||1;
-  if(np===9){const sums=g.players.map(pp=>(PMAP()[pp]||{}).sum||{});
-   if(seasonN>=6||(sums.length&&sums.every(x=>x.phase===10)))np=10;else{np=3;seasonN++}}
-  ON.readyFor=-1;setG({...g,phase:np,seasonN})}}
-$o("onhost").onclick=async()=>{ON.pendingHost=true;await enter(Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[(Math.random()*32)|0]).join(""))};
-$o("onjoin").onclick=()=>enter($o("oncode").value.trim().toUpperCase());
-$o("ondemo").onclick=()=>{ON.demo=true;ON.me="me";ON.code="DEMO";ON.g={ver:1,host:"me",phase:1,players:["me","Bot Ana","Bot Ben"],seed:12345,startYear:2020};applyG();
- setInterval(()=>{pres({});applyG()},3000)};
-$o("onready").onclick=()=>{const g=ON.g;if(!g)return;ON.readyFor=ON.readyFor===readyKey(g)?-1:readyKey(g);pres({readyFor:ON.readyFor,sum:summary(),build:"mp-online-v10"});applyG()};
-setInterval(()=>{if(ON.g){pres({sum:summary(),readyFor:ON.readyFor});applyG()}},4000);
-</script>
+ if(G.stage==="hws")return 8;
+ if(done("Worlds"))return 8;
+ if(done("ABP")){if(G.stage==="prep")return 6;let pm=G.preMajor||{};
+  if(G.stage==="premajor"&&pm.key==="worlds")return 7;if(pm.done&&pm.done.worlds)return 7;return 6}
+ return 5}
+function localKey(){if(!hasG())return 101;if(G.retired||G.stage==="retired")return Infinity;return (G.season||1)*100+localPhase()}
 
-<style>#onclub{position:fixed;right:10px;bottom:10px;z-index:997;background:#1d1038;color:#fff;border-radius:12px;padding:10px 12px;max-width:340px;font:13px system-ui;display:none}#onclub button{margin:3px;padding:5px 9px;border-radius:7px;border:0;background:#7c4dff;color:#fff;font-weight:700;cursor:pointer}</style>
-<div id="onclub"></div>
-<script>
-/* Same-club interactions: players at same university compete in one trials pool, can rank each other in prefs,
-   pair for prep/majors, train together, lecture each other, build relationships. Intents published in presence;
-   host resolves conflicts deterministically (mutual pref > ranked order > seeded tiebreak); resolutions in room state. */
-ON.intent=ON.intent||{};ON.rel=ON.rel||{};
-function clubmates(){const g=ON.g;if(!g||!hasG()||!G.club)return[];
- const myClub=clubName();
- return g.players.filter(pp=>pp!==ON.me).map(pp=>({pp,sum:(PMAP()[pp]||{}).sum||{},intent:(PMAP()[pp]||{}).intent||{}}))
-  .filter(x=>x.sum.club&&x.sum.club===myClub)}
-function pubIntent(patch){ON.intent={...ON.intent,...patch,club:clubName(),tier:hasG()&&typeof tierOf==="function"?tierOf(G.avg):null,innate:hasG()&&G.innate?G.innate:null};delete ON.intent.rating;
- pres({intent:ON.intent,sum:summary()});renderClub()}
-function resolveConflicts(){const g=ON.g;if(!g||!actingHost())return;
- const intents={};for(const pp of g.players)intents[pp]=(PMAP()[pp]||{}).intent||{};
- const res={};let changed=false;
- /* pairing: mutual want first, then first-preference claims, seeded tiebreak */
- const claims={};for(const pp of g.players){const w=(intents[pp].want||[])[0];if(w&&g.players.includes(w))(claims[w]=claims[w]||[]).push(pp)}
- for(const [target,claimants] of Object.entries(claims)){
-   const mutual=claimants.filter(pp=>(intents[target].want||[])[0]===pp);
-   const pool=mutual.length?mutual:claimants;
-   const winner=pool.slice().sort((a,b)=>onHash(g.seed+target+a)-onHash(g.seed+target+b))[0];
-   const key="pair:"+target;if(res[key]!==winner){res[key]=winner;changed=true}}
- /* trials: one shared ranking per club+major from published trial scores */
- const byClub={};for(const pp of g.players){const it=intents[pp];if(it.club&&it.trialScore!=null)(byClub[it.club+":"+(it.trialMajor||"")]=byClub[it.club+":"+(it.trialMajor||"")]||[]).push({pp,score:it.trialScore})}
- for(const [k,rows] of Object.entries(byClub)){rows.sort((a,b)=>b.score-a.score);const key="trials:"+k;
-   const val=rows.map(r=>r.pp).join(",");if(res[key]!==val){res[key]=val;changed=true}}
- if(changed||JSON.stringify(Object.entries(res).sort())!==JSON.stringify(Object.entries(g.resolutions||{}).sort()))setG({...g,resolutions:res})}
-function renderClub(){const el=$o("onclub"),mates=clubmates();
- if(!ON.g||!mates.length){el.style.display="none";return}
- el.style.display="block";
- const res=(ON.g&&ON.g.resolutions)||{};
- el.innerHTML="<b>Same club: "+esc(clubName())+"</b><br>"+mates.map(m=>{
-  const rel=ON.rel[m.pp]||0,pairWin=res["pair:"+m.pp],paired=pairWin===ON.me;
-  return esc(m.sum.name||m.pp)+" · RAT "+(m.intent.tier||"?")+" · rel "+rel+(paired?" · <b>paired with you</b>":"")+
-  "<br><button data-onact='want' data-pp='"+esc(m.pp)+"'>Rank 1st pref</button>"+
-  "<button data-onact='train' data-pp='"+esc(m.pp)+"'>Train together</button>"+
-  "<button data-onact='lecture' data-pp='"+esc(m.pp)+"'>Lecture them</button>"+
-  "<button data-onact='social' data-pp='"+esc(m.pp)+"'>Socialise</button>"}).join("<hr>")+
-  "<div style='opacity:.8'>Trials: you compete in one pool. Prep/majors: mutual 1st prefs pair up; conflicts resolved by host (mutual > seeded tiebreak).</div>";
- el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const pp=b.dataset.pp,act=b.dataset.onact;
-  const mate=mates.find(m=>m.pp===pp),mateName=mate&&mate.sum.name;
-  const bump=n=>{ON.rel[pp]=(ON.rel[pp]||0)+n;if(hasG()&&mateName){G.rel=G.rel||{};G.rel[mateName]=Math.max(-100,Math.min(100,(G.rel[mateName]||0)+n))}};
-  if(act==="want"){const want=[pp,...(ON.intent.want||[]).filter(x=>x!==pp)];pubIntent({want});toast("Ranked them 1st preference")}
-  else{const key=act+":"+pp+":"+(ON.g?ON.g.phase:0)+":"+((ON.g&&ON.g.seasonN)||1);
-   ON.done=ON.done||{};if(ON.done[key]){toast("Already done this phase");return}ON.done[key]=1;
-   if(act==="train"){bump(6);if(hasG()){G.burnout=Math.min(100,(G.burnout||0)+6);save();render()}pubIntent({trainWith:pp,stamp:Date.now()});toast("Trained together — relationship up")}
-   if(act==="lecture"){bump(3);pubIntent({lecture:pp,stamp:Date.now()});toast("Gave a club lecture")}
-   if(act==="social"){bump(8);if(hasG()){G.burnout=Math.max(0,(G.burnout||0)-8);save();render()}pubIntent({social:pp,stamp:Date.now()});toast("Socialised — burnout down")}}
-  resolveConflicts()})}
-setInterval(()=>{if(ON.g){let ts=null,tm="";
-  try{if(hasG()&&G.trials)for(const k of["worlds","region"]){const t=G.trials[k];const me=t&&t.ranking&&t.ranking.find(r=>r.you);if(me){ts=me.score;tm=k;break}}}catch(e){}
-  pubIntent(ts==null?{}:{trialScore:ts,trialMajor:tm});renderClub();resolveConflicts()}},6000);
-</script>
+/* ---------- presence ---------- */
+function summary(){const s={name:hasG()?pname():"",nick:ON.nick||"",club:myClub(),region:hasG()?G.region||"":"",season:hasG()?G.season||1:1,year:hasG()?G.year||0:0,
+  key:localKey()===Infinity?99999:localKey(),legacy:hasG()?G.legacy||0:0,retired:hasG()&&!!G.retired};
+ if(hasG()&&G.club){s.rat=+(+G.avg).toFixed(2);s.tier=typeof tierOf==="function"?tierOf(G.avg):"";s.senior=Math.min(5,G.season||1);
+  s.capped={region:(G.elig&&G.elig.region>=4)||false,worlds:(G.elig&&G.elig.worlds>=4)||false};
+  s.prefs={region:((G.prefs&&G.prefs.region&&G.prefs.region.want)||[]).slice(0,3),worlds:((G.prefs&&G.prefs.worlds&&G.prefs.worlds.want)||[]).slice(0,3)};
+  s.prepPartner=G.ask&&G.ask.partner||"";s.prepI=G.ask?G.ask.i:-1}
+ s.ask=ON.ask||null;s.trialReq={};for(const k in ON.trialReq)if(ON.trialReq[k])s.trialReq[k]=1;return s}
+function publish(force){if(!ON.db||!ON.code)return;const s=summary(),j=JSON.stringify(s);if(!force&&j===ON.lastPub)return;ON.lastPub=j;
+ ON.db.ref(`myplayerRooms/${ON.code}/peers/${ON.me}`).update({sum:j,build:ONB,nick:ON.nick||s.name||"Player",at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
+function peerSum(id){let p=ON.peers[id];if(!p||!p.sum)return null;try{return JSON.parse(p.sum)}catch(e){return null}}
+function presentIds(){return Object.keys(ON.peers).filter(id=>ON.members[id])}
+function nickOf(id){let s=peerSum(id),p=ON.peers[id]||{},m=ON.members[id]||{};return(s&&s.name&&s.name!=="You"?s.name:"")||p.nick||m.nick||"Player"}
+function isHost(){if(!ON.meta)return false;let pres=presentIds();if(pres.includes(ON.meta.host))return ON.meta.host===ON.me;return pres.sort()[0]===ON.me}
 
-<script>
-/* ===== Same-club core wiring =====
-   Clubmates are injected into the core roster + going pools, so they appear
-   in trials/prep partner lists and can displace you. The acting host runs
-   the shared trials pool (its roster contains every clubmate) and publishes
-   a canonical ranking+lineup in room resolutions; every client adopts it,
-   so selection, tiers and majors partners agree. Pairing in that lineup
-   honours published mutual preferences. Prep: asking a clubmate resolves
-   from their published intent (mutual want = guaranteed yes). */
-const TIERMID={"S+":82.75,S:81.25,"A+":79.75,A:78.25,"B+":76.75,B:75.25,C:73.75,D:72};
-const mateName=m=>(m.sum&&m.sum.name)||m.pp;
-function syncMatesToRoster(){if(!hasG()||!G.club||!Array.isArray(G.roster))return[];
- const mates=clubmates(),names=[];
- for(const m of mates){const n=mateName(m);if(!n||n===pname())continue;names.push(n);
-  const avg=TIERMID[m.intent&&m.intent.tier]||78.25;
-  let r=G.roster.find(x=>x.name===n);
-  if(!r){G.roster.push({name:n,avg,real:0,senior:1,online:1});r=G.roster[G.roster.length-1]}
-  else{r.avg=avg;r.online=1}
-  /* clubmates are going to both majors: they trial against you */
-  if(G.going)for(const k of["region","worlds"])if(Array.isArray(G.going[k])&&!G.going[k].includes(n))G.going[k].push(n);
-  /* published preference for you counts as relationship for core pairing */
-  const wantsMe=((m.intent&&m.intent.prefs)||{}) ;
-  if(Object.values(wantsMe).some(w=>Array.isArray(w)&&w.includes(pname())))G.rel[n]=Math.max(G.rel[n]||0,40);
- }
- return names}
-function publishPrefs(){if(!hasG()||!G.prefs)return;
- pubIntent({prefs:{region:[...(G.prefs.region.want||[])],worlds:[...(G.prefs.worlds.want||[])]}})}
-function prefOf(pp,key){const it=(PMAP()[pp]||{}).intent||{};return (it.prefs&&it.prefs[key])||[]}
-function nameOfPeer(pp){return pp===ON.me?pname():(((PMAP()[pp]||{}).sum||{}).name||pp)}
-function peerOfName(n){if(n===pname())return ON.me;const m=clubmates().find(x=>mateName(x)===n);return m?m.pp:null}
-/* Re-pair a selected pool honouring mutual published prefs (host canonical). */
-function pairSelected(sel,key){
- const wants=(a,b)=>{const pa=peerOfName(a.name),pb=peerOfName(b.name);
-   if(pa&&pb)return prefOf(pa,key).includes(b.name);
-   if(a.you)return (G.prefs[key].want||[]).includes(b.name);
-   return false};
- let rem=[...sel],lineup=[];
- while(rem.length>=2){const X=rem[0],win=rem.slice(1,4);
-  let Y=win.find(y=>wants(X,y)&&wants(y,X));
-  let tag=Y?"mutual preference":"ranked pairing";
-  if(!Y)Y=win[0];
-  lineup.push({tier:"ABC"[lineup.length]||"D",a:X.name,b:Y.name,aAvg:X.avg,bAvg:Y.avg,
-    you:!!(X.you||Y.you),tag});
-  rem=rem.filter(c=>c!==X&&c!==Y)}
- return lineup}
-function trialResKey(key){return "trial:"+clubName()+":"+key+":"+((ON.g&&ON.g.seasonN)||1)+":"+(hasG()?G.season:0)}
-function hostPublishTrial(key,t){
- if(!actingHost()||!t||t.capped)return;
- const n=Math.min(3,Math.floor(t.ranking.length/2));
- const sel=t.ranking.slice(0,n*2).map(r=>({name:r.name,avg:r.avg,you:r.name===pname()}));
- const lineup=pairSelected(sel,key);
- const res={...(ON.g.resolutions||{})};
- res[trialResKey(key)]={ranking:t.ranking,lineup,size:t.size,label:t.label,season:G.season};
- /* apply re-paired lineup locally too */
- applyTrialResolution(key,res[trialResKey(key)],true);
- setG({...ON.g,resolutions:res})}
-function applyTrialResolution(key,R,skipSave){
- if(!R||!hasG()||R.season!==G.season)return false;
- if(!G.trials)G.trials={region:null,worlds:null};
- const mine=R.lineup.find(l=>l.a===pname()||l.b===pname());
- const team=mine?{tier:mine.tier,partner:mine.a===pname()?mine.b:mine.a,
-   partnerAvg:mine.a===pname()?mine.bAvg:mine.aAvg}:null;
- const me=R.ranking.find(r=>r.name===pname());
- const ranking=R.ranking.map(r=>({...r,you:r.name===pname()}));
- const lineup=R.lineup.map(l=>({...l,you:l.a===pname()||l.b===pname()}));
- G.trials[key]={key,label:R.label||KEYLABEL(key),lineup,team,
-   rank:me?me.rank:ranking.length+1,size:R.size||ranking.length,
-   note:"Shared club trials — host-confirmed ranking.",msgs:[team?
-     `Selected: ${clubName()} ${team.tier} with ${team.partner}.`:
-     "Not selected — clubmates/bots ranked above you in the shared pool."],
-   ranking,out:[]};
- G.teams=G.teams||{region:null,worlds:null};G.teams[key]=team;
- if(!skipSave){save();render()}
- return true}
-function adoptResolutions(){
- const res=(ON.g&&ON.g.resolutions)||{};let changed=false;
- for(const key of["region","worlds"]){const R=res[trialResKey(key)];
-   if(R&&hasG()&&G.stage==="trials"&&(!G.trials||!G.trials[key]||
-     JSON.stringify(G.trials[key].ranking)!==JSON.stringify(R.ranking.map(r=>({...r,you:r.name===pname()})))))
-     changed=applyTrialResolution(key,R,true)||changed}
- /* prep mutual pairing resolution */
- const pr=res["prepPair:"+clubName()+":"+((ON.g&&ON.g.seasonN)||1)];
- if(pr&&hasG()&&G.ask&&!G.ask.partner&&pr[pname()]){
-   G.ask.partner=pr[pname()];G.ask.asked[pr[pname()]]="yes";changed=true;
-   toast(pr[pname()]+" is your prep partner (mutual preference).")}
- if(changed){save();render()}
+/* ---------- connect / host / join / leave ---------- */
+function fb(){if(ON.db)return ON.db;if(!window.firebase||!firebase.database)return null;if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);ON.db=firebase.database();return ON.db}
+function setStatus(s){ON.status=s;drawPanel()}
+function genCode(){return Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[(Math.random()*32)|0]).join("")}
+async function hostRoom(){const db=fb();if(!db)return setStatus("Can't reach the online server. Check your connection and refresh.");
+ ON.nick=readNick();const code=genCode();
+ await db.ref(`myplayerRooms/${code}/meta`).set({host:peerId(),seed:(Math.random()*1e9)|0,created:firebase.database.ServerValue.TIMESTAMP,build:ONB,started:false});
+ await joinRoom(code,true)}
+async function joinRoom(code,isNew){const db=fb();if(!db)return setStatus("Can't reach the online server. Check your connection and refresh.");
+ code=String(code||"").trim().toUpperCase();if(!/^[A-Z0-9]{4,8}$/.test(code))return setStatus("Enter the 5-character room code.");
+ ON.nick=readNick();setStatus("Joining "+code+"…");
+ const metaSnap=await db.ref(`myplayerRooms/${code}/meta`).once("value");const meta=metaSnap.val();
+ if(!meta){sessionStorage.removeItem("mpo-room");return setStatus("No room "+code+". Check the code.")}
+ if(meta.build!==ONB)return setStatus(`Room ${code} is on a different version. Everyone needs to refresh, then host a new room.`);
+ const me=peerId(),memSnap=await db.ref(`myplayerRooms/${code}/members/${me}`).once("value");
+ if(meta.started&&!memSnap.exists())return setStatus(`Room ${code} has already started. Ask the host for a new room.`);
+ ON.code=code;ON.me=me;sessionStorage.setItem("mpo-room",code);
+ await db.ref(`myplayerRooms/${code}/members/${me}`).update({nick:ON.nick||"Player",joined:firebase.database.ServerValue.TIMESTAMP});
+ const peerRef=db.ref(`myplayerRooms/${code}/peers/${me}`),conn=db.ref(".info/connected");
+ const onConn=s=>{if(s.val()===true){peerRef.onDisconnect().remove();ON.lastPub="";publish(true)}};
+ conn.on("value",onConn);ON.offs.push(()=>conn.off("value",onConn));
+ const sub=(path,fn)=>{const r=db.ref(`myplayerRooms/${code}/${path}`),h=s=>fn(s.val());r.on("value",h);ON.offs.push(()=>r.off("value",h))};
+ sub("meta",v=>{ON.meta=v;tick()});sub("members",v=>{ON.members=v||{};tick()});sub("peers",v=>{ON.peers=v||{};tick()});
+ sub("res",v=>{ON.res=v||{};adoptRes();tick()});
+ document.body.classList.add("on-room");setStatus("");if(hasG())render();publish(true)}
+async function leaveRoom(){if(!ON.code)return;if(!confirm("Leave this room? Your online career stays saved on this device."))return;
+ const db=fb();ON.offs.forEach(f=>{try{f()}catch(e){}});ON.offs=[];subLive(null);
+ try{await db.ref(`myplayerRooms/${ON.code}/peers/${ON.me}`).onDisconnect().cancel();await db.ref(`myplayerRooms/${ON.code}/peers/${ON.me}`).remove();await db.ref(`myplayerRooms/${ON.code}/members/${ON.me}`).remove()}catch(e){}
+ ON.code=null;ON.meta=null;ON.members={};ON.peers={};ON.res={};sessionStorage.removeItem("mpo-room");document.body.classList.remove("on-room","on-block","on-mirror");dropMates();save();render();setStatus("You left the room.")}
+async function startRoom(){if(!isHost()||!ON.meta||ON.meta.started)return;await ON.db.ref(`myplayerRooms/${ON.code}/meta/started`).set(true)}
+function readNick(){let el=document.getElementById("onnick");let v=el?el.value.trim():"";if(v)localStorage.setItem("mpo-nick",v);return v||localStorage.getItem("mpo-nick")||(hasG()&&G.name)||"Player"}
+
+/* ---------- barrier ---------- */
+function gate(){
+ if(!ON.code||!ON.meta)return{blocked:false};
+ const ids=presentIds();
+ const bad=ids.filter(id=>(ON.peers[id]||{}).build&&(ON.peers[id]||{}).build!==ONB);
+ if(bad.length)return{blocked:true,why:`${bad.map(nickOf).join(", ")} ${bad.length>1?"are":"is"} on a different version. Everyone needs to refresh.`};
+ if(!ON.meta.started)return{blocked:true,lobby:true,why:isHost()?"Press Start when everyone's in.":"Waiting for the host to start."};
+ const mine=localKey();if(mine===Infinity)return{blocked:false};
+ let slow=[],min=Infinity;
+ for(const id of ids){if(id===ON.me)continue;const s=peerSum(id);if(!s)continue;const k=s.retired?Infinity:s.key;if(k<min)min=k;}
+ if(mine<=min)return{blocked:false};
+ for(const id of ids){if(id===ON.me)continue;const s=peerSum(id);if(s&&!s.retired&&s.key<mine)slow.push(`${nickOf(id)} (${phaseName(s.key,s.region)})`)}
+ return{blocked:true,why:`Waiting for ${slow.join(", ")}.`}}
+
+/* ---------- same club, same season ---------- */
+function humanMates(){if(!hasG()||!G.club||!ON.code)return[];
+ return presentIds().filter(id=>id!==ON.me).map(id=>({id,s:peerSum(id)})).filter(m=>m.s&&m.s.club===myClub()&&m.s.season===G.season&&!m.s.retired&&m.s.name&&m.s.name!==pname())}
+function dropMates(){if(!hasG()||!Array.isArray(G.roster))return;let gone=new Set(G.roster.filter(r=>r.online).map(r=>r.name));
+ G.roster=G.roster.filter(r=>!r.online);if(G.going)for(const k of["region","worlds"])if(Array.isArray(G.going[k]))G.going[k]=G.going[k].filter(n=>!gone.has(n))}
+function syncMates(){if(!hasG()||!G.club||!Array.isArray(G.roster))return false;
+ const mates=humanMates(),names=new Set(mates.map(m=>m.s.name));let changed=false;
+ const before=G.roster.length;G.roster=G.roster.filter(r=>!r.online||names.has(r.name));if(G.roster.length!==before)changed=true;
+ for(const m of mates){let r=G.roster.find(x=>x.name===m.s.name);
+  if(!r){G.roster.push({name:m.s.name,avg:m.s.rat||78,real:0,senior:m.s.senior||2,online:1,peer:m.id});changed=true}
+  else if(r.online&&(r.avg!==m.s.rat||r.peer!==m.id)){r.avg=m.s.rat||r.avg;r.peer=m.id;changed=true}
+  if(G.going)for(const k of["region","worlds"])if(Array.isArray(G.going[k])&&!(m.s.capped||{})[k]&&!G.going[k].includes(m.s.name)){G.going[k].push(m.s.name);changed=true}
+  if(G.ask&&G.ask.taken){let o=G.ask.taken[m.s.name];if(o){delete G.ask.taken[m.s.name];delete G.ask.taken[o];changed=true}}}
  return changed}
-/* --- wrap core entry points --- */
+const peerOfName=n=>{let m=humanMates().find(x=>x.s.name===n);return m?m.id:null};
+
+/* ---------- shared trials ---------- */
+const trialKey=key=>safeKey(`trial|${myClub()}|${G.year}|${G.season}|${key}`);
+function captainOf(ids){return [...ids].sort()[0]}
+function repairHumans(t,key){/* re-pair the selected pool so humans who listed each other partner up */
+ const humans=new Set([pname(),...humanMates().map(m=>m.s.name)]);
+ const prefsOf=n=>n===pname()?((G.prefs&&G.prefs[key]&&G.prefs[key].want)||[]):(((humanMates().find(m=>m.s.name===n)||{}).s||{}).prefs||{})[key]||[];
+ const sel=t.lineup.flatMap(l=>[{name:l.a,avg:l.aAvg},{name:l.b,avg:l.bAvg}]);
+ if(sel.filter(x=>humans.has(x.name)).length<2)return t.lineup;
+ const order=t.ranking.map(r=>r.name);sel.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+ const wants=(a,b)=>humans.has(a.name)&&humans.has(b.name)&&prefsOf(a.name).includes(b.name);
+ let rem=[...sel],out=[];
+ while(rem.length>=2){const X=rem[0],win=rem.slice(1,4);let Y=win.find(y=>wants(X,y)&&wants(y,X)),tag="mutual pick";
+  if(!Y){Y=win.find(y=>!(humans.has(y.name)&&rem.some(z=>z!==y&&z!==X&&wants(y,z)&&wants(z,y))))||win[0];
+   let old=t.lineup.find(l=>(l.a===X.name&&l.b===Y.name)||(l.b===X.name&&l.a===Y.name));tag=old?old.tag:"ranked pairing"}
+  out.push({tier:"ABCD"[out.length]||"D",a:X.name,b:Y.name,aAvg:X.avg,bAvg:Y.avg,you:X.name===pname()||Y.name===pname(),tag});rem=rem.filter(c=>c!==X&&c!==Y)}
+ return out}
+function applyTrial(key,R,quiet){
+ if(!hasG()||!R)return false;if(!G.trials)G.trials={region:null,worlds:null};
+ const me=pname(),mine=R.lineup.find(l=>l.a===me||l.b===me);
+ const team=mine?{tier:mine.tier,partner:mine.a===me?mine.b:mine.a,partnerAvg:mine.a===me?mine.bAvg:mine.aAvg}:null;
+ const ranking=R.ranking.map(r=>({...r,you:r.name===me})),mr=ranking.find(r=>r.you);
+ G.trials[key]={key,label:R.label||KEYLABEL(key),lineup:R.lineup.map(l=>({...l,you:l.a===me||l.b===me})),team,rank:mr?mr.rank:ranking.length+1,size:R.size||ranking.length,
+  note:R.captain===me?"":`Shared club trials, run by ${R.captainName||"your club captain"}.`,msgs:team?[]:["Not selected — others ranked above you in the shared pool."],ranking,out:R.out||[]};
+ G.teams=G.teams||{region:null,worlds:null};G.teams[key]=team;
+ if(!quiet)logp(`${KEYLABEL(key)} trials: ${mr?ord(mr.rank):"—"} of ${R.size}${team?`, ${myClub()} ${team.tier} with ${team.partner}`:", not selected"}.`);
+ return true}
+function adoptRes(){if(!hasG()||G.stage!=="trials"||!G.trials)return;let ch=false;
+ for(const key of["region","worlds"]){if(G.trials[key])continue;const raw=ON.res[trialKey(key)];if(!raw)continue;
+  try{if(applyTrial(key,JSON.parse(raw))){ch=true;if(ON.waitTrial===key)ON.waitTrial=null}}catch(e){}}
+ if(ch){if(G.trials.region&&G.trials.worlds)G.prove=0;save();render()}}
 const _runOneTrial=runOneTrial;
+ON.trialReq={};
+function matesReady(key,mates){return mates.every(m=>((m.s.trialReq||{})[trialKey(key)]))}
 runOneTrial=function(key){
- syncMatesToRoster();publishPrefs();
- const R=((ON.g&&ON.g.resolutions)||{})[trialResKey(key)];
- if(R&&!actingHost()){applyTrialResolution(key,R);logp(KEYLABEL(key)+" trials: shared club ranking adopted.");return}
- _runOneTrial(key);
- const t=G.trials&&G.trials[key];
- if(t&&!t.capped){pubIntent({trialScore:(t.ranking.find(r=>r.you)||{}).score,trialMajor:key});
-   if(actingHost())hostPublishTrial(key,t);save();render()}};
+ if(!ON.code||!hasG()||(G.elig&&G.elig[key]>=4))return _runOneTrial(key);
+ if(typeof ensureGoing==="function")ensureGoing(key);syncMates();const mates=humanMates().filter(m=>!(m.s.capped||{})[key]);
+ if(!mates.length)return _runOneTrial(key);
+ const rk=trialKey(key),raw=ON.res[rk];
+ if(raw){try{applyTrial(key,JSON.parse(raw));ON.waitTrial=null;save();render();scrollTo(0,0);return}catch(e){}}
+ /* pressing "Run trials" locks your preferences and says you're ready */
+ if(!ON.trialReq[rk]){ON.trialReq[rk]=true;publish(true)}
+ ON.waitTrial=key;
+ const cap=captainOf([ON.me,...mates.map(m=>m.id)]);
+ if(cap!==ON.me||!matesReady(key,mates)){drawPanel();render();return}
+ _runOneTrial(key);const t=G.trials&&G.trials[key];if(!t||t.capped)return;
+ const lineup=repairHumans(t,key);
+ const R={label:t.label,size:t.size,captain:pname(),captainName:pname(),ranking:t.ranking.map(r=>({...r,you:false})),lineup:lineup.map(l=>({...l,you:false})),out:t.out||[]};
+ const mineJ=JSON.stringify(R);ON.waitTrial=null;
+ ON.db.ref(`myplayerRooms/${ON.code}/res/${rk}`).transaction(cur=>cur||mineJ).then(r=>{let v=r.snapshot.val();if(v&&v!==mineJ){G.trials[key]=null;applyTrial(key,JSON.parse(v));save();render()}}).catch(()=>{});
+ G.trials[key]=null;applyTrial(key,R,true);save();render()};
 const _togglePref=togglePref;
-togglePref=function(n,kind,key){syncMatesToRoster();_togglePref(n,kind,key);publishPrefs();resolveConflicts()};
-const _initAsk=initAsk;
-initAsk=function(){syncMatesToRoster();_initAsk();
- /* clubmates never randomly paired off; mutual prep want pairs immediately */
- if(G.ask){for(const n of clubmates().map(mateName)){const o=G.ask.taken[n];
-   if(o){delete G.ask.taken[n];delete G.ask.taken[o]}}
-  const mutual=clubmates().find(m=>((m.intent&&m.intent.prepWant)===pname()));
-  if(mutual&&!G.ask.partner&&(ON.intent.prepWant===mutual.pp||(ON.intent.want||[]).includes(mutual.pp))){
-    G.ask.partner=mateName(mutual);G.ask.asked[mateName(mutual)]="yes"}}};
+togglePref=function(n,kind,key){if(ON.code&&hasG()&&ON.trialReq[trialKey(key)]){toast("Your preferences are locked in for these trials");return}_togglePref(n,kind,key);publish(true)};
+function trialWaitText(){const key=ON.waitTrial;if(!key||!hasG())return"";const mates=humanMates().filter(m=>!(m.s.capped||{})[key]);
+ const notReady=mates.filter(m=>!((m.s.trialReq||{})[trialKey(key)])).map(m=>m.s.name);
+ if(notReady.length)return `Your ${KEYLABEL(key)} preferences are locked in. Waiting for ${notReady.join(", ")} to lock in theirs.`;
+ const cap=captainOf([ON.me,...mates.map(m=>m.id)]);return cap===ON.me?`Running your club's ${KEYLABEL(key)} trials…`:`Waiting for ${nickOf(cap)} to run your club's ${KEYLABEL(key)} trials.`}
+
+/* ---------- prep partner asks between humans ---------- */
 const _askPartner=askPartner;
-askPartner=function(n){const m=clubmates().find(x=>mateName(x)===n);
- if(!m)return _askPartner(n);
- syncMatesToRoster();
- pubIntent({prepWant:m.pp,want:[m.pp,...(ON.intent.want||[]).filter(x=>x!==m.pp)]});
- const A=G.ask;if(!A||A.partner)return;
- if(m.intent&&m.intent.prepWant===ON.me){A.asked[n]="yes";A.partner=n;
-   addRel(n,6,"Mutual prep preference");toast(n+" is in — mutual preference.");
-   if(actingHost())publishPrepPairs();save();render();return}
- /* not (yet) mutual: seeded deterministic answer, same on both clients */
- const roll=onHash((ON.g?ON.g.seed:0)+":prep:"+ON.me+":"+m.pp)%100;
- const ch=acceptChance(G.roster.find(x=>x.name===n)||{name:n,avg:78.25,senior:1});
- if(roll<ch){A.asked[n]="yes";A.partner=n;addRel(n,4,"Agreed to partner you");toast(n+" is in.")}
- else{A.asked[n]="no:Waiting on a mutual preference — rank each other and ask again";toast(n+" hasn't committed yet.")}
- save();render()};
-function publishPrepPairs(){if(!actingHost())return;
- const pairs={};const intents={};for(const pp of ON.g.players)intents[pp]=(PMAP()[pp]||{}).intent||{};
- for(const pp of ON.g.players){const w=intents[pp].prepWant;
-   if(w&&intents[w]&&intents[w].prepWant===pp&&intents[pp].club===intents[w].club){
-     pairs[nameOfPeer(pp)]=nameOfPeer(w)}}
- const res={...(ON.g.resolutions||{})};
- res["prepPair:"+clubName()+":"+((ON.g&&ON.g.seasonN)||1)]=pairs;
- setG({...ON.g,resolutions:res})}
-const _resolveConflicts=resolveConflicts;
-resolveConflicts=function(){_resolveConflicts();publishPrepPairs()};
-setInterval(()=>{if(ON.g){syncMatesToRoster();adoptResolutions()}},5000);
+askPartner=function(n){const pid=peerOfName(n);if(!pid||!ON.code)return _askPartner(n);
+ if(!G.ask||G.ask.partner)return;ON.ask={to:pid,season:G.season,i:G.ask.i,year:G.year};publish(true);checkPrepPairs();
+ if(!G.ask.partner)toast(`Asked ${n}. They need to ask you back.`);drawPanel()};
+function checkPrepPairs(){if(!hasG()||!G.ask||G.ask.partner||!ON.ask)return;const s=peerSum(ON.ask.to);
+ if(s&&s.ask&&s.ask.to===ON.me&&s.ask.season===G.season&&s.ask.i===G.ask.i&&!s.prepPartner){
+  G.ask.partner=s.name;G.ask.asked[s.name]="yes";addRel(s.name,6,"Partnered up");toast(`${s.name} is your partner.`);ON.ask=null;publish(true);save();render()}
+ else if(s&&s.prepPartner&&s.prepPartner!==pname()&&s.prepI===G.ask.i){toast(`${s.name} partnered someone else.`);ON.ask=null;publish(true);drawPanel()}}
+function incomingAsks(){if(!hasG()||!G.ask||G.ask.partner)return[];return humanMates().filter(m=>m.s.ask&&m.s.ask.to===ON.me&&m.s.ask.season===G.season&&m.s.ask.i===G.ask.i)}
+const _initAsk=initAsk;
+initAsk=function(){_initAsk();ON.ask=null;syncMates();publish(true)};
+
+/* ---------- shared tournaments for human pairs ---------- */
+function tourKey(kind,name,partnerName){return safeKey(`live|${myClub()}|${G.year}|${G.season}|${kind}|${name}|${[pname(),partnerName].sort().join("+")}`)}
+function swapYou(L,captainName){const me=pname();
+ L.teams.forEach(t=>{if(t.you)t.speakers.forEach(sp=>sp.you=sp.name===me)});
+ const fix=v=>{if(v&&v.room)v.room.forEach(t=>{if(t.you&&t.speakers)t.speakers.forEach(sp=>sp.you=sp.name===me)})};
+ (L.history||[]).forEach(h=>(h.rooms||[]).forEach(fix));(L.bracket||[]).forEach(b=>(b.rooms||[]).forEach(fix));
+ L.partner=captainName;return L}
+const _startLive=startLive;
+startLive=function(kind,name,fmtKey,partner,opts){
+ const pid=ON.code&&["prep","region","worlds","hws"].includes(kind)?peerOfName(partner.name):null;
+ if(!pid)return _startLive(kind,name,fmtKey,partner,opts);
+ const key=tourKey(kind,name,partner.name),cap=captainOf([ON.me,pid]);
+ if(ON.solo[key])return _startLive(kind,name,fmtKey,partner,opts);
+ if(cap===ON.me){_startLive(kind,name,fmtKey,partner,opts);if(G.live){G.live.shared={key,captain:pname(),partnerPeer:pid};pushLive(true);save()}return}
+ G.onWaitLive={key,kind,name,captain:partner.name,startAvg:G.avg,since:Date.now()};ON.waitArgs={key,args:[kind,name,fmtKey,partner,opts]};save();subLive(key);render()};
+ON.solo={};
+/* If the captain leaves, or moves past this event without playing it (e.g. they
+   weren't invited to HWS), stop waiting and play it with them as a bot partner. */
+function checkWaitFallback(){const w=G.onWaitLive;if(!w||G.live)return;const cap=peerOfName(w.captain),cs=cap&&peerSum(cap);
+ const capGone=!cap,capPast=cs&&cs.key>localKey();if(!capGone&&!capPast)return;if(capGone&&Date.now()-(w.since||0)<15000)return;
+ ON.solo[w.key]=true;delete G.onWaitLive;toast(`${w.captain} ${capGone?"left":"moved on"} — you'll play this one without them`);
+ if(ON.waitArgs&&ON.waitArgs.key===w.key){const a=ON.waitArgs.args;ON.waitArgs=null;return _startLive(...a)}
+ if(w.kind==="prep")return playPrep();if(w.kind==="hws")return playHws();
+ if(w.kind==="region"||w.kind==="worlds"){if(G.elig&&G.elig[w.kind]>0)G.elig[w.kind]--;return simMajor(w.kind)}
+ save();render()}
+function pushLive(force){if(!ON.code||!hasG()||!G.live||!G.live.shared||G.live.mirror)return;
+ const L={...G.live};delete L.jpool;const j=JSON.stringify(L);if(!force&&j===ON.lastLiveJSON)return;ON.lastLiveJSON=j;
+ ON.db.ref(`myplayerRooms/${ON.code}/live/${G.live.shared.key}`).set(j).catch(()=>{})}
+function subLive(key){if(ON.liveKey===key)return;if(ON.liveSub){ON.liveSub();ON.liveSub=null}ON.liveKey=key;if(!key||!ON.db||!ON.code)return;
+ const r=ON.db.ref(`myplayerRooms/${ON.code}/live/${key}`),h=s=>onLive(s.val());r.on("value",h);ON.liveSub=()=>r.off("value",h)}
+function onLive(raw){if(!raw||!hasG())return;let S;try{S=JSON.parse(raw)}catch(e){return}
+ const w=G.onWaitLive,cur=G.live;
+ if(!(w&&w.key===S.shared.key)&&!(cur&&cur.mirror&&cur.shared&&cur.shared.key===S.shared.key))return;
+ if(cur&&cur.phase==="done"&&cur.mirror)return;
+ const startAvg=w?w.startAvg:cur.startAvg;
+ let L=swapYou(S,S.shared.captain);L.mirror=true;L.startAvg=startAvg;L.partnerAvg=(peerSum(captainPeer(S))||{}).rat||L.partnerAvg;
+ L.jpool=[];const fin=L.phase==="done";delete L.result;
+ if(fin){L.phase="elimResult";G.live=L;finishLive()}else G.live=L;
+ delete G.onWaitLive;save();render()}
+function captainPeer(S){return Object.keys(ON.peers).find(id=>(peerSum(id)||{}).name===S.shared.captain)||""}
+
+/* ---------- hooks into the core ---------- */
+const _save=save;save=function(){_save();if(ON.code){publish();pushLive()}};
+const _render=render;render=function(){_render();post()};
+function post(){
+ if(!ON.code){document.body.classList.remove("on-block","on-mirror");drawPanel();return}
+ const g=gate();ON.blocked=g.blocked;ON.why=g.why||"";
+ document.body.classList.toggle("on-block",g.blocked);
+ const mir=hasG()&&G.live&&G.live.mirror&&G.live.phase!=="done";document.body.classList.toggle("on-mirror",!!mir);
+ if(g.blocked)pin(g.lobby?(isHost()?"Start the game ↑":"Waiting for the host"):"Waiting for the room…",null,true);
+ else if(hasG()&&G.onWaitLive&&!G.live){$("#app").innerHTML=`<div class="card" style="margin-top:12px"><h2>${esc(G.onWaitLive.name)}</h2><p>${esc(G.onWaitLive.captain)} is captaining your team. The rounds will appear here as they play them.</p></div>`;pin(`Waiting for ${G.onWaitLive.captain} to start…`,null,true)}
+ else if(mir)pin(`Following ${G.live.partner} live…`,null,true);
+ else if(ON.waitTrial&&hasG()&&G.stage==="trials"&&G.trials&&!G.trials[ON.waitTrial])pin("Waiting for your club's trials…",null,true);
+ drawPanel()}
+function tick(){if(!ON.code)return;
+ if(hasG()){let ch=syncMates();checkPrepPairs();
+  if(G.onWaitLive){subLive(G.onWaitLive.key);checkWaitFallback()}
+  else if(G.live&&G.live.mirror&&G.live.phase!=="done"){const cap=peerOfName(G.live.partner);
+   if(cap){ON.capGoneAt=0}else{ON.capGoneAt=ON.capGoneAt||Date.now();if(Date.now()-ON.capGoneAt>15000){/* captain left mid-tournament: take over from where they were */
+    ON.capGoneAt=0;delete G.live.mirror;delete G.live.shared;toast(`${G.live.partner} left — you're playing the rest of ${G.live.name}`);save();render()}}}else if(G.live&&G.live.mirror&&G.live.phase!=="done")subLive(G.live.shared.key);else subLive(null);
+  if(ON.waitTrial&&G.stage==="trials"&&G.trials&&!G.trials[ON.waitTrial]&&!ON.blocked)runOneTrial(ON.waitTrial);
+  if(ch)save()}
+ const wasBlocked=ON.blocked,g=gate();
+ if(g.blocked!==wasBlocked||g.why!==ON.why)render();else drawPanel()}
+
+/* ---------- panel ---------- */
+function drawPanel(){let el=document.getElementById("onpanel");if(!el)return;
+ const inRoom=!!ON.code,ids=inRoom?presentIds():[],g=inRoom?gate():{blocked:false};
+ const dot=!inRoom?"":g.blocked?"warn":"live";
+ const sum=!inRoom?(ON.status||"Play your careers side by side with friends."):g.blocked?g.why:`${ids.length} player${ids.length===1?"":"s"} · in step`;
+ let h=`<div class="onhead" data-on="toggle"><span class="ondot ${dot}"></span><b>${inRoom?"Room "+esc(ON.code):"Online"}</b><span class="onsum">${esc(sum)}</span><span class="soft">${ON.open?"▴":"▾"}</span></div>`;
+ if(ON.open){h+=`<div class="onbody">`;
+  if(!inRoom){h+=`<div class="onrow"><input id="onnick" placeholder="Your name" value="${esc(localStorage.getItem("mpo-nick")||"")}"><button class="btn-p btn-sm" data-on="host">Host a room</button><input id="oncode" placeholder="Room code" maxlength="8" autocapitalize="characters"><button class="btn-o btn-sm" data-on="join">Join</button></div>
+   <p class="onnote">Your online career is saved separately from single-player.${ON.status?` <b>${esc(ON.status)}</b>`:""}</p>`}
+  else{
+   if(ON.meta&&!ON.meta.started&&isHost())h+=`<div class="onrow"><button class="btn-p btn-sm" data-on="start">Start the game</button><span class="soft small">Share code <b>${esc(ON.code)}</b>. Nobody can join after you start.</span></div>`;
+   else if(ON.meta&&!ON.meta.started)h+=`<p class="small" style="margin:0">Waiting for the host to start. Room code <b>${esc(ON.code)}</b>.</p>`;
+   if(g.blocked&&ON.meta&&ON.meta.started)h+=`<div class="res" id="onbanner">${esc(g.why)}</div>`;
+   if(ON.waitTrial&&hasG()&&G.stage==="trials"&&G.trials&&!G.trials[ON.waitTrial])h+=`<div class="res">${esc(trialWaitText())}</div>`;
+   for(const m of incomingAsks())h+=`<div class="res good">${esc(m.s.name)} wants to partner you for this prep IV. <button class="btn-p btn-sm" data-on="askback" data-n="${esc(m.s.name)}">Partner up</button></div>`;
+   if(ON.ask&&hasG()&&G.ask&&!G.ask.partner)h+=`<div class="res">You asked ${esc(nickOf(ON.ask.to))}. Waiting for them to ask you back. <button class="btn-s btn-sm" data-on="unask">Cancel</button></div>`;
+   h+=`<div class="onplayers">${ids.sort().map(id=>{const s=peerSum(id)||{},me=id===ON.me,mate=hasG()&&s.club&&s.club===myClub()&&s.season===G.season&&!me;
+    return `<div class="onp ${me?"me":""}"><span class="grow"><b>${esc(nickOf(id))}</b>${me?" (you)":""}${id===(ON.meta&&ON.meta.host)?' <span class="chip g">host</span>':""}${mate?' <span class="chip">clubmate</span>':""}<br><span class="soft tiny">${esc(s.club||"no club yet")}${s.season?` · season ${s.season}`:""} · ${esc(phaseName(s.retired?Infinity:s.key||101,s.region))}</span></span><span class="chip g">Legacy ${s.legacy||0}</span></div>`}).join("")}</div>
+   <div class="onrow" style="margin-top:8px"><button class="btn-s btn-sm" data-on="leave">Leave room</button><span class="soft tiny">You finish a phase by moving on; the room waits for the slowest player.</span></div>`}
+  h+=`</div>`}
+ el.innerHTML=h}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-on]");if(!b)return;const a=b.dataset.on;
+ if(a==="toggle"){ON.open=!ON.open;drawPanel()}else if(a==="host")hostRoom();else if(a==="join")joinRoom((document.getElementById("oncode")||{}).value);
+ else if(a==="leave")leaveRoom();else if(a==="start")startRoom();else if(a==="askback")askPartner(b.dataset.n);
+ else if(a==="unask"){ON.ask=null;publish(true);drawPanel()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="oncode")joinRoom(e.target.value)});
+(function mount(){const w=document.createElement("div");w.className="wrap";w.id="onwrap";w.innerHTML=`<div id="onpanel"></div>`;const app=document.getElementById("app");app.parentNode.insertBefore(w,app);
+ const r=sessionStorage.getItem("mpo-room");drawPanel();if(r)joinRoom(r);else render()})();
+setInterval(()=>{if(ON.code){publish();tick()}},3000);
 </script>
 <style>
 #modemenu{position:fixed;z-index:9999;background:#241733;color:#fff;border:1px solid #8a5cc9;border-radius:14px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.45);min-width:210px;font-family:inherit}
