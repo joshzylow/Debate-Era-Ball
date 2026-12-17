@@ -724,8 +724,23 @@ function maybeEvent(phase,then,ctx){
   rivalry:[`Rivalry heats up`,`${b} has been talking. Apparently your break was luck and they're coming for you at the next comp.`,["Use it as fuel","Ignore it"]],
   funding:[`Funding cut`,`The club budget got slashed. Someone has to fundraise or comps get cut.`,["Lead the fundraiser","Let someone else"]],
   viral:[`Clip goes around`,`A clip of your best rebuttal is circulating in debate group chats. People know your name now.`,["Lean into it","Keep your head down"]]}[type];
+ const HINTS={dating:["+REL +FORM / +BURN, gossip risk","+RAT −BURN / −REL"],
+  breakup:["coin-flip: fix it or worse","−REL −FORM / −BURN +PROVE","+RAT / +BURN −REL −FORM"],
+  beef:["+REL(a) +PROVE / −REL(b) +BURN","−REL(a) +REL(b) +FORM / +BURN","−REL both / −BURN, safe"],
+  picksides:["+REL +PROVE / −REL other +BURN","+REL +PROVE / −REL other +BURN","−REL both / −BURN +RAT +FORM"],
+  illness:["cure −BURN / −RAT, partner annoyed","ILL −FORM +BURN / +RAT +PROVE"],
+  inspiration:["+RAT POT gamble / +BURN −REL","+FORM +REL / may fade, no RAT"],
+  friendship:["+REL +PROVE / +BURN −FORM","−BURN +FORM / REL coin-flip"],
+  fight:["+REL +FORM / +BURN −PROVE","+PROVE / −REL −FORM"],
+  flight:["+REL +PROVE / +BURN −FORM","+RAT / +BURN −FORM −REL","−BURN / −FORM, illness risk"],
+  mentor:["+RAT POT gamble / +BURN −REL","−BURN +FORM / −REL −PROVE"],
+  thesis:["−BURN +REL / −FORM −RAT","+RAT / +BURN −REL","+RAT +REL / +BURN −FORM, illness risk"],
+  socials:["+REL club, legacy chance / +BURN −FORM","−BURN +FORM / −REL −PROVE"],
+  rivalry:["+PROVE / +BURN −FORM −REL","+FORM −BURN +REL / −PROVE"],
+  funding:["legacy chance +REL / +BURN −FORM","−BURN +FORM / −REL, comp-cut risk"],
+  viral:["legacy chance +FORM / +BURN −REL","+FORM −BURN POT gamble / −REL, no legacy"]};
  G.event={type,phase,then:then||null,a,b,major,partner:(ctx&&ctx.partner)||null,
-  title:T[0],body:T[1],choices:T[2]};
+  title:T[0],body:T[1],choices:T[2],hints:HINTS[type]||[]};
  logp(`Event: ${T[0]}`);save();return true;
 }
 function resolveEvent(i){
@@ -734,67 +749,95 @@ function resolveEvent(i){
  const rel=(n,d,why)=>{if(n)addRel(n,d,why)};
  switch(ev.type){
   case "dating":
-   if(i===0){G.dating=a;rel(a,20,"Started dating");gainForm(.12);addBurnout(6);
-    out=`You and ${a} are a thing. Form up, chemistry up — and late nights cost burnout.`}
-   else{rel(a,-8,"Kept it professional");gainForm(-.05);out=`${a} takes it gracefully, mostly. Slightly awkward training sessions ahead.`}break;
+   if(i===0){G.dating=a;rel(a,18,"Started dating");gainForm(.10);addBurnout(8);let gossip=rnd()<.35;
+    if(gossip){rel(b,-10,"Gossip about you two");gainForm(-.04)}
+    out=`You and ${a} are a thing. Form and chemistry up, late nights cost burnout${gossip?` — and ${b} is spreading gossip about it`:""}.`}
+   else{rel(a,-12,"Kept it professional");addBurnout(-6);let dr=gainRating(.05);gainForm(.03);
+    out=`${a} takes it hard. But your head is clear: rating +${r2(dr)}, burnout down, training awkward.`}break;
   case "breakup":
-   if(i===0){if(rnd()<.6){rel(G.dating,14,"Talked it through");gainForm(.08);out=`You talk until 1am and actually fix it. Stronger than before.`}
-    else{rel(G.dating,-16,"The talk went badly");gainForm(-.15);out=`The talk goes badly. You're still together, technically.`}}
-   else if(i===1){rel(G.dating,-25,"Broke up");gainForm(-.2);addBurnout(5);out=`It's over with ${G.dating}. Rough week.`;G.dating=null}
-   else{addBurnout(10);gainRating(.08);rel(G.dating,-10,"Buried it in prep");out=`You prep instead of talking. Rating up, relationship down.`}break;
+   if(i===0){addBurnout(5);if(rnd()<.55){rel(G.dating,14,"Talked it through");gainForm(.06);out=`You talk until 1am and actually fix it. Stronger than before, wrecked tomorrow.`}
+    else{rel(G.dating,-16,"The talk went badly");gainForm(-.14);out=`The talk goes badly. You're still together, technically.`}}
+   else if(i===1){rel(G.dating,-24,"Broke up");gainForm(-.10);addBurnout(-10);G.prove=Math.max(G.prove||0,.14);
+    out=`It's over with ${G.dating}. It hurts — but you're free, rested, and out to prove something.`;G.dating=null}
+   else{addBurnout(10);gainRating(.06);gainForm(-.04);rel(G.dating,-10,"Buried it in prep");out=`You prep instead of talking. Rating up, relationship and form down.`}break;
   case "beef":
    G.beefs=G.beefs||[];G.beefs.push({a,b});
-   if(i===0){rel(a,16,"Backed them in the beef");rel(b,-20,"You sided against them");out=`${a} is loyal for life. ${b} has noted your position.`}
-   else if(i===1){rel(a,-12,"Told them to drop it");rel(b,6,"You defended them");out=`${a} feels betrayed; ${b} quietly appreciates it.`}
-   else{rel(a,-5,"Stayed out of the beef");rel(b,-5,"Stayed out of the beef");out=`Both sides think you're spineless. The beef simmers on.`}break;
+   if(i===0){rel(a,16,"Backed them in the beef");rel(b,-20,"You sided against them");G.prove=Math.max(G.prove||0,.06);addBurnout(4);
+    out=`${a} is loyal for life and selectors see it. ${b} has noted your position; the drama drains you.`}
+   else if(i===1){rel(a,-12,"Told them to drop it");rel(b,6,"You defended them");gainForm(.05);addBurnout(3);
+    out=`${a} feels betrayed; ${b} quietly appreciates it. Mediating costs you energy.`}
+   else{rel(a,-8,"Stayed out of the beef");rel(b,-8,"Stayed out of the beef");addBurnout(-6);gainForm(.02);
+    out=`Both sides think you're spineless — but you sleep fine and stay out of the blast radius.`}break;
   case "picksides":
    G.beefs=G.beefs||[];if(!G.beefs.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))G.beefs.push({a,b});
-   if(i===0){rel(a,20,"Picked their side");rel(b,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);out=`${a} will fight for you at selections. ${b} won't partner you happily.`}
-   else if(i===1){rel(b,20,"Picked their side");rel(a,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);out=`${b} will fight for you at selections. ${a} won't partner you happily.`}
-   else{rel(a,-10,"Refused to pick sides");rel(b,-10,"Refused to pick sides");gainForm(.05);out=`You refuse. Both are annoyed, but your conscience — and form — are clear.`}break;
+   if(i===0){rel(a,20,"Picked their side");rel(b,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);addBurnout(5);out=`${a} will fight for you at selections. ${b} won't partner you happily, and the war is exhausting.`}
+   else if(i===1){rel(b,20,"Picked their side");rel(a,-26,"You picked the other side");G.prove=Math.max(G.prove||0,.12);addBurnout(5);out=`${b} will fight for you at selections. ${a} won't partner you happily, and the war is exhausting.`}
+   else{rel(a,-12,"Refused to pick sides");rel(b,-12,"Refused to pick sides");gainForm(.06);addBurnout(-8);gainRating(.03);
+    out=`You refuse. Both are annoyed, but you use the peace to actually prep.`}break;
   case "illness":
-   if(i===0){G.ill=false;addBurnout(-16);gainForm(.05);out=`You rest properly and shake it off. Burnout down.`}
-   else{G.ill=true;gainForm(-.18);addBurnout(8);let dr=gainRating(.06);
-    out=`You push through, ill. Form down, burnout up${dr?`, but the grind still taught you something (+${r2(dr)} rating)`:""}.`}break;
+   if(i===0){G.ill=false;addBurnout(-16);gainForm(.04);gainRating(-.07);if(ev.partner)rel(ev.partner,-8,"Rested instead of prepping");
+    out=`You rest and shake it off — but you miss a prep block and go rusty${ev.partner?`, and ${ev.partner} prepped alone`:""}.`}
+   else{G.ill=true;gainForm(-.16);addBurnout(9);let dr=gainRating(.09);G.prove=Math.max(G.prove||0,.12);
+    out=`You push through, ill. Form and health down, but the grind taught you something (+${r2(dr)} rating) and selectors notice grit.`}break;
   case "inspiration":
-   if(i===0){addBurnout(8);let dp=rollPot(.22,.25),dr=gainRating(.07);
-    out=`You drill it all week: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:dp<0?`, potential ${r2(dp)}`:""}, burnout up.`}
-   else{gainForm(.1);out=`You note it down. Form up, no cost.`}break;
+   if(i===0){addBurnout(9);rel(a,-4,"No time for anyone");let dp=rollPot(.22,.25),dr=gainRating(.07);
+    out=`You drill it all week: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:dp<0?`, potential ${r2(dp)}`:""}, burnout up, social life down.`}
+   else{rel(a,5,"Credited their speech");let sticks=rnd()<.55;gainForm(sticks?.12:0);
+    out=sticks?`You note it and thank ${a}. It sticks — form up, but no rating growth.`
+              :`You note it and thank ${a} — but a week later the insight has faded. No growth.`}break;
   case "friendship":
-   if(i===0){rel(a,18,"Returned the favour");addBurnout(5);G.prove=Math.max(G.prove||0,.1);
-    out=`You run ${a}'s speeches in return. Ride-or-die status, and selectors hear about it.`}
-   else{rel(a,7,"Thanked them");out=`${a} shrugs it off. Still in your corner.`}break;
+   if(i===0){rel(a,18,"Returned the favour");addBurnout(6);gainForm(-.03);G.prove=Math.max(G.prove||0,.08);
+    out=`You run ${a}'s speeches in return. Ride-or-die status and selectors hear about it — your own prep slips.`}
+   else{addBurnout(-6);gainForm(.06);if(rnd()<.5){rel(a,10,"Thanked them");out=`${a} shrugs it off, still in your corner. You rest instead.`}
+    else{rel(a,-8,"Only thanked them");out=`${a} wanted more than thanks. You rest, but something cooled.`}}break;
   case "fight":
-   if(i===0){rel(a,10,"Apologised first");gainForm(.04);out=`You apologise first. ${a} respects it more than being right.`}
-   else{rel(a,-22,"Doubled down in the fight");G.prove=Math.max(G.prove||0,.15);gainForm(-.08);
+   if(i===0){rel(a,12,"Apologised first");gainForm(.03);addBurnout(4);G.prove=(G.prove||0)-.05;
+    out=`You apologise first. ${a} respects it — swallowing your pride costs you fire at selections.`}
+   else{rel(a,-18,"Doubled down in the fight");G.prove=Math.max(G.prove||0,.18);gainForm(-.05);addBurnout(3);
     out=`You double down. ${a} is furious — but you've got something to prove now.`}break;
   case "flight":
-   if(i===0){addBurnout(14);gainForm(-.15);if(ev.partner)rel(ev.partner,-6,"Arrived wrecked");out=`Red-eye arrival. Burnout up, form down${ev.partner?`, ${ev.partner} is unimpressed`:""}.`}
-   else if(i===1){addBurnout(7);let dr=gainRating(.08);out=`Terminal prep session: rating +${r2(dr)}, burnout up a little.`}
-   else{addBurnout(-8);gainForm(-.06);out=`Floor sleep. Burnout down, dignity and form slightly down.`}break;
+   if(i===0){addBurnout(14);gainForm(-.08);G.prove=Math.max(G.prove||0,.14);rel(ev.partner||a,14,"Showed up no matter what");
+    out=`Red-eye arrival, wrecked — but you showed up, and ${ev.partner||a} won't forget it. Selectors hear about the commitment.`}
+   else if(i===1){addBurnout(7);gainForm(-.05);let dr=gainRating(.08);rel(ev.partner||a,-5,"Prepped instead of talking");
+    out=`Terminal prep: rating +${r2(dr)}, but you're fried and ${ev.partner||a} got ignored for six hours.`}
+   else{addBurnout(-12);gainForm(-.05);let sick=rnd()<.25;if(sick)G.ill=true;
+    out=`Floor sleep. Real rest, form dips${sick?" — and you wake up ill":""}.`}break;
   case "mentor":
-   if(i===0){addBurnout(10);let dp=rollPot(.2,.2),dr=gainRating(.1);
-    out=`A month of brutal feedback: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}, burnout up.`}
-   else{rel(a,-4,"Declined the mentor");out=`You decline. The legend shrugs and mentors someone else.`}break;
+   if(i===0){addBurnout(13);rel(a,-8,"Vanished into mentor sessions");let dp=rollPot(.2,.2),dr=gainRating(.08);
+    out=`A month of brutal feedback: rating +${r2(dr)}${dp>0?`, potential +${r2(dp)}`:""}, burnout way up, club barely sees you.`}
+   else{addBurnout(-10);gainForm(.07);rel(a,-8,"Declined the mentor");G.prove=(G.prove||0)-.04;
+    out=`You decline and rest. Fresh and in form — but the legend mentors a rival instead.`}break;
   case "thesis":
-   if(i===0){gainForm(-.06);addBurnout(-6);out=`Uni first. Debate form dips, stress down.`}
-   else if(i===1){let dr=gainRating(.09);addBurnout(9);out=`Debate first: rating +${r2(dr)}, burnout up, essay be damned.`}
-   else{addBurnout(16);gainForm(-.12);let dr=gainRating(.05);G.ill=G.ill||rnd()<.3;
-    out=`All-nighters both ways: rating +${r2(dr)}, burnout way up${G.ill?", and you're ill":""}.`}break;
+   if(i===0){gainForm(-.05);addBurnout(-7);gainRating(-.02);rel(a,6,"Actually present for people");
+    out=`Uni first. Stress down and people see you — debate goes a little rusty.`}
+   else if(i===1){let dr=gainRating(.07);addBurnout(11);rel(a,-10,"Vanished into prep");
+    out=`Debate first: rating +${r2(dr)}, burnout up, essay and friendships be damned.`}
+   else{addBurnout(16);gainForm(-.12);let dr=gainRating(.11);rel(a,4,"Suffered together");G.ill=G.ill||rnd()<.35;
+    out=`All-nighters both ways: rating +${r2(dr)} and respect earned, burnout way up${G.ill?", and you're ill":""}.`}break;
   case "socials":
    if(i===0){sample(G.roster,4).forEach(p=>rel(p.name,7,"Hosted the socials"));addBurnout(9);gainForm(-.08);G.legacy+=rnd()<.4?1:0;
     out=`Legendary socials. Half the club loves you; you're wrecked.`}
-   else{addBurnout(-10);gainForm(.06);rel(a,-5,"Skipped the socials");out=`You rest instead. Fresh, but ${a} noticed your absence.`}break;
+   else{addBurnout(-10);gainForm(.05);rel(a,-9,"Skipped the socials");G.prove=(G.prove||0)-.03;
+    out=`You rest instead. Fresh — but ${a} noticed, and so did the selectors who were there.`}break;
   case "rivalry":
-   if(i===0){G.prove=Math.max(G.prove||0,.18);addBurnout(5);out=`Fuel. Trials/selection boost banked, burnout up a touch.`}
-   else{gainForm(.07);out=`You ignore it. Form up, head clear.`}break;
+   if(i===0){G.prove=Math.max(G.prove||0,.18);addBurnout(6);gainForm(-.04);rel(b,-8,"Rivalry escalated");
+    out=`Fuel. Selection boost banked — but it eats at you and ${b} is now an enemy.`}
+   else{gainForm(.07);addBurnout(-4);rel(b,4,"Disarmed the rival");G.prove=(G.prove||0)-.08;
+    out=`You ignore it and disarm ${b}. Head clear, rested — and no fire for selections.`}break;
   case "funding":
-   if(i===0){G.legacy+=1;sample(G.roster,3).forEach(p=>rel(p.name,6,"Led the fundraiser"));addBurnout(8);
-    out=`You save the comp budget. Legacy +1, club grateful, burnout up.`}
-   else{rel(a,-6,"Didn't help fundraise");out=`Someone else does it. ${a} remembers who didn't.`}break;
+   if(i===0){let saved=rnd()<.7;if(saved)G.legacy+=1;sample(G.roster,3).forEach(p=>rel(p.name,5,"Led the fundraiser"));addBurnout(10);gainForm(-.07);
+    out=saved?`You save the comp budget. Legacy +1, club grateful, you're drained.`
+             :`You fundraise all week and it still falls short. Club grateful, no legacy, you're drained.`}
+   else{addBurnout(-8);gainForm(.05);rel(a,-10,"Didn't help fundraise");let cut=rnd()<.25;
+    if(cut){gainForm(-.10);G.prove=(G.prove||0)-.06}
+    out=cut?`You rest — then a comp gets cut for budget. ${a} remembers who didn't help.`
+           :`Someone else does it. You rest; ${a} remembers who didn't.`}break;
   case "viral":
-   if(i===0){G.legacy+=1;gainForm(.1);rel(b,-8,"Jealous of the clip");out=`Legacy +1 and form up. ${b} is quietly seething.`}
-   else{gainForm(.05);let dp=rollPot(.12,.1);out=`Head down, back to work.${dp>0?` Potential +${r2(dp)}.`:""}`}break;
+   if(i===0){let lands=rnd()<.6;if(lands)G.legacy+=1;gainForm(.07);addBurnout(8);rel(b,-12,"Jealous of the clip");
+    out=lands?`Legacy +1 and form up. ${b} is seething and the attention drains you.`
+             :`You chase the moment and it flops. No legacy, ${b} is seething, you're drained.`}
+   else{gainForm(.03);addBurnout(-5);rel(a,-9,"Refused the publicity");let dp=rollPot(.12,.1);
+    out=`Head down, back to work, rested.${dp>0?` Potential +${r2(dp)}.`:""} The club wanted the publicity, though.`}break;
  }
  G.eventResult={title:ev.title,out};
  logp(`${ev.title}: ${out}`);
@@ -808,7 +851,7 @@ function eventCard(){
  if(G.event){let ev=G.event;
   return `<div class="card pop" style="border:2px solid var(--acc,#8a5cc9)"><h2>⚡ ${esc(ev.title)}</h2>
   <p class="small">${esc(ev.body)}</p>
-  <div class="row" style="flex-wrap:wrap;gap:8px">${ev.choices.map((c,i)=>`<button class="btn-p" data-act="event" data-i="${i}">${esc(c)}</button>`).join("")}</div></div>`}
+  <div class="row" style="flex-wrap:wrap;gap:8px">${ev.choices.map((c,i)=>`<button class="btn-p" data-act="event" data-i="${i}">${esc(c)}${ev.hints&&ev.hints[i]?`<br><span class="tiny" style="font-weight:400;opacity:.85">${esc(ev.hints[i])}</span>`:""}</button>`).join("")}</div></div>`}
  if(G.eventResult){let r=G.eventResult;
   return `<div class="card pop"><h3>${esc(r.title)}</h3><p class="small">${esc(r.out)}</p>
   <button class="btn-o btn-sm" data-act="eventok">Continue</button></div>`}
