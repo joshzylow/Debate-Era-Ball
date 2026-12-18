@@ -1189,14 +1189,14 @@ const INN_PRICE=1,INN_EDIT=1,INN_REROLL=1,INN_MAX_EDITS=3,INN_RR_CAP=2;
 const IN_TRIG={closing:["On closing bench",.5,"⤓"],opening:["On opening bench",.5,"⤒"],
  gov:["On government",.5,"🏛"],opp:["On opposition",.5,"⚔"],
  outround:["In outrounds",.18,"🏆"],after4:["The round after a 4th",.15,"↩"],
- after1:["The round after a 1st",.3,"🔥"],stable:["With another of your teams in the room",.12,"🤝"],
+ after1:["The round after a 1st",.3,"🔥"],
  gap:["If the two speakers are 1.2+ apart",1,"⚖"],
  r1:["In round 1",.11,"🚀"],
  mid:["The round after a 2nd or 3rd",.5,"⛏"],
  late:["In the last third of in-rounds",.3,"⏳"]};
 /* how team quality shifts each trigger (shown under the odds) */
 const IN_HINT={after1:"more often for strong teams",after4:"more often for weaker teams",
- stable:"more often when your teams are a similar strength",outround:"only if you break",mid:"less often for very strong or very weak teams"};
+ outround:"only if you break",mid:"less often for very strong or very weak teams"};
 const IN_EFF={both:m=>`+${m} speaks each`,first:m=>`+${m} speaks for speaker 1`,
  second:m=>`+${m} speaks for speaker 2`,steady:m=>`+${m} speaks each, steadier (smaller swings)`,
  wild:m=>`+${m} speaks each, bigger swings`,floor:()=>`Nobody drops more than 0.25 below their average`,
@@ -1208,11 +1208,10 @@ const IN_RESTR={opening:[m=>`−${m} each on opening bench`,.5],closing:[m=>`−
  gov:[m=>`−${m} each on government`,.5],opp:[m=>`−${m} each on opposition`,.5],
  r1:[m=>`−${m} each in round 1`,.12],outround:[m=>`−${m} each in outrounds`,.17],
  after1:[m=>`−${m} each the round after a 1st`,.25],after4:[m=>`−${m} each the round after a 4th`,.25],
- nostable:[m=>`−${m} each when none of your other teams is in the room`,.65],
  late:[m=>`−${m} each in the last third of in-rounds`,.3]};
 const IN_RESTR_OLD={prep:1,major:1}; /* dead catches from v75/v76 saves → remapped in innNorm */
 const IN_NAMES={closing:"Closer",opening:"Opener",gov:"Government Whip",opp:"Opposition Whip",
- outround:"Big Stage",after4:"Bounce Back",after1:"Momentum",stable:"Stablemate",
+ outround:"Big Stage",after4:"Bounce Back",after1:"Momentum",
  gap:"Odd Couple",r1:"Fast Starter",
  mid:"Grinder",late:"Strong Finisher"};
 /* [trigger, effect, mag, catch, catch mag] — v3: firing moves >=0.4
@@ -1224,29 +1223,31 @@ const IN_TEMPLATES=[
  ["closing","both",.28,"opening",.05],["opening","both",.28,"closing",.05],
  ["gov","both",.28,"opp",.05],["opp","both",.28,"gov",.05],
  ["outround","both",.34,"late",.06],["after4","both",.7,"after1",.03],
- ["after1","both",.42,"outround",.04],["stable","both",.8,"nostable",.015],
+ ["after1","both",.42,"outround",.04],
  ["gap","second",.38,"outround",.05],
  ["r1","both",1.2,"late",.02],
  ["closing","steady",.12,"opening",.02],["opening","wild",.12,"closing",.025],
  ["outround","floor",0,"r1",.05],["after4","floor",0,"after1",.04],
- ["stable","first",1.1,"nostable",.01],["gap","both",.14,"late",.05],
+ ["gap","both",.14,"late",.05],
  ["mid","both",.28,"opening",.05],["late","both",.38,"r1",.04]];
 const innHash=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const innR2=v=>Math.round(v*100)/100;
 function innNorm(x){
  if(!x||typeof x!=="object"||!Array.isArray(x.trig)||!Array.isArray(x.eff))return null;
  /* "at majors"/"at prep IVs" removed 18 Dec: owned skills migrate to
-    outrounds (Big Game) / mid-table rounds (Circuit Grinder) */
- const trig=[...new Set(x.trig.map(t=>t==="major"?"outround":t==="prep"?"mid":t).filter(t=>IN_TRIG[t]))].slice(0,2);
+    outrounds (Big Game) / mid-table rounds (Circuit Grinder).
+    Stablemate skills removed 18 Dec: migrate to Bounce Back
+    (round after a 4th — similarly rare, similarly large effect). */
+ const trig=[...new Set(x.trig.map(t=>t==="major"?"outround":t==="prep"?"mid":t==="stable"?"after4":t).filter(t=>IN_TRIG[t]))].slice(0,2);
  /* scale owned skills to v3 magnitudes: v2 effect x1.55 / catch x0.55;
     pre-v2 skills were x1.4/x1.25 to reach v2, so x2.17/x0.69 overall */
  const eMul=x.v===3?1:x.v===2?1.55:2.17,cMul=x.v===3?1:x.v===2?.55:.69;
  const eff=x.eff.filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:innR2(Math.min(1.3,Math.max(0,(Number(e.mag)||0)*eMul)))}));
  if(!trig.length||!eff.length)return null;
- const rid=x.restr&&(IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(IN_RESTR_OLD[x.restr.id]?.04:0,(Number(x.restr.mag)||0)*cMul):0;
+ const rid=x.restr&&(x.restr.id==="nostable"?"after1":IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(x.restr.id==="nostable"?.03:IN_RESTR_OLD[x.restr.id]?.04:0,(Number(x.restr.mag)||0)*cMul):0;
  const restr=rid&&IN_RESTR[rid]?{id:rid,mag:innR2(Math.min(.3,rmag))}:null;
  const nm=String(x.name||"").slice(0,32);
- return {name:["Big Game","Circuit Grinder"].includes(nm)?"":nm,trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack","bot"].includes(x.src)?x.src:null,v:3};
+ return {name:["Big Game","Circuit Grinder","Stablemate"].includes(nm)?"":nm,trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack","bot"].includes(x.src)?x.src:null,v:3};
 }
 const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0,v:3});
 function innOffers(seedKey){
@@ -1269,15 +1270,14 @@ function innBotActive(){
 }
 /* Deterministic bot skill from the pairing (hash of speaker names):
    no RNG consumed (online-safe), same pairing = same skill every
-   season/tournament. Stablemate templates excluded (bots have no
-   stablemates, nostable catch would always bite); gap templates only
+   season/tournament. Gap templates only
    when the speakers really are 1.2+ apart, else they would be dead.
    Same template pool as player teams at every bot difficulty —
    difficulty already shifts bot speaks, no double-counting. */
 function innBotSkill(t){
  if(!t||!Array.isArray(t.sp)||t.sp.length<2)return null;
  const gap=Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))>=1.2;
- const pool=IN_TEMPLATES.filter(x=>x[0]!=="stable"&&x[3]!=="nostable"&&(gap||x[0]!=="gap"));
+ const pool=IN_TEMPLATES.filter(x=>gap||x[0]!=="gap");
  const key=t.sp.map(p=>String(p.name||"").toLowerCase()).sort().join("&");
  const h=innHash("bot|"+key),mix=Math.imul(h^(h>>>16),2654435761)>>>0; /* FNV low bits are parity-skewed; mix before modulo */
  const s=innFromTemplate(pool[mix%pool.length]);s.src="bot";return s;
@@ -1355,11 +1355,9 @@ function innEditOffers(s,seedKey){
 function innRoomMod(t,pi,seat,T,final,inr,fk){
  const out={sh:[0,0],xv:0,floor:false,carry:0,fired:false,note:""};
  const s=t&&innNorm(t.innate);if(!s||!innEnabled(s))return out;
- const own=seat.map(id=>ownKey(T[id]));
  const R=((typeof FMT!=="undefined"&&FMT[fk])||{R:9}).R,ri=t.innRounds||0;
  const ctx={elim:!inr,
   prevRank:t.prevRank||null,
-  stable:!!own[pi]&&own.some((o,pj)=>pj!==pi&&o===own[pi]),
   gap:Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))>=1.2,
   r1:ri===0,late:!!inr&&ri>=R-Math.ceil(R/3)};
  if(t.innCarry){out.sh=[t.innCarry,t.innCarry];out.note=`${innName(s)}: +${t.innCarry} carried over`;t.innCarry=0;}
@@ -1367,10 +1365,10 @@ function innRoomMod(t,pi,seat,T,final,inr,fk){
   case "closing":return pi>=2;case "opening":return pi<2;
   case "gov":return pi%2===0;case "opp":return pi%2===1;
   case "outround":return ctx.elim;case "after4":return ctx.prevRank===4;
-  case "after1":return ctx.prevRank===1;case "stable":return ctx.stable;
+  case "after1":return ctx.prevRank===1;
   case "gap":return ctx.gap;
   case "r1":return ctx.r1;
-  case "late":return ctx.late;case "mid":return ctx.prevRank===2||ctx.prevRank===3;case "nostable":return !ctx.stable;
+  case "late":return ctx.late;case "mid":return ctx.prevRank===2||ctx.prevRank===3;
   default:return false;}};
  const firedTrig=s.trig.find(cond);
  if(firedTrig){out.fired=true;
@@ -3137,7 +3135,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v79 · 18 Dec";
+const BUILD="v80 · 18 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
