@@ -501,7 +501,7 @@ dialog#shopd .sdh{display:none}
 <button id="ry-b" class="re" disabled>Respin year · 1 left</button>
 <button id="ri-b" class="re" disabled>Respin institution · 1 left</button>
 <button id="scout" class="re" disabled title="Reveal speaks for the current pick list (1 per season)">🔭 Reveal speaks (1)</button>
-<button id="shopbtn" class="re" hidden>🛒 Shop</button> <button id="innbtn" class="re" hidden>✦ Innate draft</button>
+<button id="shopbtn" class="re" hidden>🛒 Shop</button>
 </div>
 <div class="msg" id="msg"></div>
 </div>
@@ -708,7 +708,7 @@ function updButtons(){
   const per=c?" this season":"";
   ry.textContent=!s.usedY?`Respin year · 1 left${per}${tok?` + 🎰${tok}`:""}`:tok>0?`Respin year · 🎰 token (${tok} left)`:`Year respin used${per}`;
   ri.textContent=!s.usedI?`Respin institution · 1 left${per}${tok?` + 🎰${tok}`:""}`:tok>0?`Respin institution · 🎰 token (${tok} left)`:`Institution respin used${per}`;
-  {const sb=$("shopbtn");if(sb){const show=shopOn()&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me);sb.hidden=!show;if(show)sb.textContent=`🛒 Shop · bank ${shopBank(ON.me)}`;}}{const ib=$("innbtn");if(ib){const left=innState().teams.filter(x=>!x).length;const show=innStartOpen();ib.hidden=!show;if(show)ib.textContent=left?`✦ Innate draft · ${left} to pick`:"✦ Innate skills ✓";}}
+  {const sb=$("shopbtn");if(sb){const show=shopOn()&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me);sb.hidden=!show;if(show)sb.textContent=`🛒 Shop · bank ${shopBank(ON.me)}`;}}
   if(c){
     if(C.phase==="draft"){sp.textContent="Spin";sp.disabled=busy||!!s.cur||full();}
     else{sp.textContent=C.phase==="done"?"Career complete":C.phase==="sim"?"Simulating":"Season played";sp.disabled=true;ry.hidden=true;ri.hidden=true;}
@@ -730,6 +730,10 @@ function updButtons(){
     if(serpOn()&&!ON.g.sd.done)go.disabled=true;
     if(s.lock){sp.disabled=true;ry.disabled=true;ri.disabled=true;}
   }
+  /* innate from the get-go: selector button in place of Simulate /
+     Lock in until every team has picked; never auto-opens */
+  const innLeft=innStartOpen()?innState().teams.filter(x=>!x).length:0;
+  if(innLeft&&!s.lock){go.hidden=false;go.textContent=`✦ Innate skill selector · ${innLeft} to pick`;go.disabled=busy;go.classList.remove("ghost");}
 }
 
 /* ---------- scout token: 1 per season, reveals speaks for current list ---------- */
@@ -1113,7 +1117,7 @@ function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].ins
 function buildField(mine,opt){
   opt=opt||{};const fkB=opt.fk||fkey();
   if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,innate:t.inn||t.innate||null,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],diffApplied:t.diffApplied||0,sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
-    applyBotDiff(T);T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
+    applyBotDiff(T);innBotField(T);T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
@@ -1143,7 +1147,7 @@ function buildField(mine,opt){
       T.push(Object.assign(botTeam([Object.assign({},a,{yrs:1,iid:newIid()}),Object.assign({},b,{yrs:1,iid:newIid()})]),{id:T.length,tog:0}));
     }
   }
-  applyBotDiff(T);
+  applyBotDiff(T);innBotField(T);
   for(const t of T){if(t.mine)continue;const[a,b]=t.sp;if(t.pl==null){const n=G.chem?realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0):0;t.chem=Math.min(0.6,Math.round(n*0.2*100)/100);}t.sh=diffShift(a.avg,b.avg);} /* player teams keep published chem (career seasons together) */
   const seen={};
   for(const t of T){if(t.mine)continue;seen[t.name]=(seen[t.name]||0)+1;if(seen[t.name]>1)t.name+=" "+String.fromCharCode(64+seen[t.name]);}
@@ -1163,17 +1167,25 @@ function stratPairBad(a,b){ /* Dual Strategy Licence banned pairs (same team) */
 }
 
 /* ===== INNATE SKILLS (adapted from MyPlayer) =====
-   Rebalanced 18 Dec (Joshua: 0.0x effects were a blip; "at majors" was
-   broken and is removed — owned Big Game skills migrate to outrounds).
-   Every skill now moves at least ~0.2-0.3 cumulative team speaks in a
-   round it fires, rare triggers much more; catches take back a real
-   chunk so no skill is a pure benefit. Pricing: unlock 2 pts per team,
-   adjust 1, reroll 1 (paid rerolls capped 2/team/season, anti-fishing).
-   Start-draft picks are free with 2 rerolls per team. Tournament-level
-   triggers ("at majors", "at prep IVs") are removed entirely.
-   Pre-rebalance skills (no v:2)
-   are scaled up in innNorm so existing owners are not left weak. */
-const INN_PRICE=2,INN_EDIT=1,INN_REROLL=1,INN_MAX_EDITS=3,INN_RR_CAP=2;
+   Rebalanced again 18 Dec (Joshua: tradeoffs still way too weak).
+   v3: effects materially stronger (common triggers +0.28 speaks each,
+   rare triggers up to +0.95), catches proportionally smaller and on
+   rarer/opposite conditions, so a skill is clearly worth unlocking
+   while still costing something when the catch bites. Existing owned
+   skills scale in innNorm (v2: effect x1.55, catch x0.55).
+   Bot teams get innate skills too: from season 1 when the innate
+   draft is on (player teams start with them), otherwise from season 2
+   of a career with Shop + innate-in-shop on (when player teams can
+   first unlock them in the shop). Classic without the draft: no bot
+   skills, matching player teams. Bot assignment is a hash of the two
+   speaker names — no RNG consumed, so online clients cannot diverge,
+   and the same pairing keeps its skill across seasons/tournaments.
+   Pricing: unlock 1 pt per team (bots get theirs free, so unlocking
+   is parity, priced to pay back), adjust 1, reroll 1 (paid rerolls
+   capped 2/team/season, anti-fishing). Start-draft picks are free
+   with 2 rerolls per team. Tournament-level triggers ("at majors",
+   "at prep IVs") are removed entirely. */
+const INN_PRICE=1,INN_EDIT=1,INN_REROLL=1,INN_MAX_EDITS=3,INN_RR_CAP=2;
 const IN_TRIG={closing:["On closing bench",.5,"⤓"],opening:["On opening bench",.5,"⤒"],
  gov:["On government",.5,"🏛"],opp:["On opposition",.5,"⚔"],
  outround:["In outrounds",.18,"🏆"],after4:["The round after a 4th",.15,"↩"],
@@ -1186,8 +1198,8 @@ const IN_TRIG={closing:["On closing bench",.5,"⤓"],opening:["On opening bench"
 const IN_HINT={after1:"more often for strong teams",after4:"more often for weaker teams",
  stable:"more often when your teams are a similar strength",outround:"only if you break",mid:"less often for very strong or very weak teams"};
 const IN_EFF={both:m=>`+${m} speaks each`,first:m=>`+${m} speaks for speaker 1`,
- second:m=>`+${m} speaks for speaker 2`,steady:()=>`Steadier speaks (smaller swings)`,
- wild:()=>`Bigger swings in speaks`,floor:()=>`Nobody drops more than 0.35 below their average`,
+ second:m=>`+${m} speaks for speaker 2`,steady:m=>`+${m} speaks each, steadier (smaller swings)`,
+ wild:m=>`+${m} speaks each, bigger swings`,floor:()=>`Nobody drops more than 0.25 below their average`,
  carry:m=>`+${m} speaks each next round`};
 /* Catches are all round-level so they actually fire (18 Dec vet: tournament-level
    catches like "at prep IVs" never fired in a single tournament and cost almost
@@ -1203,21 +1215,22 @@ const IN_NAMES={closing:"Closer",opening:"Opener",gov:"Government Whip",opp:"Opp
  outround:"Big Stage",after4:"Bounce Back",after1:"Momentum",stable:"Stablemate",
  gap:"Odd Couple",r1:"Fast Starter",
  mid:"Grinder",late:"Strong Finisher"};
-/* [trigger, effect, mag, catch, catch mag] — firing moves >=0.28 cumulative
-   team speaks (common triggers) up to 1.1 (round 1); rare triggers pay
-   more per fire. Catches are sized so expected net stays positive but
-   the tradeoff is felt: roughly a third to a half taken back. */
+/* [trigger, effect, mag, catch, catch mag] — v3: firing moves >=0.4
+   cumulative team speaks (common triggers 0.56) up to 1.9 (round 1);
+   rare triggers pay more per fire. Catches take back only a small
+   share in expectation (smaller mag, often rarer condition), so the
+   net is materially positive while the tradeoff is still felt. */
 const IN_TEMPLATES=[
- ["closing","both",.18,"opening",.1],["opening","both",.18,"closing",.1],
- ["gov","both",.18,"opp",.1],["opp","both",.18,"gov",.1],
- ["outround","both",.26,"late",.14],["after4","both",.36,"after1",.06],
- ["after1","both",.26,"outround",.08],["stable","both",.34,"nostable",.03],
- ["gap","second",.32,"outround",.12],
- ["r1","both",.65,"late",.05],
- ["closing","steady",0,"opening",.04],["opening","wild",0,"closing",.05],
- ["outround","floor",0,"r1",.12],["after4","floor",0,"after1",.1],
- ["stable","first",.5,"nostable",.02],["gap","both",.12,"late",.12],
- ["mid","both",.18,"opening",.1],["late","both",.24,"r1",.1]];
+ ["closing","both",.28,"opening",.05],["opening","both",.28,"closing",.05],
+ ["gov","both",.28,"opp",.05],["opp","both",.28,"gov",.05],
+ ["outround","both",.34,"late",.06],["after4","both",.7,"after1",.03],
+ ["after1","both",.42,"outround",.04],["stable","both",.8,"nostable",.015],
+ ["gap","second",.38,"outround",.05],
+ ["r1","both",1.2,"late",.02],
+ ["closing","steady",.12,"opening",.02],["opening","wild",.12,"closing",.025],
+ ["outround","floor",0,"r1",.05],["after4","floor",0,"after1",.04],
+ ["stable","first",1.1,"nostable",.01],["gap","both",.14,"late",.05],
+ ["mid","both",.28,"opening",.05],["late","both",.38,"r1",.04]];
 const innHash=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const innR2=v=>Math.round(v*100)/100;
 function innNorm(x){
@@ -1225,15 +1238,17 @@ function innNorm(x){
  /* "at majors"/"at prep IVs" removed 18 Dec: owned skills migrate to
     outrounds (Big Game) / mid-table rounds (Circuit Grinder) */
  const trig=[...new Set(x.trig.map(t=>t==="major"?"outround":t==="prep"?"mid":t).filter(t=>IN_TRIG[t]))].slice(0,2);
- const old=x.v!==2; /* pre-rebalance skill: scale up to the new magnitudes */
- const eff=x.eff.filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:innR2(Math.min(.75,Math.max(0,(Number(e.mag)||0)*(old?1.4:1))))}));
+ /* scale owned skills to v3 magnitudes: v2 effect x1.55 / catch x0.55;
+    pre-v2 skills were x1.4/x1.25 to reach v2, so x2.17/x0.69 overall */
+ const eMul=x.v===3?1:x.v===2?1.55:2.17,cMul=x.v===3?1:x.v===2?.55:.69;
+ const eff=x.eff.filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:innR2(Math.min(1.3,Math.max(0,(Number(e.mag)||0)*eMul)))}));
  if(!trig.length||!eff.length)return null;
- const rid=x.restr&&(IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(IN_RESTR_OLD[x.restr.id]?.08:0,(Number(x.restr.mag)||0)*(old?1.25:1)):0;
+ const rid=x.restr&&(IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(IN_RESTR_OLD[x.restr.id]?.04:0,(Number(x.restr.mag)||0)*cMul):0;
  const restr=rid&&IN_RESTR[rid]?{id:rid,mag:innR2(Math.min(.3,rmag))}:null;
  const nm=String(x.name||"").slice(0,32);
- return {name:["Big Game","Circuit Grinder"].includes(nm)?"":nm,trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack"].includes(x.src)?x.src:null,v:2};
+ return {name:["Big Game","Circuit Grinder"].includes(nm)?"":nm,trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack","bot"].includes(x.src)?x.src:null,v:3};
 }
-const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0,v:2});
+const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0,v:3});
 function innOffers(seedKey){
  const pool=IN_TEMPLATES
   .map((t,i)=>[innHash(seedKey+"|"+i),t]).sort((a,b)=>a[0]-b[0]);
@@ -1241,7 +1256,39 @@ function innOffers(seedKey){
  for(const[,t]of pool){if(used.has(t[0]))continue;used.add(t[0]);out.push(innFromTemplate(t));if(out.length===3)break;}
  return out;
 }
-function innEnabled(s){if(!s)return false;if(typeof G==="undefined")return true;if(s.src==="start")return !!G.innateStart;if(s.src==="pack")return !!G.shopInnate;return !!(G.innateStart||G.shopInnate);}
+function innEnabled(s){if(!s)return false;if(typeof G==="undefined")return true;if(s.src==="start")return !!G.innateStart;if(s.src==="pack")return !!G.shopInnate;if(s.src==="bot")return innBotActive();return !!(G.innateStart||G.shopInnate);}
+/* Bot innate timing: season 1 if player teams start with the draft;
+   otherwise season 2+ of a career where player teams can unlock in
+   the shop (Shop + innate-in-shop on). Classic without draft: none. */
+function innBotActive(){
+ if(typeof G==="undefined")return false;
+ if(G.innateStart)return true;
+ if(!(typeof CAREER==="function"&&CAREER())||!G.shop||!G.shopInnate)return false;
+ let si=0;try{si=(typeof ON!=="undefined"&&ON.g&&ON.g.season)?ON.g.season-1:TS().career.si;}catch(e){}
+ return si>=1;
+}
+/* Deterministic bot skill from the pairing (hash of speaker names):
+   no RNG consumed (online-safe), same pairing = same skill every
+   season/tournament. Stablemate templates excluded (bots have no
+   stablemates, nostable catch would always bite); gap templates only
+   when the speakers really are 1.2+ apart, else they would be dead.
+   Same template pool as player teams at every bot difficulty —
+   difficulty already shifts bot speaks, no double-counting. */
+function innBotSkill(t){
+ if(!t||!Array.isArray(t.sp)||t.sp.length<2)return null;
+ const gap=Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))>=1.2;
+ const pool=IN_TEMPLATES.filter(x=>x[0]!=="stable"&&x[3]!=="nostable"&&(gap||x[0]!=="gap"));
+ const key=t.sp.map(p=>String(p.name||"").toLowerCase()).sort().join("&");
+ const h=innHash("bot|"+key),mix=Math.imul(h^(h>>>16),2654435761)>>>0; /* FNV low bits are parity-skewed; mix before modulo */
+ const s=innFromTemplate(pool[mix%pool.length]);s.src="bot";return s;
+}
+/* Give every bot team in a built field its innate skill (player teams
+   keep their own). Idempotent: existing bot skills are kept. */
+function innBotField(T){
+ if(!innBotActive())return T;
+ for(const t of T){if(t.mine||t.pl!=null)continue;if(!innNorm(t.innate))t.innate=innBotSkill(t);}
+ return T;
+}
 const innName=s=>s&&(s.name||IN_NAMES[s.trig[0]])||"Innate skill";
 const innIco=s=>s&&IN_TRIG[s.trig[0]]?IN_TRIG[s.trig[0]][2]:"✦";
 const innWhen=s=>s.trig.map(t=>IN_TRIG[t][0]).map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w).join(" or ");
@@ -1280,17 +1327,17 @@ function innEditOffers(s,seedKey){
  if(s.trig.length<2&&trigPool.length){const t=trigPool[innHash(seedKey+"at")%trigPool.length];
   add("addTrig",`Trigger added: also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t),
    `<span class="bchange">When: ${esc(innWhen(s))} <span class="carrow">→</span> also ${esc(IN_TRIG[t][0].toLowerCase())}</span>`);}
- if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=e==="both"?.1:.2,num=["both","first","second"].includes(e);
+ if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=e==="both"?.16:.32,num=["both","first","second"].includes(e);
   add("addEff",`Extra effect added: ${IN_EFF[e](m)}`,n=>n.eff.push({id:e,mag:m}),
    num?diff("Extra effect speaks",0,m,"+"):`<span class="bchange">Extra effect: <span class="cold">none</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
  if(trigPool.length){const t=trigPool[innHash(seedKey+"st")%trigPool.length];
   add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>n.trig=[t,...n.trig.slice(1)],
    `<span class="bchange">When: <span class="cold">${esc(IN_TRIG[s.trig[0]][0])}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_TRIG[t][0])}</span></span>`);}
- if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=e==="both"?.14:.28,old=s.eff[0],num=["both","first","second"].includes(e)&&["both","first","second","carry"].includes(old.id);
+ if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=e==="both"?.22:.44,old=s.eff[0],num=["both","first","second"].includes(e)&&["both","first","second","carry"].includes(old.id);
   add("swapEff",`Main effect changed to: ${IN_EFF[e](m)}`,n=>n.eff=[{id:e,mag:m},...n.eff.slice(1)],
    num?diff("Main effect speaks",old.mag||0,m,"+")
       :`<span class="bchange">Main effect: <span class="cold">${esc(IN_EFF[old.id](old.mag))}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
- if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<(s.eff[0].id==="both"?.45:.7)){const old=s.eff[0].mag,nw=innR2(Math.min(s.eff[0].id==="both"?.45:.7,old+.08));
+ if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<(s.eff[0].id==="both"?.65:.95)){const old=s.eff[0].mag,nw=innR2(Math.min(s.eff[0].id==="both"?.65:.95,old+.12));
   add("strengthen",`Main effect improved by ${f2(nw-old)} speaks`,n=>n.eff[0].mag=nw,
    diff("Main effect speaks",old,nw,"+"));}
  if(s.restr){const old=s.restr.mag;
@@ -1331,8 +1378,8 @@ function innRoomMod(t,pi,seat,T,final,inr,fk){
    if(e.id==="both"){out.sh[0]+=m;out.sh[1]+=m;}
    else if(e.id==="first")out.sh[0]+=m;
    else if(e.id==="second")out.sh[1]+=m;
-   else if(e.id==="steady")out.xv-=0.3;
-   else if(e.id==="wild")out.xv+=0.4;
+   else if(e.id==="steady"){out.sh[0]+=m;out.sh[1]+=m;out.xv-=0.45;}
+   else if(e.id==="wild"){out.sh[0]+=m;out.sh[1]+=m;out.xv+=0.6;}
    else if(e.id==="floor")out.floor=true;
    else if(e.id==="carry")out.carry+=m;}
   out.note=`${innName(s)} fired: ${IN_TRIG[firedTrig][0].toLowerCase()} — ${innEff(s).toLowerCase()}`;}
@@ -1366,7 +1413,7 @@ function innTeamCardsHTML(st,opts){
   return `<div class="bteam">`+
    `<span class="bwho">✦ Team ${L}</span><span class="bnone">No innate skill yet</span>`+
    `<span class="bfoot">${opts.shop?"Pick 1 of 3 skills. It stays with this team for the career.":"Pick 1 of 3, free. "+st.rerolls[j]+" reroll"+(st.rerolls[j]===1?"":"s")+" left."}</span>`+
-   (opts.shop?`<button type="button" data-inn-buy="${j}" ${(opts.canAct&&opts.bank>=INN_PRICE)?"":"disabled"}>Unlock skill · ${INN_PRICE} pts</button>`
+   (opts.shop?`<button type="button" data-inn-buy="${j}" ${(opts.canAct&&opts.bank>=INN_PRICE)?"":"disabled"}>Unlock skill · ${INN_PRICE} pt${INN_PRICE===1?"":"s"}</button>`
              :`<button type="button" data-inn-start="${j}">Pick skill</button>`)+`</div>`;
  }).join("")+`</div>`;
 }
@@ -1405,7 +1452,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
     if(has(pi,"rest")){shift+=-0.5;t.carry=0.3;}
     if(has(pi,"allin")){if(final){shift+=0.4;xv+=0.8;}else{shift+=0.3;t.carry=-0.5;}}
     xv+=(SG[pairs[pi][0]]||0)+(SG[pairs[pi][1]]||0);
-    const inn=innRoomMod(t,pi,seat,T,final,inr,fk);t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.35)*10)/10);});return sc;});
+    const inn=innRoomMod(t,pi,seat,T,final,inr,fk);t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});return sc;});
   const sepCap=()=>{pairs.forEach((p,pi)=>{if(!p.includes("seppuku"))return;const opp=s.filter((_,pj)=>pj!==pi&&!pairs[pj].includes("seppuku")).flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
   const pc=seat.map(()=>Math.random()),ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||pc[b]-pc[a]),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
@@ -2247,7 +2294,7 @@ $("ri-b").onclick=respinInst;
 $("names").onclick=e=>{const b=e.target.closest("button[data-i]");if(b&&!b.disabled&&!busy)draft(+b.dataset.i);};
 $("teams").onclick=e=>{const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const s=A();if(s.sw!=null||(CAREER()&&TS().career.arm!=null)){s.sw=null;if(CAREER())TS().career.arm=null;renderTeams();}}});
-$("go").onclick=()=>{if(onGame()){const s=A();if(s.lock&&ON.g.phase==="draft"){s.lock=false;msg(CAREER()?"Unlocked. Cut or swap speakers, then lock in again.":"Unlocked. Swap speakers, then lock in again.");renderAll(false);pubDraft();return;}if(full()&&!s.cur&&!s.lock&&ON.g.phase==="draft"){if(typeof serpOn==="function"&&serpOn()&&!ON.g.sd.done){msg("The serpentine draft is not finished yet.");return;}s.lock=true;s.sw=null;if(CAREER())TS().career.arm=null;msg("Teams locked in. The simulation starts when everyone has locked in.");renderTeams();renderPick();}return;}if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv)return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
+$("go").onclick=()=>{if(innStartOpen()&&innState().teams.some(x=>!x)&&!A().lock){innMsg="";openInnateSelector();return;}if(onGame()){const s=A();if(s.lock&&ON.g.phase==="draft"){s.lock=false;msg(CAREER()?"Unlocked. Cut or swap speakers, then lock in again.":"Unlocked. Swap speakers, then lock in again.");renderAll(false);pubDraft();return;}if(full()&&!s.cur&&!s.lock&&ON.g.phase==="draft"){if(typeof serpOn==="function"&&serpOn()&&!ON.g.sd.done){msg("The serpentine draft is not finished yet.");return;}s.lock=true;s.sw=null;if(CAREER())TS().career.arm=null;msg("Teams locked in. The simulation starts when everyone has locked in.");renderTeams();renderPick();}return;}if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv)return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
 $("next").onclick=()=>{if(onGame()){readyUp(99);return;}advance();};
 $("adv").onchange=e=>{G.adv=e.target.checked;updButtons();};
 $("tour").onchange=e=>{if(busy||A().simOn){e.target.value=G.t;return;}G.t=e.target.value;blob=null;renderAll(true);};
@@ -2436,7 +2483,6 @@ function simTeams(g){
 }
 function applyG(){
   const g=ON.g;if(!g){renderLobby();return;}
-  if(g.settings.innateStart&&g.phase==="draft"&&g.season===1&&g.players.includes(ON.me)&&ON.innAuto!==g.gid&&innState().teams.some(x=>!x)){ON.innAuto=g.gid;setTimeout(()=>{if(ON.g&&ON.g.phase==="draft")openInnateDraft();},350);}
   const keepSimScroll=!!(g.phase==="sim"&&A().sim&&A().sim.online&&!$("sim").hidden&&(ON.lastStage==null||ON.lastStage>=0));
   if(keepSimScroll)simKeepCapture();
   if(ON.pendingShop&&g.gid===ON.pendingShop.gid&&g.season===ON.pendingShop.season)shopRetry();
@@ -2782,7 +2828,7 @@ function innRetry(){ /* concurrent write overwrote my innate picks: re-merge */
  innate[ON.me]=p.st;
  setG({...g,innate});
 }
-function openInnateDraft(){
+function openInnateSelector(){
  if(!innStartOpen())return;
  innUI={mode:"start",team:0,kind:null};renderShop();
  const d=$("shopd");if(d&&!d.open)d.showModal();
@@ -2805,7 +2851,7 @@ function renderShop(){
    pack=innPackHTML(innOffers(innSeedBase()+"|pack|"+L+"|"+st.packSeed[j]),{
     title:`✦ Unlock innate skill — Team ${L}`,
     sub:`Pick 1 of 3. It stays with Team ${L} for the rest of the career.`,
-    pickLabel:`Unlock skill · ${INN_PRICE} pts`,
+    pickLabel:`Unlock skill · ${INN_PRICE} pt${INN_PRICE===1?"":"s"}`,
     rerollLabel:`Reroll · ${INN_REROLL} pt (${INN_RR_CAP-innRRUsed(st,"pack",j)} left this season)`,rerollDis:bank<INN_REROLL||innRRUsed(st,"pack",j)>=INN_RR_CAP});
   }else if(innUI.kind==="edit"&&st.teams[j]){
    pack=innPackHTML(innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j]),{
@@ -2822,7 +2868,7 @@ function renderShop(){
  const active="";
  let main="";
  if(startMode){
-  main=`<h3 class="bh">Innate draft — your three teams</h3>`+pack+
+  main=`<h3 class="bh">Innate skill selector — your three teams</h3>`+pack+
    innTeamCardsHTML(st,{shop:false,bank,canAct:true})+
    (others?`<p style="color:#e3d6f3">${others}</p>`:"")+
    `<p style="color:#e3d6f3">Skills fire in the simulation (badge on team cards and in rooms). In Career they persist across seasons; adjust them in the shop.</p>`;
@@ -2852,8 +2898,8 @@ function renderShop(){
   bank,season:g&&g.settings.career?season+" / 5":"Classic",spent,
   active:[active,others].filter(Boolean).join("<br>"),
   msg:innMsg,main,
-  nextLabel:startMode?"To the draft":"✓ Done",demo:!startMode&&!!ON.demo,
-  note:startMode?"Free picks, 2 rerolls per team. Close any time: the ✦ Innate button reopens this."
+  nextLabel:startMode?"✓ Done":"✓ Done",demo:!startMode&&!!ON.demo,
+  note:startMode?"Free picks, 2 rerolls per team. Close any time: the ✦ Innate skill selector button reopens this."
    :"Draft only. Spending comes off your final legacy."});
 }
 function innClick(e){
@@ -3091,7 +3137,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v78 · 18 Dec";
+const BUILD="v79 · 18 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3137,7 +3183,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can unlock an innate skill per team (pick 1 of 3) and pay to adjust it.")}${cb("innateStart","✦ Innate draft at start","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career (season 1 draft).")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can unlock an innate skill per team (pick 1 of 3) and pay to adjust it. Bot teams get innate skills from season 2.")}${cb("innateStart","✦ Innate skills from the get-go","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career season 1, via the Innate skill selector button. Bot teams get innate skills from season 1 too.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
@@ -3212,7 +3258,6 @@ $("sim").addEventListener("change",e=>{
     if(window.__mSimState&&window.__mSimState.stratVals2)window.__mSimState.stratVals2[el.dataset.strat]="na";}
   pubStrat();});
 $("shopbtn").onclick=()=>openShop();
-$("innbtn").onclick=()=>{innMsg="";openInnateDraft();};
 $("shopx").onclick=()=>{const d=$("shopd");if(d)d.close();};
 $("shopbody").addEventListener("click",e=>{if(innClick(e))return;const b=e.target.closest("[data-buy]");if(b&&!b.disabled)shopBuy(b.dataset.buy,b.dataset.steroid!=null?+b.dataset.steroid:null);});
 $("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);if(e.target.id==="renamein")ON.renameVal=e.target.value.slice(0,24);});
