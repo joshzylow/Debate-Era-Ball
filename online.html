@@ -1163,20 +1163,23 @@ function stratPairBad(a,b){ /* Dual Strategy Licence banned pairs (same team) */
 }
 
 /* ===== INNATE SKILLS (adapted from MyPlayer) =====
-   Pricing (legacy-fair, per 18 Dec balance audit): unlock 2 pts per team,
-   adjust 1, reroll 1 — a typical innate returns ~+0.04-0.12 legacy per
-   team-season, best-in-context ~+0.3-0.5, so all three teams (6) roughly
-   breaks even over a career for good picks. Paid unlock/edit rerolls are
-   capped at 2 per team per season (anti-fishing). Start-draft picks are
-   free with 2 rerolls per team. Major/prep triggers are only offered in
-   Extended seasons — in a single tournament they are dominant/trap. */
+   Rebalanced 18 Dec (Joshua: 0.0x effects were a blip; "at majors" was
+   broken and is removed — owned Big Game skills migrate to outrounds).
+   Every skill now moves at least ~0.2-0.3 cumulative team speaks in a
+   round it fires, rare triggers much more; catches take back a real
+   chunk so no skill is a pure benefit. Pricing: unlock 2 pts per team,
+   adjust 1, reroll 1 (paid rerolls capped 2/team/season, anti-fishing).
+   Start-draft picks are free with 2 rerolls per team. Tournament-level
+   triggers ("at majors", "at prep IVs") are removed entirely.
+   Pre-rebalance skills (no v:2)
+   are scaled up in innNorm so existing owners are not left weak. */
 const INN_PRICE=2,INN_EDIT=1,INN_REROLL=1,INN_MAX_EDITS=3,INN_RR_CAP=2;
 const IN_TRIG={closing:["On closing bench",.5,"⤓"],opening:["On opening bench",.5,"⤒"],
  gov:["On government",.5,"🏛"],opp:["On opposition",.5,"⚔"],
- outround:["In outrounds",.17,"🏆"],after4:["The round after a 4th",.25,"↩"],
- after1:["The round after a 1st",.25,"🔥"],stable:["With another of your teams in the room",.35,"🤝"],
- gap:["If the two speakers are 1.2+ apart",1,"⚖"],major:["At majors",.45,"👑"],
- prep:["At prep IVs",.35,"🎒"],r1:["In round 1",.12,"🚀"],
+ outround:["In outrounds",.18,"🏆"],after4:["The round after a 4th",.15,"↩"],
+ after1:["The round after a 1st",.3,"🔥"],stable:["With another of your teams in the room",.12,"🤝"],
+ gap:["If the two speakers are 1.2+ apart",1,"⚖"],
+ r1:["In round 1",.11,"🚀"],
  mid:["The round after a 2nd or 3rd",.5,"⛏"],
  late:["In the last third of in-rounds",.3,"⏳"]};
 /* how team quality shifts each trigger (shown under the odds) */
@@ -1184,7 +1187,7 @@ const IN_HINT={after1:"more often for strong teams",after4:"more often for weake
  stable:"more often when your teams are a similar strength",outround:"only if you break",mid:"less often for very strong or very weak teams"};
 const IN_EFF={both:m=>`+${m} speaks each`,first:m=>`+${m} speaks for speaker 1`,
  second:m=>`+${m} speaks for speaker 2`,steady:()=>`Steadier speaks (smaller swings)`,
- wild:()=>`Bigger swings in speaks`,floor:()=>`Nobody drops more than 0.5 below their average`,
+ wild:()=>`Bigger swings in speaks`,floor:()=>`Nobody drops more than 0.35 below their average`,
  carry:m=>`+${m} speaks each next round`};
 /* Catches are all round-level so they actually fire (18 Dec vet: tournament-level
    catches like "at prep IVs" never fired in a single tournament and cost almost
@@ -1198,36 +1201,41 @@ const IN_RESTR={opening:[m=>`−${m} each on opening bench`,.5],closing:[m=>`−
 const IN_RESTR_OLD={prep:1,major:1}; /* dead catches from v75/v76 saves → remapped in innNorm */
 const IN_NAMES={closing:"Closer",opening:"Opener",gov:"Government Whip",opp:"Opposition Whip",
  outround:"Big Stage",after4:"Bounce Back",after1:"Momentum",stable:"Stablemate",
- gap:"Odd Couple",major:"Big Game",prep:"Circuit Grinder",r1:"Fast Starter",
+ gap:"Odd Couple",r1:"Fast Starter",
  mid:"Grinder",late:"Strong Finisher"};
-/* [trigger, effect, mag, catch, catch mag] — each "both" skill nets roughly
-   +0.02 to +0.04 speaks per speaker per round; the catch takes back 25-50%. */
+/* [trigger, effect, mag, catch, catch mag] — firing moves >=0.28 cumulative
+   team speaks (common triggers) up to 1.1 (round 1); rare triggers pay
+   more per fire. Catches are sized so expected net stays positive but
+   the tradeoff is felt: roughly a third to a half taken back. */
 const IN_TEMPLATES=[
- ["closing","both",.14,"opening",.08],["opening","both",.14,"closing",.08],
- ["gov","both",.14,"opp",.08],["opp","both",.14,"gov",.08],
- ["outround","both",.2,"late",.06],["after4","both",.18,"after1",.08],
- ["after1","both",.13,"outround",.08],["stable","both",.14,"nostable",.05],
- ["gap","second",.14,"outround",.06],["major","both",.11,"r1",.06],
- ["prep","both",.16,"outround",.06],["r1","both",.45,"late",.06],
+ ["closing","both",.18,"opening",.1],["opening","both",.18,"closing",.1],
+ ["gov","both",.18,"opp",.1],["opp","both",.18,"gov",.1],
+ ["outround","both",.26,"late",.14],["after4","both",.36,"after1",.06],
+ ["after1","both",.26,"outround",.08],["stable","both",.34,"nostable",.03],
+ ["gap","second",.32,"outround",.12],
+ ["r1","both",.65,"late",.05],
  ["closing","steady",0,"opening",.04],["opening","wild",0,"closing",.05],
- ["outround","floor",0,"r1",.06],["after4","floor",0,"after1",.06],
- ["stable","first",.22,"nostable",.04],["gap","both",.07,"late",.06],
- ["mid","both",.12,"opening",.06],["late","both",.14,"r1",.06]];
+ ["outround","floor",0,"r1",.12],["after4","floor",0,"after1",.1],
+ ["stable","first",.5,"nostable",.02],["gap","both",.12,"late",.12],
+ ["mid","both",.18,"opening",.1],["late","both",.24,"r1",.1]];
 const innHash=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const innR2=v=>Math.round(v*100)/100;
 function innNorm(x){
  if(!x||typeof x!=="object"||!Array.isArray(x.trig)||!Array.isArray(x.eff))return null;
- const trig=x.trig.filter(t=>IN_TRIG[t]).slice(0,2);
- const eff=x.eff.filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:Math.min(.4,Math.max(0,Number(e.mag)||0))}));
+ /* "at majors"/"at prep IVs" removed 18 Dec: owned skills migrate to
+    outrounds (Big Game) / mid-table rounds (Circuit Grinder) */
+ const trig=[...new Set(x.trig.map(t=>t==="major"?"outround":t==="prep"?"mid":t).filter(t=>IN_TRIG[t]))].slice(0,2);
+ const old=x.v!==2; /* pre-rebalance skill: scale up to the new magnitudes */
+ const eff=x.eff.filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:innR2(Math.min(.75,Math.max(0,(Number(e.mag)||0)*(old?1.4:1))))}));
  if(!trig.length||!eff.length)return null;
- const rid=x.restr&&(IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(IN_RESTR_OLD[x.restr.id]?.05:0,Number(x.restr.mag)||0):0;
- const restr=rid&&IN_RESTR[rid]?{id:rid,mag:Math.min(.3,rmag)}:null;
- return {name:String(x.name||"").slice(0,32),trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack"].includes(x.src)?x.src:null};
+ const rid=x.restr&&(IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(IN_RESTR_OLD[x.restr.id]?.08:0,(Number(x.restr.mag)||0)*(old?1.25:1)):0;
+ const restr=rid&&IN_RESTR[rid]?{id:rid,mag:innR2(Math.min(.3,rmag))}:null;
+ const nm=String(x.name||"").slice(0,32);
+ return {name:["Big Game","Circuit Grinder"].includes(nm)?"":nm,trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack"].includes(x.src)?x.src:null,v:2};
 }
-const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0});
-const innExtOn=()=>typeof G!=="undefined"&&!!G.ext;
+const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0,v:2});
 function innOffers(seedKey){
- const pool=IN_TEMPLATES.filter(t=>innExtOn()||(t[0]!=="major"&&t[0]!=="prep"))
+ const pool=IN_TEMPLATES
   .map((t,i)=>[innHash(seedKey+"|"+i),t]).sort((a,b)=>a[0]-b[0]);
  const out=[],used=new Set();
  for(const[,t]of pool){if(used.has(t[0]))continue;used.add(t[0]);out.push(innFromTemplate(t));if(out.length===3)break;}
@@ -1267,26 +1275,26 @@ function innEditOffers(s,seedKey){
  /* numeric change shown inline: old number red -> new number green */
  const diff=(what,oldV,newV,sign)=>`<span class="bchange">${what}: <span class="cold">${sign}${f2(oldV)}</span> <span class="carrow">→</span> <span class="cnew">${sign}${f2(newV)}</span></span>`;
  const add=(kind,label,mut,change)=>{const n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n,change:change||""});};
- const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&!(s.restr&&s.restr.id===t)&&(innExtOn()||(t!=="major"&&t!=="prep")));
+ const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&!(s.restr&&s.restr.id===t));
  const effPool=["both","first","second","steady","floor"].filter(e=>!s.eff.some(x=>x.id===e));
  if(s.trig.length<2&&trigPool.length){const t=trigPool[innHash(seedKey+"at")%trigPool.length];
   add("addTrig",`Trigger added: also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t),
    `<span class="bchange">When: ${esc(innWhen(s))} <span class="carrow">→</span> also ${esc(IN_TRIG[t][0].toLowerCase())}</span>`);}
- if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=e==="both"?.06:.1,num=["both","first","second"].includes(e);
+ if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=e==="both"?.1:.2,num=["both","first","second"].includes(e);
   add("addEff",`Extra effect added: ${IN_EFF[e](m)}`,n=>n.eff.push({id:e,mag:m}),
    num?diff("Extra effect speaks",0,m,"+"):`<span class="bchange">Extra effect: <span class="cold">none</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
  if(trigPool.length){const t=trigPool[innHash(seedKey+"st")%trigPool.length];
   add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>n.trig=[t,...n.trig.slice(1)],
    `<span class="bchange">When: <span class="cold">${esc(IN_TRIG[s.trig[0]][0])}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_TRIG[t][0])}</span></span>`);}
- if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=e==="both"?.09:.14,old=s.eff[0],num=["both","first","second"].includes(e)&&["both","first","second","carry"].includes(old.id);
+ if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=e==="both"?.14:.28,old=s.eff[0],num=["both","first","second"].includes(e)&&["both","first","second","carry"].includes(old.id);
   add("swapEff",`Main effect changed to: ${IN_EFF[e](m)}`,n=>n.eff=[{id:e,mag:m},...n.eff.slice(1)],
    num?diff("Main effect speaks",old.mag||0,m,"+")
       :`<span class="bchange">Main effect: <span class="cold">${esc(IN_EFF[old.id](old.mag))}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
- if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<.3){const old=s.eff[0].mag,nw=innR2(Math.min(.3,old+.04));
+ if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<(s.eff[0].id==="both"?.45:.7)){const old=s.eff[0].mag,nw=innR2(Math.min(s.eff[0].id==="both"?.45:.7,old+.08));
   add("strengthen",`Main effect improved by ${f2(nw-old)} speaks`,n=>n.eff[0].mag=nw,
    diff("Main effect speaks",old,nw,"+"));}
  if(s.restr){const old=s.restr.mag;
-  if(old>.04){const nw=innR2(old/2);
+  if(old>.05){const nw=innR2(old/2);
    add("soften",`Catch halved: penalty reduced by ${f2(old-nw)} speaks`,n=>n.restr.mag=nw,
     diff("Catch penalty speaks",old,nw,"−"));}
   else add("soften","Catch removed entirely",n=>n.restr=null,
@@ -1302,8 +1310,8 @@ function innRoomMod(t,pi,seat,T,final,inr,fk){
  const s=t&&innNorm(t.innate);if(!s||!innEnabled(s))return out;
  const own=seat.map(id=>ownKey(T[id]));
  const R=((typeof FMT!=="undefined"&&FMT[fk])||{R:9}).R,ri=t.innRounds||0;
- const ctx={elim:!inr,major:["WUDC","EUDC","ABP"].includes(fk),
-  prep:["SG","OXF","PRI","CAM"].includes(fk),prevRank:t.prevRank||null,
+ const ctx={elim:!inr,
+  prevRank:t.prevRank||null,
   stable:!!own[pi]&&own.some((o,pj)=>pj!==pi&&o===own[pi]),
   gap:Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))>=1.2,
   r1:ri===0,late:!!inr&&ri>=R-Math.ceil(R/3)};
@@ -1313,8 +1321,8 @@ function innRoomMod(t,pi,seat,T,final,inr,fk){
   case "gov":return pi%2===0;case "opp":return pi%2===1;
   case "outround":return ctx.elim;case "after4":return ctx.prevRank===4;
   case "after1":return ctx.prevRank===1;case "stable":return ctx.stable;
-  case "gap":return ctx.gap;case "major":return ctx.major;
-  case "prep":return ctx.prep;case "r1":return ctx.r1;
+  case "gap":return ctx.gap;
+  case "r1":return ctx.r1;
   case "late":return ctx.late;case "mid":return ctx.prevRank===2||ctx.prevRank===3;case "nostable":return !ctx.stable;
   default:return false;}};
  const firedTrig=s.trig.find(cond);
@@ -1323,8 +1331,8 @@ function innRoomMod(t,pi,seat,T,final,inr,fk){
    if(e.id==="both"){out.sh[0]+=m;out.sh[1]+=m;}
    else if(e.id==="first")out.sh[0]+=m;
    else if(e.id==="second")out.sh[1]+=m;
-   else if(e.id==="steady")out.xv-=0.18;
-   else if(e.id==="wild")out.xv+=0.28;
+   else if(e.id==="steady")out.xv-=0.3;
+   else if(e.id==="wild")out.xv+=0.4;
    else if(e.id==="floor")out.floor=true;
    else if(e.id==="carry")out.carry+=m;}
   out.note=`${innName(s)} fired: ${IN_TRIG[firedTrig][0].toLowerCase()} — ${innEff(s).toLowerCase()}`;}
@@ -1397,7 +1405,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
     if(has(pi,"rest")){shift+=-0.5;t.carry=0.3;}
     if(has(pi,"allin")){if(final){shift+=0.4;xv+=0.8;}else{shift+=0.3;t.carry=-0.5;}}
     xv+=(SG[pairs[pi][0]]||0)+(SG[pairs[pi][1]]||0);
-    const inn=innRoomMod(t,pi,seat,T,final,inr,fk);t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.5)*10)/10);});return sc;});
+    const inn=innRoomMod(t,pi,seat,T,final,inr,fk);t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.35)*10)/10);});return sc;});
   const sepCap=()=>{pairs.forEach((p,pi)=>{if(!p.includes("seppuku"))return;const opp=s.filter((_,pj)=>pj!==pi&&!pairs[pj].includes("seppuku")).flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
   const pc=seat.map(()=>Math.random()),ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||pc[b]-pc[a]),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
@@ -3083,7 +3091,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v76 · 18 Dec";
+const BUILD="v77 · 18 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
