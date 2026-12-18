@@ -101,7 +101,9 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .pick p{margin:2px 0 12px;color:var(--soft);font-size:14px}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
 .names button{background:var(--card);color:var(--pri);border-color:var(--line);text-align:left;padding:8px 12px;line-height:1.25}
-.names button:hover:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
+.names button:hover:not(:disabled),.names button:focus:not(:disabled),.names button:focus-visible:not(:disabled),.names button:active:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
+.names button:hover:not(:disabled) .bsc,.names button:focus:not(:disabled) .bsc,.names button:focus-visible:not(:disabled) .bsc,.names button:active:not(:disabled) .bsc{color:#fff}
+.names button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}.names button .bsc{flex:none}
 /* roster */
 .roster{padding:16px}
 .roster h2{font-size:22px;margin-bottom:2px}
@@ -468,6 +470,9 @@ dialog#shopd .sdh{display:none}
  .bteam .bfoot{display:none}
  .binn-lines{font-size:11.5px}.binn-lines>span{grid-template-columns:42px 1fr}
 }
+
+.tabw.stand{position:relative;scrollbar-width:thin}
+@media(max-width:700px){.tabw.stand table{font-size:13px}.tabw.stand th,.tabw.stand td{padding:6px 4px}.tabw.stand td.tm{max-width:96px}.tabw.stand td.tm .tpl{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabw.stand .rp{display:none}.tabw.stand::after{content:"More ›";position:sticky;right:0;float:right;background:var(--pri);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;margin:4px}}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5f2f9e">
@@ -767,7 +772,7 @@ function renderPick(){
   const list=DATA[s.cur.y].find(i=>i[0]===s.cur.inst)[2];
   const tk=takenP();
   $("pickTitle").textContent=`${s.cur.inst}, ${dy(s.cur.y)}`;
-  {const note=box.querySelector("p");if(note){note.className="";note.textContent=(G.show||scoutOn(s))?(G.show?"Base speaks are shown (Show scores is on).":"🔭 Scouted: base speaks revealed for this list only (only you can see them).")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
+  {const note=box.querySelector("p");if(note){note.className="";note.textContent=(G.show||scoutOn(s))?(G.show?`${G.era?"Era-adjusted":"Base"} speaks are shown (Show scores is on).`:`🔭 Scouted: ${G.era?"era-adjusted":"base"} speaks revealed for this list only (only you can see them).`)+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
   const rev=G.show||scoutOn(s);
   const order=list.map((p,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
   $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button>`;}).join("");
@@ -1115,6 +1120,7 @@ const OUTN=["Partial double-octofinals","Octofinals","Quarterfinals","Semifinals
 const FIN=["World Champions","Grand finalists","Semi-finalists","Quarter-finalists","Octo-finalists","Partial double-octos"];
 function newIid(){const C=CAREER()?TS().career:null;if(!C)return 0;C.iid=(C.iid||0)+1;return C.iid;}
 function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].inst?sp[0].inst:`${sp[0].inst} / ${sp[1].inst}`},extra||{});return t;}
+function instSuffix(n){let x='';while(n>0){n--;x=String.fromCharCode(65+(n%26))+x;n=Math.floor(n/26);}return x;}
 function buildField(mine,opt){
   opt=opt||{};const fkB=opt.fk||fkey();
   if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,innate:t.inn||t.innate||null,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],diffApplied:t.diffApplied||0,sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
@@ -1140,18 +1146,18 @@ function buildField(mine,opt){
   while(T.length<NN){const a=draw(),b=draw();if(!a||!b)break;T.push(Object.assign(botTeam([a,b]),{id:T.length,tog:0}));}
   if(T.length<NN){
     const mineSets=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
-    const pool2=POOL.filter(q=>(opt.tours||TL()).includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
+    const pool2=ALLSP.map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)})).filter(q=>!mineSets.some(u=>samePerson(u,tokset(q.name))));window.__poolWidened=true;
     let guard=0;
     while(T.length<NN&&pool2.length>1&&guard++<5000){
       const a=rnd(pool2),b=rnd(pool2);
-      if(samePerson(tokset(a.name),tokset(b.name)))continue;
+      if(samePerson(tokset(a.name),tokset(b.name)))continue;if(used.some(u=>samePerson(u,tokset(a.name)))||used.some(u=>samePerson(u,tokset(b.name)))){if(guard<4000)continue;}used.push(tokset(a.name),tokset(b.name));
       T.push(Object.assign(botTeam([Object.assign({},a,{yrs:1,iid:newIid()}),Object.assign({},b,{yrs:1,iid:newIid()})]),{id:T.length,tog:0}));
     }
   }
   applyBotDiff(T);innBotField(T);
   for(const t of T){if(t.mine)continue;const[a,b]=t.sp;if(t.pl==null){const n=G.chem?realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0):0;t.chem=Math.min(0.6,Math.round(n*0.2*100)/100);}t.sh=diffShift(a.avg,b.avg);} /* player teams keep published chem (career seasons together) */
   const seen={};
-  for(const t of T){if(t.mine)continue;seen[t.name]=(seen[t.name]||0)+1;if(seen[t.name]>1)t.name+=" "+String.fromCharCode(64+seen[t.name]);}
+  for(const t of T){if(t.mine)continue;seen[t.name]=(seen[t.name]||0)+1;if(seen[t.name]>1)t.name+=" "+instSuffix(seen[t.name]);}
   T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});
   return T;
 }
@@ -2211,7 +2217,7 @@ function renderSim(){
     h=`<div class="tabw"><table><thead><tr><th>Room</th>${POS.map(p=>`<th>${p}</th>`).join("")}${rooms.some(rm=>rm.judges)?"<th>⚖ Judges</th>":""}</tr></thead><tbody>${rooms.map((rm,ri)=>`<tr class="${rm.t.some(id=>hasMine?T[id].mine:T[id].pl!=null)?"me":""}"><td>${rname(rooms,ri)}</td>${rm.t.map((id,pi)=>`<td>${arr(rm.r[pi])} <span class="tm tpl ${rm.r[pi]===0?"w":""}" data-tid="${id}">${esc(T[id].name)}</span> <span class="rp">${rm.tot[pi].toFixed(1)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}</td>`).join("")}${rm.judges?`<td><span class="jchip" title="Chair: ${esc(rm.judges.panel[0].name)}">⚖</span></td>`:""}</tr>`).join("")}</tbody></table></div>`;
   }else if(sim.tab==="teams"){
     const SS=standings(sim,r);
-    h=`<div class="tabw"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record.</p>${r===R-1?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under ${Fm.brk}${Fm.brk===1?"st":Fm.brk===2?"nd":Fm.brk===3?"rd":"th"} marks the break.</p>`:""}`;
+    h=`<div class="tabw stand"><table><thead><tr><th>#</th><th>Team</th><th>Pts</th><th>Spk</th>${SS[0].res.map((_,i)=>`<th>R${i+1}</th>`).join("")}</tr></thead><tbody>${SS.map((a,i)=>`<tr class="${T[a.id].mine?"me":""} ${r===R-1&&i===Fm.brk-1?"bl":""}"><td class="n">${i+1}</td><td class="tm"><span class="tpl" data-tid="${a.id}">${esc(T[a.id].name)}</span></td><td class="n w">${a.pts}</td><td class="n">${a.spk.toFixed(1)}</td>${a.res.map(([k,p])=>`<td>${arr(k)} <span class="rp">${POS[p]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p style="color:var(--soft);font-size:13px;margin:8px 0 0">Tap a team for its speakers and record.</p>${r===R-1?`<p style="color:var(--soft);font-size:13px;padding:0 8px">The green line under ${Fm.brk}${Fm.brk===1?"st":Fm.brk===2?"nd":Fm.brk===3?"rd":"th"} marks the break.</p>`:""}`;
   }else{
     const L=spkStand(sim,r);
     h=`<div class="tabw"><table><thead><tr><th>#</th><th>Speaker</th><th>Team</th><th>Total</th><th>Avg</th></tr></thead><tbody>${L.map((x,i)=>`<tr class="${x.t.mine?"me":""}"><td class="n">${i+1}</td><td>${esc(x.p.name)} <span class="rp">${esc(dy(x.p.y))}</span></td><td><span class="tpl" data-tid="${x.t.id}">${esc(x.t.name)}</span></td><td class="n w">${x.tot.toFixed(1)}</td><td class="n">${(x.tot/(r+1)).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -2577,20 +2583,20 @@ async function enter(code){
       ON.log=ON.log.slice(0,8);
     }
     ON.peers=ch.peers;const me=ch.peers.find(p=>p.isMe&&p.sameTab);if(me)ON.me=me.peer;sync();},e=>{ON.err="The room connection ended.";renderLobby();});
-  try{localStorage.setItem("erb-nick",ON.nick);}catch(e){}
+  try{localStorage.setItem("erb-nick",ON.nick);localStorage.setItem("erb-room",JSON.stringify({code,nick:ON.nick,seat:sessionStorage.getItem("erb-peer"),ts:Date.now()}));}catch(e){}
   pres({nick:ON.nick,build:BUILD});
   return true;
 }
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
 async function goJoin(code){code=String(code||"").trim().toUpperCase();if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}if(!/^[A-Z0-9]{4,8}$/.test(code)){ON.err="Enter the room code your host gave you.";return renderLobby();}await enter(code);renderLobby();}
-function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",renaming:null,renameVal:"",dlSeen:null,cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
+function leaveRoom(){try{localStorage.removeItem("erb-room");}catch(e){}const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",renaming:null,renameVal:"",dlSeen:null,cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
 function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number")&&(!x.names||(typeof x.names==="object"&&!Array.isArray(x.names)))&&(!x.shop||(typeof x.shop==="object"&&!Array.isArray(x.shop)));}
 function sync(){
   if(ON.pendingHost&&ON.me){ON.pendingHost=false;setG({gid:null,phase:"lobby",players:[ON.me],settings:{...SDEF(),fast:!!G.fast},season:0,seed:0,stage:0,dl:0,teams:null});return;}
   let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(validG(x)&&(!best||x.ver>best.ver||(x.ver===best.ver&&String(x.host)>String(best.host))))best=x;}
   if(best&&(!ON.g||best.ver>ON.g.ver||(best.ver===ON.g.ver&&String(best.host)>String(ON.g.host))))ON.g=best;
   if(ON.g&&ON.me){const mine=(PMAP()[ON.me]||{}).g;if(!mine||mine.ver<ON.g.ver)pres({g:ON.g});}
-  if(ON.g&&actingHost())hostTick();
+  if(ON.g)normSD(ON.g);if(ON.g&&actingHost())hostTick();
   applyG();
   updSimOnline();onlineResults();
 }
@@ -2605,11 +2611,15 @@ function hostTick(){
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
   if(g.phase==="draft"){
+    const disc={...(g.disc||{})};let discChanged=false;for(const pp of g.players){if(pr.has(pp)){if(disc[pp]){delete disc[pp];discChanged=true;}}else if(!disc[pp]){disc[pp]=Date.now();discChanged=true;}}
+    const snap={...(g.draftSnap||{})};let snapChanged=false;for(const pp of act){const d=P[pp].d;if(d&&d.gid===g.gid&&d.s===g.season&&JSON.stringify(snap[pp])!==JSON.stringify(d)){snap[pp]=d;snapChanged=true;}}
+    if(discChanged||snapChanged){setG({...g,disc,draftSnap:snap});return;}
     if(serpHold())return;
     if(serpHostTick(g,P))return;
-    const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean);});
+    const draftOf=pp=>{const d=(P[pp]&&P[pp].d)||snap[pp];if(d&&d.gid===g.gid&&d.s===g.season&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean))return d;if(g.sd&&g.sd.done){const sl=Array(6).fill(null);for(const p of [...(g.sd.retained||[]),...(g.sd.picks||[])].filter(x=>x.p===pp))sl[p.slot]=[p.name,p.y,p.inst,p.avg,p.ret?1:0,p.yrs||1];if(sl.every(Boolean))return {gid:g.gid,s:g.season,done:true,sl,ch:(d&&d.ch)||[0,0,0]};}return null;};
+    const ok=g.players.every(pp=>{const d=draftOf(pp);return d&&d.done;});
     if(ok){
-      const teams=act.map(pp=>({p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}));
+      const teams=g.players.map(pp=>{const d=draftOf(pp);return {p:pp,n:nickOf(pp),sl:d.sl,ch:d.ch||[0,0,0]};});
       setG({...g,phase:"sim",seed:(()=>{let h=0;const str=String(g.gid)+":"+g.season;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h>>>0;})(),stage:0,dl:0,teams,sg:{},sg2:{}});
     }
     return;
@@ -2702,7 +2712,7 @@ function applyG(){
     if(player)finishSim(false);
   }
   if(g.phase==="end"&&player&&CAREER()&&TS().career.phase==="season"&&g.season>=5)advance();
-  serpReconcile();renderSerp();
+  normSD(g);restoreDraftSnap();serpReconcile();renderSerp();
   if(g.phase==="draft"&&player)applyCryoIfNeeded();
   renderLobby();
   {const d=$("shopd");if(d&&d.open)renderShop();}
@@ -2773,7 +2783,7 @@ const SHOP_ITEMS=[
  {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"+8 legacy if none of your teams break (WUDC in Extended)."},
  {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"One random speaker who retired last season comes back. Seasons 2–5."},
  {k:"steroids",icon:"💉",name:"Steroids",price:6,desc:"Moves a speaker on to their next year now. Not for anyone retiring. Max 2 a season."},
- {k:"trials",icon:"🧪",name:"Trials",price:3,desc:"Shows your six speakers' base speaks for this season."}];
+ {k:"trials",icon:"🧪",name:"Trials",price:3,desc:"Shows your six speakers' speaks for this season (era-adjusted when that setting is on, otherwise base speaks)."}];
 const shopPrice=k=>(SHOP_ITEMS.find(x=>x.k===k)||{}).price||0;
 function shopOn(){return !!(ON.g&&ON.g.settings&&ON.g.settings.shop&&ON.g.settings.career);} /* career only */
 function shopEntry(pid){const e=ON.g&&ON.g.shop?ON.g.shop[pid]:null;return e&&typeof e==="object"?e:{spent:0,buy:{},adj:{}};}
@@ -3269,7 +3279,7 @@ function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
   if(!g||g.phase==="lobby")return pp===g?.host?"✓ Hosting":"✓ Joined";
   if(!present().has(pp))return "Left";
-  if(g.phase==="draft"&&g.settings.serp&&g.sd){if(g.sd.stage==="cuts"){const ct=(PMAP()[pp]||{}).ct;return ct&&ct.done?"✓ Cuts done":"✂ Cutting…";}const cur=serpTurn();const n=g.sd.picks.filter(p=>p.p===pp).length+(g.sd.retained||[]).filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=6)return "✓ Drafted";return `${n}/6 drafted`;}
+  if(g.phase==="draft"&&g.settings.serp&&g.sd){if(g.sd.stage==="cuts"){const ct=(PMAP()[pp]||{}).ct;return ct&&ct.done?"✓ Cuts done":"✂ Cutting…";}const cur=serpTurn();const n=(g.sd.picks||[]).filter(p=>p.p===pp).length+(g.sd.retained||[]).filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=6)return "✓ Drafted";return `${n}/6 drafted`;}
   if(g.phase==="draft"){const d=P.d;if(d&&d.gid===g.gid&&d.s===g.season){if(d.done)return "✓ Locked in";return `${(d.sl||[]).filter(Boolean).length}/6 drafted`;}return "Drafting";}
   const r=P.r,st=r&&r.gid===g.gid&&r.s===g.season?Number(r.st):-1;
   if(g.phase==="sim")return st>=g.stage?"✓ Ready":"Viewing";
@@ -3302,9 +3312,9 @@ function roomHTML(){
   const oth=others.map(p=>{const n=p.presence&&typeof p.presence.nick==="string"&&p.presence.nick.trim()?p.presence.nick.trim().slice(0,24):"Someone (joining…)";return `<div class="pl"><b><span class="dot on"></span>${esc(n)}${p.isMe?" (you)":""}</b><small>${g&&g.phase!=="lobby"?"Watching":players.length>=MAXP?"Room full · watching":"Joining"}</small></div>`;}).join("");
   const n=ON.peers.filter(p=>p.kind==="viewer").length;
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
-  return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
+  return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""} ${g&&g.phase==="lobby"&&actingHost()?`<button class="btn-p" id="start2" ${(buildMismatch().length||!serpCapacity(g).ok)?"disabled":""}>Start the draft</button>`:""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}${g&&g.phase==="draft"&&!g.settings.serp&&typeof recoveryHTML==="function"?recoveryHTML():""}`;
 }
-const BUILD="v82 · 19 Dec";
+const BUILD="v83-review · 19 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3315,11 +3325,11 @@ default:{show:false,era:true,chem:false,strat:false,riv:false,diff:false,var:1,b
 advanced:{show:false,era:true,chem:true,strat:true,riv:true,diff:true,var:1,bridge:true,cap:true,mem:true}};
 function presetOfS(S){for(const n in PRESETS){const P=PRESETS[n];if(Object.keys(P).every(k=>k==="var"?+S[k]===P[k]:!!S[k]===P[k]))return n;}return "custom";}
 function renderLobby(){
-  {const vl=$("verline");if(vl){const myH=simHash(),div=ON.g&&ON.g.phase==="sim"?ON.g.players.filter(pp=>pp!==ON.me&&(()=>{const r=(PMAP()[pp]||{}).r;return r&&r.gid===ON.g.gid&&r.s===ON.g.season&&r.st===ON.g.stage&&r.h&&myH&&r.h!==myH;})()):[];vl.textContent=(div.length?`⚠ Results have diverged from ${div.map(pp=>nickOf(pp)).join(", ")} — likely a version mismatch; everyone refresh to ${BUILD} and restart the room. `:"")+`Game version ${BUILD}${ON.R?` · room ${ON.code} · ${ON.peers.filter(p=>p.kind==="viewer").length} connected`:""}. Everyone needs the same version number to see each other.`;}}
+  {const vl=$("verline");if(vl){const myH=simHash(),div=ON.g&&ON.g.phase==="sim"?ON.g.players.filter(pp=>pp!==ON.me&&(()=>{const r=(PMAP()[pp]||{}).r;return r&&r.gid===ON.g.gid&&r.s===ON.g.season&&r.st===ON.g.stage&&r.h&&myH&&r.h!==myH;})()):[];vl.textContent=(div.length?`⚠ Results have diverged from ${div.map(pp=>nickOf(pp)).join(", ")} — likely a version mismatch; everyone refresh to ${BUILD} and restart the room. `:"")+`Game version ${BUILD}${ON.R?` · room ${ON.code}`:""}. Everyone needs the same version number to see each other.`;}}
   const el=$("lob");if(!el)return;
   const g=ON.g;
   const gw=$("gamewrap");if(gw)gw.hidden=!onGame();
-  window.__mOnlineState={phase:!ON.R?"out":!g?"joining":g.phase,inGame:onGame(),player:!!(g&&g.players.includes(ON.me)),host:!!(g&&actingHost()),serp:(typeof serpOn==="function"&&serpOn())?{stage:serpStage(),myTurn:serpMyTurn()}:null};
+  window.__mOnlineState={code:ON.code,phase:!ON.R?"out":!g?"joining":g.phase,inGame:onGame(),player:!!(g&&g.players.includes(ON.me)),host:!!(g&&actingHost()),serp:(typeof serpOn==="function"&&serpOn())?{stage:serpStage(),myTurn:serpMyTurn()}:null};
   if(ON.room===undefined){setH(el,`<h2>Connecting…</h2><p>Setting up online play.</p>`);return;}
   if(ON.room===null){setH(el,`<h2>Online play isn't available here</h2><p>Online rooms aren't configured on this copy yet. The host needs to add the Firebase config (see FIREBASE_CONFIG in the page source).</p>`);return;}
   const err=ON.err?`<p class="lerr">${esc(ON.err)}</p>`:"";
@@ -3327,7 +3337,7 @@ function renderLobby(){
     const sbN=(SBShow?"1":"0")+":"+SBState+":"+(SB?SB.length+":"+SB.reduce((a,r)=>a+r.pts,0):"")+":"+histLoad().length+":"+(histLoad()[0]?histLoad()[0].gid:"");if(el._state!=="out"||el._err!==err||el._sb!==sbN){el._state="out";el._err=err;el._sb=sbN;const oldNick=$("nick")?$("nick").value:null,oldCode=$("jcode")?$("jcode").value:null;
       setH(el,`<h2>Play with friends</h2><p>One person hosts and shares the room code. Everyone drafts three teams, then all of them play in the same simulated tournament.</p>
 <div class="lrow"><input type="text" id="nick" maxlength="24" placeholder="Your name" aria-label="Your name"></div>
-<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button></div>${err}${sbHistHTML()}`);
+<div class="lrow"><button class="btn-p" id="host">Host a game</button><span style="color:var(--soft)">or</span><input type="text" class="code" id="jcode" maxlength="8" placeholder="Code" aria-label="Room code"><button class="btn-o" id="join">Join</button>${(()=>{try{const r=JSON.parse(localStorage.getItem("erb-room")||"null");return r&&r.code&&Date.now()-r.ts<86400000?`<button class="btn-p" id="resume" data-code="${esc(r.code)}">Resume room ${esc(r.code)}</button>`:"";}catch(e){return "";}})()}</div>${err}${sbHistHTML()}`);
       $("nick").value=oldNick!=null?oldNick:ON.nick;if(oldCode)$("jcode").value=oldCode;}
     return;
   }
@@ -3338,16 +3348,16 @@ function renderLobby(){
   if(g.phase==="lobby"){
     setH(el,`<p>Room code</p><div class="code-big">${esc(ON.code)}</div><p id="lobwho"></p>
 <div id="plistw"></div>
-<div id="setw"></div><div id="lobctl"></div><div id="sbhistw"></div>`);
+<div id="setw"></div><details class="rules"><summary>Rules</summary><p>Everyone drafts three teams (six speakers). Blind picks unless scores are shown. Snake draft if enabled: take turns, 30s per pick, autopick on timeout. Lock in when full; simulation starts when everyone locks. Career is five seasons with retention/cuts. Shop/innate only if enabled. Refresh and use Resume to reclaim your seat; disconnected players are shown and the host can replace, continue short, or return to lobby after the grace period.</p></details><div id="lobctl"></div><div id="sbhistw"></div>`);
     setH($("lobwho"),`${host?"Friends open this page and join with this code.":`You're in ${esc(nickOf(g.host))}'s room.`} Up to ${MAXP} players.`);
     setH($("setw"),`<h2 style="margin-top:14px">Settings</h2>
 <div class="opts">${TOURS.map(t=>`<label><input type="checkbox" data-tour="${t}" ${tl.includes(t)?"checked":""} ${host?"":"disabled"}> ${t}</label>`).join("")}</div>
 <div class="opts"><label><input type="radio" name="mode" value="classic" ${g.settings.career?"":"checked"} ${host?"":"disabled"}> Classic</label><label><input type="radio" name="mode" value="career" ${g.settings.career?"checked":""} ${host?"":"disabled"}> Career (5 seasons)</label></div>
 ${(()=>{const S=Object.assign(SDEF(),g.settings),d=host?"":"disabled",cb=(k,t,x,hide)=>hide?"":`<label class="sopt"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${d}><span><b>${t}</b><small>${x}</small></span></label>`,yo=v=>ALLYRS.map(y=>`<option ${y===v?"selected":""}>${y}</option>`).join("");
 const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
-return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry and team diff on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
+return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn==="advanced"?"Full":pn[0].toUpperCase()+pn.slice(1)}</b><small>${pn==="casual"?"Scores shown, extras off.":pn==="advanced"?"Chemistry, strategy, rivalry and team diff on.":pn==="custom"?"Your own mix of settings.":"Era-adjusted speaks, advanced simulation."}</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n==="advanced"?"Full":n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
-${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
+${cb("show","Show scores","Everyone sees each speaker's score in the pick list (era-adjusted when Era-adjusted speaks is on, otherwise base speaks).")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
 ${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can unlock an innate skill per team (pick 1 of 3) and pay to adjust it. Bot teams get innate skills from season 2.")}${cb("innateStart","✦ Innate skills from the get-go","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career season 1, via the Innate skill selector button. Bot teams get innate skills from season 1 too.")}
@@ -3358,11 +3368,11 @@ ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be 
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
 ${cb("chem","Chemistry bonus","Real partners get +0.2 each per year they debated together, capped at +0.6; in Career, every season kept together adds a year.")}
 ${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak (more lift than drop).")}</div>
-${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced. No effect in online rooms — the bot field is drawn from the shared seed so everyone sees the same results.")}</div>`:""}`;})()}
+${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced. No effect in online rooms — the bot field is drawn from the shared seed so everyone sees the same results.",true)}</div>`:""}`;})()}
 <div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
-    setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
+    setH($("lobctl"),`${(()=>{const c=serpCapacity(g);return c.ok?"":`<p class="lerr">Serpentine draft needs ${c.need} unique eligible speakers (${g.players.length} players × 6) but only ${c.have} match the selected filters. Widen years/tournaments or turn off serpentine.</p>`;})()}${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?"":`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
     setPlist();
     setH($("sbhistw"),sbHistHTML());
     return;
@@ -3384,8 +3394,10 @@ $("lob").addEventListener("click",e=>{
   if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset],{fast:b.dataset.preset==="advanced"});try{localStorage.setItem("erb-fast",S.fast?"1":"0");}catch(x){}setG({...ON.g,settings:S});return;}
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
+  else if(b.id==="resume")goJoin(b.dataset.code);
+  else if(b.dataset.recover)hostRecover(b.dataset.recover,b.dataset.seat);
   else if(b.id==="leave")leaveRoom();
-  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
+  else if((b.id==="start"||b.id==="start2")&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length&&serpCapacity(ON.g).ok){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})},draftSnap:{},disc:{}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,shop:null,retired:null,sg:null,sg2:null,grpLock:null});
   else if(b.id==="sbtoggle"){SBShow=!SBShow;renderLobby();}
   else if(b.id==="histclear")histClear();
@@ -3511,7 +3523,19 @@ function renderSerpSpec(){
   msg(chosen?(st.auto?`${chosen} autopicked for ${nickOf(st.who)}.`:`${nickOf(st.who)} chose ${chosen}.`):`${dy(st.y)} · ${st.inst}: ${nickOf(st.who)} is picking.`);
   updButtons();
 }
-function serpInit(g){const needs={};for(const pp of g.players)needs[pp]=SERP_PICKS;return {stage:"draft",season:g.season||1,order:g.players.slice(),needs,retained:[],pick:0,dl:Date.now()+SERP_MS,picks:[],done:false};}
+
+function eligibleSpeakers(settings){const S=Object.assign(SDEF(),settings||{});const seen=new Set();for(const y of YEARS){if(!S.tours.includes(tourOf(y))||+yrOf(y)<(+S.yf||YMIN)||+yrOf(y)>(+S.yt||YMAX))continue;for(const inst of DATA[y])for(const p of inst[2])seen.add(norm(p[0]));}return seen.size;}
+function serpCapacity(g){const need=(g.players||[]).length*SERP_PICKS,have=eligibleSpeakers(g.settings);return {need,have,ok:!g.settings.serp||have>=need};}
+function normSD(g){if(g&&g.sd){if(!Array.isArray(g.sd.picks))g.sd.picks=[];if(!Array.isArray(g.sd.retained))g.sd.retained=[];if(!Array.isArray(g.sd.order))g.sd.order=(g.players||[]).slice();}return g;}
+const GRACE_MS=(()=>{const q=new URLSearchParams(location.search);return Math.max(1000,+q.get("grace")||30000);})();
+function draftKey(g,seat){return "erb-draft-"+ON.code+":"+(g&&g.gid)+":"+(g&&g.season)+":"+(seat||ON.me);}
+function saveDraftSnap(){try{if(!ON.g||!ON.me||ON.g.phase!=="draft")return;const s=A();localStorage.setItem(draftKey(ON.g),JSON.stringify({room:ON.code,gid:ON.g.gid,season:ON.g.season,seat:ON.me,slots:s.slots,lock:!!s.lock,sel:s.sel,cur:s.cur,usedY:!!s.usedY,usedI:!!s.usedI,scoutUsed:s.scoutUsed||0,reelSpent:s.reelSpent||0,cutsDone:!!ON.cutsDone,ts:Date.now()}));localStorage.setItem("erb-room",JSON.stringify({code:ON.code,nick:ON.nick,seat:ON.me,ts:Date.now()}));}catch(e){}}
+function restoreDraftSnap(){try{if(!ON.g||!ON.me||ON.g.phase!=="draft"||ON._restored===draftKey(ON.g))return;const v=JSON.parse(localStorage.getItem(draftKey(ON.g))||"null");if(!v||v.gid!==ON.g.gid||v.season!==ON.g.season||v.seat!==ON.me)return;ON._restored=draftKey(ON.g);const s=A();if(Array.isArray(v.slots))s.slots=v.slots.slice(0,6).concat(Array(6).fill(null)).slice(0,6);s.lock=!!v.lock;s.sel=v.sel;s.cur=v.cur||null;s.usedY=!!v.usedY;s.usedI=!!v.usedI;s.scoutUsed=v.scoutUsed||0;s.reelSpent=v.reelSpent||0;ON.cutsDone=!!v.cutsDone;}catch(e){}}
+function disconnectedSeats(){if(!ON.g)return[];const pr=present();return ON.g.players.filter(pp=>!pr.has(pp));}
+function recoveryHTML(){const g=ON.g;if(!g||g.phase!=="draft"||!actingHost())return"";const gone=disconnectedSeats();if(!gone.length)return"";const since=(g.disc||{});const ready=gone.filter(pp=>Date.now()-(since[pp]||0)>=GRACE_MS);return `<div class="lerr" role="status">Disconnected: ${gone.map(pp=>esc(nickOf(pp))).join(", ")}.${ready.length?` Grace period over — host recovery: ${ready.map(pp=>`<button class="btn-s" data-recover="replace" data-seat="${esc(pp)}">Replace seat ${esc(nickOf(pp))}</button> <button class="btn-s" data-recover="short" data-seat="${esc(pp)}">Continue short without ${esc(nickOf(pp))}</button>`).join(" ")} <button class="btn-s" data-recover="lobby">Return to lobby</button>`:" Waiting for them to resume…"}</div>`;}
+function remapSeat(oldSeat,newSeat){const g=ON.g;if(!g||oldSeat===newSeat)return;const map=x=>x===oldSeat?newSeat:x;const ng={...g,players:g.players.map(map),host:map(g.host)};for(const k of ["names","grp","shop","innate","draftSnap","disc"])if(ng[k]&&ng[k][oldSeat]){ng[k]={...ng[k],[newSeat]:ng[k][oldSeat]};delete ng[k][oldSeat];}if(ng.sd){ng.sd={...ng.sd,order:(ng.sd.order||[]).map(map),picks:(ng.sd.picks||[]).map(p=>({...p,p:map(p.p)})),retained:(ng.sd.retained||[]).map(p=>({...p,p:map(p.p)}))};if(ng.sd.needs&&ng.sd.needs[oldSeat]!=null){ng.sd.needs={...ng.sd.needs,[newSeat]:ng.sd.needs[oldSeat]};delete ng.sd.needs[oldSeat];}}if(ng.teams)ng.teams=ng.teams.map(e=>({...e,p:map(e.p)}));setG(ng);}
+function hostRecover(action,seat){const g=ON.g;if(!g||!actingHost())return;if(action==="lobby"){setG({...g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,draftSnap:{},disc:{}});return;}if(action==="replace"){const spec=ON.peers.find(p=>p.kind==="viewer"&&!g.players.includes(p.peer));if(spec)remapSeat(seat,spec.peer);else msg("No waiting player to replace that seat yet — ask them to join, then replace.");return;}if(action==="shortcur"){const cur=serpTurn();if(cur)hostRecover("short",cur);return;}if(action==="short"){const players=g.players.filter(pp=>pp!==seat);if(!players.length)return;let ng={...g,players};if(ng.sd){ng.sd={...ng.sd,order:(ng.sd.order||[]).filter(pp=>pp!==seat),picks:(ng.sd.picks||[]).filter(p=>p.p!==seat),retained:(ng.sd.retained||[]).filter(p=>p.p!==seat),dl:Date.now()+SERP_MS,depleted:false};if(ng.sd.needs){ng.sd.needs={...ng.sd.needs};delete ng.sd.needs[seat];}ng.sd.pick=Math.min(ng.sd.pick,serpSeq(ng.sd.order,ng.sd.needs).length);}setG(ng);}}
+function serpInit(g){const needs={};for(const pp of g.players)needs[pp]=SERP_PICKS;return {stage:"draft",season:g.season||1,order:g.players.slice(),needs,retained:[],pick:0,dl:0,picks:[],done:false};}
 function serpCutsInit(g){
   let order=g.players.slice();
   try{boardTotals();}catch(e){}
@@ -3558,7 +3582,7 @@ function serpAutopick(g,pp,ignoreBan){
   return ignoreBan?null:serpAutopick(g,pp,true);
 }
 function serpHostTick(g,P){
-  if(!g.settings.serp)return false;
+  normSD(g);if(!g.settings.serp)return false;
   if(!g.sd){setG({...g,sd:(g.settings.career&&g.season>1)?serpCutsInit(g):serpInit(g)});return true;}
   const sd=g.sd;
   if(sd.stage==="cuts"){
@@ -3589,6 +3613,7 @@ function serpHostTick(g,P){
   const seq=serpSeq(sd.order,sd.needs);
   if(sd.pick>=seq.length){if(!sd.done)setG({...g,sd:{...sd,done:true,dl:0}});return false;}
   const cur=seq[sd.pick];
+  if(!sd.dl){if(present().has(cur)){setG({...g,sd:{...sd,dl:Date.now()+SERP_MS}});return true;}return false;}
   if(sd.hold&&Date.now()<sd.hold)return false;
   const sp=(P[cur]||{}).sp;
   const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).map(p=>p.name)),...(shopOn()?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[])]);
@@ -3601,7 +3626,7 @@ function serpHostTick(g,P){
     return true;
   }
   if(sd.dl&&Date.now()>=sd.dl){
-    const ap=serpAutopick(g,cur);if(!ap)return false;
+    const ap=serpAutopick(g,cur);if(!ap){if(!sd.depleted)setG({...g,sd:{...sd,depleted:true,dl:0}});return true;}
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
     const d=(P[cur]||{}).d;
     let slot=d&&Number.isInteger(d.sel)&&d.sel>=0&&d.sel<6&&!occ.has(d.sel)?d.sel:[0,1,2,3,4,5].find(i=>!occ.has(i));
@@ -3612,7 +3637,7 @@ function serpHostTick(g,P){
   return false;
 }
 function serpReconcile(){
-  if(!serpOn()||!ON.g.players.includes(ON.me))return;
+  if(ON.g)normSD(ON.g);if(!serpOn()||!ON.g.players.includes(ON.me))return;
   if(serpStage()==="cuts"){pubCuts();return;}
   ON.cutsDone=false;
   const s=A(),mine=ON.g.sd.picks.filter(p=>p.p===ON.me),myRet=(ON.g.sd.retained||[]).filter(p=>p.p===ON.me);
@@ -3641,7 +3666,7 @@ function serpReconcile(){
   if(changed){fixSel();renderTeams();renderPick();}
 }
 function renderSerp(){
-  const el=$("serpbar");if(!el)return;
+  if(ON.g)normSD(ON.g);const el=$("serpbar");if(!el)return;
   if(!serpOn()){el.hidden=true;return;}
   el.hidden=false;
   const sd=ON.g.sd;
@@ -3658,13 +3683,13 @@ function renderSerp(){
   const sec=sd.dl?Math.min(30,Math.max(0,Math.ceil((sd.dl-Date.now())/1000))):0;
   const last=sd.last&&sd.last.pick===sd.pick-1?sd.last:null;
   const upcoming=seq.slice(sd.pick,sd.pick+8);
-  const counts={};for(const p of [...(sd.retained||[]),...sd.picks])counts[p.p]=(counts[p.p]||0)+1;
-  el.innerHTML=cur
+  const counts={};for(const p of [...(sd.retained||[]),...(sd.picks||[])])counts[p.p]=(counts[p.p]||0)+1;
+  el.innerHTML=(sd.depleted?`<b>Draft pool depleted.</b> No eligible speakers remain. Host: return to lobby and widen filters, or continue short. ${actingHost()?'<button class="btn-s" data-recover="lobby">Return to lobby</button> <button class="btn-s" data-recover="shortcur">Continue short (drop current picker)</button>':''}`:cur
     ?`<b>Serpentine draft</b> · pick ${sd.pick+1} of ${seq.length} · <span class="stimer ${sec<=5?"low":""}">${cur===ON.me?"Your pick":esc(nickOf(cur))+" picking"} · ${sec}s</span>`
       +`<div class="sq">${upcoming.map((pp,i)=>`<span class="${i===0?"now":""}">${esc(nickOf(pp))}${pp===ON.me?" (you)":""} · ${counts[pp]||0}/6</span>`).join("")}</div>`
       +(last?`<span class="slast">${last.auto?"⏱ Autopicked":"✓ Chosen"}: ${esc(last.name)} → ${esc(nickOf(last.p))} <small>(${esc(last.inst)}, ${esc(dy(last.y))})</small></span>`:"")
       +(sd.picks.length?`<small>Last picks: ${sd.picks.slice(-4).map(p=>`${esc(p.name)} → ${esc(nickOf(p.p))}${p.auto?" (auto)":""}`).join(" · ")}</small>`:"")
-    :`<b>Serpentine draft complete.</b> Swap speakers between your teams if you like (no more cuts), then lock in.`;
+    :`<b>Serpentine draft complete.</b> Swap speakers between your teams if you like (no more cuts), then lock in.`)+recoveryHTML();
 }
 function pubDraft(){
   if(!onGame()||ON.g.phase!=="draft")return;
@@ -3672,19 +3697,21 @@ function pubDraft(){
   const d={gid:ON.g.gid,s:ON.g.season,done:!!s.lock,sel:s.sel,sl:s.slots.map(p=>p?[p.name,p.y,p.inst,Math.round(p.avg*100),p.ret?1:0,p.yrs||1]:null)};
   if(s.slots.every(Boolean))d.ch=teamsOf(s.slots).map(t=>t.chemN||0);
   const old=(PMAP()[ON.me]||{}).d;
-  if(JSON.stringify(old)!==JSON.stringify(d))pres({d});
+  saveDraftSnap();if(JSON.stringify(old)!==JSON.stringify(d))pres({d});
 }
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-recover]");if(b&&!e.target.closest("#lob"))hostRecover(b.dataset.recover,b.dataset.seat);});
+if(new URLSearchParams(location.search).has("test"))window.__eraTest={get ON(){return ON},get G(){return G},eligibleSpeakers,serpCapacity,serpInit,serpSeq,serpTurn,hostTick,hostRecover,remapSeat,setG,buildField,runSim,saveDraftSnap,restoreDraftSnap};
 setInterval(()=>{if(ON.g&&ON.R){if(actingHost())hostTick();renderTimer();renderSerp();if(serpOn()){updButtons();renderSerpSpec();}}},500);
 
 /* ---- Firebase room layer (replaces Claude rooms) ---- */
-const FIREBASE_CONFIG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
+const FIREBASE_CONFIG=(()=>{const emu=new URLSearchParams(location.search).get("emu");if(emu)return {apiKey:"dummy-local-test",authDomain:"localhost",databaseURL:"http://127.0.0.1:"+emu+"?ns=demo-eraball-default-rtdb",projectId:"demo-eraball",storageBucket:"demo-eraball.appspot.com",messagingSenderId:"0",appId:"1:0:web:dummy"};return {apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};})();
 function firebaseRoom(){
+  const emu=new URLSearchParams(location.search).get("emu");if(emu){Object.assign(FIREBASE_CONFIG,{apiKey:"dummy-local-test",authDomain:"localhost",databaseURL:"http://127.0.0.1:"+emu+"?ns=demo-eraball-default-rtdb",projectId:"demo-eraball"});}
   if(FIREBASE_CONFIG.apiKey.startsWith("PASTE"))return null;
   if(!window.firebase)return null;
-  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);{const emu=new URLSearchParams(location.search).get("emu");if(emu&&firebase.database().useEmulator&&!window.__emuOn){window.__emuOn=true;try{firebase.database().useEmulator("127.0.0.1",+emu);}catch(e){}}}
   const db=firebase.database();
-  let peerId=sessionStorage.getItem("erb-peer");
-  if(!peerId){peerId="p"+Math.random().toString(36).slice(2,10);sessionStorage.setItem("erb-peer",peerId);}
+  let peerId=null;try{peerId=localStorage.getItem("erb-seat");}catch(e){}if(!peerId){peerId="seat-"+Math.random().toString(36).slice(2,12);try{localStorage.setItem("erb-seat",peerId);}catch(e){}}try{sessionStorage.setItem("erb-peer",peerId);}catch(e){}
   return {join(code){
     const ref=db.ref("rooms/"+code+"/peers");
     const meRef=ref.child(peerId);
@@ -3729,7 +3756,7 @@ function boardComplete(){
 function sbLoad(){
   try{
     if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE")){SBState="unavailable";SBErr="Firebase isn't configured on this copy";renderLobby();return;}
-    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);{const emu=new URLSearchParams(location.search).get("emu");if(emu&&firebase.database().useEmulator&&!window.__emuOn){window.__emuOn=true;try{firebase.database().useEmulator("127.0.0.1",+emu);}catch(e){}}}
     firebase.database().ref("scoreboard").orderByChild("pts").limitToLast(20).on("value",snap=>{
       const v=snap.val()||{};
       SB=Object.values(v).filter(r=>r&&typeof r==="object").map(r=>({n:String(r.n||"Player").slice(0,24),pts:+r.pts||0,games:+r.games||0,titles:+r.titles||0})).sort((a,b)=>b.pts-a.pts);
@@ -3757,7 +3784,7 @@ function sbRecord(force){
     if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE")){
       SBRec.status="failed";SBRec.msg="Couldn't record to the all-time scoreboard: Firebase isn't configured on this copy.";return;
     }
-    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);{const emu=new URLSearchParams(location.search).get("emu");if(emu&&firebase.database().useEmulator&&!window.__emuOn){window.__emuOn=true;try{firebase.database().useEmulator("127.0.0.1",+emu);}catch(e){}}}
     const db=firebase.database(),gid=sbGidKey(g.gid);
     const payload=finalSummary().players.map(q=>({n:String(q.n).slice(0,24),pts:+q.pts||0,tit:+q.tit||0}));
     db.ref("scoreboardGames/"+gid).transaction(
@@ -4035,6 +4062,7 @@ renderLobby();
  #mtabs button{background:none;border:0;border-radius:0;min-height:46px;padding:0 4px;font-size:14px;font-weight:800;color:var(--soft);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px}
  #mtabs button .ic{font-size:16px;line-height:1}
  #mtabs button[aria-selected=true]{color:var(--pri);box-shadow:inset 0 2px 0 var(--pri)}
+ #mtabs .attn{width:9px;height:9px;border-radius:50%;background:#e03131;flex:none}
  /* fullscreen strategy sheet, sticky Cancel */
  #msheet{display:none;position:fixed;inset:0;z-index:80}
  #msheet.on{display:block}
@@ -4161,23 +4189,16 @@ function syncChrome(){
 /* Menu hero CTA into the live phase. The lobby itself (host/join/settings/
    groups/scoreboard/history) is the original #lob, shown on Menu only. */
 function decorateMenu(){
-  var head=document.querySelector("header.nav .wrap"),ph=phase(),p=ph?ph.phase:"out";
-  if(!head)return;
-  if(!$("mmenucta")){
-    var cta=document.createElement("button");cta.type="button";cta.id="mmenucta";
-    cta.addEventListener("pointerdown",function(e){e.preventDefault();});
-    cta.addEventListener("click",function(){
-      var pp=phase()?phase().phase:"out";
-      setTab(pp==="draft"?"draft":"rooms",false);
-    });
-    head.appendChild(cta);
-  }
-  var ctaEl=$("mmenucta"),lbl=null;
-  if(p==="draft"&&ph.inGame)lbl="Go to Draft →";
-  else if(p==="sim"||p==="results")lbl="Go to Simulation →";
-  else if(p==="end")lbl="Go to results →";
-  ctaEl.hidden=!lbl;
-  if(lbl&&ctaEl.textContent!==lbl)ctaEl.textContent=lbl;
+  var ph=phase(),p=ph?ph.phase:"out";
+  var cta=$("mmenucta");if(cta)cta.remove();
+  document.querySelectorAll("#mtabs [data-mtab]").forEach(function(b){
+    var need=(b.dataset.mtab==="draft"&&p==="draft"&&ph.inGame)||(b.dataset.mtab==="rooms"&&(p==="sim"||p==="results"));
+    var dot=b.querySelector(".attn");
+    if(need&&tab!==b.dataset.mtab){if(!dot){dot=document.createElement("span");dot.className="attn";dot.setAttribute("aria-label","needs attention");b.appendChild(dot);}}
+    else if(dot)dot.remove();
+  });
+  var intro=$("intro");
+  if(intro&&ph&&ph.code){var line="Room "+ph.code+" · "+p+(ph.inGame?" · you're in":" · joined");if(intro.textContent!==line)intro.textContent=line;}
 }
 function syncRoomPos(swipe){
   var rooms=swipe.querySelectorAll(".room"),pos=$("mroompos");
