@@ -1526,9 +1526,11 @@ function innRoomMods(T,seat,final,inr,fk){
    if(parts.length)out.note=(out.note?out.note+". ":"")+parts.join(". ");
   }
   /* catches key off the trigger firing, not application: a suppressed
-     room effect still counts as fired, so no backlash/varup/drag that round */
+     room effect still counts as fired, so no backlash/varup/drag that round.
+     Fatigue is the exception: it is the price of the effect applying, so a
+     suppressed skill does not arm it. */
   if(s.restr&&s.restr.mag){const rid=s.restr.id,m=s.restr.mag,trigFired=!!info.firedTrig;let hit=false;
-   if(rid==="fatigue"){if(trigFired)t.innFatigue={mag:m,ri:info.ri};}
+   if(rid==="fatigue"){if(trigFired&&applied)t.innFatigue={mag:m,ri:info.ri};}
    else if(rid==="backlash"){if(!trigFired)backlash.push({from:pi,mag:m});}
    else if(rid==="varup"){if(!trigFired){out.xv+=m*2;hit=true;}}
    else if(rid==="drag"){if(!trigFired){const w=t.sp[0].avg<=t.sp[1].avg?0:1;out.sh[w]-=m;hit=true;}}
@@ -1610,6 +1612,13 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
     const inn=innMods[pi];t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tot=sc[0]+sc[1];if(tot<fl){const d=Math.round((fl-tot)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});return sc;});
   const sepCap=()=>{pairs.forEach((p,pi)=>{if(!p.includes("seppuku"))return;const opp=s.filter((_,pj)=>pj!==pi&&!pairs[pj].includes("seppuku")).flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
+  const innBounds=()=>{seat.forEach((id,pi)=>{const t=T[id],inn=innMods[pi],sc=s[pi];
+    if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});
+    if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tt=sc[0]+sc[1];if(tt<fl){const d=Math.round((fl-tt)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}
+    if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});});};
+  /* Leveller cap and the floors promise final speaks, so they are re-applied
+     after gamble/run-up bonuses, like sepCap. Seppuku runs last: its cap
+     beats a Seppuku team's own floor. */
   const pc=seat.map(()=>Math.random()),ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||pc[b]-pc[a]),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
   const trig=pairs.map((p,pi)=>trigOf(p[0],pi,pr)),trig2=pairs.map((p,pi)=>trigOf(p[1],pi,pr));
   const shut=pairs.map(p=>p.includes("shutout")); /* Shut out: gamble referencing a Shut out team pays -0.4 on success, nothing on failure */
@@ -1619,12 +1628,15 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
   pairs.forEach((p,pi)=>p.forEach((k,si)=>{const tr=si?trig2:trig;
     if(k==="chaos")tr[pi]=pairs.some((p2,pj)=>pj!==pi&&p2.includes("seppuku"));
     if(k==="shutout")tr[pi]=pairs.some((p2,pj)=>pj!==pi&&p2.some((k2,sj)=>shutHit[sj][pj]&&betRefs(k2,pj).includes(pi)));}));
-  sepCap(); /* re-cap after gamble bonuses so the cap still holds */
+  innBounds();sepCap(); /* re-cap after gamble bonuses so the caps still hold */
   const tot=s.map(x=>Math.round((x[0]+x[1])*10)/10);
   const coin=seat.map(()=>Math.random());
   const order=[0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]);
   const r=[0,0,0,0];order.forEach((pi,k)=>r[pi]=k);
   pairs.forEach((p,pi)=>p.forEach((k,si)=>{if(k==="runup"){const tr=si?trig2:trig;tr[pi]=r[pi]===0;if(tr[pi]){s[pi]=s[pi].map(v=>Math.min(90,Math.round((v+0.3)*10)/10)); /* run-up bonus cannot break the 90 cap */tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;}}}));
+  innBounds();sepCap(); /* run-up bonus cannot break the Leveller cap or a floor either */
+  seat.forEach((id,pi)=>{tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;});
+  [0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]).forEach((pi,k)=>r[pi]=k); /* final ranks on final speaks */
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
   seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
@@ -3292,7 +3304,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v81 · 18 Dec";
+const BUILD="v82 · 19 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
