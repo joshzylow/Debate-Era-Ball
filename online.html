@@ -410,6 +410,7 @@ dialog#shopd .sdh{display:none}
 .inn-badge .ib-lines{display:block}
 .inn-ico{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#5f2f9e;color:#fff;font-size:12px;line-height:1;font-weight:1000;margin-left:5px;vertical-align:1px;border:2px solid #c9a227;cursor:pointer}
 .inn-ico.fired{background:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.35)}
+.inn-ico.suppressed{background:#8a7f9e;box-shadow:0 0 0 2px rgba(138,127,158,.55)}
 @media(max-width:820px){
  dialog#shopd{width:100%;max-width:none;margin:auto 0 0;border-radius:16px 16px 0 0}
  #shopbody{max-height:94dvh}
@@ -1193,14 +1194,53 @@ const IN_TRIG={closing:["On closing bench",.5,"⤓"],opening:["On opening bench"
  gap:["If the two speakers are 1.2+ apart",1,"⚖"],
  r1:["In round 1",.11,"🚀"],
  mid:["The round after a 2nd or 3rd",.5,"⛏"],
- late:["In the last third of in-rounds",.3,"⏳"]};
+ late:["In the last third of in-rounds",.3,"⏳"],
+ bubble:["On the break bubble (within 2 points of the break, last 2 in-rounds)",.08,"🫧"],
+ behind:["While behind on points (bottom half, from round 3)",.3,"📉"],
+ ahead:["While ahead on points (top quarter, from round 3)",.2,"📈"],
+ stronger:["In a room with a stronger team",.35,"🐉"],
+ strongest:["In a room where you are the strongest team",.25,"👑"],
+ sameside:["On the same side as last round",.5,"🔁"],
+ lastround:["In the last in-round",.11,"🌅"],
+ slump:["After two 3rds/4ths in a row",.15,"🕳"],
+ hot:["After two 1sts in a row",.1,"🌋"],
+ matched:["If the two speakers are closely matched (gap under 0.4)",1,"🪞"]};
 /* how team quality shifts each trigger (shown under the odds) */
 const IN_HINT={after1:"more often for strong teams",after4:"more often for weaker teams",
- outround:"only if you break",mid:"less often for very strong or very weak teams"};
+ outround:"only if you break",mid:"less often for very strong or very weak teams",
+ bubble:"only late, near the break",behind:"more often for weaker teams",
+ ahead:"more often for strong teams",stronger:"more often for weaker teams",
+ strongest:"more often for strong teams",slump:"more often for weaker teams",
+ hot:"strong teams only, really"};
 const IN_EFF={both:m=>`+${m} speaks each`,first:m=>`+${m} speaks for speaker 1`,
  second:m=>`+${m} speaks for speaker 2`,steady:m=>`+${m} speaks each, steadier (smaller swings)`,
  wild:m=>`+${m} speaks each, bigger swings`,floor:()=>`Nobody drops more than 0.25 below their average`,
- carry:m=>`+${m} speaks each next round`};
+ carry:m=>`+${m} speaks each next round`,
+ comeback:m=>`+${m} speaks each per point behind the break line (min +${m}, cap +0.45 each)`,
+ frontrun:m=>`+${m} speaks each per point clear of the break line (min +${m}, cap +0.45 each)`,
+ equalise:m=>`Weaker speaker +${m}, stronger speaker −0.10`,
+ teamfloor:()=>`Team total cannot fall below your combined average −0.2`,
+ swing:m=>`50% chance of +${m} speaks each, 50% nothing`,
+ specialist:m=>`Speaker 1 +${m}, speaker 2 +0.10`,
+ specialist2:m=>`Speaker 2 +${m}, speaker 1 +0.10`,
+ coldroom:m=>`Every other team −${m} speaks each`,
+ hotroom:m=>`You +${m} speaks each, every other team +${innR2(m*0.4)} each`,
+ chaos:m=>`You +${m} each and steadier; every other team's swings grow (+0.6 SD)`,
+ nemesis:m=>`Strongest other team −${m} each, you +0.15 each`,
+ benchbully:m=>`Opposite-bench teams −${m} speaks each`,
+ leveller:m=>`Strongest other team capped at its average +0.2; weakest other team +${m} each; you +0.15 each`,
+ kingmaker:m=>`Weakest other team +${m} each; if they beat the strongest other team, you +0.35 each next round`,
+ underdog:m=>`You +${m} each; teams below you in the standings −0.10 each, teams above you +0.10 each`,
+ judge:m=>`Whole room steadier (−0.4 SD); you +${m} speaks each`};
+/* room/targeted effects: hit other teams, resolved once per room, no stacking between teams */
+const IN_ROOM_EFF={coldroom:1,hotroom:1,chaos:1,nemesis:1,benchbully:1,leveller:1,kingmaker:1,underdog:1,judge:1};
+/* adjust-offer magnitudes [extra effect, main-effect swap] and strengthen caps */
+const IN_EFFM={both:[.16,.22],first:[.32,.44],second:[.32,.44],steady:[.1,.12],floor:[0,0],
+ comeback:[.13,.2],frontrun:[.1,.15],equalise:[.4,.55],teamfloor:[0,0],swing:[.45,.65],
+ specialist:[.5,.7],specialist2:[.5,.7],coldroom:[.1,.15],hotroom:[.25,.38],chaos:[.07,.1],
+ nemesis:[.19,.28],benchbully:[.15,.22],leveller:[.17,.25],kingmaker:[.27,.4],underdog:[.14,.2],judge:[.12,.18]};
+const IN_EFFCAP={both:.65,steady:.3,comeback:.3,frontrun:.3,coldroom:.25,chaos:.25,benchbully:.3,
+ judge:.35,nemesis:.4,leveller:.35,underdog:.35,hotroom:.5,kingmaker:.5,swing:.8,equalise:.85};
 /* Catches are all round-level so they actually fire (18 Dec vet: tournament-level
    catches like "at prep IVs" never fired in a single tournament and cost almost
    no legacy in Extended). Legacy ids kept only so old saves still read. */
@@ -1208,12 +1248,24 @@ const IN_RESTR={opening:[m=>`−${m} each on opening bench`,.5],closing:[m=>`−
  gov:[m=>`−${m} each on government`,.5],opp:[m=>`−${m} each on opposition`,.5],
  r1:[m=>`−${m} each in round 1`,.12],outround:[m=>`−${m} each in outrounds`,.17],
  after1:[m=>`−${m} each the round after a 1st`,.25],after4:[m=>`−${m} each the round after a 4th`,.25],
- late:[m=>`−${m} each in the last third of in-rounds`,.3]};
+ late:[m=>`−${m} each in the last third of in-rounds`,.3],
+ fatigue:[m=>`−${m} each next round after it fires`,.3],
+ ahead:[m=>`−${m} each while ahead on points (top quarter)`,.2],
+ behind:[m=>`−${m} each while behind on points (bottom half)`,.3],
+ backlash:[m=>`Every other team +${m} each in rounds it does not fire`,.7],
+ varup:[m=>`Your swings grow (+${m} SD) in rounds it does not fire`,.7],
+ drag:[m=>`Weaker speaker −${m} in rounds it does not fire`,.7],
+ lastround:[m=>`−${m} each in the last in-round`,.11],
+ streak:[m=>`−${m} each the round after a 1st`,.25],
+ firstout:[m=>`−${m} each in your first outround`,.17]};
 const IN_RESTR_OLD={prep:1,major:1}; /* dead catches from v75/v76 saves → remapped in innNorm */
 const IN_NAMES={closing:"Closer",opening:"Opener",gov:"Government Whip",opp:"Opposition Whip",
  outround:"Big Stage",after4:"Bounce Back",after1:"Momentum",
  gap:"Odd Couple",r1:"Fast Starter",
- mid:"Grinder",late:"Strong Finisher"};
+ mid:"Grinder",late:"Strong Finisher",
+ bubble:"Bubble Trouble",behind:"Comeback Kid",ahead:"Front Runner",
+ stronger:"Giant Killer",strongest:"Apex",sameside:"Side Specialist",
+ lastround:"Last Dance",slump:"Rock Bottom",hot:"On Fire",matched:"Matched Pair"};
 /* [trigger, effect, mag, catch, catch mag] — v3: firing moves >=0.4
    cumulative team speaks (common triggers 0.56) up to 1.9 (round 1);
    rare triggers pay more per fire. Catches take back only a small
@@ -1229,7 +1281,26 @@ const IN_TEMPLATES=[
  ["closing","steady",.12,"opening",.02],["opening","wild",.12,"closing",.025],
  ["outround","floor",0,"r1",.05],["after4","floor",0,"after1",.04],
  ["gap","both",.14,"late",.05],
- ["mid","both",.28,"opening",.05],["late","both",.38,"r1",.04]];
+ ["mid","both",.28,"opening",.05],["late","both",.38,"r1",.04],
+ /* final list 18 Dec: standings/room/targeted templates, explicit names */
+ ["bubble","comeback",.2,"lastround",.15,"Bubble Trouble"],
+ ["behind","both",.3,"ahead",.12,"Comeback Kid"],
+ ["ahead","frontrun",.15,"behind",.12,"Front Runner"],
+ ["stronger","nemesis",.28,"fatigue",.12,"Giant Killer"],
+ ["strongest","benchbully",.22,"streak",.1,"Apex"],
+ ["sameside","both",.28,"varup",.5,"Side Specialist"],
+ ["lastround","both",.8,"firstout",.2,"Last Dance"],
+ ["slump","teamfloor",0,"ahead",.08,"Rock Bottom"],
+ ["hot","swing",.65,"streak",.1,"On Fire"],
+ ["matched","equalise",.55,"drag",.25,"Matched Pair"],
+ ["closing","coldroom",.15,"backlash",.06,"Cold Room"],
+ ["after4","chaos",.1,"varup",.5,"Chaos Aura"],
+ ["mid","leveller",.25,"backlash",.06,"Leveller"],
+ ["r1","kingmaker",.4,"fatigue",.12,"Kingmaker"],
+ ["outround","judge",.18,"drag",.15,"Judge Pleaser"],
+ ["gov","hotroom",.38,"fatigue",.12,"Hot Room"],
+ ["behind","underdog",.2,"ahead",.12,"Underdog Tax"],
+ ["opening","specialist",.7,"drag",.25,"Specialist"]];
 const innHash=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const innR2=v=>Math.round(v*100)/100;
 function innNorm(x){
@@ -1245,11 +1316,11 @@ function innNorm(x){
  const eff=x.eff.filter(e=>e&&IN_EFF[e.id]).slice(0,2).map(e=>({id:e.id,mag:innR2(Math.min(1.3,Math.max(0,(Number(e.mag)||0)*eMul)))}));
  if(!trig.length||!eff.length)return null;
  const rid=x.restr&&(x.restr.id==="nostable"?"after1":IN_RESTR_OLD[x.restr.id]?(trig.includes("late")?"r1":"late"):x.restr.id),rmag=x.restr?Math.max(x.restr.id==="nostable"?.03:IN_RESTR_OLD[x.restr.id]?.04:0,(Number(x.restr.mag)||0)*cMul):0;
- const restr=rid&&IN_RESTR[rid]?{id:rid,mag:innR2(Math.min(.3,rmag))}:null;
+ const restr=rid&&IN_RESTR[rid]?{id:rid,mag:innR2(Math.min(.6,rmag))}:null;
  const nm=String(x.name||"").slice(0,32);
  return {name:["Big Game","Circuit Grinder","Stablemate"].includes(nm)?"":nm,trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack","bot"].includes(x.src)?x.src:null,v:3};
 }
-const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0,v:3});
+const innFromTemplate=t=>({name:t[5]||"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0,v:3});
 function innOffers(seedKey){
  const pool=IN_TEMPLATES
   .map((t,i)=>[innHash(seedKey+"|"+i),t]).sort((a,b)=>a[0]-b[0]);
@@ -1277,7 +1348,8 @@ function innBotActive(){
 function innBotSkill(t){
  if(!t||!Array.isArray(t.sp)||t.sp.length<2)return null;
  const gap=Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))>=1.2;
- const pool=IN_TEMPLATES.filter(x=>gap||x[0]!=="gap");
+ const matched=Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))<0.4;
+ const pool=IN_TEMPLATES.filter(x=>(gap||x[0]!=="gap")&&(matched||x[0]!=="matched"));
  const key=t.sp.map(p=>String(p.name||"").toLowerCase()).sort().join("&");
  const h=innHash("bot|"+key),mix=Math.imul(h^(h>>>16),2654435761)>>>0; /* FNV low bits are parity-skewed; mix before modulo */
  const s=innFromTemplate(pool[mix%pool.length]);s.src="bot";return s;
@@ -1296,8 +1368,9 @@ const innEff=s=>s.eff.map(e=>IN_EFF[e.id](e.mag)).join(" · ");
 const innCatch=s=>s.restr?IN_RESTR[s.restr.id][0](s.restr.mag):"";
 function innFreq(s){
  if(s.trig.length===1&&s.trig[0]==="gap")return "All or nothing: always on if your speakers are 1.2+ apart, never otherwise";
- let miss=1;s.trig.forEach(t=>miss*=1-(t==="gap"?0:IN_TRIG[t][1]));const r=1-miss;
- const g=s.trig.includes("gap")?" (always, with a 1.2+ gap)":"";
+ if(s.trig.length===1&&s.trig[0]==="matched")return "All or nothing: always on if your speakers are within 0.4, never otherwise";
+ let miss=1;s.trig.forEach(t=>miss*=1-(t==="gap"||t==="matched"?0:IN_TRIG[t][1]));const r=1-miss;
+ const g=s.trig.includes("gap")?" (always, with a 1.2+ gap)":s.trig.includes("matched")?" (always, if closely matched)":"";
  const h=s.trig.map(t=>IN_HINT[t]).filter(Boolean)[0];
  return (r>=.45?"Fires about every other round":r>=.3?"Fires about 1 round in 3":r>=.16?"Fires about 1 round in 5":r>=.09?"Fires about 1 round in 8":"Fires rarely, at big moments")+g+(h?", "+h:"");}
 function innRRUsed(st,kind,j){ /* paid rerolls used this season (cap INN_RR_CAP/team) */
@@ -1323,21 +1396,21 @@ function innEditOffers(s,seedKey){
  const diff=(what,oldV,newV,sign)=>`<span class="bchange">${what}: <span class="cold">${sign}${f2(oldV)}</span> <span class="carrow">→</span> <span class="cnew">${sign}${f2(newV)}</span></span>`;
  const add=(kind,label,mut,change)=>{const n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n,change:change||""});};
  const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&!(s.restr&&s.restr.id===t));
- const effPool=["both","first","second","steady","floor"].filter(e=>!s.eff.some(x=>x.id===e));
+ const effPool=Object.keys(IN_EFFM).filter(e=>!s.eff.some(x=>x.id===e));
  if(s.trig.length<2&&trigPool.length){const t=trigPool[innHash(seedKey+"at")%trigPool.length];
   add("addTrig",`Trigger added: also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t),
    `<span class="bchange">When: ${esc(innWhen(s))} <span class="carrow">→</span> also ${esc(IN_TRIG[t][0].toLowerCase())}</span>`);}
- if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=e==="both"?.16:.32,num=["both","first","second"].includes(e);
+ if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=IN_EFFM[e][0],num=m>0;
   add("addEff",`Extra effect added: ${IN_EFF[e](m)}`,n=>n.eff.push({id:e,mag:m}),
    num?diff("Extra effect speaks",0,m,"+"):`<span class="bchange">Extra effect: <span class="cold">none</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
  if(trigPool.length){const t=trigPool[innHash(seedKey+"st")%trigPool.length];
-  add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>n.trig=[t,...n.trig.slice(1)],
+  add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>{n.trig=[t,...n.trig.slice(1)];if(IN_TEMPLATES.some(x=>x[5]&&x[5]===n.name))n.name="";},
    `<span class="bchange">When: <span class="cold">${esc(IN_TRIG[s.trig[0]][0])}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_TRIG[t][0])}</span></span>`);}
- if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=e==="both"?.22:.44,old=s.eff[0],num=["both","first","second"].includes(e)&&["both","first","second","carry"].includes(old.id);
+ if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=IN_EFFM[e][1],old=s.eff[0],num=m>0&&(old.mag||0)>0&&!["floor","teamfloor"].includes(old.id);
   add("swapEff",`Main effect changed to: ${IN_EFF[e](m)}`,n=>n.eff=[{id:e,mag:m},...n.eff.slice(1)],
    num?diff("Main effect speaks",old.mag||0,m,"+")
       :`<span class="bchange">Main effect: <span class="cold">${esc(IN_EFF[old.id](old.mag))}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
- if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<(s.eff[0].id==="both"?.65:.95)){const old=s.eff[0].mag,nw=innR2(Math.min(s.eff[0].id==="both"?.65:.95,old+.12));
+ if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<(IN_EFFCAP[s.eff[0].id]||.95)){const old=s.eff[0].mag,nw=innR2(Math.min(IN_EFFCAP[s.eff[0].id]||.95,old+.12));
   add("strengthen",`Main effect improved by ${f2(nw-old)} speaks`,n=>n.eff[0].mag=nw,
    diff("Main effect speaks",old,nw,"+"));}
  if(s.restr){const old=s.restr.mag;
@@ -1351,40 +1424,123 @@ function innEditOffers(s,seedKey){
  for(const o of out){const fam=o.kind.replace(/Trig|Eff/,"");if(fams.has(fam)&&picked.length<2)continue;fams.add(fam);picked.push(o);if(picked.length===3)break;}
  return picked;
 }
-/* Room effect: {sh:[s1,s2],xv,floor,carry,fired,note} — deterministic, no RNG. */
-function innRoomMod(t,pi,seat,T,final,inr,fk){
- const out={sh:[0,0],xv:0,floor:false,carry:0,fired:false,note:""};
- const s=t&&innNorm(t.innate);if(!s||!innEnabled(s))return out;
- const R=((typeof FMT!=="undefined"&&FMT[fk])||{R:9}).R,ri=t.innRounds||0;
- const ctx={elim:!inr,
-  prevRank:t.prevRank||null,
-  gap:Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0))>=1.2,
-  r1:ri===0,late:!!inr&&ri>=R-Math.ceil(R/3)};
- if(t.innCarry){out.sh=[t.innCarry,t.innCarry];out.note=`${innName(s)}: +${t.innCarry} carried over`;t.innCarry=0;}
- const cond=id=>{switch(id){
-  case "closing":return pi>=2;case "opening":return pi<2;
-  case "gov":return pi%2===0;case "opp":return pi%2===1;
-  case "outround":return ctx.elim;case "after4":return ctx.prevRank===4;
-  case "after1":return ctx.prevRank===1;
-  case "gap":return ctx.gap;
-  case "r1":return ctx.r1;
-  case "late":return ctx.late;case "mid":return ctx.prevRank===2||ctx.prevRank===3;
-  default:return false;}};
- const firedTrig=s.trig.find(cond);
- if(firedTrig){out.fired=true;
-  for(const e of s.eff){const m=e.mag||0;
-   if(e.id==="both"){out.sh[0]+=m;out.sh[1]+=m;}
-   else if(e.id==="first")out.sh[0]+=m;
-   else if(e.id==="second")out.sh[1]+=m;
-   else if(e.id==="steady"){out.sh[0]+=m;out.sh[1]+=m;out.xv-=0.45;}
-   else if(e.id==="wild"){out.sh[0]+=m;out.sh[1]+=m;out.xv+=0.6;}
-   else if(e.id==="floor")out.floor=true;
-   else if(e.id==="carry")out.carry+=m;}
-  out.note=`${innName(s)} fired: ${IN_TRIG[firedTrig][0].toLowerCase()} — ${innEff(s).toLowerCase()}`;}
- if(s.restr&&cond(s.restr.id)&&s.restr.mag){out.sh[0]-=s.restr.mag;out.sh[1]-=s.restr.mag;
-  out.note=(out.note?out.note+". ":"")+`Catch: ${innCatch(s).toLowerCase()}`;}
- out.sh=out.sh.map(v=>innR2(v));
- return out;
+/* Room resolution: all four teams' innate mods computed together so
+   room/targeted effects can hit other teams. Deterministic, no RNG
+   (Swing is seeded from speaker names + round + format). Room effects
+   do not stack between teams: the strongest (by magnitude, ties by
+   seat) applies and other owners' room effects are suppressed.
+   Mod: {sh:[s1,s2],xv,floor,tfloor,cap,carry,fired,suppressed,note} */
+function innRoomMods(T,seat,final,inr,fk){
+ const Fm=(typeof FMT!=="undefined"&&FMT[fk])||{R:9,brk:48},R=Fm.R;
+ const avg=t=>(t.sp[0].avg+t.sp[1].avg)/2+(t.chem||0);
+ /* standings before this round; deterministic tie-break by team id */
+ const order=T.map(t=>t.id).sort((a,b)=>T[b].pts-T[a].pts||T[b].spk-T[a].spk||a-b);
+ const pos={};order.forEach((id,i)=>pos[id]=i+1);
+ const breakPts=order.length?T[order[Math.min(Fm.brk,order.length)-1]].pts:0;
+ const mods=seat.map(()=>({sh:[0,0],xv:0,floor:false,tfloor:false,cap:false,carry:0,fired:false,suppressed:false,note:""}));
+ const infos=seat.map((id,pi)=>{
+  const t=T[id],s=innNorm(t.innate);
+  const ri=fk==="HWS"?Math.floor((t.innRounds||0)/2):(t.innRounds||0); /* HWS plays each room twice */
+  const rivals=[0,1,2,3].filter(pj=>pj!==pi);
+  const rAvg=pj=>avg(T[seat[pj]]);
+  const strongRival=rivals.slice().sort((a,b)=>rAvg(b)-rAvg(a)||a-b)[0];
+  const weakRival=rivals.slice().sort((a,b)=>rAvg(a)-rAvg(b)||a-b)[0];
+  const spGap=Math.abs((t.sp[0].avg||0)-(t.sp[1].avg||0));
+  const ctx={elim:!inr,prevRank:t.prevRank||null,prevRank2:t.prevRank2||null,
+   gap:spGap>=1.2,matched:spGap<0.4,
+   r1:ri===0,late:!!inr&&ri>=R-Math.ceil(R/3),lastround:!!inr&&ri===R-1,
+   firstout:!inr&&!t.innOutSeen,
+   bubble:!!inr&&ri>=R-2&&Math.abs((t.pts||0)-breakPts)<=2,
+   behind:!!inr&&ri>=2&&pos[id]>T.length/2,
+   ahead:!!inr&&ri>=2&&pos[id]<=T.length/4,
+   stronger:rAvg(strongRival)>=avg(t)+1,
+   strongest:rivals.every(pj=>avg(t)>=rAvg(pj)+1),
+   sameside:ri>=1&&t.prevSide!=null&&t.prevSide===pi%2,
+   slump:(t.prevRank||0)>=3&&(t.prevRank2||0)>=3,
+   hot:t.prevRank===1&&t.prevRank2===1};
+  const cond=cid=>{switch(cid){
+   case "closing":return pi>=2;case "opening":return pi<2;
+   case "gov":return pi%2===0;case "opp":return pi%2===1;
+   case "outround":return ctx.elim;case "after4":return ctx.prevRank===4;
+   case "after1":return ctx.prevRank===1;
+   case "gap":return ctx.gap;case "matched":return ctx.matched;
+   case "r1":return ctx.r1;case "late":return ctx.late;case "mid":return ctx.prevRank===2||ctx.prevRank===3;
+   case "bubble":return ctx.bubble;case "behind":return ctx.behind;case "ahead":return ctx.ahead;
+   case "stronger":return ctx.stronger;case "strongest":return ctx.strongest;
+   case "sameside":return ctx.sameside;case "lastround":return ctx.lastround;
+   case "slump":return ctx.slump;case "hot":return ctx.hot;
+   case "firstout":return ctx.firstout;case "streak":return ctx.prevRank===1;
+   default:return false;}};
+  return {t,s,pi,ri,ctx,cond,strongRival,weakRival,rivals,swingNote:"",
+   firedTrig:s&&innEnabled(s)?s.trig.find(cond):null};
+ });
+ /* no-stack: strongest fired room effect wins, its owner keeps all of theirs */
+ let winOwner=-1,winMag=-1;
+ infos.forEach(info=>{if(!info.firedTrig)return;
+  info.s.eff.forEach(e=>{if(IN_ROOM_EFF[e.id]&&(e.mag||0)>winMag){winMag=e.mag||0;winOwner=info.pi;}});});
+ const backlash=[];
+ infos.forEach(info=>{
+  const t=info.t,s=info.s,pi=info.pi,out=mods[pi];
+  if(!s||!innEnabled(s))return;
+  const add=(pj,a,b)=>{mods[pj].sh[0]+=a;mods[pj].sh[1]+=b;};
+  if(t.innCarry){out.sh=[t.innCarry,t.innCarry];out.note=`${innName(s)}: +${t.innCarry} carried over`;t.innCarry=0;}
+  if(t.innFatigue&&info.ri>t.innFatigue.ri){out.sh[0]-=t.innFatigue.mag;out.sh[1]-=t.innFatigue.mag;
+   out.note=(out.note?out.note+". ":"")+`Catch: fatigue −${t.innFatigue.mag} each`;t.innFatigue=null;}
+  let applied=false,suppressed=false;
+  if(info.firedTrig){
+   for(const e of s.eff){const m=e.mag||0;
+    if(IN_ROOM_EFF[e.id]&&pi!==winOwner){suppressed=true;continue;}
+    applied=true;
+    switch(e.id){
+     case "both":add(pi,m,m);break;
+     case "first":add(pi,m,0);break;
+     case "second":add(pi,0,m);break;
+     case "steady":add(pi,m,m);out.xv-=0.45;break;
+     case "wild":add(pi,m,m);out.xv+=0.6;break;
+     case "floor":out.floor=true;break;
+     case "carry":out.carry+=m;break;
+     case "comeback":{const b=Math.min(.45,m*Math.max(1,breakPts-(t.pts||0)));add(pi,b,b);break;}
+     case "frontrun":{const b=Math.min(.45,m*Math.max(1,(t.pts||0)-breakPts));add(pi,b,b);break;}
+     case "equalise":{const w=t.sp[0].avg<=t.sp[1].avg?0:1;out.sh[w]+=m;out.sh[1-w]-=0.10;break;}
+     case "teamfloor":out.tfloor=true;break;
+     case "swing":{const key=t.sp.map(p=>String(p.name||"").toLowerCase()).sort().join("&");
+      const hit=innHash("swing|"+key+"|"+info.ri+"|"+fk)%2===0;
+      if(hit)add(pi,m,m);info.swingNote=hit?`Swing landed: +${m} each`:"Swing missed: no bonus";break;}
+     case "specialist":add(pi,m,0.10);break;
+     case "specialist2":add(pi,0.10,m);break;
+     case "coldroom":info.rivals.forEach(pj=>add(pj,-m,-m));break;
+     case "hotroom":add(pi,m,m);info.rivals.forEach(pj=>add(pj,innR2(m*0.4),innR2(m*0.4)));break;
+     case "chaos":add(pi,m,m);out.xv-=0.6;info.rivals.forEach(pj=>mods[pj].xv+=1.2);break;
+     case "nemesis":add(info.strongRival,-m,-m);add(pi,.15,.15);break;
+     case "benchbully":info.rivals.filter(pj=>(pj>=2)!==(pi>=2)).forEach(pj=>add(pj,-m,-m));break;
+     case "leveller":mods[info.strongRival].cap=true;add(info.weakRival,m,m);add(pi,.15,.15);break;
+     case "kingmaker":add(info.weakRival,m,m);t.innKing={weak:info.weakRival,strong:info.strongRival,mag:.35};break;
+     case "underdog":add(pi,m,m);info.rivals.forEach(pj=>{const d=pos[seat[pj]]>pos[seat[pi]]?-0.10:0.10;add(pj,d,d);});break;
+     case "judge":add(pi,m,m);mods.forEach(mm=>mm.xv-=0.8);break;
+    }}
+   out.fired=applied;out.suppressed=suppressed&&!applied;
+   const parts=[];
+   if(applied)parts.push(`${innName(s)} fired: ${IN_TRIG[info.firedTrig][0].toLowerCase()} — ${innEff(s).toLowerCase()}`);
+   if(info.swingNote)parts.push(info.swingNote);
+   if(suppressed)parts.push(`${innName(s)} suppressed: a stronger room effect already applies in this room`);
+   if(parts.length)out.note=(out.note?out.note+". ":"")+parts.join(". ");
+  }
+  /* catches key off the trigger firing, not application: a suppressed
+     room effect still counts as fired, so no backlash/varup/drag that round */
+  if(s.restr&&s.restr.mag){const rid=s.restr.id,m=s.restr.mag,trigFired=!!info.firedTrig;let hit=false;
+   if(rid==="fatigue"){if(trigFired)t.innFatigue={mag:m,ri:info.ri};}
+   else if(rid==="backlash"){if(!trigFired)backlash.push({from:pi,mag:m});}
+   else if(rid==="varup"){if(!trigFired){out.xv+=m*2;hit=true;}}
+   else if(rid==="drag"){if(!trigFired){const w=t.sp[0].avg<=t.sp[1].avg?0:1;out.sh[w]-=m;hit=true;}}
+   else if(info.cond(rid)){out.sh[0]-=m;out.sh[1]-=m;hit=true;}
+   if(hit)out.note=(out.note?out.note+". ":"")+`Catch: ${innCatch(s).toLowerCase()}`;}
+ });
+ /* backlash does not stack per recipient: strongest single catch applies */
+ seat.forEach((id,pj)=>{const bs=backlash.filter(b=>b.from!==pj);if(!bs.length)return;
+  const m=Math.max(...bs.map(b=>b.mag));mods[pj].sh[0]+=m;mods[pj].sh[1]+=m;
+  mods[pj].note=(mods[pj].note?mods[pj].note+". ":"")+`Room backlash: +${m} each`;});
+ mods.forEach(mm=>mm.sh=mm.sh.map(v=>innR2(v)));
+ return mods;
 }
 let innUI={mode:"shop",team:0,kind:null}; /* kind: pack | edit | start */
 function innPackHTML(offers,opts){
@@ -1393,7 +1549,7 @@ function innPackHTML(offers,opts){
   offers.map((o,i)=>{const s=o.skill||o;
    return `<div class="boffer"><span class="binn-ico">${innIco(s)}</span>`+
    (o.label?`<span class="binn-name">${esc(o.label)}</span>`:`<span class="binn-name">${esc(innName(s))}</span>`)+(o.change||"")+
-   innLines(s)+`<span class="bfreq"${s.trig.includes("gap")?' style="color:#b3261e"':""}>${innFreq(s)}</span>`+
+   innLines(s)+`<span class="bfreq"${s.trig.includes("gap")||s.trig.includes("matched")?' style="color:#b3261e"':""}>${innFreq(s)}</span>`+
    `<button type="button" data-inn-pick="${i}">${opts.pickLabel}</button></div>`;}).join("")+
   `</div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">`+
   `<button type="button" class="bbtn breroll" style="width:auto;flex:1" data-inn-reroll ${opts.rerollDis?"disabled":""}>${opts.rerollLabel}</button>`+
@@ -1442,6 +1598,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
   const sg=pairs.map(p=>p[0]),sg2=pairs.map(p=>p[1]);
   const has=(pi,k)=>pairs[pi].includes(k);
   const sepXv=pairs.some(p=>p.includes("seppuku"))?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
+  const innMods=innRoomMods(T,seat,final,inr,fk);
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
     let shift=carry,xv=sepXv+(out?0.4:0)+(judges?2*judges.d:0)+(has(pi,"chaos")&&pairs.some((p,pj)=>pj!==pi&&p.includes("seppuku"))?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.2 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */ /* Judges: xv += 2Δ */
     if(has(pi,"teamplay"))shift+=-0.5;
@@ -1450,7 +1607,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
     if(has(pi,"rest")){shift+=-0.5;t.carry=0.3;}
     if(has(pi,"allin")){if(final){shift+=0.4;xv+=0.8;}else{shift+=0.3;t.carry=-0.5;}}
     xv+=(SG[pairs[pi][0]]||0)+(SG[pairs[pi][1]]||0);
-    const inn=innRoomMod(t,pi,seat,T,final,inr,fk);t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});return sc;});
+    const inn=innMods[pi];t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k],(rv[pi]?0.3:0)+xv+inn.xv));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tot=sc[0]+sc[1];if(tot<fl){const d=Math.round((fl-tot)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});return sc;});
   const sepCap=()=>{pairs.forEach((p,pi)=>{if(!p.includes("seppuku"))return;const opp=s.filter((_,pj)=>pj!==pi&&!pairs[pj].includes("seppuku")).flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
   const pc=seat.map(()=>Math.random()),ord0=[0,1,2,3].sort((a,b)=>(s[b][0]+s[b][1])-(s[a][0]+s[a][1])||pc[b]-pc[a]),pr=[0,0,0,0];ord0.forEach((pi,k)=>pr[pi]=k);
@@ -1469,7 +1626,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
   const r=[0,0,0,0];order.forEach((pi,k)=>r[pi]=k);
   pairs.forEach((p,pi)=>p.forEach((k,si)=>{if(k==="runup"){const tr=si?trig2:trig;tr[pi]=r[pi]===0;if(tr[pi]){s[pi]=s[pi].map(v=>Math.min(90,Math.round((v+0.3)*10)/10)); /* run-up bonus cannot break the 90 cap */tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;}}}));
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
-  seat.forEach((id,pi)=>{T[id].prevRank=r[pi]+1;T[id].innRounds=(T[id].innRounds||0)+1;});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
+  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
 function seatRoom(T,ids){
   let best=null,bc=1e9;
@@ -1835,7 +1992,7 @@ function roomCard(sim,rm,title,elim,fin){
   const T=sim.T,me=rm.t.some(id=>T[id].mine);
   const cell=pi=>{const t=T[rm.t[pi]],r=rm.r[pi];
     const a=elim&&(fin?r===0:r<2);
-    return `<div class="cellp ${t.mine?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk">${arr(r)}${ORD[r]}</span></div><div class="tn"><span class="tpl" data-tid="${t.id}">${esc(t.name)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}${t.innate&&innEnabled(innNorm(t.innate))?`<span class="inn-ico ${rm.inn&&rm.inn[pi]&&rm.inn[pi].fired?"fired":""}" data-tip="${esc(innName(innNorm(t.innate)))} — ${esc(innWhen(innNorm(t.innate)))}: ${esc(innEff(innNorm(t.innate)).toLowerCase())}${innCatch(innNorm(t.innate))?". Catch: "+esc(innCatch(innNorm(t.innate)).toLowerCase()):""}${rm.inn&&rm.inn[pi]&&rm.inn[pi].note?". "+esc(rm.inn[pi].note):""}" title="Innate skill" role="button" tabindex="0">${innIco(innNorm(t.innate))}</span>`:""}</div>${t.sp.map((p,k)=>`<div class="sv"><span>${esc(p.name)}</span><span>${rm.s[pi][k].toFixed(1)}</span></div>`).join("")}<div class="tt"><span>${elim?(a?(fin?"Champions":"Advances"):"Eliminated"):`${3-r} pt${r===2?"":"s"}`}</span><span>${rm.tot[pi].toFixed(1)}</span></div></div>`;};
+    return `<div class="cellp ${t.mine?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk">${arr(r)}${ORD[r]}</span></div><div class="tn"><span class="tpl" data-tid="${t.id}">${esc(t.name)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}${t.innate&&innEnabled(innNorm(t.innate))?`<span class="inn-ico ${rm.inn&&rm.inn[pi]&&rm.inn[pi].fired?"fired":rm.inn&&rm.inn[pi]&&rm.inn[pi].suppressed?"suppressed":""}" data-tip="${esc(innName(innNorm(t.innate)))} — ${esc(innWhen(innNorm(t.innate)))}: ${esc(innEff(innNorm(t.innate)).toLowerCase())}${innCatch(innNorm(t.innate))?". Catch: "+esc(innCatch(innNorm(t.innate)).toLowerCase()):""}${rm.inn&&rm.inn[pi]&&rm.inn[pi].note?". "+esc(rm.inn[pi].note):""}" title="Innate skill" role="button" tabindex="0">${innIco(innNorm(t.innate))}</span>`:""}</div>${t.sp.map((p,k)=>`<div class="sv"><span>${esc(p.name)}</span><span>${rm.s[pi][k].toFixed(1)}</span></div>`).join("")}<div class="tt"><span>${elim?(a?(fin?"Champions":"Advances"):"Eliminated"):`${3-r} pt${r===2?"":"s"}`}</span><span>${rm.tot[pi].toFixed(1)}</span></div></div>`;};
   return `<div class="room ${me?"me":""}"><h4>${esc(title)}</h4><div class="rg">${[0,1,2,3].map(cell).join("")}</div>${judgeFooter(rm.judges)}</div>`;
 }
 /* Rounds bar: chips are rebuilt every renderSim, which resets the bar's
@@ -3135,7 +3292,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v80 · 18 Dec";
+const BUILD="v81 · 18 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
