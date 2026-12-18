@@ -1129,13 +1129,15 @@ function stratPairBad(a,b){ /* Dual Strategy Licence banned pairs (same team) */
   return k==="allin+rest"||k==="chaos+seppuku"||k==="risk+safe";
 }
 
-/* ===== INNATE SKILLS (test build; adapted from MyPlayer) =====
-   Pricing: 6 pts per team in the shop — above Steroids (6, one speaker
-   for a season) in duration because it persists for the career and fires
-   all season, below Cryo (8) / Dual + Doubler (10) because it touches one
-   team and is conditional with a catch. Adjust = 3 (Trials/Insurance tier),
-   pack reroll = 1. Start-draft picks are free with 2 rerolls per team. */
-const INN_PRICE=6,INN_EDIT=3,INN_REROLL=1,INN_MAX_EDITS=3;
+/* ===== INNATE SKILLS (adapted from MyPlayer) =====
+   Pricing (legacy-fair, per 18 Dec balance audit): pack 2 pts per team,
+   adjust 1, reroll 1 — a typical innate returns ~+0.04-0.12 legacy per
+   team-season, best-in-context ~+0.3-0.5, so all three teams (6) roughly
+   breaks even over a career for good picks. Paid pack/edit rerolls are
+   capped at 2 per team per season (anti-fishing). Start-draft picks are
+   free with 2 rerolls per team. Major/prep triggers are only offered in
+   Extended seasons — in a single tournament they are dominant/trap. */
+const INN_PRICE=2,INN_EDIT=1,INN_REROLL=1,INN_MAX_EDITS=3,INN_RR_CAP=2;
 const IN_TRIG={closing:["On closing bench",.5,"⤓"],opening:["On opening bench",.5,"⤒"],
  gov:["On gov bench",.5,"🏛"],opp:["On opp bench",.5,"⚔"],
  outround:["In outrounds",.17,"🏆"],after4:["After taking a 4th",.25,"↩"],
@@ -1157,12 +1159,12 @@ const IN_TEMPLATES=[
  ["closing","both",.12,"opening",.06],["opening","both",.12,"closing",.06],
  ["gov","both",.12,"opp",.06],["opp","both",.12,"gov",.06],
  ["outround","both",.22,"prep",.04],["after4","both",.16,"r1",.05],
- ["after1","carry",.12,"prep",.04],["stable","both",.14,"nostable",.04],
+ ["after1","carry",.12,"prep",.04],["stable","both",.18,"nostable",.02],
  ["gap","second",.2,"major",.05],["major","both",.11,"prep",.05],
- ["prep","both",.13,"major",.05],["r1","both",.2,"closing",.05],
- ["closing","steady",0,"opening",.05],["opening","wild",0,"closing",.05],
- ["outround","floor",0,"prep",.04],["after4","floor",0,"major",.04],
- ["stable","first",.18,"nostable",.04],["gap","both",.1,"prep",.05]];
+ ["prep","both",.13,"major",.05],["r1","both",.3,"closing",.04],
+ ["closing","steady",0,"opening",.04],["opening","wild",0,"closing",.06],
+ ["outround","floor",0,"prep",.04],["after4","floor",0,"prep",.04],
+ ["stable","first",.22,"nostable",.01],["gap","both",.1,"prep",.05]];
 const innHash=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const innR2=v=>Math.round(v*100)/100;
 function innNorm(x){
@@ -1174,8 +1176,10 @@ function innNorm(x){
  return {name:String(x.name||"").slice(0,32),trig,eff,restr,edits:Math.min(INN_MAX_EDITS,Math.max(0,Math.round(Number(x.edits)||0))),src:["start","pack"].includes(x.src)?x.src:null};
 }
 const innFromTemplate=t=>({name:"",trig:[t[0]],eff:[{id:t[1],mag:t[2]}],restr:t[3]?{id:t[3],mag:t[4]}:null,edits:0});
+const innExtOn=()=>typeof G!=="undefined"&&!!G.ext;
 function innOffers(seedKey){
- const pool=IN_TEMPLATES.map((t,i)=>[innHash(seedKey+"|"+i),t]).sort((a,b)=>a[0]-b[0]);
+ const pool=IN_TEMPLATES.filter(t=>innExtOn()||(t[0]!=="major"&&t[0]!=="prep"))
+  .map((t,i)=>[innHash(seedKey+"|"+i),t]).sort((a,b)=>a[0]-b[0]);
  const out=[],used=new Set();
  for(const[,t]of pool){if(used.has(t[0]))continue;used.add(t[0]);out.push(innFromTemplate(t));if(out.length===3)break;}
  return out;
@@ -1188,6 +1192,13 @@ const innEff=s=>s.eff.map(e=>IN_EFF[e.id](e.mag)).join(" · ");
 const innCatch=s=>s.restr?IN_RESTR[s.restr.id][0](s.restr.mag):"";
 function innFreq(s){let miss=1;s.trig.forEach(t=>miss*=1-IN_TRIG[t][1]);const r=1-miss;
  return r>=.55?"Fires about every other round":r>=.3?"Fires about 1 round in 3":r>=.16?"Fires about 1 round in 5":r>=.09?"Fires about 1 round in 8":"Fires rarely, at big moments";}
+function innRRUsed(st,kind,j){ /* paid rerolls used this season (cap INN_RR_CAP/team) */
+ const sk=typeof innSeasonKey==="function"?innSeasonKey():0;
+ if(st.rrSeason!==sk){st.rrSeason=sk;st.packRR=[0,0,0];st.editRR=[0,0,0];}
+ if(!Array.isArray(st.packRR))st.packRR=[0,0,0];
+ if(!Array.isArray(st.editRR))st.editRR=[0,0,0];
+ return (kind==="pack"?st.packRR:st.editRR)[j]||0;
+}
 function innLines(s){
  return `<span class="binn-lines"><span><span class="k">When</span>${esc(innWhen(s))}</span>`+
  `<span><span class="k">Effect</span>${esc(innEff(s))}</span>`+
@@ -1200,7 +1211,7 @@ function innBadgeHTML(s,teamLabel){
 function innEditOffers(s,seedKey){
  const out=[],cur=JSON.stringify(s);
  const add=(kind,label,mut)=>{const n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n});};
- const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t));
+ const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&(innExtOn()||(t!=="major"&&t!=="prep")));
  const effPool=["both","first","second","steady","floor","carry"].filter(e=>!s.eff.some(x=>x.id===e));
  if(s.trig.length<2&&trigPool.length){const t=trigPool[innHash(seedKey+"at")%trigPool.length];
   add("addTrig",`Also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t));}
@@ -1265,7 +1276,7 @@ function innPackHTML(offers,opts){
   offers.map((o,i)=>{const s=o.skill||o;
    return `<div class="boffer"><span class="binn-ico">${innIco(s)}</span>`+
    (o.label?`<span class="binn-name">${esc(o.label)}</span>`:`<span class="binn-name">${esc(innName(s))}</span>`)+
-   innLines(s)+`<span class="bfreq">${innFreq(s)}</span>`+
+   innLines(s)+(s.trig.includes("gap")?`<span class="bfreq" style="color:#ffd23f">⚠ Needs a 1.2+ speaker gap on this team</span>`:"")+`<span class="bfreq">${innFreq(s)}</span>`+
    `<button type="button" data-inn-pick="${i}">${opts.pickLabel}</button></div>`;}).join("")+
   `</div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">`+
   `<button type="button" class="bbtn breroll" style="width:auto;flex:1" data-inn-reroll ${opts.rerollDis?"disabled":""}>${opts.rerollLabel}</button>`+
@@ -1278,7 +1289,7 @@ function innTeamCardsHTML(st,opts){
   if(s)return `<div class="bteam owned"><span class="bwho">${innIco(s)} Team ${L}</span>`+
    `<span class="binn-name">${esc(innName(s))}</span>`+innLines(s)+
    `<span class="bempty">${innFreq(s)} · edits ${s.edits||0}/${INN_MAX_EDITS}</span>`+
-   (opts.shop?`<button type="button" class="badj" data-inn-adjust="${j}" ${(opts.canAct&&opts.bank>=INN_EDIT&&(s.edits||0)<INN_MAX_EDITS)?"":"disabled"}>Adjust skill · ${INN_EDIT} pts</button>`
+   (opts.shop?`<button type="button" class="badj" data-inn-adjust="${j}" ${(opts.canAct&&opts.bank>=INN_EDIT&&(s.edits||0)<INN_MAX_EDITS)?"":"disabled"}>Adjust skill · ${INN_EDIT} pt${INN_EDIT===1?"":"s"}</button>`
              :`<button type="button" data-inn-start="${j}" disabled>Picked ✓</button>`)+`</div>`;
   return `<div class="bteam">`+
    `<span class="bwho">Team ${L} — no innate skill</span><span class="binn-ico">✦</span>`+
@@ -2657,13 +2668,17 @@ function innNormState(x){
  return {teams:[0,1,2].map(j=>innNorm(st.teams&&st.teams[j])),
   rerolls:[0,1,2].map(j=>st.rerolls&&st.rerolls[j]!=null?Math.max(0,Math.min(2,Number(st.rerolls[j])||0)):2),
   packSeed:[0,1,2].map(j=>Number(st.packSeed&&st.packSeed[j])||0),
-  editSeed:[0,1,2].map(j=>Number(st.editSeed&&st.editSeed[j])||0)};
+  editSeed:[0,1,2].map(j=>Number(st.editSeed&&st.editSeed[j])||0),
+  packRR:[0,1,2].map(j=>Math.max(0,Math.min(INN_RR_CAP,Number(st.packRR&&st.packRR[j])||0))),
+  editRR:[0,1,2].map(j=>Math.max(0,Math.min(INN_RR_CAP,Number(st.editRR&&st.editRR[j])||0))),
+  rrSeason:st.rrSeason==null?innSeasonKey():st.rrSeason};
 }
 const innStateOf=pid=>innNormState(ON.g&&ON.g.innate?ON.g.innate[pid]:null);
 const innState=()=>innStateOf(ON.me);
 const innMine=()=>innState().teams;
 const innOf=(pid,j)=>pid?innStateOf(pid).teams[j]:null;
 const innSeedBase=()=>String(ON.g&&ON.g.gid||"room")+"|"+ON.me+"|"+(ON.g?ON.g.season:1);
+const innSeasonKey=()=>ON.g?ON.g.season:1;
 const innStartOpen=()=>!!(ON.g&&ON.g.settings.innateStart&&ON.g.phase==="draft"&&ON.g.season===1&&ON.g.players.includes(ON.me));
 let innMsg="";
 function innCommit(st,spend,kind){
@@ -2718,13 +2733,13 @@ function renderShop(){
     title:`✦ Innate Pack — Team ${L}`,
     sub:`Pick 1 of 3 — it attaches to Team ${L} for the career.`,
     pickLabel:`Buy for Team ${L} · ${INN_PRICE} pts`,
-    rerollLabel:`Reroll pack · ${INN_REROLL} pt`,rerollDis:bank<INN_REROLL});
+    rerollLabel:`Reroll pack · ${INN_REROLL} pt · ${INN_RR_CAP-innRRUsed(st,"pack",j)} left this season`,rerollDis:bank<INN_REROLL||innRRUsed(st,"pack",j)>=INN_RR_CAP});
   }else if(innUI.kind==="edit"&&st.teams[j]){
    pack=innPackHTML(innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j]),{
     title:`✦ Adjust Team ${L} — ${esc(innName(st.teams[j]))}`,
     sub:`Pick one edit. Caps: 2 whens, 2 effects, 1 catch, ${INN_MAX_EDITS} edits total.`,
-    pickLabel:`Apply edit · ${INN_EDIT} pts`,
-    rerollLabel:`Reroll edits · ${INN_REROLL} pt`,rerollDis:bank<INN_REROLL});
+    pickLabel:`Apply edit · ${INN_EDIT} pt${INN_EDIT===1?"":"s"}`,
+    rerollLabel:`Reroll edits · ${INN_REROLL} pt · ${INN_RR_CAP-innRRUsed(st,"edit",j)} left this season`,rerollDis:bank<INN_REROLL||innRRUsed(st,"edit",j)>=INN_RR_CAP});
   }
  }
  const others=g&&g.players?g.players.filter(pp=>pp!==ON.me).map(pp=>{
@@ -2784,8 +2799,9 @@ function innClick(e){
   if(innUI.kind==="start"){if(!innStartOpen()||st.rerolls[j]<=0)return true;st.rerolls[j]--;innCommit(st,0);done("");return true;}
   if(innUI.kind==="pack"||innUI.kind==="edit"){
    if(!shopOn()||!ON.g.settings.shopInnate||ON.g.phase!=="draft")return true;
+   if(innRRUsed(st,innUI.kind,j)>=INN_RR_CAP){done("Reroll cap reached for this team this season.");return true;}
    if(bank<INN_REROLL){done("Not enough bank to reroll.");return true;}
-   if(innUI.kind==="pack")st.packSeed[j]++;else st.editSeed[j]++;
+   if(innUI.kind==="pack"){st.packSeed[j]++;st.packRR[j]++;}else{st.editSeed[j]++;st.editRR[j]++;}
    innCommit(st,INN_REROLL,"innReroll");done("Rerolled.");return true;}
   return true;}
  const bPick=e.target.closest("[data-inn-pick]");
@@ -3003,7 +3019,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v74 · 18 Dec";
+const BUILD="v75 · 18 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
