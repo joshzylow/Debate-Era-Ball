@@ -435,6 +435,12 @@ dialog#shopd .sdh{display:none}
  .bcard .bname{font-size:13.5px}
 }
 /* ===== v77 shop/innate tidy ===== */
+/* ===== v78 innate adjustment diffs: old red -> new green ===== */
+.bchange{display:block;background:#f3eafd;border:1.5px solid #c9a7ff;border-radius:9px;padding:6px 8px;font-size:12.5px;font-weight:800;line-height:1.45;color:#3a2160}
+.bchange .cold{color:#b3261e;font-weight:1000;white-space:nowrap}
+.bchange .cnew{color:#137333;font-weight:1000;white-space:nowrap}
+.bchange .carrow{color:#7a4fd0;font-weight:1000}
+
 .binn-lines{gap:3px}
 .binn-lines>span{display:grid;grid-template-columns:50px 1fr;column-gap:6px;align-items:baseline}
 .binn-lines .k{min-width:0}
@@ -1157,10 +1163,10 @@ function stratPairBad(a,b){ /* Dual Strategy Licence banned pairs (same team) */
 }
 
 /* ===== INNATE SKILLS (adapted from MyPlayer) =====
-   Pricing (legacy-fair, per 18 Dec balance audit): pack 2 pts per team,
+   Pricing (legacy-fair, per 18 Dec balance audit): unlock 2 pts per team,
    adjust 1, reroll 1 — a typical innate returns ~+0.04-0.12 legacy per
    team-season, best-in-context ~+0.3-0.5, so all three teams (6) roughly
-   breaks even over a career for good picks. Paid pack/edit rerolls are
+   breaks even over a career for good picks. Paid unlock/edit rerolls are
    capped at 2 per team per season (anti-fishing). Start-draft picks are
    free with 2 rerolls per team. Major/prep triggers are only offered in
    Extended seasons — in a single tournament they are dominant/trap. */
@@ -1257,21 +1263,34 @@ function innBadgeHTML(s,teamLabel){
 }
 function innEditOffers(s,seedKey){
  const out=[],cur=JSON.stringify(s);
- const add=(kind,label,mut)=>{const n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n});};
+ const f2=v=>(Math.round(v*100)/100).toFixed(2);
+ /* numeric change shown inline: old number red -> new number green */
+ const diff=(what,oldV,newV,sign)=>`<span class="bchange">${what}: <span class="cold">${sign}${f2(oldV)}</span> <span class="carrow">→</span> <span class="cnew">${sign}${f2(newV)}</span></span>`;
+ const add=(kind,label,mut,change)=>{const n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n,change:change||""});};
  const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&!(s.restr&&s.restr.id===t)&&(innExtOn()||(t!=="major"&&t!=="prep")));
  const effPool=["both","first","second","steady","floor"].filter(e=>!s.eff.some(x=>x.id===e));
  if(s.trig.length<2&&trigPool.length){const t=trigPool[innHash(seedKey+"at")%trigPool.length];
-  add("addTrig",`Also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t));}
- if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length];
-  add("addEff",`New effect: ${IN_EFF[e](e==="both"?.06:.1)}`,n=>n.eff.push({id:e,mag:e==="both"?.06:.1}));}
+  add("addTrig",`Trigger added: also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t),
+   `<span class="bchange">When: ${esc(innWhen(s))} <span class="carrow">→</span> also ${esc(IN_TRIG[t][0].toLowerCase())}</span>`);}
+ if(s.eff.length<2&&effPool.length){const e=effPool[innHash(seedKey+"ae")%effPool.length],m=e==="both"?.06:.1,num=["both","first","second"].includes(e);
+  add("addEff",`Extra effect added: ${IN_EFF[e](m)}`,n=>n.eff.push({id:e,mag:m}),
+   num?diff("Extra effect speaks",0,m,"+"):`<span class="bchange">Extra effect: <span class="cold">none</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
  if(trigPool.length){const t=trigPool[innHash(seedKey+"st")%trigPool.length];
-  add("swapTrig",`Fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>n.trig=[t,...n.trig.slice(1)]);}
- if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length];
-  add("swapEff",`Effect becomes: ${IN_EFF[e](e==="both"?.09:.14)}`,n=>n.eff=[{id:e,mag:e==="both"?.09:.14},...n.eff.slice(1)]);}
- if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<.3)
-  add("strengthen","Main effect +0.04 speaks",n=>n.eff[0].mag=innR2(Math.min(.3,n.eff[0].mag+.04)));
- if(s.restr)add("soften",s.restr.mag>.04?`Halve the catch (to −${innR2(s.restr.mag/2)})`:"Remove the catch",
-  n=>{if(n.restr.mag>.04)n.restr.mag=innR2(n.restr.mag/2);else n.restr=null;});
+  add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>n.trig=[t,...n.trig.slice(1)],
+   `<span class="bchange">When: <span class="cold">${esc(IN_TRIG[s.trig[0]][0])}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_TRIG[t][0])}</span></span>`);}
+ if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=e==="both"?.09:.14,old=s.eff[0],num=["both","first","second"].includes(e)&&["both","first","second","carry"].includes(old.id);
+  add("swapEff",`Main effect changed to: ${IN_EFF[e](m)}`,n=>n.eff=[{id:e,mag:m},...n.eff.slice(1)],
+   num?diff("Main effect speaks",old.mag||0,m,"+")
+      :`<span class="bchange">Main effect: <span class="cold">${esc(IN_EFF[old.id](old.mag))}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
+ if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<.3){const old=s.eff[0].mag,nw=innR2(Math.min(.3,old+.04));
+  add("strengthen",`Main effect improved by ${f2(nw-old)} speaks`,n=>n.eff[0].mag=nw,
+   diff("Main effect speaks",old,nw,"+"));}
+ if(s.restr){const old=s.restr.mag;
+  if(old>.04){const nw=innR2(old/2);
+   add("soften",`Catch halved: penalty reduced by ${f2(old-nw)} speaks`,n=>n.restr.mag=nw,
+    diff("Catch penalty speaks",old,nw,"−"));}
+  else add("soften","Catch removed entirely",n=>n.restr=null,
+   `<span class="bchange">Catch penalty speaks: <span class="cold">−${f2(old)}</span> <span class="carrow">→</span> <span class="cnew">0.00 (no catch)</span></span>`);}
  out.sort((a,b)=>innHash(seedKey+a.kind)-innHash(seedKey+b.kind));
  const picked=[],fams=new Set();
  for(const o of out){const fam=o.kind.replace(/Trig|Eff/,"");if(fams.has(fam)&&picked.length<2)continue;fams.add(fam);picked.push(o);if(picked.length===3)break;}
@@ -1320,7 +1339,7 @@ function innPackHTML(offers,opts){
  return `<div class="bpack"><h4>${opts.title}</h4><p>${opts.sub}</p><div class="boffers">`+
   offers.map((o,i)=>{const s=o.skill||o;
    return `<div class="boffer"><span class="binn-ico">${innIco(s)}</span>`+
-   (o.label?`<span class="binn-name">${esc(o.label)}</span>`:`<span class="binn-name">${esc(innName(s))}</span>`)+
+   (o.label?`<span class="binn-name">${esc(o.label)}</span>`:`<span class="binn-name">${esc(innName(s))}</span>`)+(o.change||"")+
    innLines(s)+`<span class="bfreq"${s.trig.includes("gap")?' style="color:#b3261e"':""}>${innFreq(s)}</span>`+
    `<button type="button" data-inn-pick="${i}">${opts.pickLabel}</button></div>`;}).join("")+
   `</div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">`+
@@ -1339,7 +1358,7 @@ function innTeamCardsHTML(st,opts){
   return `<div class="bteam">`+
    `<span class="bwho">✦ Team ${L}</span><span class="bnone">No innate skill yet</span>`+
    `<span class="bfoot">${opts.shop?"Pick 1 of 3 skills. It stays with this team for the career.":"Pick 1 of 3, free. "+st.rerolls[j]+" reroll"+(st.rerolls[j]===1?"":"s")+" left."}</span>`+
-   (opts.shop?`<button type="button" data-inn-buy="${j}" ${(opts.canAct&&opts.bank>=INN_PRICE)?"":"disabled"}>Open pack · ${INN_PRICE} pts</button>`
+   (opts.shop?`<button type="button" data-inn-buy="${j}" ${(opts.canAct&&opts.bank>=INN_PRICE)?"":"disabled"}>Unlock skill · ${INN_PRICE} pts</button>`
              :`<button type="button" data-inn-start="${j}">Pick skill</button>`)+`</div>`;
  }).join("")+`</div>`;
 }
@@ -2773,19 +2792,19 @@ function renderShop(){
     title:`✦ Team ${L} — pick your innate skill`,
     sub:`Free at the start. ${st.rerolls[j]} reroll${st.rerolls[j]===1?"":"s"} left for this team. Everyone picks their own.`,
     pickLabel:"Take it",
-    rerollLabel:`New 3 · free (${st.rerolls[j]} left)`,rerollDis:st.rerolls[j]<=0});
+    rerollLabel:`Reroll · free (${st.rerolls[j]} left)`,rerollDis:st.rerolls[j]<=0});
   }else if(innUI.kind==="pack"){
    pack=innPackHTML(innOffers(innSeedBase()+"|pack|"+L+"|"+st.packSeed[j]),{
-    title:`✦ Innate pack — Team ${L}`,
+    title:`✦ Unlock innate skill — Team ${L}`,
     sub:`Pick 1 of 3. It stays with Team ${L} for the rest of the career.`,
-    pickLabel:`Take it · ${INN_PRICE} pts`,
-    rerollLabel:`New 3 · ${INN_REROLL} pt (${INN_RR_CAP-innRRUsed(st,"pack",j)} left this season)`,rerollDis:bank<INN_REROLL||innRRUsed(st,"pack",j)>=INN_RR_CAP});
+    pickLabel:`Unlock skill · ${INN_PRICE} pts`,
+    rerollLabel:`Reroll · ${INN_REROLL} pt (${INN_RR_CAP-innRRUsed(st,"pack",j)} left this season)`,rerollDis:bank<INN_REROLL||innRRUsed(st,"pack",j)>=INN_RR_CAP});
   }else if(innUI.kind==="edit"&&st.teams[j]){
    pack=innPackHTML(innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j]),{
     title:`✦ Adjust Team ${L} — ${esc(innName(st.teams[j]))}`,
     sub:`Pick one change. ${INN_MAX_EDITS-(st.teams[j].edits||0)} of ${INN_MAX_EDITS} edits left on this skill.`,
     pickLabel:`Apply · ${INN_EDIT} pt${INN_EDIT===1?"":"s"}`,
-    rerollLabel:`New 3 · ${INN_REROLL} pt (${INN_RR_CAP-innRRUsed(st,"edit",j)} left this season)`,rerollDis:bank<INN_REROLL||innRRUsed(st,"edit",j)>=INN_RR_CAP});
+    rerollLabel:`Reroll · ${INN_REROLL} pt (${INN_RR_CAP-innRRUsed(st,"edit",j)} left this season)`,rerollDis:bank<INN_REROLL||innRRUsed(st,"edit",j)>=INN_RR_CAP});
   }
  }
  const others=g&&g.players?g.players.filter(pp=>pp!==ON.me).map(pp=>{
@@ -3064,7 +3083,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v75 · 18 Dec";
+const BUILD="v76 · 18 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3110,7 +3129,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can buy an Innate Pack per team (pick 1 of 3) and pay to adjust it.")}${cb("innateStart","✦ Innate draft at start","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career (season 1 draft).")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can unlock an innate skill per team (pick 1 of 3) and pay to adjust it.")}${cb("innateStart","✦ Innate draft at start","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career (season 1 draft).")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
