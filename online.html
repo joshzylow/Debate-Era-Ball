@@ -2505,7 +2505,7 @@ try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}
 const onGame=()=>!!(ON.R&&ON.g&&ON.g.phase!=="lobby"&&ON.g.players.includes(ON.me));
 const PMAP=()=>{const m={};for(const p of ON.peers)if(p.kind==="viewer")m[p.peer]=p.presence||{};return m;};
 const present=()=>new Set(ON.peers.filter(p=>p.kind==="viewer").map(p=>p.peer));
-const rawNick=pp=>{const v=(PMAP()[pp]||{}).nick;return typeof v==="string"&&v.trim()?v.trim().slice(0,24):"Player";};
+const rawNick=pp=>{const v=(PMAP()[pp]||{}).nick;if(typeof v==="string"&&v.trim())return v.trim().slice(0,24);const c=ON.nicks[pp]||(ON.g&&ON.g.seatNames&&ON.g.seatNames[pp]);return typeof c==="string"&&c.trim()?c.trim().slice(0,24):"Player";};
 /* Host-set display names live in g.names (peer -> name) and sync with
    the room state, so every client, the sim team names, the final card
    and the scoreboard use them. Blank rename clears the override. */
@@ -3314,7 +3314,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""} ${g&&g.phase==="lobby"&&actingHost()?`<button class="btn-p" id="start2" ${(buildMismatch().length||!serpCapacity(g).ok)?"disabled":""}>Start the draft</button>`:""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}${g&&g.phase==="draft"&&!g.settings.serp&&typeof recoveryHTML==="function"?recoveryHTML():""}`;
 }
-const BUILD="v83-review · 19 Dec";
+const BUILD="v84-review · 19 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3397,7 +3397,7 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="resume")goJoin(b.dataset.code);
   else if(b.dataset.recover)hostRecover(b.dataset.recover,b.dataset.seat);
   else if(b.id==="leave")leaveRoom();
-  else if((b.id==="start"||b.id==="start2")&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length&&serpCapacity(ON.g).ok){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})},draftSnap:{},disc:{}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
+  else if((b.id==="start"||b.id==="start2")&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length&&serpCapacity(ON.g).ok){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})},seatNames:Object.fromEntries(ON.g.players.map(pp=>[pp,nickOf(pp)])),draftSnap:{},disc:{}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,shop:null,retired:null,sg:null,sg2:null,grpLock:null});
   else if(b.id==="sbtoggle"){SBShow=!SBShow;renderLobby();}
   else if(b.id==="histclear")histClear();
@@ -3524,17 +3524,17 @@ function renderSerpSpec(){
   updButtons();
 }
 
-function eligibleSpeakers(settings){const S=Object.assign(SDEF(),settings||{});const seen=new Set();for(const y of YEARS){if(!S.tours.includes(tourOf(y))||+yrOf(y)<(+S.yf||YMIN)||+yrOf(y)>(+S.yt||YMAX))continue;for(const inst of DATA[y])for(const p of inst[2])seen.add(norm(p[0]));}return seen.size;}
+function eligibleSpeakers(settings){const S=Object.assign(SDEF(),settings||{});const seen=new Set();for(const y of YEARS){if(!S.tours.includes(tourOf(y))||+yrOf(y)<(+S.yf||YMIN)||+yrOf(y)>(+S.yt||YMAX))continue;for(const inst of POOL[y])for(const p of inst[2])seen.add(norm(p[0]));}return seen.size;}
 function serpCapacity(g){const need=(g.players||[]).length*SERP_PICKS,have=eligibleSpeakers(g.settings);return {need,have,ok:!g.settings.serp||have>=need};}
 function normSD(g){if(g&&g.sd){if(!Array.isArray(g.sd.picks))g.sd.picks=[];if(!Array.isArray(g.sd.retained))g.sd.retained=[];if(!Array.isArray(g.sd.order))g.sd.order=(g.players||[]).slice();}return g;}
-const GRACE_MS=(()=>{const q=new URLSearchParams(location.search);return Math.max(1000,+q.get("grace")||30000);})();
+const GRACE_MS=30000;
 function draftKey(g,seat){return "erb-draft-"+ON.code+":"+(g&&g.gid)+":"+(g&&g.season)+":"+(seat||ON.me);}
 function saveDraftSnap(){try{if(!ON.g||!ON.me||ON.g.phase!=="draft")return;const s=A();localStorage.setItem(draftKey(ON.g),JSON.stringify({room:ON.code,gid:ON.g.gid,season:ON.g.season,seat:ON.me,slots:s.slots,lock:!!s.lock,sel:s.sel,cur:s.cur,usedY:!!s.usedY,usedI:!!s.usedI,scoutUsed:s.scoutUsed||0,reelSpent:s.reelSpent||0,cutsDone:!!ON.cutsDone,ts:Date.now()}));localStorage.setItem("erb-room",JSON.stringify({code:ON.code,nick:ON.nick,seat:ON.me,ts:Date.now()}));}catch(e){}}
-function restoreDraftSnap(){try{if(!ON.g||!ON.me||ON.g.phase!=="draft"||ON._restored===draftKey(ON.g))return;const v=JSON.parse(localStorage.getItem(draftKey(ON.g))||"null");if(!v||v.gid!==ON.g.gid||v.season!==ON.g.season||v.seat!==ON.me)return;ON._restored=draftKey(ON.g);const s=A();if(Array.isArray(v.slots))s.slots=v.slots.slice(0,6).concat(Array(6).fill(null)).slice(0,6);s.lock=!!v.lock;s.sel=v.sel;s.cur=v.cur||null;s.usedY=!!v.usedY;s.usedI=!!v.usedI;s.scoutUsed=v.scoutUsed||0;s.reelSpent=v.reelSpent||0;ON.cutsDone=!!v.cutsDone;}catch(e){}}
+function restoreDraftSnap(){try{if(!ON.g||!ON.me||ON.g.phase!=="draft"||ON._restored===draftKey(ON.g))return;let v=JSON.parse(localStorage.getItem(draftKey(ON.g))||"null");if(!v||v.gid!==ON.g.gid||v.season!==ON.g.season||v.seat!==ON.me){const sh=(ON.g.draftSnap||{})[ON.me];if(sh&&sh.gid===ON.g.gid&&sh.s===ON.g.season&&Array.isArray(sh.sl))v={slots:sh.sl.map(x=>Array.isArray(x)?{name:x[0],y:x[1],inst:x[2],avg:(Number(x[3])||7500)/100,ret:!!x[4],yrs:x[5]||1,iid:newIid()}:null),lock:!!sh.done,sel:sh.sel};else return;}ON._restored=draftKey(ON.g);const s=A();if(Array.isArray(v.slots))s.slots=v.slots.slice(0,6).concat(Array(6).fill(null)).slice(0,6);s.lock=!!v.lock;s.sel=v.sel;s.cur=v.cur||null;s.usedY=!!v.usedY;s.usedI=!!v.usedI;s.scoutUsed=v.scoutUsed||0;s.reelSpent=v.reelSpent||0;ON.cutsDone=!!v.cutsDone;saveDraftSnap();}catch(e){}}
 function disconnectedSeats(){if(!ON.g)return[];const pr=present();return ON.g.players.filter(pp=>!pr.has(pp));}
 function recoveryHTML(){const g=ON.g;if(!g||g.phase!=="draft"||!actingHost())return"";const gone=disconnectedSeats();if(!gone.length)return"";const since=(g.disc||{});const ready=gone.filter(pp=>Date.now()-(since[pp]||0)>=GRACE_MS);return `<div class="lerr" role="status">Disconnected: ${gone.map(pp=>esc(nickOf(pp))).join(", ")}.${ready.length?` Grace period over — host recovery: ${ready.map(pp=>`<button class="btn-s" data-recover="replace" data-seat="${esc(pp)}">Replace seat ${esc(nickOf(pp))}</button> <button class="btn-s" data-recover="short" data-seat="${esc(pp)}">Continue short without ${esc(nickOf(pp))}</button>`).join(" ")} <button class="btn-s" data-recover="lobby">Return to lobby</button>`:" Waiting for them to resume…"}</div>`;}
-function remapSeat(oldSeat,newSeat){const g=ON.g;if(!g||oldSeat===newSeat)return;const map=x=>x===oldSeat?newSeat:x;const ng={...g,players:g.players.map(map),host:map(g.host)};for(const k of ["names","grp","shop","innate","draftSnap","disc"])if(ng[k]&&ng[k][oldSeat]){ng[k]={...ng[k],[newSeat]:ng[k][oldSeat]};delete ng[k][oldSeat];}if(ng.sd){ng.sd={...ng.sd,order:(ng.sd.order||[]).map(map),picks:(ng.sd.picks||[]).map(p=>({...p,p:map(p.p)})),retained:(ng.sd.retained||[]).map(p=>({...p,p:map(p.p)}))};if(ng.sd.needs&&ng.sd.needs[oldSeat]!=null){ng.sd.needs={...ng.sd.needs,[newSeat]:ng.sd.needs[oldSeat]};delete ng.sd.needs[oldSeat];}}if(ng.teams)ng.teams=ng.teams.map(e=>({...e,p:map(e.p)}));setG(ng);}
-function hostRecover(action,seat){const g=ON.g;if(!g||!actingHost())return;if(action==="lobby"){setG({...g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,draftSnap:{},disc:{}});return;}if(action==="replace"){const spec=ON.peers.find(p=>p.kind==="viewer"&&!g.players.includes(p.peer));if(spec)remapSeat(seat,spec.peer);else msg("No waiting player to replace that seat yet — ask them to join, then replace.");return;}if(action==="shortcur"){const cur=serpTurn();if(cur)hostRecover("short",cur);return;}if(action==="short"){const players=g.players.filter(pp=>pp!==seat);if(!players.length)return;let ng={...g,players};if(ng.sd){ng.sd={...ng.sd,order:(ng.sd.order||[]).filter(pp=>pp!==seat),picks:(ng.sd.picks||[]).filter(p=>p.p!==seat),retained:(ng.sd.retained||[]).filter(p=>p.p!==seat),dl:Date.now()+SERP_MS,depleted:false};if(ng.sd.needs){ng.sd.needs={...ng.sd.needs};delete ng.sd.needs[seat];}ng.sd.pick=Math.min(ng.sd.pick,serpSeq(ng.sd.order,ng.sd.needs).length);}setG(ng);}}
+function remapSeat(oldSeat,newSeat){const g=ON.g;if(!g||oldSeat===newSeat)return;const map=x=>x===oldSeat?newSeat:x;const ng={...g,players:g.players.map(map),host:map(g.host)};for(const k of ["names","grp","grpLock","shop","innate","draftSnap","disc"])if(ng[k]&&ng[k][oldSeat]!=null){ng[k]={...ng[k],[newSeat]:ng[k][oldSeat]};delete ng[k][oldSeat];}if(ng.seatNames){ng.seatNames={...ng.seatNames};delete ng.seatNames[oldSeat];const nn=ON.nicks[newSeat]||rawNick(newSeat);if(nn&&nn!=="Player")ng.seatNames[newSeat]=nn;}if(ng.sd){ng.sd={...ng.sd,order:(ng.sd.order||[]).map(map),picks:(ng.sd.picks||[]).map(p=>({...p,p:map(p.p)})),retained:(ng.sd.retained||[]).map(p=>({...p,p:map(p.p)}))};for(const k of ["needs","banned"])if(ng.sd[k]&&ng.sd[k][oldSeat]!=null){ng.sd[k]={...ng.sd[k],[newSeat]:ng.sd[k][oldSeat]};delete ng.sd[k][oldSeat];}}if(ng.teams)ng.teams=ng.teams.map(e=>({...e,p:map(e.p)}));setG(ng);}
+function hostRecover(action,seat){const g=ON.g;if(!g||!actingHost())return;if(action==="lobby"){setG({...g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,draftSnap:{},disc:{}});return;}if(action==="replace"){const spec=ON.peers.find(p=>p.kind==="viewer"&&!g.players.includes(p.peer));if(spec)remapSeat(seat,spec.peer);else msg("No waiting player to replace that seat yet — ask them to join, then replace.");return;}if(action==="shortcur"){const cur=serpTurn();if(cur)hostRecover("short",cur);return;}if(action==="short"){const players=g.players.filter(pp=>pp!==seat);if(!players.length)return;let ng={...g,players,draftSnap:{...(g.draftSnap||{})},disc:{...(g.disc||{})}};delete ng.draftSnap[seat];delete ng.disc[seat];if(ng.sd&&ng.sd.stage!=="cuts"){const sd=ng.sd,oldSeq=serpSeq(sd.order||[],sd.needs);let next=null;for(let i=sd.pick||0;i<oldSeq.length;i++)if(oldSeq[i]!==seat){next=oldSeq[i];break;}const picks=(sd.picks||[]).filter(p=>p.p!==seat),retained=(sd.retained||[]).filter(p=>p.p!==seat);const needs={};for(const pp of players)needs[pp]=Math.max(0,SERP_PICKS-retained.filter(p=>p.p===pp).length-picks.filter(p=>p.p===pp).length);let order=(sd.order||players).filter(pp=>players.includes(pp));for(const pp of players)if(!order.includes(pp))order.push(pp);if(next&&order.includes(next))order=[...order.slice(order.indexOf(next)),...order.slice(0,order.indexOf(next))];const banned={...(sd.banned||{})};delete banned[seat];ng.sd={...sd,order,picks,retained,needs,banned,pick:0,last:null,hold:0,dl:Date.now()+SERP_MS,depleted:false,done:Object.values(needs).every(n=>n===0)};}else if(ng.sd){ng.sd={...ng.sd,order:(ng.sd.order||[]).filter(pp=>pp!==seat)};}setG(ng);}}
 function serpInit(g){const needs={};for(const pp of g.players)needs[pp]=SERP_PICKS;return {stage:"draft",season:g.season||1,order:g.players.slice(),needs,retained:[],pick:0,dl:0,picks:[],done:false};}
 function serpCutsInit(g){
   let order=g.players.slice();
@@ -3700,18 +3700,23 @@ function pubDraft(){
   saveDraftSnap();if(JSON.stringify(old)!==JSON.stringify(d))pres({d});
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-recover]");if(b&&!e.target.closest("#lob"))hostRecover(b.dataset.recover,b.dataset.seat);});
-if(new URLSearchParams(location.search).has("test"))window.__eraTest={get ON(){return ON},get G(){return G},eligibleSpeakers,serpCapacity,serpInit,serpSeq,serpTurn,hostTick,hostRecover,remapSeat,setG,buildField,runSim,saveDraftSnap,restoreDraftSnap};
 setInterval(()=>{if(ON.g&&ON.R){if(actingHost())hostTick();renderTimer();renderSerp();if(serpOn()){updButtons();renderSerpSpec();}}},500);
 
 /* ---- Firebase room layer (replaces Claude rooms) ---- */
-const FIREBASE_CONFIG=(()=>{const emu=new URLSearchParams(location.search).get("emu");if(emu)return {apiKey:"dummy-local-test",authDomain:"localhost",databaseURL:"http://127.0.0.1:"+emu+"?ns=demo-eraball-default-rtdb",projectId:"demo-eraball",storageBucket:"demo-eraball.appspot.com",messagingSenderId:"0",appId:"1:0:web:dummy"};return {apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};})();
+const FIREBASE_CONFIG=(()=>{return {apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};})();
 function firebaseRoom(){
-  const emu=new URLSearchParams(location.search).get("emu");if(emu){Object.assign(FIREBASE_CONFIG,{apiKey:"dummy-local-test",authDomain:"localhost",databaseURL:"http://127.0.0.1:"+emu+"?ns=demo-eraball-default-rtdb",projectId:"demo-eraball"});}
   if(FIREBASE_CONFIG.apiKey.startsWith("PASTE"))return null;
   if(!window.firebase)return null;
-  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);{const emu=new URLSearchParams(location.search).get("emu");if(emu&&firebase.database().useEmulator&&!window.__emuOn){window.__emuOn=true;try{firebase.database().useEmulator("127.0.0.1",+emu);}catch(e){}}}
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
   const db=firebase.database();
-  let peerId=null;try{peerId=localStorage.getItem("erb-seat");}catch(e){}if(!peerId){peerId="seat-"+Math.random().toString(36).slice(2,12);try{localStorage.setItem("erb-seat",peerId);}catch(e){}}try{sessionStorage.setItem("erb-peer",peerId);}catch(e){}
+  let peerId=null;try{peerId=sessionStorage.getItem("erb-peer");}catch(e){}
+  if(!peerId){const tab="tab-"+Math.random().toString(36).slice(2,10);let claim=null;try{claim=JSON.parse(localStorage.getItem("erb-seat-claim")||"null");}catch(e){}
+    const fresh=claim&&claim.tab!==tab&&Date.now()-(claim.ts||0)<4000;
+    if(fresh){peerId="seat-"+Math.random().toString(36).slice(2,12);}
+    else{try{peerId=localStorage.getItem("erb-seat");}catch(e){}if(!peerId){peerId="seat-"+Math.random().toString(36).slice(2,12);try{localStorage.setItem("erb-seat",peerId);}catch(e){}}
+      const beat=()=>{try{localStorage.setItem("erb-seat-claim",JSON.stringify({tab,seat:peerId,ts:Date.now()}));}catch(e){}};beat();setInterval(beat,1500);
+      addEventListener("beforeunload",()=>{try{const c=JSON.parse(localStorage.getItem("erb-seat-claim")||"null");if(c&&c.tab===tab)localStorage.removeItem("erb-seat-claim");}catch(e){}});}
+    try{sessionStorage.setItem("erb-peer",peerId);}catch(e){}}
   return {join(code){
     const ref=db.ref("rooms/"+code+"/peers");
     const meRef=ref.child(peerId);
@@ -3756,7 +3761,7 @@ function boardComplete(){
 function sbLoad(){
   try{
     if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE")){SBState="unavailable";SBErr="Firebase isn't configured on this copy";renderLobby();return;}
-    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);{const emu=new URLSearchParams(location.search).get("emu");if(emu&&firebase.database().useEmulator&&!window.__emuOn){window.__emuOn=true;try{firebase.database().useEmulator("127.0.0.1",+emu);}catch(e){}}}
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     firebase.database().ref("scoreboard").orderByChild("pts").limitToLast(20).on("value",snap=>{
       const v=snap.val()||{};
       SB=Object.values(v).filter(r=>r&&typeof r==="object").map(r=>({n:String(r.n||"Player").slice(0,24),pts:+r.pts||0,games:+r.games||0,titles:+r.titles||0})).sort((a,b)=>b.pts-a.pts);
@@ -3784,7 +3789,7 @@ function sbRecord(force){
     if(!window.firebase||FIREBASE_CONFIG.apiKey.startsWith("PASTE")){
       SBRec.status="failed";SBRec.msg="Couldn't record to the all-time scoreboard: Firebase isn't configured on this copy.";return;
     }
-    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);{const emu=new URLSearchParams(location.search).get("emu");if(emu&&firebase.database().useEmulator&&!window.__emuOn){window.__emuOn=true;try{firebase.database().useEmulator("127.0.0.1",+emu);}catch(e){}}}
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     const db=firebase.database(),gid=sbGidKey(g.gid);
     const payload=finalSummary().players.map(q=>({n:String(q.n).slice(0,24),pts:+q.pts||0,tit:+q.tit||0}));
     db.ref("scoreboardGames/"+gid).transaction(
