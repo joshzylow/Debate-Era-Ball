@@ -3431,7 +3431,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v87 · 21 Dec";
+const BUILD="v88 · 21 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3840,6 +3840,7 @@ function firebaseRoom(){
 
 /* ---- all-time legacy scoreboard (Firebase) + local past-games history ---- */
 let SB=null,SBState="loading",SBErr="";
+let SBG=null; /* best-group legacy: aggregated from scoreboardGames claims + local past games */
 const SBRec={gid:null,status:"",msg:""};
 let HIST=null;const HISTSeen=new Set();
 function sbKey(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"player";}
@@ -3862,6 +3863,11 @@ function sbLoad(){
       SB=Object.values(v).filter(r=>r&&typeof r==="object").map(r=>({n:String(r.n||"Player").slice(0,24),pts:+r.pts||0,games:+r.games||0,titles:+r.titles||0})).sort((a,b)=>b.pts-a.pts);
       SBState="ready";SBErr="";renderLobby();
     },e=>{SBState="unavailable";SBErr=(e&&e.message)?String(e.message):"read denied";renderLobby();});
+    firebase.database().ref("scoreboardGames").orderByKey().limitToLast(200).on("value",snap=>{
+      const v=snap.val()||{};
+      SBG=Object.values(v).filter(r=>r&&typeof r==="object"&&r.gid&&Array.isArray(r.groups));
+      renderLobby();
+    },()=>{SBG=[];renderLobby();});
   }catch(e){SBState="unavailable";SBErr=(e&&e.message)?String(e.message):"couldn't connect";renderLobby();}
 }
 function sbFail(msg){SBRec.status="failed";SBRec.msg=msg;renderLobby();}
@@ -3887,10 +3893,13 @@ function sbRecord(force){
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     const db=firebase.database(),gid=sbGidKey(g.gid);
     const payload=finalSummary().players.map(q=>({n:String(q.n).slice(0,24),pts:+q.pts||0,tit:+q.tit||0}));
-    db.ref("scoreboardGames/"+gid).transaction(
-      cur=>cur?undefined:{gid:g.gid,at:Date.now(),by:String(ON.nick||"Player").slice(0,24),done:false,players:payload},
+    const grpPayload=(grpOn()?groupStandings():[]).filter(x=>/^Group [A-D]$/.test(x.label))
+      .map(x=>({label:x.label,pts:+x.pts||0,members:x.members.map(m=>String(m.n).slice(0,24))}));
+    const claimGame=withGroups=>db.ref("scoreboardGames/"+gid).transaction(
+      cur=>cur?undefined:Object.assign({gid:g.gid,at:Date.now(),by:String(ON.nick||"Player").slice(0,24),done:false,players:payload},withGroups&&grpPayload.length?{groups:grpPayload}:{}),
       (err,committed,snap)=>{
         if(SBRec.gid!==g.gid)return;
+        if(err&&withGroups&&grpPayload.length)return claimGame(false); /* rules may reject the groups field — record players regardless */
         if(err)return sbFail("Couldn't record to the all-time scoreboard ("+(err.message||err)+"). The Firebase scoreboard rule may not be published yet — Retry is safe, nobody will be counted twice.");
         const claim=snap&&snap.val();
         const players=claim?(Array.isArray(claim.players)?claim.players:Object.keys(claim.players||{}).sort((a,b)=>a-b).map(k=>claim.players[k])):null;
@@ -3901,6 +3910,7 @@ function sbRecord(force){
         }
         sbApply(db,gid,guard,players);
       });
+    claimGame(true);
   }catch(e){
     SBRec.status="failed";SBRec.msg="Couldn't record to the all-time scoreboard ("+((e&&e.message)||e)+"). Retry is safe, nobody will be counted twice.";
   }
@@ -3934,6 +3944,28 @@ function sbStatusHTML(){
   const g=ON.g;if(!g||g.phase!=="end"||SBRec.gid!==g.gid||!SBRec.msg)return "";
   const retry=SBRec.status==="failed"?` <button class="btn-s" id="sbrec-retry">Retry recording</button>`:"";
   return `<p${SBRec.status==="failed"?` class="lerr"`:""} style="font-size:13px">${esc(SBRec.msg)}${retry}</p>`;
+}
+/* Best group legacy: a group is its member set (Group A means nothing across games).
+   Sources merged by gid so nothing double-counts: Firebase claims (groups recorded
+   from v88 on) + this device's past games (groups recorded there all along). */
+function groupBoard(){
+  const byGid={};
+  for(const r of (SBG||[]))byGid[r.gid]=r.groups;
+  for(const r of histLoad())if(!(r.gid in byGid)&&Array.isArray(r.groups)&&r.groups.length)byGid[r.gid]=r.groups;
+  const agg={};
+  for(const gid in byGid)for(const x of byGid[gid]||[]){
+    if(!x||!/^Group [A-D]$/.test(x.label||"")||!Array.isArray(x.members)||!x.members.length)continue;
+    const members=x.members.map(m=>String(m).slice(0,24)),key=members.map(m=>m.toLowerCase()).sort().join("|");
+    const a=agg[key]=agg[key]||{members,total:0,games:0,best:-Infinity};
+    a.total+=+x.pts||0;a.games++;a.best=Math.max(a.best,+x.pts||0);
+  }
+  return Object.values(agg).sort((a,b)=>b.total-a.total||(b.total/b.games)-(a.total/a.games)||b.best-a.best);
+}
+function sbGroupHTML(){
+  const rows=groupBoard();
+  const head=`<h2 style="margin-top:18px">Best group legacy</h2>`;
+  if(!rows.length)return head+`<p style="font-size:13px;color:var(--soft)">No group games recorded yet. Finish a game with Player groups on and the best groups will rank here.</p>`;
+  return head+`<div class="plist">`+rows.slice(0,10).map((r,i)=>`<div class="pl"><b>${i+1}. ${r.members.map(m=>esc(m)).join(" + ")}</b><small>${r.total} legacy pts · ${r.games} game${r.games===1?"":"s"} · avg ${(r.total/r.games).toFixed(1)} · best ${r.best}</small></div>`).join("")+`</div><p style="font-size:13px;color:var(--soft)">Ranked by total group legacy across recorded games; a group is its member set, whatever letter it played as.</p>`;
 }
 function sbHTML(){
   let body;
@@ -3979,7 +4011,7 @@ function histHTML(){
 function sbHistHTML(){
   const warn=SBRec&&SBRec.status==="failed"?" ⚠":"";
   const btn=`<div class="lrow"><button class="btn-s" id="sbtoggle" aria-expanded="${SBShow}">${SBShow?"▾ Hide":"🏆 Scoreboard & past games ▸"}${warn}</button></div>`;
-  return SBShow?btn+sbHTML()+histHTML():btn;
+  return SBShow?btn+sbHTML()+sbGroupHTML()+histHTML():btn;
 }
 (async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
