@@ -1476,6 +1476,24 @@ function innRng(seedKey){let a=innHash(seedKey);a=Math.imul(a^(a>>>16),265443576
  return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);
  t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 const innFreqOf=t=>(t==="gap"||t==="matched")?.5:IN_TRIG[t][1];
+/* Skill name follows the actual trigger/effect. Room-effect identity
+   names only where the trigger matches the identity (Apex = strongest
+   team, Giant Killer = facing a stronger team, Underdog Tax = behind);
+   otherwise the trigger name, so the name never contradicts the card. */
+const innSkillName=(trig,effId)=>{
+ if(IN_ROOM_EFF[effId]&&IN_EFFNAME[effId]){
+  if(effId==="benchbully"&&trig!=="strongest")return IN_NAMES[trig];
+  if(effId==="nemesis"&&trig!=="stronger")return IN_NAMES[trig];
+  if(effId==="underdog"&&trig!=="behind"&&trig!=="stronger")return IN_NAMES[trig];
+  return IN_EFFNAME[effId];}
+ return IN_NAMES[trig]||IN_EFFNAME[effId]||"Innate skill";};
+/* Approx team-speaks value when an effect fires (generous for room /
+   fixed effects) — only used to cap catch EV below effect EV. */
+const innEffPerFire=(id,m)=>({both:2*m,steady:2*m,wild:2*m,carry:2*m,first:m,second:m,
+ floor:.4,teamfloor:.35,comeback:2*Math.min(.45,m*2),frontrun:2*Math.min(.45,m*2),
+ equalise:m-.1,swing:m,specialist:m+.1,specialist2:m+.1,coldroom:2.5*m,hotroom:1.2*m,
+ chaos:2*m+.15,nemesis:.3+m,benchbully:1.6*m,leveller:.4,kingmaker:.35,underdog:2*m,
+ judge:2*m+.1}[id]??2*m);
 function innGenSkill(t,rng){
  let trig=t[0],effId=t[1],mag=t[2];
  /* trigger: 35% swap (never into gap/matched — dead if the pair
@@ -1495,12 +1513,13 @@ function innGenSkill(t,rng){
   const ratio=IN_EFFBASE[effId]>0?mag/IN_EFFBASE[effId]:1;
   mag=IN_EFFBASE[ne]*Math.min(1.35*Math.pow(.5/innFreqOf(trig),.65),Math.max(.45,ratio));effId=ne;
  }
- if(mag>0)mag=innR2(Math.min(IN_EFFCAP[effId]||1.25,Math.max(.03,mag*(.88+rng()*.42))));
+ if(mag>0)mag=innR2(Math.min(effId==="both"?1.25:(IN_EFFCAP[effId]||1.25),Math.max(.03,mag*(.88+rng()*.42)))); /* both: rare-trigger templates (1.2/.8) exceed the .65 strengthen cap */
  /* catch: 70% redrawn from compatible catches, magnitude jittered.
     Never the same condition as the trigger; "rounds it does not
     fire" catches never on always-on gap/matched triggers. */
  let restr=null;
  const catchOK=c=>c!==trig&&!(trig==="after1"&&c==="streak")&&
+  !(c==="fatigue"&&(trig==="lastround"||trig==="outround"))&&
   !(trig==="outround"&&c==="firstout")&&
   !((trig==="gap"||trig==="matched")&&["backlash","varup","drag"].includes(c));
  let cid=t[3],cmag=t[4];
@@ -1514,9 +1533,18 @@ function innGenSkill(t,rng){
   cmag=Math.min(IN_CATCHBASE[nc]*2.5,Math.sqrt(IN_CATCHBASE[nc]*strength*evTarget));cid=nc;
  }
  cmag=innR2(Math.min(.6,Math.max(.02,cmag*(.7+rng()*.8))));
+ /* Catch EV cap (v94 audit): a redrawn catch (drag/backlash/varup
+    especially) on a rare trigger or weak effect could cost more in
+    expectation than the effect pays — a trap offer, and bots are
+    forced to take theirs. Cap catch EV at 70% of estimated effect
+    EV (non-fire catches scale with 1-freq, fatigue with freq). */
+ const f=(trig==="gap"||trig==="matched")?1:IN_TRIG[trig][1];
+ const catchFac=cid==="drag"?1-f:cid==="backlash"?2*(1-f):cid==="varup"?.29*(1-f):
+  cid==="fatigue"?2*f:(IN_CATCHEV[cid]||.5);
+ const effEV=f*innEffPerFire(effId,mag);
+ if(cmag*catchFac>.7*effEV)cmag=Math.max(.01,Math.floor(.7*effEV/catchFac*100)/100);
  restr={id:cid,mag:cmag};
- const name=IN_EFFNAME[effId]&&IN_ROOM_EFF[effId]?IN_EFFNAME[effId]:
-  (t[5]&&trig===t[0]&&effId===t[1]?t[5]:(IN_NAMES[trig]||IN_EFFNAME[effId]||"Innate skill"));
+ const name=t[5]&&trig===t[0]&&effId===t[1]?t[5]:innSkillName(trig,effId);
  return {name,trig:[trig],eff:[{id:effId,mag}],restr,edits:0,v:3};
 }
 function innOffers(seedKey,exclude){
@@ -1616,13 +1644,15 @@ function innBadgeHTML(s,teamLabel){
  if(!s||!innEnabled(s))return "";
  return `<div class="inn-badge"><span class="ib-ico">${innIco(s)}</span><span><b>${esc(teamLabel?teamLabel+" · ":"")}${esc(innName(s))}</b><span class="ib-lines">${innLines(s)}</span></span></div>`;
 }
-function innEditOffers(s,seedKey){
+function innEditOffers(s,seedKey,exclude){
  const out=[],cur=JSON.stringify(s);
  const f2=v=>(Math.round(v*100)/100).toFixed(2);
  /* numeric change shown inline: old number red -> new number green */
  const diff=(what,oldV,newV,sign)=>`<span class="bchange">${what}: <span class="cold">${sign}${f2(oldV)}</span> <span class="carrow">→</span> <span class="cnew">${sign}${f2(newV)}</span></span>`;
  const add=(kind,label,mut,change)=>{const n=JSON.parse(cur);mut(n);n.edits=(n.edits||0)+1;out.push({kind,label,skill:n,change:change||""});};
- const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&!(s.restr&&s.restr.id===t));
+ const trigPool=Object.keys(IN_TRIG).filter(t=>!s.trig.includes(t)&&t!=="gap"&&t!=="matched"&&
+  !(s.restr&&s.restr.id===t)&&!(s.restr&&s.restr.id==="streak"&&t==="after1")&&
+  !(s.restr&&s.restr.id==="firstout"&&t==="outround")); /* no dead gap/matched, no catch-condition trigger */
  const effPool=Object.keys(IN_EFFM).filter(e=>!s.eff.some(x=>x.id===e));
  if(s.trig.length<2&&trigPool.length){const t=trigPool[innHash(seedKey+"at")%trigPool.length];
   add("addTrig",`Trigger added: also fires ${IN_TRIG[t][0].toLowerCase()}`,n=>n.trig.push(t),
@@ -1631,10 +1661,10 @@ function innEditOffers(s,seedKey){
   add("addEff",`Extra effect added: ${IN_EFF[e](m)}`,n=>n.eff.push({id:e,mag:m}),
    num?diff("Extra effect speaks",0,m,"+"):`<span class="bchange">Extra effect: <span class="cold">none</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
  if(trigPool.length){const t=trigPool[innHash(seedKey+"st")%trigPool.length];
-  add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>{n.trig=[t,...n.trig.slice(1)];if(IN_TEMPLATES.some(x=>x[5]&&x[5]===n.name))n.name="";},
+  add("swapTrig",`Trigger changed: fires ${IN_TRIG[t][0].toLowerCase()} instead`,n=>{n.trig=[t,...n.trig.slice(1)];n.name=innSkillName(t,n.eff[0].id);},
    `<span class="bchange">When: <span class="cold">${esc(IN_TRIG[s.trig[0]][0])}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_TRIG[t][0])}</span></span>`);}
- if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=IN_EFFM[e][1],old=s.eff[0],num=m>0&&(old.mag||0)>0&&!["floor","teamfloor"].includes(old.id);
-  add("swapEff",`Main effect changed to: ${IN_EFF[e](m)}`,n=>n.eff=[{id:e,mag:m},...n.eff.slice(1)],
+ if(effPool.length){const e=effPool[innHash(seedKey+"se")%effPool.length],m=IN_EFFM[e][1],old=s.eff[0],num=m>(old.mag||0)&&(old.mag||0)>0&&!["floor","teamfloor"].includes(old.id); /* red->green only when number actually rises */
+  add("swapEff",`Main effect changed to: ${IN_EFF[e](m)}`,n=>{n.eff=[{id:e,mag:m},...n.eff.slice(1)];n.name=innSkillName(n.trig[0],e);},
    num?diff("Main effect speaks",old.mag||0,m,"+")
       :`<span class="bchange">Main effect: <span class="cold">${esc(IN_EFF[old.id](old.mag))}</span> <span class="carrow">→</span> <span class="cnew">${esc(IN_EFF[e](m))}</span></span>`);}
  if(s.eff[0]&&s.eff[0].mag&&s.eff[0].mag<(IN_EFFCAP[s.eff[0].id]||.95)){const old=s.eff[0].mag,nw=innR2(Math.min(IN_EFFCAP[s.eff[0].id]||.95,old+.12));
@@ -1647,8 +1677,9 @@ function innEditOffers(s,seedKey){
   else add("soften","Catch removed entirely",n=>n.restr=null,
    `<span class="bchange">Catch penalty speaks: <span class="cold">−${f2(old)}</span> <span class="carrow">→</span> <span class="cnew">0.00 (no catch)</span></span>`);}
  out.sort((a,b)=>innHash(seedKey+a.kind)-innHash(seedKey+b.kind));
- const picked=[],fams=new Set();
- for(const o of out){const fam=o.kind.replace(/Trig|Eff/,"");if(fams.has(fam)&&picked.length<2)continue;fams.add(fam);picked.push(o);if(picked.length===3)break;}
+ const picked=[],fams=new Set(),ex=exclude instanceof Set?exclude:new Set(exclude||[]);
+ for(const o of out){if(ex.has(innKey(o.skill)))continue; /* never adjust into another team's exact skill */
+  const fam=o.kind.replace(/Trig|Eff/,"");if(fams.has(fam)&&picked.length<2)continue;fams.add(fam);picked.push(o);if(picked.length===3)break;}
  return picked;
 }
 /* Room resolution: all four teams' innate mods computed together so
@@ -3279,7 +3310,7 @@ function renderShop(){
     pickLabel:`Unlock skill · ${INN_PRICE} pt${INN_PRICE===1?"":"s"}`,
     rerollLabel:`Reroll · ${INN_REROLL} pt (${INN_RR_CAP-innRRUsed(st,"pack",j)} left this season)`,rerollDis:bank<INN_REROLL||innRRUsed(st,"pack",j)>=INN_RR_CAP});
   }else if(innUI.kind==="edit"&&st.teams[j]){
-   pack=innPackHTML(innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j]),{
+   pack=innPackHTML(innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j],innPickedKeys(st.teams,j)),{
     title:`✦ Adjust Team ${L} — ${esc(innName(st.teams[j]))}`,
     sub:`Pick one change. ${INN_MAX_EDITS-(st.teams[j].edits||0)} of ${INN_MAX_EDITS} edits left on this skill.`,
     pickLabel:`Apply · ${INN_EDIT} pt${INN_EDIT===1?"":"s"}`,
@@ -3366,7 +3397,7 @@ function innClick(e){
   if(innUI.kind==="edit"&&st.teams[j]){
    if(st.teams[j].edits>=INN_MAX_EDITS||!shopOn()||!ON.g.settings.shopInnate||ON.g.phase!=="draft")return true;
    if(bank<INN_EDIT){done("Not enough bank.");return true;}
-   const offers=innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j]);
+   const offers=innEditOffers(st.teams[j],innSeedBase()+"|edit|"+L+"|"+st.teams[j].edits+"|"+st.editSeed[j],innPickedKeys(st.teams,j));
    st.teams[j]=innNorm(offers[i].skill);innUI.kind=null;innCommit(st,INN_EDIT,"innEdit");
    done(`✦ Team ${L} adjusted: ${offers[i].label}.`);return true;}
  }
@@ -3562,7 +3593,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v91 · 22 Dec";
+const BUILD="v92 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
