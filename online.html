@@ -592,6 +592,11 @@ const FMT={
  HWS:{title:"HWS Round Robin",champ:"HWS Champions",N:32,R:5,brk:4,bye:0,partial:"",outs:[O("Grand final","GF",1,"final","HWS finalists")]},
  EUDC:{title:"Euros",champ:"European Champions",N:100,R:9,brk:24,bye:8,partial:"Partial octofinals",outs:[O("Partial octofinals","P-Octos",5,"partial octos","Partial octofinalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]}};
 const TL=()=>G.tours||TOURS;
+/* Restricted pool: selected tours (TL) + year range. Every bot/judge draw
+   intersects its event tours with TL; empty intersection falls back to TL
+   itself, never to out-of-pool speakers. */
+const restrTours=tours=>{const tl=TL();if(!tours)return tl;const x=tours.filter(t=>tl.includes(t));return x.length?x:tl;};
+const inRestrPool=(p,tours)=>restrTours(tours).includes(p.tour||tourOf(p.y))&&inRange(p.y);
 const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
@@ -686,8 +691,18 @@ function partnerTier(n){const h=METHIST[norm(n)],m=metOf({name:n,avg:h?h.max:80}
   const v=(m.np?1:0.6)*(0.7*ca+0.3*Math.tanh((m.gap||0)/0.8));
   return v>=0.20?["Elevates partners","ct6"]:v>=0.10?["Good partner","ct4"]:v>=-0.10?["Neutral","ct2"]:
     v>=-0.20?["Hard to partner","ct1"]:["Drags partners down","ct0"];}
+/* Position is observed-only in display: extrapolated speakers have no
+   scoresheet speeches, so they show Unknown and get no team-list label,
+   never a hash-derived 1st/2nd/Flex dressed up as data. Opening/closing
+   and inside/outside are shown only on a strong (>=75% / <=25%) tendency. */
+function positionLabel(n){const h=METHIST[norm(n)],m=metOf({name:n,avg:h?h.max:80});
+  if(m.tier!=="observed"||!m.n)return "Unknown";
+  const a=m.f>=0.75?"1st speaker":m.f<=0.25?"2nd speaker":"Flex",
+    b=m.o>=0.75?" · Opening":m.o<=0.25?" · Closing":"",
+    c=m.i>=0.75?" · Inside":m.i<=0.25?" · Outside":"";
+  return `${a}${b}${c} (${m.n} speeches)`;}
 const statRows=n=>{const c=clutchTier(n),k=consistencyTier(n),p=partnerTier(n);
-  return `<p class="slock" style="margin:2px 0 10px;line-height:1.7">Clutch: <b class="${c[1]}">${c[0]}</b><br>Consistency: <b class="${k[1]}">${k[0]}</b><br>Partner effect: <b class="${p[1]}">${p[0]}</b></p>`;};
+  return `<p class="slock" style="margin:2px 0 10px;line-height:1.7">Position: <b>${positionLabel(n)}</b><br>Clutch: <b class="${c[1]}">${c[0]}</b><br>Consistency: <b class="${k[1]}">${k[0]}</b><br>Partner effect: <b class="${p[1]}">${p[0]}</b></p>`;};
 function metShift(t,pi,k,out){
   if(!G.mPos&&!G.mClutch&&!G.mPartner)return 0;
   const p=t.sp[k],m=metOf(p);let s=0;
@@ -701,6 +716,7 @@ function metShift(t,pi,k,out){
   return s;
 }
 const posLabel=p=>{if(!G.mPos)return "";const m=metOf(p);
+  if(m.tier!=="observed"||!m.n)return "";
   const a=m.f>=0.75?"1st":m.f<=0.25?"2nd":"Flex",b=m.o>=0.75?" · Opening":m.o<=0.25?" · Closing":"";
   return ` · ${a}${b}`;};
 
@@ -1181,7 +1197,7 @@ function legacyStripHTML(sim){
 /* HWS field: top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (cap 32) */
 function hwsField(sims,mineTeams){
   const seen=new Map();const keyOf=t=>t.sp.map(p=>norm(p.name)).sort().join("|");
-  const add=(t,why)=>{const k=keyOf(t);if(!seen.has(k))seen.set(k,Object.assign({},t,{qual:why}));};
+  const add=(t,why)=>{if(!ownKey(t)&&!t.sp.every(p=>inRestrPool(p)))return;const k=keyOf(t);if(!seen.has(k))seen.set(k,Object.assign({},t,{qual:why}));};
   const wudc=sims.find(s=>s.extDef&&s.extDef.k==="wudc");
   if(wudc)[...wudc.T].sort((a,b)=>(a.rank||999)-(b.rank||999)).slice(0,16).forEach(t=>add(t,"Top 16 at Worlds"));
   for(const s of sims){if(!s.extDef||s.extDef.k==="wudc"||s.extDef.k==="hws")continue;
@@ -1226,7 +1242,7 @@ function buildField(mine,opt){
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
-  const NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>(opt.tours||TL()).includes(q.tour)));let pi=0;
+  const toursB=restrTours(opt.tours),NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>toursB.includes(q.tour)));let pi=0;
   const draw=()=>{while(pi<pool.length){const p=pool[pi++],ts=tokset(p.name);if(used.some(u=>samePerson(u,ts)))continue;used.push(ts);return Object.assign({},p,{yrs:1,iid:newIid()});}return null;};
   const C=CAREER()?TS().career:null;
   if(C&&G.mem&&C.field&&!(typeof ON!=="undefined"&&ON.R)&&["WUDC","ABP","EUDC"].includes(fkB)) /* online: local career field differs per client, would desync sim */{ /* simulation memory: carry the bot field forward */
@@ -1234,7 +1250,7 @@ function buildField(mine,opt){
       if(T.length>=NN)break;
       let changed=false;
       const sp=ft.sp.map(p=>{
-        if(p){const ts=tokset(p.name);if(!used.some(u=>samePerson(u,ts))){used.push(ts);return Object.assign({},p,{raw:p.avg,avg:eff(p)});}}
+        if(p&&inRestrPool(p,toursB)){const ts=tokset(p.name);if(!used.some(u=>samePerson(u,ts))){used.push(ts);return Object.assign({},p,{raw:p.avg,avg:eff(p)});}}
         changed=true;return draw();
       });
       if(sp.some(x=>!x))continue;
@@ -1244,7 +1260,7 @@ function buildField(mine,opt){
   while(T.length<NN){const a=draw(),b=draw();if(!a||!b)break;T.push(Object.assign(botTeam([a,b]),{id:T.length,tog:0}));}
   if(T.length<NN){
     const mineSets=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
-    const pool2=POOL.filter(q=>(opt.tours||TL()).includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
+    const pool2=POOL.filter(q=>toursB.includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
     let guard=0;
     while(T.length<NN&&pool2.length>1&&guard++<5000){
       const a=rnd(pool2),b=rnd(pool2);
@@ -1944,8 +1960,8 @@ function judgePool(sim){
   const field=new Set(),fl=new Set();
   for(const t of sim.T)for(const p of t.sp){const n=norm(p.name);field.add(n);const w=n.split(" ");if(w.length>1)fl.add(w[0]+"|"+w[w.length-1]);}
   const excl=base=>base.filter(p=>{if(field.has(p.n))return false;const w=p.n.split(" ");return !(w.length>1&&fl.has(w[0]+"|"+w[w.length-1]));});
-  pool=excl(judgeBasePool(sim.tours||TL()));
-  if(pool.length<80)pool=excl(judgeBasePool(TOURS)); /* small pools (SG) top up from all tours */
+  pool=excl(judgeBasePool(restrTours(sim.tours)));
+  /* small pools stay restricted: panels shrink, no out-of-pool top-up */
   judgePoolBySim.set(sim,pool);return pool;
 }
 function judgeSize(fk,st){
@@ -2069,7 +2085,7 @@ function runSim(mine,sd,opt){
   const T=buildField(mine,opt);
   T.forEach(t=>t.key=tkey(t));
   const riv=CAREER()&&G.mem&&!(typeof ON!=="undefined"&&ON.R)?(TS().career.h2h=TS().career.h2h||{}):{}; /* online: local h2h history would desync */
-  const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,tours:opt.tours||TL(),n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{},strat2:{}};
+  const sim={T,rounds:[],out:[],fk,extDef:opt.extDef||null,tours:restrTours(opt.tours),n:Fm.R+1+Fm.outs.length,played:0,shown:1,st:0,tab:"mine",seen:false,riv,strat:{},strat2:{}};
   T.filter(t=>t.mine).forEach(t=>sim.strat[t.id]="na");
   simPlay(sim);
   return sim;
@@ -2151,7 +2167,7 @@ function doDrawJump(force){
   if(!djPending&&!force)return;
   if(document.body.classList.contains("msheetlock")){djDone();return;} /* picker sheet open: user is already at the dropdown */
   if(document.hidden||document.querySelector("dialog[open]"))return; /* retry when visible/closed */
-  const ctl=document.querySelector("#sbody .sctl");
+  const ctl=document.querySelector("#sbody .sctl")||document.querySelector("#sbody .room.me")||document.querySelector("#sbody .room");
   if(!ctl||!ctl.getClientRects().length)return; /* draw not on screen yet */
   const card=ctl.closest(".room")||ctl,swipe=ctl.closest(".rooms.mswipe");
   if(swipe&&swipe.scrollLeft)swipe.scrollLeft=0; /* first own room card */
@@ -2277,7 +2293,11 @@ function renderSim(){
     :[["mine",hasMine?"Your rooms":"Player rooms"],["all","All rooms"],
       ["teams",isIn?"Team standings":"Team tab"],["spk",isIn?"Speaker standings":"Speaker tab"]]
       .concat(st>R?[["brk","Breaking teams"]]:[]);
-  if(sim.pend&&st===sim.played&&sim.pend.st===st&&window.__mSimState.stratIds&&window.__mSimState.stratIds.length&&!(djSim===sim&&djSt===st))sim.tab="mine"; /* first open of this draw: land on Your rooms */
+  const outDraw=!!(sim.pend&&st===sim.played&&sim.pend.st===st&&st>R),firstDraw=!(djSim===sim&&djSt===st);
+  if(sim.pend&&st===sim.played&&sim.pend.st===st&&firstDraw&&((window.__mSimState.stratIds&&window.__mSimState.stratIds.length)||outDraw)){
+    const spec0=!hasMine,your0=sim.pend.rooms.filter(seat=>seat.some(id=>spec0?T[id].pl!=null:T[id].mine));
+    sim.tab=your0.length?"mine":"all"; /* first open: Your/Player rooms (All rooms if none alive) */
+    if(outDraw&&window.__mGoRooms)window.__mGoRooms();}
   if(!tabs.some(x=>x[0]===sim.tab))sim.tab=tabs[0][0];
   window.__mSimState.tab=sim.tab;
   $("ssubt").innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===sim.tab}">${n}</button>`).join("");
@@ -2289,7 +2309,7 @@ function renderSim(){
     const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
     const stratNote=window.__mSimState.stratIds&&window.__mSimState.stratIds.length?(sim.tab==="mine"?" Pick a strategy under each of your rooms — locked in when you press Ready.":" Pick strategies in Your rooms — locked in when you press Ready."):"";
     $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when everyone is ready.${stratNote}</p>`+(sim.tab==="all"?`<div class="rooms">${rooms.map(allCard).join("")}</div>`:`<div class="rooms${mMob?" mswipe":""}">${yourRooms.map(yourCard).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`);
-    if(window.__mSimState.stratIds&&window.__mSimState.stratIds.length)drawJumpArm(sim,st);
+    if((window.__mSimState.stratIds&&window.__mSimState.stratIds.length)||outDraw)drawJumpArm(sim,st);
     updSimOnline();
     return;
   }
@@ -2590,6 +2610,8 @@ $("sim").onclick=e=>{const s=A(),sim=s.sim;if(!sim)return;const tl=e.target.clos
   else if(b.id==="sskip"){while(sim.played<sim.n)simPlay(sim);sim.shown=sim.n;sim.st=sim.n-1;sim.tab="mine";}
   else if(b.id==="sdone")return simDone();
   else return;
+  const outDraw1=sim.pend&&sim.st===sim.played&&sim.pend.st===sim.st&&sim.st>FMT[sim.fk].R&&!(djSim===sim&&djSt===sim.st);
+  if(outDraw1){renderSim();return;}
   simKeepCapture();drawJumpSuppress(sim,sim.st);renderSim();djSuppress=false;simKeepRestore();};
 $("again").onclick=()=>{if(CAREER())TS().career=freshCareer();else TS().classic=freshClassic();blob=null;renderAll(true);window.scrollTo({top:0,behavior:"smooth"});};
 $("save").onclick=async()=>{if(!blob||!dl)return;try{await dl.save({filename:CAREER()?"wudc-era-ball-career.png":"wudc-era-ball.png",data:blob});$("smsg").textContent="Saved.";}catch(e){$("smsg").textContent="Save was cancelled. You can still right-click or long-press the image.";}};
@@ -2810,7 +2832,8 @@ function applyG(){
   if(g.phase==="draft"&&player)applyCryoIfNeeded();
   renderLobby();
   {const d=$("shopd");if(d&&d.open)renderShop();}
-  if(changed||reels){if(keepSimScroll&&changed)drawJumpSuppress(s.sim,s.sim?s.sim.st:-1);renderAll(reels);djSuppress=false;if(keepSimScroll&&changed)simKeepRestore();else simKeepPos=null;}else simKeepPos=null;
+  if(changed||reels){const od=s.sim&&s.sim.pend&&s.sim.st===s.sim.played&&s.sim.pend.st===s.sim.st&&s.sim.st>FMT[s.sim.fk].R&&!(djSim===s.sim&&djSt===s.sim.st);
+    if(keepSimScroll&&changed&&!od)drawJumpSuppress(s.sim,s.sim?s.sim.st:-1);renderAll(reels);djSuppress=false;if(keepSimScroll&&changed&&!od)simKeepRestore();else simKeepPos=null;}else simKeepPos=null;
   renderSerpSpec();
 }
 function finishSim(quiet){
@@ -3408,7 +3431,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v86 · 21 Dec";
+const BUILD="v87 · 21 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4393,6 +4416,7 @@ $("mbar").addEventListener("pointerdown",function(e){
   /* no focus-scroll from bar buttons; the moved .sbtns keep normal clicks */
   if(e.target.closest&&e.target.closest("button")&&!e.target.closest(".sbtns"))e.preventDefault();
 });
+window.__mGoRooms=function(){if(window.matchMedia&&matchMedia("(max-width:700px)").matches&&tab!=="rooms")setTab("rooms",true,"none");};
 function setTab(t,auto,mode){
   if(t===tab&&init&&!auto)return; /* re-tapping current tab: stay put */
   if(init&&t!==tab){tabScroll[tab]=curScroll().y;tabSeen[tab]=true;}
