@@ -3098,7 +3098,7 @@ function innCommit(st,spend,kind){
  const g=ON.g;if(!g)return;
  const innate=JSON.parse(JSON.stringify(g.innate||{}));
  innate[ON.me]=st;
- let shop=g.shop;
+ let shop=g.shop||{};
  if(spend!==0){
   shop=JSON.parse(JSON.stringify(g.shop||{}));
   const e=shop[ON.me]=shop[ON.me]||{spent:0,buy:{},adj:{}};
@@ -3431,7 +3431,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v88 · 21 Dec";
+const BUILD="v89 · 21 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3796,7 +3796,7 @@ function renderSerp(){
 function pubDraft(){
   if(!onGame()||ON.g.phase!=="draft")return;
   const s=A();
-  const d={gid:ON.g.gid,s:ON.g.season,done:!!s.lock,sel:s.sel,sl:s.slots.map(p=>p?[p.name,p.y,p.inst,Math.round(p.avg*100),p.ret?1:0,p.yrs||1]:null)};
+  const d={gid:ON.g.gid,s:ON.g.season,done:!!s.lock,sel:s.sel,sl:s.slots.map(p=>p?[p.name,p.y,p.inst,Math.round((p.avg||0)*100),p.ret?1:0,p.yrs||1]:0)}; /* 0 not null: Firebase drops nulls, and a gappy array comes back as an object */
   if(s.slots.every(Boolean))d.ch=teamsOf(s.slots).map(t=>t.chemN||0);
   const old=(PMAP()[ON.me]||{}).d;
   if(JSON.stringify(old)!==JSON.stringify(d))pres({d});
@@ -3831,7 +3831,9 @@ function firebaseRoom(){
       if(cb)cb({peers,joined,left});
     };
     return Promise.resolve({
-      presence(patch){Object.assign(last,patch);return meRef.update(patch);},
+      presence(patch){ /* Firebase throws synchronously on undefined/NaN anywhere in a write, which used to abort sync() and freeze the room view; strip them first */
+        let clean;try{clean=JSON.parse(JSON.stringify(patch,(k,v)=>v===undefined?null:v));}catch(e){return Promise.reject(e);}
+        Object.assign(last,clean);try{return meRef.update(clean);}catch(e){return Promise.reject(e);}},
       onPeers(fn,efn){cb=fn;errCb=efn;ref.on("value",handler,e=>{if(errCb)errCb(e);});},
       leave(){left=true;connRef.off("value",onConn);ref.off("value",handler);meRef.onDisconnect().cancel();return meRef.remove();}
     });
