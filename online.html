@@ -691,18 +691,27 @@ const TL=()=>G.tours||TOURS;
    intersects its event tours with TL; empty intersection falls back to TL
    itself, never to out-of-pool speakers. */
 const restrTours=tours=>{const tl=TL();if(!tours)return tl;const x=tours.filter(t=>tl.includes(t));return x.length?x:tl;};
-const inRestrPool=(p,tours)=>restrTours(tours).includes(p.tour||tourOf(p.y))&&inRange(p.y);
+const inRestrPool=(p,tours)=>restrTours(tours).includes(p.tour||tourOf(p.y))&&inRange(p.y)&&poolOk(p.name,p.y);
 const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,shopInnate:true,innateStart:false,judges:false,quests:true,gamble:true,loserRewards:true,leaderBuilds:true,mVar:false,mPos:false,mClutch:false,mPartner:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,shopInnate:true,innateStart:false,judges:false,quests:true,gamble:true,loserRewards:true,leaderBuilds:true,abpTop16:false,mVar:false,mPos:false,mClutch:false,mPartner:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",HWS:"HWS",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",HWS:"HWS Round Robin tabs 2007–2026",ALL:"WUDC, ABP and EUDC tabs"};
 const dy=ek=>G.t==="ALL"&&TL().length>1?String(ek):yrOf(ek);
 const POOL={};for(const y of YEARS)POOL[y]=DATA[y].filter(i=>i[1]);
 const norm=n=>n.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]+/g," ").trim();
+/* ABP top-16 alternative pool (22 Dec 2026): speakers on the top 16
+   teams by team-tab rank in each ABP edition, from the cached Calico
+   team/speaker tabs, matched to game names (27-31 of 32 per edition;
+   the rest are name variants / speakers outside the trimmed game data). */
+const ABP_TOP16={"ABP 2017":["Mika Filoteo","Katrina Chan","Amrit Agastia","Li Guangsheng Lucas","Souradip Sen","Rawnak Zaheen Wasi","Syarif Fakry","Mohammad Sharique Zaman","Hariharan Ambalavanan","Mahherajan Narayanan","Eric Onuoha","Akashraj Murthy","Muhammad Farhansyah bin Musa","Lui Manguiat","Khalis Khalid","Cellini Basri","Jordan Alsagoff","Roi Lim","Colin Wu Guo Lin","Felice Wong","Jaya Jain","Mikkel Neri","Sadiq Ayinde","Sameeksha Rao","Samantha Eala","Mahdev Singh","Ariel Lim Song Fang"],"ABP 2020":["Mikko Vitug","Ignacio Villareal","Har Naveenjeet Singh","Ploopy","Jaymal Lodha","Luigi Alcañeses","Shaun Lee","Kuberan Hansrajh Kumaresan","Teo En Qi","Lu Huiyi","Subra Nara","Pushkar Mohile","Mohammed Wasif Amin Khan","Seah Pei Song","Adil Hakeem","Joshua Yeung","Kimberley","Clarice Tee","Sadid Jubayer Murshed","Irfan","Rifayat Zafeer Wafee","Miguel Sulit","Alia Yao","Pep Danguilan","Nicky Solis","Muhammad Afiq bin Mohd Muazzam","Ooi Hon Son","Syed Shadab Tajwar","Ishaque Sadat"],"ABP 2021":["Maeca Pansensoy","Tota Takahashi","Kanan Ishizaka","Irene Dela Cruz","Tobi Leung","Bea Legaspi","Sadid Jubayer Murshed","Shaun Lee","Dinesh Subramaniam","Trimann Johl","Issac Ko","Miggy Sulit","Ryosuke Yoshida","Syed Shadab Tajwar","Jaymal Lodha","Nasa Tsuchiya","Pep Danguilan","Toshiya Ozawa","Christopher Jose Carlos","Abhishek Acharya","Suman Mitra","Takua Baba","Shireen Ali","Ritabrata Mitra","Scott Tiamson","Yoonchan Koo","Arielle Mirandilla","Rohan Subagaran","Arsyad Asyl","Sunghyun Park","Bryan Sim"],"ABP 2022":["Tobi Leung","David Demitri Africa","Shaun Lee","Bea Legaspi","Shireen Ali","Aly Barranda","Sadid Jubayer Murshed","Momotaz Rahman Megha","Wesley Pu Chern Hsiong","Cavan Tay","Miguel Sulit","Amy Lee","Kyle Go","Ahsan","Reana Yan","Rivaldo Aquino","Beatrice Cuizon","Lois Naomi Ang","Wayne Lim","Amirul Syakir","Bobby Ongkojoyo","Muhammad Batara Mulya","Kay Boon Soh","Sharleen Goh","V Sayiram","Angad Singh Chawla","Taqiyuddin Redzuan","Kiran Bodasing"],"ABP 2023":["Luigi Alcañeses","Bea Legaspi","Shireen Ali","Cavan","Beatrice Cuizon","Rivaldo Aquino","Lois Naomi Ang","Ha Duy Thanh","Youngwoo Park","Raymond Kimura","Wayne Lim","Abhishek Acharya","Ian Dylan Chai","Shaurya Chandravanshi","Azim Nadzari","Haeseong Pyun","Nayantara","Aly Barranda","Chen Beiqi","Sharun","Syakir","Riva Fong","Sreyan Kanungo","Pao Taino","Haikal Daniel","Kyle Go","Sarah Aston","Bobby Ongkojoyo"],"ABP 2024":["Lois Naomi Ang","Cavan Tay","Tengku Omar Azfar Haqqani","Neo Way De","Rdu Dillon","Bea Legaspi","Lit Wen Wong","Ian Dylan Chai","Wayne Lim","Riva Fong","Nasa Tsuchiya","Luigi Alcañeses","Kotaro Yoshida","Bobby Ongkojoyo","Angad Singh Chawla","Vansh Chadha","Hana Bajrai","Justin Tay","Kay Boon Soh","Kyle Go","Alyssa Lorine David","Manasija Das","V Sayiram","Ashley Wee","Anas Zaharim","Daniel Christopher Haduca","Atifa WS","Alexandra Ypil","Cara Reyes"],"ABP 2025":["Ha Duy Thanh","Lit Wen Wong","Muhyuddin Ahsan","Raymond Kimura","Wesley Pu","Angad Singh Chawla","Vansh Chadha","minami matsushima","Yashovardhan Balakrishnan","Ricky Jin","Archit Lahiri","Ian Dylan Chai","Rdu Dillon","Ashley Wee","Daud Kharal","Zen Tiangco","Andy Cullinan","Himan Nayak","Kuhan Karttikeyn","Riho Takahashi","Cara Reyes","Rishabh Gupta","Angela Ragasa","Daisy Jin","Aki Peyra","Pio Ventura","Jacob Ty"],"ABP 2026":["Shashwat Dash","Raymond Kimura","Aniket Patra","Shishir Jha","Sam Tango","Vishwa Raghav Raj Balakrishnan","Rei Ya Yeo","Justin Tay","Cara Reyes","Wei Le Lee","Kara Elise Porciuncula","Himan Nayak","Prabhav Narang","Chelsea Fernandez","Kavisshnu Nadarajah","Rishabh Gupta","Abdul Bari Khan","Vivienne Naomi Tai Chan","Ashley Wee","Jasmin Ang","Praveendran Jayabala","Isaac David Tan","Jacob Ty","Wilben Ong","Mohamed Amshar Bin Aziz","Ken Matthew Gabriel Singson","Athena Christine Garcia","Kyle Edrian Bensali"]};
+const ABP16={};for(const y in ABP_TOP16)ABP16[y]=new Set(ABP_TOP16[y].map(norm));
+const poolOk=(name,y)=>!(typeof G!=="undefined"&&G&&G.abpTop16)||tourOf(y)!=="ABP"||!!(ABP16[y]&&ABP16[y].has(norm(name)));
+const poolFor=y=>{if(!(typeof G!=="undefined"&&G&&G.abpTop16)||tourOf(y)!=="ABP")return POOL[y];return POOL[y].map(i=>[i[0],i[1],i[2].filter(p=>poolOk(p[0],y))]).filter(i=>i[2].length);};
+const pickList=(y,inst)=>{const e=DATA[y].find(i=>i[0]===inst);return e?e[2].filter(p=>poolOk(p[0],y)):[];};
 
 /* ===== SPEAKER METRICS (positions scrape, 21 Dec 2026) =====
    Observed per-speaker values from 63,920 public scoresheet speeches
@@ -1012,7 +1021,7 @@ function renderPick(){
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()&&serpSpecState()){renderSerpSpec();return;}
   const s=A(),box=$("pick");
   if(!s.cur||locked()){box.classList.remove("on");updButtons();return;}
-  const list=DATA[s.cur.y].find(i=>i[0]===s.cur.inst)[2];
+  const list=pickList(s.cur.y,s.cur.inst);
   const tk=takenP();
   $("pickTitle").textContent=`${s.cur.inst}, ${dy(s.cur.y)}`;
   {const note=box.querySelector("p");if(note){note.className="";note.textContent=(G.show||scoutOn(s))?(G.show?"Base speaks are shown (Show scores is on).":"🔭 Scouted: base speaks revealed for this list only (only you can see them).")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
@@ -1060,13 +1069,13 @@ function renderTeams(){
 }
 
 /* ---------- spinning ---------- */
-const yearsFor=(inst,curY)=>EKS_NOW().filter(y=>(!curY||tourOf(y)===tourOf(curY))&&POOL[y].some(i=>i[0]===inst)); /* reroll year: same tournament only */
+const yearsFor=(inst,curY)=>EKS_NOW().filter(y=>(!curY||tourOf(y)===tourOf(curY))&&poolFor(y).some(i=>i[0]===inst)); /* reroll year: same tournament only */
 const SPD=ms=>Math.round(ms*(G.fast?0.35:1));
 function setBusy(b){busy=b;updButtons();}
 function land(y,inst,extra){
   const s=A();s.scoutKey=null;
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){s.cur=null;setBusy(false);msg("Your turn timed out — an autopick was made for you.");renderPick();return;}
-  const list=DATA[y].find(i=>i[0]===inst)[2];
+  const list=pickList(y,inst);
   const tk=takenP();
   if(!list.some(p=>!tk.has(p[0]))){
     s.cur=null;msg(`Everyone from ${inst} ${dy(y)} is already taken. Spin again.`);
@@ -1090,17 +1099,17 @@ async function spin(){
   setBusy(true);s.sw=null;renderTeams();msg("Spinning…");
   let tour=null;
   if(MULTI()){const TT=TL().filter(t=>EKT[t].some(inRange));tour=rnd(TT);pool=EKT[tour].filter(inRange);}
-  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=pool.filter(k=>POOL[k].some(inst=>inst[2].some(p=>!tk.has(p[0]))));if(ok.length)pool=ok;}
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=pool.filter(k=>poolFor(k).some(inst=>inst[2].some(p=>!tk.has(p[0]))));if(ok.length)pool=ok;}
   const y=rnd(pool);
-  let pk=rnd(POOL[y]);
-  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=POOL[y].filter(inst=>inst[2].some(p=>!tk.has(p[0])));if(ok.length)pk=rnd(ok);}
+  let pk=rnd(poolFor(y));
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=poolFor(y).filter(inst=>inst[2].some(p=>!tk.has(p[0])));if(ok.length)pk=rnd(ok);}
   const dur=SPD(MULTI()?1000:0)+SPD(500)+SPD(1900);
   if(typeof serpOn==="function"&&serpOn())serpSpinPub({ph:"spin",kind:"spin",y,inst:pk[0],dur});
   if(MULTI()){const TT=TL().filter(t=>EKT[t].some(inRange));const ts=Array.from({length:14},()=>rnd(TT));ts.push(tour);await setReel("rt",ts,SPD(1000));}
   const yStrip=Array.from({length:22},()=>rnd(pool));yStrip.push(y);
   const p1=setReel("ry",yStrip,SPD(1500));
   await new Promise(r=>setTimeout(r,SPD(500)));
-  const iStrip=Array.from({length:34},()=>rnd(POOL[y])[0]);iStrip.push(pk[0]);
+  const iStrip=Array.from({length:34},()=>rnd(poolFor(y))[0]);iStrip.push(pk[0]);
   await p1;await setReel("ri",iStrip,SPD(1900));
   land(y,pk[0]);
 }
@@ -1108,7 +1117,7 @@ async function respinYear(){
   const s=A(),c=s.cur;if(busy||!c||(s.usedY&&reelTokensLeft(s)<1))return;
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn())return;
   let opts=yearsFor(c.inst,c.y).filter(y=>y!==c.y);
-  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=opts.filter(y=>{const inst=POOL[y].find(i=>i[0]===c.inst);return inst&&inst[2].some(p=>!tk.has(p[0]));});if(ok.length)opts=ok;}
+  if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=opts.filter(y=>{const inst=poolFor(y).find(i=>i[0]===c.inst);return inst&&inst[2].some(p=>!tk.has(p[0]));});if(ok.length)opts=ok;}
   if(!opts.length)return;
   if(s.usedY){s.reelSpent=reelSpentN(s)+1;try{const k=reelStoreKey();if(k)localStorage.setItem(k,String(s.reelSpent));}catch(e){}}else s.usedY=true;
   setBusy(true);msg("Respinning the year…");
@@ -1122,7 +1131,7 @@ async function respinYear(){
 async function respinInst(){
   const s=A(),c=s.cur;if(busy||!c||(s.usedI&&reelTokensLeft(s)<1))return;
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn())return;
-  let opts=POOL[c.y].filter(i=>i[0]!==c.inst);
+  let opts=poolFor(c.y).filter(i=>i[0]!==c.inst);
   if(typeof serpOn==="function"&&serpOn()){const tk=takenP();const ok=opts.filter(inst=>inst[2].some(p=>!tk.has(p[0])));if(ok.length)opts=ok;}
   if(!opts.length)return;
   if(s.usedI){s.reelSpent=reelSpentN(s)+1;try{const k=reelStoreKey();if(k)localStorage.setItem(k,String(s.reelSpent));}catch(e){}}else s.usedI=true;
@@ -1138,7 +1147,7 @@ async function respinInst(){
 function draft(i){
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){msg("Not your turn yet.");return;}
   const s=A();
-  const p=DATA[s.cur.y].find(x=>x[0]===s.cur.inst)[2][i];
+  const p=pickList(s.cur.y,s.cur.inst)[i];
   s.sw=null;fixSel();
   s.slots[s.sel]={name:p[0],avg:p[1]/10,y:s.cur.y,inst:s.cur.inst,yrs:1,ret:false,iid:newIid()};
   const slotUsed=s.sel,curUsed=s.cur;s.cur=null;s.scoutKey=null;fixSel();
@@ -1377,7 +1386,7 @@ function buildFieldLegacy(mine,opt){
   opt=opt||{};const fkB=opt.fk||fkey();
   if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,teamIx:t.teamIx,chemN:t.chemN||0,innate:t.inn||t.innate||null,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],diffApplied:t.diffApplied||0,sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
     applyBotDiff(T);innBotField(T);T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
-  const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
+  const POOL=ALLSP.filter(q=>inRange(q.y)&&poolOk(q.name,q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   if(typeof ebReservedNames==="function")ebReservedNames().forEach(n=>used.push(tokset(n))); /* quest-reserved signings stay out of the bot field (deterministic from g.eb) */
   const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,teamIx:t.teamIx!=null?t.teamIx:i%3,chemN:t.chemN||0,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y)}))}));
@@ -2218,11 +2227,11 @@ function stratFor2(sim,id){const t=sim.T[id];if(!G.strat||t.pl==null)return "na"
 let judgeCache={};
 const judgePoolBySim=new WeakMap();
 function judgeBasePool(tours){
-  const key=tours.join(",")+"|"+(G.yf||"")+"|"+(G.yt||"");
+  const key=tours.join(",")+"|"+(G.yf||"")+"|"+(G.yt||"")+"|"+(G.abpTop16?1:0);
   if(judgeCache[key])return judgeCache[key];
   const best=new Map();
   for(const p of ALLSP){
-    if(!tours.includes(p.tour)||!inRange(p.y))continue;
+    if(!tours.includes(p.tour)||!inRange(p.y)||!poolOk(p.name,p.y))continue;
     const n=norm(p.name),cur=best.get(n);
     if(!cur||p.avg>cur.avg)best.set(n,{name:p.name,inst:p.inst,avg:p.avg,n});
   }
@@ -3187,7 +3196,7 @@ function applyG(){
   patchNames(g);
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
-  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","quests","gamble","loserRewards","leaderBuilds","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.shopInnate=true; /* legacy flag, no shop toggle */ G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
+  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","quests","gamble","loserRewards","leaderBuilds","abpTop16","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.shopInnate=true; /* legacy flag, no shop toggle */ G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=boardLoad(g.gid);ON.dseason=1;blob=null;reels=true;} /* restore board: refresh must not wipe bank/streaks */
@@ -3858,7 +3867,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v116 · 22 Dec";
+const BUILD="v117 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3903,6 +3912,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
+${cb("abpTop16","ABP top 16 only","Host-controlled alternative ABP pool: only speakers from the top 16 teams in each ABP edition can be drafted, fill bot teams, judge or be quest signings. Other tournaments are unaffected.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
 ${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks / free Evolve next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
@@ -4045,7 +4055,7 @@ function renderSerpSpec(){
       if(st.kind==="ri")setReel("ry",[st.y],0);
       else{const ys=Array.from({length:20},()=>rnd(pool));ys.push(st.y);setReel("ry",ys,Math.round(remain*0.65));}
       if(st.kind==="ry")setReel("ri",[st.inst],0);
-      else{const is=Array.from({length:30},()=>rnd(POOL[st.y])[0]);is.push(st.inst);setTimeout(()=>{if(ON.specAnim===key)setReel("ri",is,Math.round(remain*0.8));},Math.round(remain*0.2));}
+      else{const is=Array.from({length:30},()=>rnd(poolFor(st.y))[0]);is.push(st.inst);setTimeout(()=>{if(ON.specAnim===key)setReel("ri",is,Math.round(remain*0.8));},Math.round(remain*0.2));}
     }
     msg(`${nickOf(st.who)} is spinning…`);
     box.classList.remove("on");updButtons();return;
@@ -4109,11 +4119,11 @@ function serpAutopick(g,pp,ignoreBan){
   const tk={has:n=>{const t=tokset(n);return [...takenNames].some(x=>samePerson(tokset(x),t));}};
   const pool=YEARS.filter(k=>g.settings.tours.includes(tourOf(k))&&+yrOf(k)>=(g.settings.yf||YMIN)&&+yrOf(k)<=(g.settings.yt||YMAX));
   for(let tries=0;tries<400;tries++){
-    const y=rnd(pool),inst=rnd(POOL[y]);if(!inst)continue;
+    const y=rnd(pool),inst=rnd(poolFor(y));if(!inst)continue;
     const avail=inst[2].filter(p=>!tk.has(p[0]));if(!avail.length)continue;
     const p=rnd(avail);return {name:p[0],y,inst:inst[0],avg:Math.round(p[1]*10)};
   }
-  for(const y of pool)for(const inst of POOL[y]){const p=inst[2].find(q=>!tk.has(q[0]));if(p)return {name:p[0],y,inst:inst[0],avg:Math.round(p[1]*10)};}
+  for(const y of pool)for(const inst of poolFor(y)){const p=inst[2].find(q=>!tk.has(q[0]));if(p)return {name:p[0],y,inst:inst[0],avg:Math.round(p[1]*10)};}
   return ignoreBan?null:serpAutopick(g,pp,true);
 }
 function serpHostTick(g,P){
@@ -4844,6 +4854,7 @@ function ebNamedPool(tier,theme,excludeNames){
  for(const p of ALLSP){
   if(excluded(p.name))continue;
   if(typeof inRange==="function"&&!inRange(p.y))continue; /* year-range setting binds signings */
+   if(typeof poolOk==="function"&&!poolOk(p.name,p.y))continue; /* ABP top-16 setting binds signings */
   const ea=ebEraAvg(p);if(ea<th)continue; /* threshold on era-adjusted avg */
   if(theme==="ABP"&&p.tour!=="ABP")continue;
   if(theme==="SG"&&p.tour!=="SG")continue;
