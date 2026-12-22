@@ -2667,7 +2667,7 @@ function renderSim(){
        players is included here. */
     window.__mSimState.players=[...byPl.entries()].map(([k,ts])=>{
       const e=ON.g&&ON.g.teams?ON.g.teams[k]:null,pp=e?e.p:null;
-      return {name:e?e.n:"You",you:pp===ON.me||k==="me",grp:pp?grpOf(pp):null,badges:pp?shopBadges(pp).replace(/<[^>]+>/g,"").trim():"",
+      return {name:e?e.n:"You",you:pp===ON.me||k==="me",grp:pp?grpOf(pp):null,badges:pp?[grpDoubleBadge(pp),vsBadge(pp),shopBadges(pp)].join("").replace(/<[^>]+>/g,"").trim():"",
         teams:ts.map((t,j)=>({id:t.id,letter:"ABC"[j]||String(j+1),full:t.name,tail:tailOf(t,true),pts:S.find(x=>x.id===t.id).pts,rank:pos.get(t.id),seed:t.rank||null}))};
     }).sort((a,b)=>(b.you?1:0)-(a.you?1:0));}
   {const g=ON.g,pl=g&&g.players.includes(ON.me),ns=g?g.stage-(ON.ext?ON.ext.off:0)+1:0,nx=G.strat&&(G.stratIn||ns>R)&&pl&&g.phase==="sim"&&ns<sim.n&&sim.pend&&sim.pend.st===ns?T.filter(t=>t.mine&&pendSeat(sim,t.id)!=null):[];
@@ -3099,8 +3099,8 @@ function extOnlineSim(g,idx,sims){
   if(k>=0&&d.k!=="hws"){sim.off=3*k;for(let i=0;i<3;i++)sim.T[3*k+i].mine=1;}
   return sim;
 }
-function actingHost(){const g=ON.g;if(!g)return false;const pr=present();const c=[g.host,...g.players].filter(x=>pr.has(x));return c[0]===ON.me;}
-function setG(ng){ng.ver=Math.max(ON.ver,ON.g?ON.g.ver:0)+1;ng.host=ON.me;ON.g=ng;pres({g:ng});applyG();}
+function actingHost(){const g=ON.g;if(!g)return false;const pr=present();const c=[g.owner||g.host,...g.players].filter(x=>pr.has(x));return c[0]===ON.me;} /* owner = room creator, stable: setG stamps host=last committer (any guest shop/quest commit), so host must not decide who may toggle View speaks / rename / run hostTick. Owner absent -> first present player acts (host transfer). */
+function setG(ng){ng.ver=Math.max(ON.ver,ON.g?ON.g.ver:0)+1;ng.host=ON.me;if(!ng.owner)ng.owner=(ON.g&&(ON.g.owner||ON.g.host))||ON.me;ON.g=ng;pres({g:ng});applyG();}
 async function enter(code){
   ON.err="";
   let R;try{R=await ON.room.join("erb-"+code.toLowerCase());}catch(e){ON.err="Couldn't open that room. Try again.";ON.R=null;renderLobby();return false;}
@@ -3120,7 +3120,7 @@ async function enter(code){
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
 async function goJoin(code){code=String(code||"").trim().toUpperCase();if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}if(!/^[A-Z0-9]{4,8}$/.test(code)){ON.err="Enter the room code your host gave you.";return renderLobby();}await enter(code);renderLobby();}
 function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",renaming:null,renameVal:"",dlSeen:null,cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
-function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number")&&(!x.names||(typeof x.names==="object"&&!Array.isArray(x.names)))&&(!x.shop||(typeof x.shop==="object"&&!Array.isArray(x.shop)))&&(!x.viewSpeaks||(typeof x.viewSpeaks==="object"&&!Array.isArray(x.viewSpeaks)));}
+function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number")&&(!x.names||(typeof x.names==="object"&&!Array.isArray(x.names)))&&(!x.shop||(typeof x.shop==="object"&&!Array.isArray(x.shop)))&&(!x.viewSpeaks||(typeof x.viewSpeaks==="object"&&!Array.isArray(x.viewSpeaks)))&&(!x.owner||typeof x.owner==="string");}
 /* Firebase drops nulls, empty arrays and empty objects, so a g that has
    been through the room can be missing sd.picks/retained, shop, sg, teams
    slots etc. Restore the shapes the rest of the code assumes, once, when
@@ -3129,6 +3129,7 @@ function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array
 function normalizeG(g){
   if(!g||typeof g!=="object")return g;
   if(!Array.isArray(g.players))g.players=[];
+  if(!g.owner&&typeof g.host==="string")g.owner=g.host; /* pre-v123 room: stabilise on current host */
   if(g.settings&&!Array.isArray(g.settings.tours))g.settings.tours=["WUDC"];
   for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb","viewSpeaks"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
   if(g.sd&&typeof g.sd==="object"){
@@ -3157,7 +3158,7 @@ function hostTick(){
     const viewers=ON.peers.filter(p=>p.kind==="viewer"&&p.presence&&typeof p.presence.nick==="string").map(p=>p.peer);
     let pl=g.players.filter(x=>pr.has(x));for(const v of viewers)if(!pl.includes(v)&&pl.length<MAXP)pl.push(v);
     if(!pl.includes(ON.me))pl.unshift(ON.me);
-    if(pl.join()!==g.players.join()){const grp={},names={},viewSpeaks={};for(const pp of pl){if(g.grp&&g.grp[pp])grp[pp]=g.grp[pp];if(g.names&&g.names[pp])names[pp]=g.names[pp];if(g.viewSpeaks&&g.viewSpeaks[pp])viewSpeaks[pp]=1;}setG({...g,players:pl,grp,names,viewSpeaks,grpDouble:pl.includes(g.grpDouble)?g.grpDouble:null});}
+    if(pl.join()!==g.players.join()){const grp={},names={},viewSpeaks={};for(const pp of pl){if(g.grp&&g.grp[pp])grp[pp]=g.grp[pp];if(g.names&&g.names[pp])names[pp]=g.names[pp];if(g.viewSpeaks&&g.viewSpeaks[pp])viewSpeaks[pp]=1;}setG({...g,players:pl,grp,names,viewSpeaks,grpDouble:pl.includes(g.grpDouble)?g.grpDouble:null,owner:pl.includes(g.owner||g.host)?(g.owner||g.host):ON.me});}
     return;
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
@@ -3768,6 +3769,8 @@ const grpBadge=pp=>{if(!grpOn())return"";const v=grpOf(pp);if(!v)return` <small 
 function grpDoubleOf(){
   if(!grpOn())return null;
   const g=ON.g,players=g.players||[];
+  const sizes={};for(const pp of players){const k=grpOf(pp)||("solo:"+pp);sizes[k]=(sizes[k]||0)+1;}
+  if(new Set(Object.values(sizes)).size<2)return null; /* even groups: nobody doubles, designated or auto */
   if(g.grpDouble&&players.includes(g.grpDouble))return g.grpDouble;
   if(g.grpDouble)return null; /* host set someone no longer in room: no auto */
   const solo=players.filter(pp=>!grpOf(pp)),grouped=players.filter(pp=>grpOf(pp));
@@ -3835,7 +3838,7 @@ async function drawFinal(){
   if(GS.length){x.fillStyle="#212529";x.font=`900 36px ${BS}`;x.fillText("GROUP STANDINGS",60,y+36);y+=60;
     GS.forEach((gr,i)=>{x.fillStyle="#ffffff";rr(x,60,y,W-120,56,14);x.fill();
       x.fillStyle=gr.color;x.font=`900 30px ${BS}`;x.fillText(`${i+1}. ${gr.label}${i===0?" 🏆":""}`,88,y+38);
-      x.fillStyle="#6c757d";x.fillText(fit(gr.members.map(m=>`${m.n} ${m.pts}`).join(" · "),560,`500 24px ${WS}`),360,y+38);
+      x.fillStyle="#6c757d";x.fillText(fit(gr.members.map(m=>`${m.n} ${m.pts}${m.dbl?" ✖️2":""}`).join(" · "),560,`500 24px ${WS}`),360,y+38);
       x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 36px ${BS}`;x.fillText(String(gr.pts),W-96,y+40);x.textAlign="left";y+=64;});
     y+=20;}
   F.players.forEach((q,i)=>{
@@ -3867,7 +3870,7 @@ function boardHTML(){
 }
 function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
-  if(!g||g.phase==="lobby")return pp===g?.host?"✓ Hosting":"✓ Joined";
+  if(!g||g.phase==="lobby")return pp===(g?.owner||g?.host)?"✓ Hosting":"✓ Joined";
   if(!present().has(pp))return "Left";
   if(g.phase==="draft"&&g.settings.serp&&g.sd){if(g.sd.stage==="cuts"){const ct=(PMAP()[pp]||{}).ct;return ct&&ct.done?"✓ Cuts done":"✂ Cutting…";}const cur=serpTurn();const n=(g.sd.picks||[]).filter(p=>p.p===pp).length+(g.sd.retained||[]).filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=6)return "✓ Drafted";return `${n}/6 drafted`;}
   if(g.phase==="draft"){const d=P.d;if(d&&d.gid===g.gid&&d.s===g.season){if(d.done)return "✓ Locked in";return `${(Array.isArray(d.sl)?d.sl:[]).filter(Boolean).length}/6 drafted`;}return "Drafting";}
@@ -3897,14 +3900,14 @@ function roomHTML(){
   const canRename=!!(g&&actingHost());
   const chips=players.map(pp=>{const here=pr.has(pp),st=statusOf(pp);
     if(canRename&&ON.renaming===pp)return `<div class="pl ${pp===ON.me?"me":""}"><span class="renrow"><input type="text" id="renamein" maxlength="24" value="${esc(ON.renameInit||"")}" aria-label="New name for ${esc(nickOf(pp))}"><button type="button" class="btn-s" data-rensave="${esc(pp)}">Save</button><button type="button" class="btn-s" data-rencancel="1">Cancel</button></span><small>Host rename — blank resets to their own name (${esc(rawNick(pp))}).</small></div>`;
-    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===g.host&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${grpDoubleBadge(pp)}${vsBadge(pp)}${shopBadges(pp)}${canRename?` <button type="button" class="renbtn" data-vsbtn="${esc(pp)}" title="${viewSpeaksOf(pp)?"Remove":"Give"} View speaks buff (host)" aria-label="${viewSpeaksOf(pp)?"Remove View speaks buff from":"Give View speaks buff to"} ${esc(nickOf(pp))}" aria-pressed="${viewSpeaksOf(pp)}">👁</button>`:""}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
+    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===(g.owner||g.host)&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${grpDoubleBadge(pp)}${vsBadge(pp)}${shopBadges(pp)}${canRename?` <button type="button" class="renbtn" data-vsbtn="${esc(pp)}" title="${viewSpeaksOf(pp)?"Remove":"Give"} View speaks buff (host)" aria-label="${viewSpeaksOf(pp)?"Remove View speaks buff from":"Give View speaks buff to"} ${esc(nickOf(pp))}" aria-pressed="${viewSpeaksOf(pp)}">👁</button>`:""}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
   const others=ON.peers.filter(p=>p.kind==="viewer"&&!players.includes(p.peer));
   const oth=others.map(p=>{const n=p.presence&&typeof p.presence.nick==="string"&&p.presence.nick.trim()?p.presence.nick.trim().slice(0,24):"Someone (joining…)";return `<div class="pl"><b><span class="dot on"></span>${esc(n)}${p.isMe?" (you)":""}</b><small>${g&&g.phase!=="lobby"?"Watching":players.length>=MAXP?"Room full · watching":"Joining"}</small></div>`;}).join("");
   const n=ON.peers.filter(p=>p.kind==="viewer").length;
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v122 · 22 Dec";
+const BUILD="v123 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3939,7 +3942,7 @@ function renderLobby(){
     setH(el,`<p>Room code</p><div class="code-big">${esc(ON.code)}</div><p id="lobwho"></p>
 <div id="plistw"></div>
 <div id="setw"></div><div id="lobctl"></div><div id="sbhistw"></div>`);
-    setH($("lobwho"),`${host?"Friends open this page and join with this code.":`You're in ${esc(nickOf(g.host))}'s room.`} Up to ${MAXP} players.`);
+    setH($("lobwho"),`${host?"Friends open this page and join with this code.":`You're in ${esc(nickOf(g.owner||g.host))}'s room.`} Up to ${MAXP} players.`);
     setH($("setw"),`<h2 style="margin-top:14px">Settings</h2>
 <div class="opts">${TOURS.map(t=>`<label><input type="checkbox" data-tour="${t}" ${tl.includes(t)?"checked":""} ${host?"":"disabled"}> ${t}</label>`).join("")}</div>
 <div class="opts"><label><input type="radio" name="mode" value="classic" ${g.settings.career?"":"checked"} ${host?"":"disabled"}> Classic</label><label><input type="radio" name="mode" value="career" ${g.settings.career?"checked":""} ${host?"":"disabled"}> Career (5 seasons)</label></div>
@@ -3948,13 +3951,13 @@ const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
 return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry, team diff and speaker metrics on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}
-<div class="sopt"><span><b>👁 View speaks buff</b><small>${host?"Give specific players the buff: they see all speaks (pick list, serpentine spectate, their contingent) as if Show scores were on for them alone. Everyone else stays hidden. The buff is badged on the player list, so it is never secret. You can also toggle it with the 👁 button beside a player's name at any time.":"The host can give specific players the View speaks buff: they see all speaks, everyone else stays hidden. Buffed players are badged 👁 in the player list."}</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${vsBadge(pp)}</span><label><input type="checkbox" data-vs="${esc(pp)}" ${viewSpeaksOf(pp)?"checked":""} ${d}> View speaks</label></span>`).join("")}</span></div></div>
+<div class="sopt"><span><b>👁 View speaks buff</b><small>${host?"Give specific players the buff: they see all speaks (pick list, serpentine spectate, their contingent) as if Show scores were on for them alone. Everyone else stays hidden. The buff is badged on the player list, so it is never secret. You can also toggle it with the 👁 button beside a player's name at any time.":"The host can give specific players the View speaks buff: they see all speaks, everyone else stays hidden. Buffed players are badged 👁 in the player list."}</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><label><input type="checkbox" data-vs="${esc(pp)}" ${viewSpeaksOf(pp)?"checked":""} ${d}> View speaks</label></span>`).join("")}</span></div></div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("abpTop16","ABP top 16 only","Host-controlled alternative ABP pool: only speakers from the top 16 teams in each ABP edition can be drafted, fill bot teams, judge or be quest signings. Other tournaments are unaffected.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
 ${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
-${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine. For odd numbers, one player's score can count twice toward their group total (✖️2) so a solo player can match a pair — contribution = 2 × net score (earned − spent), so their spending also counts double against the group; group total only, their personal LP bank/shop spending stays single and they cannot spend double. If you don't designate anyone and there's exactly one solo player against grouped players, they count double automatically.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span><b>✖️2 group score</b> <small>(counts twice to group total only)</small></span><select data-grpdbl="1" ${d} aria-label="Player whose score counts twice toward the group total"><option value="" ${g.grpDouble?"":"selected"}>Auto (odd one out)</option>${g.players.map(pp=>`<option value="${esc(pp)}" ${g.grpDouble===pp?"selected":""}>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</option>`).join("")}</select></span></span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
+${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine. For odd numbers, one player's score can count twice toward their group total (✖️2) so a solo player can match a pair — contribution = 2 × net score (earned − spent), so their spending also counts double against the group; group total only, their personal LP bank/shop spending stays single and they cannot spend double. If you don't designate anyone and there's exactly one solo player against grouped players, they count double automatically. It only applies while group sizes are uneven — with even groups nobody doubles.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span><b>✖️2 group score</b> <small>(counts twice to group total only)</small></span><select data-grpdbl="1" ${d} aria-label="Player whose score counts twice toward the group total"><option value="" ${g.grpDouble?"":"selected"}>Auto (odd one out)</option>${g.players.map(pp=>`<option value="${esc(pp)}" ${g.grpDouble===pp?"selected":""}>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</option>`).join("")}</select></span></span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (players’ or bots’) in inrounds — they only come into play from the break onwards.",!S.strat)}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
@@ -4084,7 +4087,7 @@ function renderSerpSpec(){
   if(!serpOn()||serpMyTurn()){ON.specKey=null;return;}
   const st=serpSpecState();if(!st){ON.specKey=null;return;}
   const who=esc(nickOf(st.who)),box=$("pick");
-  const key=[st.pick,st.id,st.ph,st.y,st.inst,st.name||""].join("|");
+  const key=[st.pick,st.id,st.ph,st.y,st.inst,st.name||"",canSeeSpeaks()?1:0].join("|"); /* buff grant/revoke mid-pick must re-render the spectated list */
   if(ON.specKey===key)return;ON.specKey=key;
   if(st.ph==="spin"){
     if(ON.specAnim!==key){
@@ -5539,9 +5542,10 @@ function ebGroupGap(){
  const g=ON.g,mem={};
  (g.players||[]).forEach(pp=>{const k=grpOf(pp)||("solo:"+pp);(mem[k]=mem[k]||[]).push(pp);});
  const cum={};(g.players||[]).forEach(pp=>cum[pp]=ebPriorCum(pp,g.season));
- const totals=Object.values(mem).map(members=>members.reduce((a,pp)=>a+(cum[pp]||0),0));
+ const dbl=typeof grpDoubleOf==="function"?grpDoubleOf():null,w=pp=>pp===dbl?2:1; /* group gap on the same doubled totals as the standings, else the solo player unlocks comeback gamble/doubler far too early */
+ const totals=Object.values(mem).map(members=>members.reduce((a,pp)=>a+w(pp)*(cum[pp]||0),0));
  const myKey=grpOf(ON.me)||("solo:"+ON.me);
- const mine=(mem[myKey]||[]).reduce((a,pp)=>a+(cum[pp]||0),0);
+ const mine=(mem[myKey]||[]).reduce((a,pp)=>a+w(pp)*(cum[pp]||0),0);
  return totals.length?Math.max(0,Math.max(...totals)-mine):ebLpCtx().gap;
 }
 function ebActiveMine(){return ebBuildsOn();}
