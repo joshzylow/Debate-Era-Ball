@@ -2717,7 +2717,7 @@ function renderSim(){
     const yourCard=seat=>card(seat,`${seat.filter(id=>spec?T[id].pl!=null:T[id].mine).map(id=>T[id].name).join(", ")} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`,true);
     const allCard=seat=>card(seat,`Room ${rooms.indexOf(seat)+1} · ${st<R?(Math.max(...seat.map(id=>T[id].pts))+" point room"):"Room"}`);
     const stratNote=window.__mSimState.stratIds&&window.__mSimState.stratIds.length?(sim.tab==="mine"?" Pick a strategy under each of your rooms — locked in when you press Ready.":" Pick strategies in Your rooms — locked in when you press Ready."):"";
-    $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when everyone is ready.${stratNote}</p>`+(sim.tab==="all"?`<div class="rooms">${rooms.map(allCard).join("")}</div>`:`<div class="rooms${mMob?" mswipe":""}">${yourRooms.map(yourCard).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`);
+    $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. Results come when everyone still in is ready.${stratNote}</p>`+(sim.tab==="all"?`<div class="rooms">${rooms.map(allCard).join("")}</div>`:`<div class="rooms${mMob?" mswipe":""}">${yourRooms.map(yourCard).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`);
     if((window.__mSimState.stratIds&&window.__mSimState.stratIds.length)||outDraw)drawJumpArm(sim,st);
     updSimOnline();
     return;
@@ -2765,7 +2765,7 @@ function updSimOnline(){
     $("snext").disabled=false;
     $("snext").classList.toggle("isready",mine>=ON.g.stage);
     $("snext").setAttribute("aria-pressed",mine>=ON.g.stage?"true":"false");
-    $("snext").textContent=mine>=ON.g.stage?"✓ Ready · tap to unready":last?"Ready for results":"Ready for the next round";
+    $("snext").textContent=mine>=ON.g.stage?"✓ Ready · tap to unready":playerOut(ON.me)?"You're out · no press needed (tap to ready anyway)":last?"Ready for results":"Ready for the next round";
     renderTimer();
   }
 }
@@ -3065,6 +3065,36 @@ function patchNames(g){
 const pres=patch=>ON.R?ON.R.presence(patch).catch(e=>{ON.err=e&&e.message?String(e.message):"Couldn't update the room.";renderLobby();}):null;
 const randCode=()=>Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
 function myReady(){const r=(PMAP()[ON.me]||{}).r;return ON.g&&r&&r.gid===ON.g.gid&&r.s===ON.g.season?Number(r.st):-1;}
+/* Out completely: no team of theirs is in the upcoming stage, so they
+   no longer need to press Ready to progress (Joshua, 23 Dec). They may
+   still press/spectate; hostTick excludes them from the barrier.
+   Inrounds and the break itself: everyone is still in (the break press
+   is how you see who broke). Extended: out of this tournament only
+   until the next one starts, where they are back in. Results/next
+   season: everyone returns, so never out there. Unknown/lagging sim
+   state returns false (required) — the 500ms host tick rechecks. */
+function playerOut(pp){
+  const g=ON.g;if(!g||g.phase!=="sim"||!g.teams)return false;
+  const k=g.teams.findIndex(e=>e.p===pp);if(k<0)return false;
+  const sim=A()&&A().sim;if(!sim||!sim.online||sim.key!==g.gid+":"+g.season)return false;
+  const off=ON.ext?ON.ext.off:0,local=g.stage-off,ns=local+1;
+  if(local<0||local>=sim.n)return false;
+  if(sim.played!==Math.min(ns,sim.n))return false; /* sim not yet applied to this stage */
+  if(!sim.T.some(t=>t.pl===k))return true; /* no team in this tournament at all (e.g. did not qualify for HWS) */
+  const R=FMT[sim.fk].R;
+  if(ns<=R)return false;
+  if(ns>=sim.n){
+    if(ON.ext&&ON.ext.idx<ON.ext.list.length-1)return false; /* next Extended tournament: back in */
+    const fin=sim.out[sim.out.length-1];if(!fin||!fin.length)return false;
+    return !fin.some(rm=>rm.t.some(id=>sim.T[id]&&sim.T[id].pl===k)); /* only finalists need press for results */
+  }
+  if(!sim.pend||sim.pend.st!==ns)return false;
+  const alive=new Set(sim.pend.rooms.flat());
+  const e=ns-R-1,Fm=FMT[sim.fk];
+  /* bye seeds skip the partial round (WUDC 1-16, EUDC 1-8): not in the
+     PDO draw but very much still in */
+  return !sim.T.some(t=>t.pl===k&&(alive.has(t.id)||(e===0&&Fm.bye&&t.rank<=Fm.bye)));
+}
 function pubStrat(){const g=ON.g;if(!g||!ON.myStrat)return;pres({sg:{gid:g.gid,s:g.season,st:g.stage+1,v:ON.myStrat.v,v2:ON.myStrat.v2||{}}});}
 function simHash(){try{const sim=A().sim;if(!sim)return 0;const str=JSON.stringify([ON.ext?ON.ext.idx:-1,ON.ext?ON.ext.results.map(r=>[r.label,r.champ,r.per]):null,sim.T.map(t=>t.sp.map(p=>p.name)),sim.rounds.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot,rm.sg||null,rm.sg2||null,rm.judges?[rm.judges.q,rm.judges.d,rm.judges.panel.map(p=>p.skill)]:null])),sim.out.map(r=>r.map(rm=>[rm.t,rm.r,rm.s,rm.tot,rm.sg||null,rm.sg2||null,rm.judges?[rm.judges.q,rm.judges.d,rm.judges.panel.map(p=>p.skill)]:null])),(sim.tab_||[]),sim.T.map(t=>[t.fin,t.rank,t.sp.map(p=>p.sr||0)]),ON.g&&ON.g.shop&&Object.keys(ON.g.shop).length?Object.fromEntries(Object.entries(ON.g.shop).map(([p,e])=>[p,e.spent||0,e.buy||{}])):null]);let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;}catch(e){return 0;}}
 /* Ready is a toggle: pressing again before the round advances
@@ -3176,7 +3206,9 @@ function hostTick(){
   const need=g.phase==="sim"?g.stage:RES;
   if(g.phase!=="sim"&&g.phase!=="results")return;
   if(g.phase==="results"&&!(g.settings.career&&g.season<5)){setG({...g,phase:"end",dl:0});return;}
-  const rd=act.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;});
+  const req=g.phase==="sim"?act.filter(pp=>!playerOut(pp)):act; /* out players auto-ready: excluded from the barrier */
+  const isRd=pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;};
+  const rd=req.filter(isRd),anyRd=act.filter(isRd);
   /* Track the most ready seen for this stage (host-local; a migrated
      host re-seeds from the current count). A drop means someone
      unreadied (or left): cancel the pending countdown advance. If
@@ -3191,10 +3223,11 @@ function hostTick(){
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m},sg2:{...(g.sg2||{}),[ns]:m2}});}else setG({...g,phase:"results",dl:0});}
     else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,retired:retiredFrom(g),sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
   };
-  if(rd.length===act.length){ON.dlSeen=null;return go();}
+  if(req.length&&rd.length===req.length){ON.dlSeen=null;return go();}
+  if(!req.length&&anyRd.length){ON.dlSeen=null;return go();} /* everyone out: an optional press still progresses at once */
   if(g.dl&&rd.length<ON.dlSeen.max){ON.dlSeen.max=rd.length;return setG({...g,dl:0});}
   ON.dlSeen.max=Math.max(ON.dlSeen.max,rd.length);
-  if(rd.length&&!g.dl)return setG({...g,dl:Date.now()+60000});
+  if((rd.length||!req.length)&&!g.dl)return setG({...g,dl:Date.now()+60000}); /* nobody left in: countdown progresses with no press at all */
   if(g.dl&&Date.now()>=g.dl){ON.dlSeen=null;return go();}
 }
 function simTeams(g){
@@ -3876,7 +3909,7 @@ function statusOf(pp){
   if(g.phase==="draft"&&g.settings.serp&&g.sd){if(g.sd.stage==="cuts"){const ct=(PMAP()[pp]||{}).ct;return ct&&ct.done?"✓ Cuts done":"✂ Cutting…";}const cur=serpTurn();const n=(g.sd.picks||[]).filter(p=>p.p===pp).length+(g.sd.retained||[]).filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=6)return "✓ Drafted";return `${n}/6 drafted`;}
   if(g.phase==="draft"){const d=P.d;if(d&&d.gid===g.gid&&d.s===g.season){if(d.done)return "✓ Locked in";return `${(Array.isArray(d.sl)?d.sl:[]).filter(Boolean).length}/6 drafted`;}return "Drafting";}
   const r=P.r,st=r&&r.gid===g.gid&&r.s===g.season?Number(r.st):-1;
-  if(g.phase==="sim")return st>=g.stage?"✓ Ready":"Viewing";
+  if(g.phase==="sim"){if(playerOut(pp))return st>=g.stage?"✓ Ready (out)":"✓ Out · no press needed";return st>=g.stage?"✓ Ready":"Viewing";}
   if(g.phase==="results")return st>=RES?"✓ Ready":"Viewing results";
   return "Finished";
 }
@@ -3885,8 +3918,10 @@ function renderTimer(){
   const g=ON.g;
   if(!g||!(g.phase==="sim"||g.phase==="results")){el.textContent="";return;}
   const pr=present(),act=g.players.filter(x=>pr.has(x)),need=g.phase==="sim"?g.stage:RES,P=PMAP();
-  const rd=act.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;}).length;
-  let t=`${rd} of ${act.length} ready`;
+  const req=g.phase==="sim"?act.filter(pp=>!playerOut(pp)):act;
+  const rd=req.filter(pp=>{const r=P[pp].r;return r&&r.gid===g.gid&&r.s===g.season&&Number(r.st)>=need;}).length;
+  let t=req.length?`${rd} of ${req.length} ready`:"Everyone is out";
+  if(act.length>req.length)t+=` · ${act.length-req.length} out (no press needed)`;
   if(g.dl){const sec=Math.max(0,Math.ceil((g.dl-Date.now())/1000));t+=` · moving on in ${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`;}
   el.textContent=t;
 }
@@ -3908,7 +3943,37 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v124 · 23 Dec";
+const BUILD="v125 · 23 Dec";
+/* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
+   service worker deliberately never caches online.html, so a browser can serve
+   a just-superseded build from its HTTP cache for up to 10 minutes after a push
+   (Joshua hit exactly this on v122: "my version is different from everyone
+   else"). A cheap HEAD request bypassing cache compares the server's
+   Last-Modified with this document's; if the server copy is newer, offer a
+   cache-busting refresh instead of silently joining a room on an old build. */
+(function staleCheck(){
+  if(!/^https?:$/.test(location.protocol))return;
+  let shown=false;
+  const check=()=>{
+    if(shown)return;
+    fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{
+      const lm=r.headers.get("last-modified");if(!lm)return;
+      const server=Date.parse(lm),mine=Date.parse(document.lastModified);
+      if(!isFinite(server)||!isFinite(mine)||server-mine<60000)return;
+      shown=true;
+      const bar=document.createElement("div");
+      bar.id="stalebar";
+      bar.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 18px rgba(0,0,0,.4)";
+      bar.innerHTML='<span>⚠ A newer version of Era Ball online is available — this copy is '+BUILD+'. Refresh before joining a room so everyone matches.</span>';
+      const btn=document.createElement("button");
+      btn.textContent="Refresh now";
+      btn.style.cssText="flex:none;background:#fff;color:#7a1f1f;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
+      btn.onclick=()=>location.replace(location.pathname+"?v="+Date.now());
+      bar.appendChild(btn);document.body.appendChild(bar);
+    }).catch(()=>{});
+  };
+  check();setInterval(check,5*60*1000);
+})();
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3968,7 +4033,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 <div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
-    setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match.</p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>Start the draft</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
+    setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match. <button class="btn-s" id="verrefresh">Refresh now</button></p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>${buildMismatch().length?"Start blocked — version mismatch":"Start the draft"}</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
     setPlist();
     setH($("sbhistw"),sbHistHTML());
     return;
@@ -3991,6 +4056,7 @@ $("lob").addEventListener("click",e=>{
   if(b.dataset.preset&&ON.g&&actingHost()&&ON.g.phase==="lobby"){const S=Object.assign(SDEF(),ON.g.settings,PRESETS[b.dataset.preset],{fast:b.dataset.preset==="advanced"});try{localStorage.setItem("erb-fast",S.fast?"1":"0");}catch(x){}setG({...ON.g,settings:S});return;}
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
+  else if(b.id==="verrefresh")location.replace(location.pathname+"?v="+Date.now());
   else if(b.id==="leave")leaveRoom();
   else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},eb:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
   else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,shop:null,eb:null,retired:null,sg:null,sg2:null,grpLock:null});
