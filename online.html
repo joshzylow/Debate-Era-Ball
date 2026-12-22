@@ -3958,7 +3958,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v128 · 23 Dec";
+const BUILD="v129 · 23 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4707,6 +4707,7 @@ function ebNormStateDeep(x){
    .map(h=>({qid:h.qid,si:ebInt(h.si,0,9),done:!!h.done})):[],
   selRR:[0,1,2].map(j=>e.selRR&&e.selRR[j]!=null?ebInt(e.selRR[j],0,2):2),
   selDone:!!e.selDone,appliedFor:ebInt(e.appliedFor,0,9),pityUsed:!!e.pityUsed,
+  loserGrant:e.loserGrant&&typeof e.loserGrant==="object"?{si:ebInt(e.loserGrant.si,0,9),place:ebInt(e.loserGrant.place,1,99),n:ebInt(e.loserGrant.n,0,99),respin:ebInt(e.loserGrant.respin,0,8),reveal:ebInt(e.loserGrant.reveal,0,12)}:null,
   prevChamp:Array.isArray(e.prevChamp)?e.prevChamp.filter(n=>typeof n==="string").slice(0,2):null,
   lpSnap:snap?{season:ebInt(snap.season,0,9),gap:Math.max(0,ebFin(snap.gap)),
    aboveLast:Math.max(0,ebFin(snap.aboveLast,15)),lead:!!snap.lead,last:!!snap.last,
@@ -5349,7 +5350,7 @@ function ebLoserReward(place,n,gapToWinner,serpentine){
   6:{2:[0,1,0],3:[0,1,0],4:[1,1,0],5:[2,1,0],6:[2,2,1]}};
  const row=(table[Math.min(6,n)]||{})[Math.min(place,6)];if(!row)return null;
  let [respin,reveal,evolve]=row;
- if(gapToWinner!=null&&gapToWinner<5){respin=Math.floor(respin/2);reveal=Math.floor(reveal/2);evolve=0;if(place===2&&reveal<1)reveal=1;}
+ if(gapToWinner!=null&&gapToWinner<5){respin=Math.floor(respin/2);reveal=Math.floor(reveal/2);evolve=0;if(reveal<1)reveal=1; /* floor: worse placing never gets less than 2nd */}
  if(serpentine)respin=Math.floor(respin/2);
  reveal+=evolve;evolve=0; /* v102: no skill evolution */
  if(!respin&&!reveal)return null;
@@ -6178,6 +6179,7 @@ function ebApplyPending(){
      +(key==="ebReel"?(shopRec.ebReel||0):(shopRec.ebLook||0));
    const add=Math.max(0,Math.min(n,4-cur)); /* token cap is a total cap */
    if(add)shopRec[key]=(shopRec[key]||0)+add;
+   return add;
   };
   const quests=row&&row.ebFacts?(Array.isArray(row.ebFacts.quests)&&row.ebFacts.quests.length?row.ebFacts.quests:(row.ebFacts.quest?[row.ebFacts.quest]:[])):[];
   if(quests.length&&G.quests!==false){
@@ -6210,9 +6212,10 @@ function ebApplyPending(){
    const winnerGross=Math.max(...prev.rows.map(x=>x.pts+(x.bonus||0)));
    const rew=ebLoserReward(place,prev.rows.length,winnerGross-myGross,!!g.settings.serp);
    if(rew){
-    grant("ebReel",rew.respin||0);grant("ebLook",rew.reveal||0);
+    const gr=grant("ebReel",rew.respin||0),gv=grant("ebLook",rew.reveal||0);
+    st.loserGrant={si:g.season,place,n:prev.rows.length,respin:gr,reveal:gv};
     if(rew.evolve)st.pending.evolve=Math.min(2,(st.pending.evolve||0)+rew.evolve);
-   }
+   }else st.loserGrant=null;
   }
   if(row&&row.ebFacts&&row.ebFacts.fullSet)st.fullSet=row.ebFacts.fullSet;
   st.appliedFor=g.season;
@@ -6242,6 +6245,7 @@ function ebStripHTML(){
  let h="";
  if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),st.quest.doneSi!==g.season,g.season>=5);
  const extra=[];
+ if(st.loserGrant&&st.loserGrant.si===g.season&&(st.loserGrant.respin||st.loserGrant.reveal))extra.push(`🩹 Loser reward: +${st.loserGrant.respin} respin${st.loserGrant.respin===1?"":"s"}, +${st.loserGrant.reveal} Reveal speaks (placed ${st.loserGrant.place} of ${st.loserGrant.n} last season)`);
  if(st.gamble&&st.gamble.si===g.season)extra.push(`🎲 Comeback gamble: ${st.gamble.stake} pts staked on bet ${st.gamble.bet}`);
  if(st.pending.signing)extra.push(`✍ Quest signing — Keep or Cut: ${esc(st.pending.signing.name)} (open the Shop)`);
  if(extra.length)h+=`<p class="slock" style="margin:-4px 0 10px">${extra.join(" · ")}</p>`;
