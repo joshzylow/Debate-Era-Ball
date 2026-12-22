@@ -502,7 +502,7 @@ dialog#shopd .sdh{display:none}
 /* ===== v102 leader skills + quests ===== */
 .leadskill{flex-wrap:nowrap;border-bottom:1px solid var(--line)} /* divider between leader skill and first speaker */
 .lsk-crown{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;font-size:13px;line-height:1;text-align:center;vertical-align:middle}
-.leadskill b{overflow:hidden;text-overflow:ellipsis}
+.leadskill b{flex:none;white-space:nowrap} @media(max-width:700px){.leadskill .lsk-tag{display:none}.leadskill .lsk-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .leadskill .lsk-who{margin-left:auto;font-size:11.5px;color:var(--soft);opacity:1}
 .leadskill .q{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;margin-left:0;line-height:1;text-align:center}
 .leadskill.off b{color:var(--soft);text-decoration:line-through}
@@ -599,6 +599,7 @@ dialog#shopd .sdh{display:none}
 <button id="ry-b" class="re" disabled>Respin year · 1 left</button>
 <button id="ri-b" class="re" disabled>Respin institution · 1 left</button>
 <button id="scout" class="re" disabled title="Reveal speaks for the current pick list (1 per season)">🔭 Reveal speaks (1)</button>
+<button id="questb" class="re" hidden aria-haspopup="dialog" style="background:var(--ok);color:#fff;font-weight:800">📜 Quests</button>
 <button id="shopbtn" class="re" hidden>🛒 Shop</button>
 </div>
 <div class="msg" id="msg"></div>
@@ -987,7 +988,9 @@ function updButtons(){
     if(serpOn()&&!ON.g.sd.done)go.disabled=true;
     if(s.lock){sp.disabled=true;ry.disabled=true;ri.disabled=true;}
   }
-  if(typeof ebQuestGate==="function"&&ebQuestGate()&&!s.lock){const n=ebHeldList(ebState()).length;sp.textContent=`📜 Pick a quest`;sp.disabled=busy||!!s.cur;}
+  {const qb=$("questb");if(qb){const show=onGame()&&ON.g.settings.career&&G.quests!==false&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me);qb.hidden=!show;
+   if(show){const n=s.slots.filter(Boolean).length,picked=ebState().quest.doneSi===ON.g.season;
+    qb.textContent=picked?"📜 Quests ✓":n>=6?"📜 Lock in a quest":`📜 Quests · view (${n}/6)`;qb.disabled=busy;}}}
   /* innate from the get-go: selector button in place of Simulate /
      Lock in until every team has picked; never auto-opens */
   const innLeft=innStartOpen()&&full()&&ebBuildsOn()&&!ebState().selDone?3:(innStartOpen()&&!ebBuildsOn()?innState().teams.filter(x=>!x).length:0);
@@ -1089,7 +1092,6 @@ function land(y,inst,extra){
 }
 async function spin(){
   if(busy)return;
-  if(typeof ebQuestGate==="function"&&ebQuestGate()){openQuestPicker();return;}
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){msg("Not your turn yet.");return;}
   if(typeof serpOn==="function"&&serpOn()&&serpHold())return;
   const s=A();
@@ -3867,7 +3869,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v117 · 22 Dec";
+const BUILD="v119 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3914,14 +3916,14 @@ ${cb("show","Show scores","Everyone sees each speaker's base score in the pick l
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("abpTop16","ABP top 16 only","Host-controlled alternative ABP pool: only speakers from the top 16 teams in each ABP edition can be drafted, fill bot teams, judge or be quest signings. Other tournaments are unaffected.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks / free Evolve next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (players’ or bots’) in inrounds — they only come into play from the break onwards.",!S.strat)}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
 ${cb("chem","Chemistry bonus","Real partners get +0.2 each per year they debated together, capped at +0.6; in Career, every season kept together adds a year.")}
-${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak (more lift than drop).")}</div><div class="sgrp"><h3>Speaker metrics</h3>${cb("mVar","Real variance","Host-controlled. Each speaker swings by their real consistency from scoresheet data; speakers without data get a modelled value for their speaks band.")}${cb("mPos","Position effects","Host-controlled. Position tendencies (1st/2nd/Flex, opening/closing, inside/outside), Flex neutral; drafted order is 1st then 2nd speaker.")}${cb("mClutch","Clutch","Host-controlled. Outrounds only: some speakers rise, some shrink. Based on their stats, with a few designated exceptions.")}${cb("mPartner","Partner effects","Host-controlled. Pairs that fit get a small lift, halved when Chemistry bonus is already paying the pair.")}</div>
+${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak (more lift than drop).")}</div><div class="sgrp"><h3>Speaker metrics</h3>${cb("mVar","Real variance","Host-controlled. Each speaker swings by their real consistency from scoresheet data; speakers without data get a modelled value for their speaks band.")}${cb("mPos","Position effects","Host-controlled. Each speaker has one position type from real scoresheets: 1st (PM/MG), 2nd (DPM/GW), Inside (DPM/MG), Outside (PM/GW) or Flex. Playing them in their type of speech helps a little; against it costs a little. Flex is neutral.")}${cb("mClutch","Clutch","Host-controlled. Outrounds only: some speakers rise, some shrink. Based on their stats, with a few designated exceptions.")}${cb("mPartner","Partner effects","Host-controlled. Pairs that fit get a small lift, halved when Chemistry bonus is already paying the pair.")}</div>
 ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced. No effect in online rooms — the bot field is drawn from the shared seed so everyone sees the same results.")}</div>`:""}`;})()}
 <div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
@@ -3994,6 +3996,7 @@ $("sim").addEventListener("change",e=>{
   const sd=el.closest(".sctl")?.querySelector(".sgdesc"),rr=SGROWS.find(x=>x[0]===SGL[el.value]);if(sd)sd.textContent=rr?rr[1]:"";
   pubStrat();});
 $("shopbtn").onclick=()=>openShop();
+$("questb").onclick=()=>openQuestPicker();
 $("shopx").onclick=()=>{const d=$("shopd");if(d)d.close();};
 $("shopbody").addEventListener("click",e=>{if(innClick(e))return;const b=e.target.closest("[data-buy]");if(b&&!b.disabled)shopBuy(b.dataset.buy,b.dataset.steroid!=null?+b.dataset.steroid:null);});
 $("lob").addEventListener("input",e=>{if(e.target.id==="nick")ON.nick=e.target.value.slice(0,24);if(e.target.id==="renamein")ON.renameVal=e.target.value.slice(0,24);});
@@ -4495,7 +4498,7 @@ function ebNormReward(r){
 function ebNormHeld(h){
  if(!h||typeof h!=="object"||!EB_QUEST_BY_ID[h.qid])return null;
  const def=EB_QUEST_BY_ID[h.qid];
- let reward=ebNormReward(h.reward);if(reward.lp)reward={lp:EB_TIER[def.tier].v}; /* rescale stored LP to current tier value */
+ let reward=ebNormReward(h.reward);if(reward.lp)reward={lp:ebQuestLpValue(def.id,def.tier)}; /* rescale stored LP to current tier value */
  else if(!reward.named&&def.sig&&!def.sig.named&&(reward.respin||0)<=(def.sig.respin||0)&&(reward.reveal||0)<=(def.sig.reveal||0)&&((reward.respin||0)+(reward.reveal||0))<((def.sig.respin||0)+(def.sig.reveal||0)))reward=Object.assign({},def.sig); /* migrate held token reward to scaled payout */
  else if(reward.named&&def.sig&&def.sig.named){if(def.sig.respin&&(reward.respin||0)<def.sig.respin)reward.respin=def.sig.respin;if(def.sig.reveal&&(reward.reveal||0)<def.sig.reveal)reward.reveal=def.sig.reveal;}
  return {qid:h.qid,tier:def.tier,reward,
@@ -4504,7 +4507,7 @@ function ebNormHeld(h){
 function ebNormOffer(o){
  if(!o||typeof o!=="object"||!EB_QUEST_BY_ID[o.qid])return null;
  const tier=EB_QUEST_BY_ID[o.qid].tier;let reward=ebNormReward(o.reward);
- if(reward.lp)reward={lp:EB_TIER[tier].v}; /* rescale stored LP to current tier value */
+ if(reward.lp)reward={lp:ebQuestLpValue(o.qid,tier)}; /* rescale stored LP to current tier value */
  return {qid:o.qid,tier,reward};
 }
 /* Deep-normalise eb state (saves / Firebase / tampered values): every numeric
@@ -4533,7 +4536,7 @@ function ebNormStateDeep(x){
   quest:{helds,held:helds[0],offers:offers&&offers.length===3?offers:null,
    offerSi:ebInt(q.offerSi,-1,9),offersFor:ebInt(q.offersFor,-1,9),
    rerolledSi:ebInt(q.rerolledSi,-1,9),rerollN:ebInt(q.rerollN,0,99),
-   swapN:ebInt(q.swapN,0,99),doneSi:ebInt(q.doneSi,-1,99),swapExclude:Array.isArray(q.swapExclude)?q.swapExclude.filter(id=>EB_QUEST_BY_ID[id]).slice(0,3):[]},
+   swapN:ebInt(q.swapN,0,99),doneSi:ebInt(q.doneSi,-1,99),deferredSi:ebInt(q.deferredSi,-1,99),swapExclude:Array.isArray(q.swapExclude)?q.swapExclude.filter(id=>EB_QUEST_BY_ID[id]).slice(0,3):[]},
   gamble:g&&["A","B","C"].includes(g.bet)?{si:ebInt(g.si,0,9),bet:g.bet,
    stake:ebInt(g.stake,1,15),gap:Math.max(0,ebFin(g.gap)),profit:ebInt(g.profit,0,25),
    prevGross:ebFin(g.prevGross)}:null,
@@ -4746,6 +4749,27 @@ function ebQuestCardHTML(def,tier,reward,btn){
  return `<div class="bcard qcard q-${tier}"><div class="qtier">${EB_TIER[tier].n}</div><div class="bname">${esc(def.n)}</div>`+
   `<div class="bdesc">${esc(def.cond)}</div><div class="qrew"><span>Reward</span>${esc(ebRewardLabel(reward))}</div>${btn||""}</div>`;
 }
+/* roster-fit lane: does the current roster already supply part of the quest? */
+function ebQuestFit(slots){
+ const R=(slots||[]).filter(Boolean),fit={};if(!R.length)return fit;
+ const yr=p=>+yrOf(p.y),tour=p=>p.tour||tourOf(p.y);
+ const pair=(a,b)=>R.some((p,i)=>R.some((q,j)=>j>i&&a(p)&&b(q)))||R.some((p,i)=>R.some((q,j)=>j>i&&a(q)&&b(p)));
+ const inst={};R.forEach(p=>{if(p.inst)inst[p.inst]=(inst[p.inst]||0)+1;});
+ if(pair(p=>tour(p)==="ABP",p=>tour(p)==="ABP"))["B1","S3","G1","P1"].forEach(id=>fit[id]=1);
+ if(R.some(p=>yr(p)<=2012))fit.B2=1;
+ if(R.filter(p=>yr(p)>=2024).length>=2)fit.B3=1;
+ if(Object.values(inst).some(v=>v>=2))["B4","S12","P9"].forEach(id=>fit[id]=1);
+ if(Object.values(inst).some(v=>v>=4))fit.G12=1;
+ if(pair(p=>true,p=>true)&&Math.max(...R.map(p=>p.avg))-Math.min(...R.map(p=>p.avg))>=3)["B9","S11","G13"].forEach(id=>fit[id]=1);
+ if(R.some(p=>p.avg<80))fit.S2=1;
+ if(R.filter(p=>tour(p)==="SG").length>=4)fit.S7=1;
+ if(pair(p=>yr(p)<2012,p=>yr(p)>=2022))fit.S9=1;
+ if(R.every(p=>p.avg<82))fit.S10=1;
+ if(R.filter(p=>p.avg<81).length>=2)fit.G3=1;
+ if(R.some(p=>p.avg<79.5))fit.G4=1;
+ if(R.every(p=>p.avg<81))fit.P3=1;
+ return fit;
+}
 function ebQuestPickerHTML(o){
  /* o:{helds,offers,replacing,picked,reroll,others,signing} */
  const n=o.helds.filter(Boolean).length,full=n>=3;let h=o.signing||"";
@@ -4755,12 +4779,13 @@ function ebQuestPickerHTML(o){
   h+=`<div class="bgroup"><h3 class="bh">Replace a quest</h3><p class="qnote">Your 3 slots are full. Pick the quest that <b>${esc(EB_QUEST_BY_ID[x.qid].n)}</b> replaces, or <button type="button" class="qlink" data-inn-cancel="1">go back</button>.</p></div>`;
  }else if(o.offers){
   h+=`<div class="bgroup"><h3 class="bh">This season's offers · pick 1</h3><div class="bgrid">`+
-   o.offers.map((x,i)=>ebQuestCardHTML(EB_QUEST_BY_ID[x.qid],x.tier,x.reward,`<button type="button" data-eb-quest-pick="${i}">${full?"Take · replace one":"Take quest"}</button>`)).join("")+`</div>${o.reroll||""}</div>`;
+   o.offers.map((x,i)=>ebQuestCardHTML(EB_QUEST_BY_ID[x.qid],x.tier,x.reward,(o.fit&&o.fit[x.qid]?`<div class="qfit">✓ Fits your roster so far</div>`:"")+`<button type="button" data-eb-quest-pick="${i}" ${o.canLock?"":"disabled"}>${o.canLock?(full?"Lock in · replace one":"Lock in quest"):`Lock in at 6/6 picks (${o.picks||0}/6)`}</button>`)).join("")+`</div>${o.reroll||""}`+
+   `<p class="qnote">${o.canLock?"All picks made — lock in one quest, or skip this season.":"View anytime: offers update as you draft and lean toward your roster. You lock in once all 6 picks are made."}</p></div>`;
  }
  h+=`<div class="bgroup"><h3 class="bh">Your quests · ${n}/3</h3><div class="qlist">`+o.helds.map((held,slot)=>{
   if(!held)return `<div class="qrow empty">Empty slot</div>`;
   const def=EB_QUEST_BY_ID[held.qid];
-  return `<div class="qrow q-${held.tier}"><span class="qdot"></span><span class="qtxt"><b>${esc(def.n)}</b> <small>${EB_TIER[held.tier].n}</small><span>${esc(def.cond)}</span></span><span class="qrw">${esc(ebRewardLabel(held.reward))}</span>`+
+  return `<div class="qrow q-${held.tier}"><span class="qdot"></span><span class="qtxt"><b>${esc(def.n)}</b> <small>${EB_TIER[held.tier].n}</small><span>${esc(def.cond)}</span></span><span class="qrw">${esc(o.finalSeason?`+${ebQuestLpValue(held.qid,held.tier)} LP (converted)`:ebRewardLabel(held.reward))}</span>`+
    (o.replacing!=null&&!o.picked?`<button type="button" data-eb-quest-replace="${slot}">Replace</button>`:"")+`</div>`;
  }).join("")+`</div><p class="qnote">Quests stay until you complete them or replace them. A completed quest pays out after the season.</p>${o.others||""}</div>`;
  return h;
@@ -4770,7 +4795,7 @@ function ebQuestChipsHTML(helds,pending){
  if(!hs.length&&!pending)return "";
  return `<div class="qchips"><span class="qlab">📜 Quests</span>`+hs.map(held=>{const def=EB_QUEST_BY_ID[held.qid];
   return `<span class="qchip q-${held.tier}" data-tip="${esc(EB_TIER[held.tier].n)} · ${esc(def.cond)} Reward: ${esc(ebRewardLabel(held.reward))}" tabindex="0">${esc(def.n)}</span>`;}).join("")+
-  (pending?`<span class="qchip pend">Pick this season's quest</span>`:"")+`</div>`;
+  (pending?`<button type="button" class="qchip pend" data-eb-quest-open="1">📜 Pick this season's quest</button>`:"")+`</div>`;
 }
 
 
@@ -4787,7 +4812,7 @@ const EB_QUESTS=[
 {id:"B11",tier:"B",n:"Worlds Break",cond:"Break at Worlds with one of your teams.",sig:{respin:1,reveal:1}},
 {id:"B12",tier:"B",n:"Quarter-Final Team",cond:"Reach a quarter-final with one of your teams at a tournament.",sig:{reveal:3}},
 {id:"B13",tier:"B",n:"Break Through",cond:"Break at a tournament with one of your teams.",sig:{respin:1,reveal:1}},
-{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0.",sig:{respin:2,reveal:2}},
+{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0 (era-adjusted).",sig:{respin:2,reveal:2}},
 {id:"S3",tier:"S",n:"Asian Persuasion (II)",cond:"Reach a Worlds quarter-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
 {id:"S5",tier:"S",n:"Comeback Kings",cond:"Break at a tournament with a team that had 5 points or fewer after round 4.",sig:{named:1}},
 {id:"S6",tier:"S",n:"Giant Killer",cond:"Finish above a team averaging 1.5+ more than yours, 2 times.",sig:{named:1}},
@@ -4821,6 +4846,35 @@ const EB_QUEST_BY_ID={};EB_QUESTS.forEach(q=>EB_QUEST_BY_ID[q.id]=q);
   if(WUDC.has(q.id))q.wudc=1;if(q.id==="P8")q.champ=1;
   if(["B1","S3","G1","P1"].includes(q.id))q.tourReq="ABP";
   if(q.id==="S7")q.tourReq="SG";});}
+/* Actual draftable pool (selected tours x year range x ABP-top16) plus
+   speakers already on the roster. Quest eligibility reads THIS, never the
+   year slider / tour label alone: ABP-only pools contain no pre-2017
+   speakers even though the slider may start at 2009. */
+function ebPoolStats(ctx){
+ ctx=ctx||{};
+ const tours=Array.isArray(ctx.tours)&&ctx.tours.length?ctx.tours:null;
+ const pool=ALLSP.filter(p=>(!tours||tours.includes(p.tour))
+  &&(ctx.yf==null||+yrOf(p.y)>=ctx.yf)&&(ctx.yt==null||+yrOf(p.y)<=ctx.yt)
+  &&(typeof poolOk!=="function"||poolOk(p.name,p.y)));
+ const all=pool.concat((ctx.roster||[]).filter(Boolean).map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y)})));
+ const inst={},tourN={};let lo=99,hi=0;
+ all.forEach(p=>{if(p.inst)inst[p.inst]=(inst[p.inst]||0)+1;tourN[p.tour]=(tourN[p.tour]||0)+1;
+  lo=Math.min(lo,p.avg);hi=Math.max(hi,p.avg);});
+ const avgs=all.map(p=>p.avg).sort((a,b)=>a-b);
+ return {n:all.length,tourN,
+  pre2012:all.filter(p=>+yrOf(p.y)<2012).length,
+  to2012:all.filter(p=>+yrOf(p.y)<=2012).length,
+  from2022:all.filter(p=>+yrOf(p.y)>=2022).length,
+  from2024:all.filter(p=>+yrOf(p.y)>=2024).length,
+  under80:all.filter(p=>p.avg<80).length,
+  under795:all.filter(p=>p.avg<79.5).length,
+  under81:all.filter(p=>p.avg<81).length,
+  under82:all.filter(p=>p.avg<82).length,
+  pairMean80:avgs.length>=2&&(avgs[0]+avgs[1])/2<80,
+  gap3:all.length>=2&&hi-lo>=3,
+  sameInst:Object.values(inst).some(v=>v>=2),
+  inst4:Object.values(inst).some(v=>v>=4)};
+}
 function ebQuestGateOk(q,ctx){
  ctx=ctx||{};
  if(q.metrics&&!ctx.metricsOn)return false;
@@ -4830,9 +4884,35 @@ function ebQuestGateOk(q,ctx){
  if(q.wudc&&!ctx.wudcOn)return false;
  if(q.champ&&!ctx.champOn)return false;
  if(q.tourReq&&Array.isArray(ctx.tours)&&!ctx.tours.includes(q.tourReq))return false;
- if(ctx.yf!=null&&ctx.yt!=null){if(q.id==="B2"&&ctx.yf>2012)return false;if(q.id==="B3"&&ctx.yt<2024)return false;if(q.id==="S9"&&(ctx.yf>=2012||ctx.yt<2022))return false;}
  if(q.id==="P4"&&Array.isArray(ctx.tours)&&ctx.tours.length<=1)return false;
- return true;
+ /* seed quests need an advanced sim (quick mode has no break seeds) and a
+    break big enough for the seed to exist: HWS breaks 4, so no 12th seed */
+ const brk=ctx.brk!=null?ctx.brk:48;
+ if(q.id==="G9"&&(!ctx.advOn||brk<12))return false;
+ if(q.id==="G6"&&(!ctx.advOn||brk<8))return false;
+ /* quarter-final / semi-final quests need a format that has that round
+    (HWS goes straight to a final) */
+ const qfStage=brk>=16||ctx.extOn,semiStage=brk>=8||ctx.extOn;
+ if(["B12","S2","S9","S12"].includes(q.id)&&!qfStage)return false;
+ if(["S7","S11","G3","G12","P2"].includes(q.id)&&!semiStage)return false;
+ const P=ctx.pool||(ctx.pool=ebPoolStats(ctx));
+ switch(q.id){
+  case "B1":case "S3":case "G1":case "P1":return (P.tourN.ABP||0)>=2;
+  case "B2":return P.to2012>=1;
+  case "B3":return P.from2024>=2;
+  case "B4":case "S12":case "P9":return P.sameInst;
+  case "B9":case "S11":case "G13":return P.gap3;
+  case "B10":case "P2":return P.pairMean80;
+  case "S2":return P.under80>=1;
+  case "S7":return (P.tourN.SG||0)>=4;
+  case "S9":return P.pre2012>=1&&P.from2022>=1;
+  case "S10":return P.under82>=6;
+  case "G3":return P.under81>=2;
+  case "G4":return P.under795>=1;
+  case "G12":return P.inst4;
+  case "P3":return P.under81>=6;
+  default:return true;
+ }
 }
 function ebRewardLabel(r){
  if(!r)return "—";
@@ -4878,6 +4958,52 @@ function ebTokenBundle(tier,avoidPrimary){
   B:[{respin:1,reveal:1},{reveal:3}]}[tier]||[{respin:1,reveal:1}];
  return Object.assign({},opts.find(o=>ebPrimaryType(o)!==avoidPrimary)||opts[0]);
 }
+/* Reward scales with distortion: quests you'd complete anyway pay a small
+   bonus; quests forcing a weak/composition pick pay a tier up, with a named
+   signing (replaces your weak link) as the prize where the tier allows. */
+const EB_QUEST_DISTORT={B11:"low",B12:"low",B13:"low",
+ B2:"high",B3:"high",B9:"high",B10:"high",S2:"high",S7:"high",S9:"high",S10:"high",S11:"high",
+ G3:"high",G4:"high",G12:"high",G13:"high",P2:"high",P3:"high",P4:"high"};
+function ebQuestLpValue(qid,tier){
+ const d=EB_QUEST_DISTORT[qid]||"med";
+ return {B:{low:2,med:3,high:6},S:{low:3,med:6,high:11},G:{low:6,med:11,high:18},P:{low:11,med:18,high:24}}[tier][d];
+}
+function ebQuestSigReward(q){
+ const d=EB_QUEST_DISTORT[q.id]||"med",sig=Object.assign({},q.sig);
+ if(d==="low")return {reveal:1};
+ if(d==="high"){
+  if(sig.named){sig.respin=(sig.respin||0)+1;sig.reveal=(sig.reveal||0)+1;return sig;}
+  return ebTokenBundle(q.tier==="B"?"S":q.tier==="S"?"G":"P",null);
+ }
+ return sig;
+}
+/* TFT-augment fit: weight offers toward what the roster already is.
+   Strong fit 5x, partial 2.5x, neutral 1x, contradicted by roster 0.1x. */
+function ebQuestFitScore(qid,roster){
+ const R=(roster||[]).filter(Boolean);if(!R.length)return 1;
+ const yr=p=>+yrOf(p.y),tour=p=>p.tour||tourOf(p.y);
+ const inst={};R.forEach(p=>{if(p.inst)inst[p.inst]=(inst[p.inst]||0)+1;});
+ const maxInst=Math.max(0,...Object.values(inst));
+ const gap=R.length>=2?Math.max(...R.map(p=>p.avg))-Math.min(...R.map(p=>p.avg)):0;
+ switch(qid){
+  case "B1":case "S3":case "G1":case "P1":{const n=R.filter(p=>tour(p)==="ABP").length;return n>=2?5:n===1?2.5:0.4;}
+  case "S7":{const n=R.filter(p=>tour(p)==="SG").length;return n>=4?5:n>=2?2.5:n===1?1.2:0.3;}
+  case "B2":return R.some(p=>yr(p)<=2012)?5:0.5;
+  case "B3":{const n=R.filter(p=>yr(p)>=2024).length;return n>=2?5:n===1?2.5:0.5;}
+  case "S9":return R.some(p=>yr(p)<2012)&&R.some(p=>yr(p)>=2022)?5:(R.some(p=>yr(p)<2012)||R.some(p=>yr(p)>=2022))?2:0.3;
+  case "B4":case "S12":case "P9":return maxInst>=2?5:1.5;
+  case "G12":return maxInst>=4?5:maxInst>=2?2.5:0.8;
+  case "B9":case "S11":case "G13":return gap>=3?5:gap>=2?2:0.7;
+  case "B10":case "P2":return R.some(p=>p.avg<80)?3:0.7;
+  case "S2":return R.some(p=>p.avg<80)?5:0.7;
+  case "G3":return R.filter(p=>p.avg<81).length>=2?4:0.7;
+  case "G4":return R.some(p=>p.avg<79.5)?5:0.7;
+  case "S10":return R.some(p=>p.avg>=82)?0.1:R.length>=4?3:1.5;
+  case "P3":return R.some(p=>p.avg>=81)?0.1:R.length>=4?3:1.5;
+  case "P4":{const ts=new Set(R.map(tour));return R.length>=4&&ts.size===1?4:ts.size<=2?1.5:0.5;}
+  default:return 1;
+ }
+}
 function ebQuestOffers(seedKey,ctx){
  /* ctx:{season,metricsOn,extOn,advOn,stratOn,wudcOn,champOn,tours,excludeNames,
     excludeQuestIds,trailing} -> 3 offers, exactly one LP, different primary
@@ -4902,14 +5028,18 @@ function ebQuestOffers(seedKey,ctx){
    EB_QUESTS.filter(q=>adj.includes(q.tier)&&!used.has(q.id)&&!hist.has(q.id)&&ebQuestGateOk(q,ctx)),
    EB_QUESTS.filter(q=>!used.has(q.id)&&ebQuestGateOk(q,ctx))];
   const pool=pools.find(x=>x.length)||EB_QUESTS.filter(q=>!used.has(q.id));
-  const q=ebPick(rng,pool);used.add(q.id);return q;
+  let tot=0;const ws=pool.map(q=>{const w=ebQuestFitScore(q.id,ctx.roster);tot+=w;return w;});
+  let roll=rng()*tot,q=pool[pool.length-1];
+  for(let i=0;i<pool.length;i++){roll-=ws[i];if(roll<=0){q=pool[i];break;}}
+  used.add(q.id);return q;
  };
  const offers=tiers.map((tier,ix)=>{
   const q=pickQuest(tier),t=q.tier;
   let reward;
-  if(ix===lpIx)reward={lp:EB_TIER[t].v};
+  if(ctx.finalSeason)reward={lp:ebQuestLpValue(q.id,t)}; /* season 5: every reward converts to LP, advertise that */
+  else if(ix===lpIx)reward={lp:ebQuestLpValue(q.id,t)};
   else{
-   reward=Object.assign({},q.sig);
+   reward=ebQuestSigReward(q);
    if(reward.named){
     const np=ebNamedPool(t,q.theme,[...(ctx.excludeNames||[]),...usedNamed]);
     if(np.length){reward.named=ebPick(rng,np);usedNamed.push(reward.named.name);}
@@ -4919,7 +5049,7 @@ function ebQuestOffers(seedKey,ctx){
   return {qid:q.id,tier:t,reward};
  });
  /* different primary types on the two non-LP offers where the tier allows */
- const nonLp=offers.filter((o,i)=>i!==lpIx);
+ const nonLp=ctx.finalSeason?[]:offers.filter((o,i)=>i!==lpIx);
  if(nonLp.length===2&&ebPrimaryType(nonLp[0].reward)===ebPrimaryType(nonLp[1].reward)){
   const o=nonLp[1],avoid=ebPrimaryType(nonLp[0].reward),q=EB_QUEST_BY_ID[o.qid];
   let fixed=null;
@@ -5235,6 +5365,7 @@ function ebReservedNames(){
 function ebQuestBlockMsg(){
  const g=ON.g;if(!g||!g.settings.career||G.quests===false||g.phase!=="draft")return "";
  const st=ebState();if(st.pending.signing)return "✍ Choose whether to keep or cut your quest signing in the Shop panel before locking in.";
+ if(st.quest.doneSi!==g.season)return "📜 Pick this season's quest (or skip it) before locking in.";
  if(!ebHeldList(st).length)return "";
  if(ebHeldList(st).some(h=>ebQuestExpired(h,g.season)))
   return "📜 A quest has expired after 3 seasons — replace it in the Shop panel before locking in.";
@@ -5319,7 +5450,7 @@ function ebLpCtx(pid){
  const cums=(g.players||[]).map(pp=>ebPriorCum(pp,g.season));
  const mine=ebPriorCum(pid,g.season);
  const lead=cums.length?Math.max(...cums):mine,last=cums.length?Math.min(...cums):mine;
- return {gap:Math.max(0,lead-mine),aboveLast:Math.max(0,mine-last),
+ return {gap:Math.max(0,lead-mine),aboveLast:lead>last?Math.max(0,mine-last):15, /* tied/season 1: Last Place must not fire */
   lead:mine>=lead,last:mine<=last&&lead>last,cum:mine};
 }
 function ebGroupGap(){
@@ -5407,21 +5538,23 @@ function ebQuestCtx(){
  return {season:g.season,metricsOn:!!G.mClutch,
   extOn:extDef.some(d=>d.k==="hws"),advOn:true, /* online sim always advanced */
   stratOn:!!set.strat,
-  wudcOn:extDef.some(d=>d.k==="wudc")||(set.tours||[]).includes("WUDC"),
+  wudcOn:set.ext?extDef.some(d=>d.k==="wudc"):(set.tours||[]).includes("WUDC"), /* ext without WUDC stage: no Worlds quests */
   champOn:g.season>=2&&!!champRow&&champRow.p!==ON.me,
-  tours:set.tours||[],yf:set.yf,yt:set.yt,trailing:ebLpCtx().gap>=15,
+  tours:set.tours||[],yf:set.yf,yt:set.yt,trailing:ebLpCtx().gap>=15,roster:A().slots,finalSeason:g.season>=5,
+  brk:set.ext?Math.max(...extDef.map(d=>FMT[d.fk]?FMT[d.fk].brk:48)):((set.tours||[]).length===1&&FMT[set.tours[0]]?FMT[set.tours[0]].brk:48),
   excludeNames:ebExcludeNames(),
   excludeQuestIds:[...st.hist.map(h=>h.qid),...ebHeldList(st).map(h=>h.qid),...(st.quest.swapExclude||[])]};
 }
 function ebQuestOffersMine(st){
  const g=ON.g;
  const q=st.quest;
- if(q.offerSi===g.season&&Array.isArray(q.offers)&&q.offers.length===3)return q.offers;
+ const sig=A().slots.filter(Boolean).map(p=>p.name).sort().join(",");
+ if(q.offerSi===g.season&&q.offerSig===sig&&Array.isArray(q.offers)&&q.offers.length===3)return q.offers;
  const offers=ebQuestOffers(String(g.gid)+"|"+ON.me+"|quest|"+g.season+"|n"+ebHeldList(st).length
-   +"|r"+(q.rerollN||0)+"|s"+(q.swapN||0),ebQuestCtx());
+   +"|r"+(q.rerollN||0)+"|s"+(q.swapN||0)+"|"+sig,ebQuestCtx());
  /* publish offers so offered named signings are reserved for everyone */
  if(g.phase==="draft"&&g.players.includes(ON.me)&&!ebSnapBusy){
-  st.quest={...q,offers,offerSi:g.season};
+  st.quest={...q,offers,offerSi:g.season,offerSig:sig};
   ebSnapBusy=true;
   try{ebCommit(st,0);}finally{ebSnapBusy=false;}
  }
@@ -5440,7 +5573,7 @@ function ebQuestPanelHTML(st){
  const others=(g.players||[]).filter(pp=>pp!==ON.me).map(pp=>{const hs=ebHeldList(ebStateOf(pp));
    return hs.length?`<b>${esc(nickOf(pp))}</b>: ${hs.map(x=>esc(EB_QUEST_BY_ID[x.qid].n)).join(", ")}`:null;}).filter(Boolean);
  const reroll=!picked&&st.quest.rerolledSi!==g.season&&shopOn()?`<button type="button" class="qreroll" data-eb-quest-reroll="1" ${ebBank()<1?"disabled":""}>New offers · 1 pt</button>`:"";
- return ebQuestPickerHTML({helds:ebHelds(st),offers,replacing:innUI.kind==="replace"?innUI.pick:null,picked,reroll,signing,
+ return ebQuestPickerHTML({helds:ebHelds(st),offers,replacing:innUI.kind==="replace"?innUI.pick:null,picked,reroll,signing,fit:ebQuestFit(A().slots),finalSeason:g.season>=5,canLock:A().slots.every(Boolean),picks:A().slots.filter(Boolean).length,
   others:others.length?`<p class="qnote">${others.join(" · ")}</p>`:""});
 }
 function ebGamblePanelHTML(st){
@@ -5522,7 +5655,7 @@ function renderShop(){
   title:questMode?"QUESTS":"SHOP",free:questMode,
   sub:questMode?"Pick 1 a season":"Spend banked legacy",
   bank,season:g.settings.career?season+" / 5":"Classic",spent,active:"",
-  msg:innMsg,main,nextLabel:questMode?(st.quest.doneSi===season?"✓ Done":"Skip this season"):"✓ Done",demo:!questMode&&!!ON.demo,
+  msg:innMsg,main,nextLabel:questMode?(st.quest.doneSi===season?"✓ Done":A().slots.every(Boolean)?"Skip this season":"Close — decide at 6/6"):"✓ Done",demo:!questMode&&!!ON.demo,
   note:questMode?"Quests are free. Skipping keeps your current quests.":"Draft only. Spending comes off your final legacy."});
 }
 function innClick(e){
@@ -5552,7 +5685,7 @@ function innClick(e){
   innUI.kind=null;done(`${ebBuildName(nb)} evolved.`);return true;}
  const takeQuest=(i,slot)=>{
   const o=(ebQuestOffersMine(st)||[])[i];if(!o||slot<0||slot>2)return;
-  let reward=ebNormReward(o.reward),note="";if(reward.lp)reward={lp:EB_TIER[o.tier].v};
+  let reward=ebNormReward(o.reward),note="";if(reward.lp)reward={lp:ebQuestLpValue(o.qid,o.tier)};
   if(reward.named){
    const ctx=ebQuestCtx();
    const clash=ctx.excludeNames.some(n=>norm(n)===norm(reward.named.name)
@@ -5567,8 +5700,9 @@ function innClick(e){
   ebCommit(st,0);innMsg="";$("shopd").close();renderTeams();updButtons();
   if(typeof msg==="function")msg(`📜 Quest taken: ${EB_QUEST_BY_ID[o.qid].n}${old?` (replaced ${EB_QUEST_BY_ID[old.qid].n})`:""}.`+note);
  };
+ if(b=q.closest("[data-eb-quest-open]")){openQuestPicker();return true;}
  if(b=q.closest("[data-eb-quest-pick]")){
-  if(!draft||G.quests===false||st.quest.doneSi===g.season)return true;
+  if(!draft||G.quests===false||st.quest.doneSi===g.season||!A().slots.every(Boolean))return true; /* lock in only at 6/6 */
   const i=+b.dataset.ebQuestPick;
   if(ebFreeSlot(st)<0){innUI={mode:"quest",team:0,kind:"replace",pick:i};renderShop();return true;}
   takeQuest(i,ebFreeSlot(st));return true;}
@@ -5614,7 +5748,7 @@ function innClick(e){
     build:ebBuildNorm(st.builds[sg.name],sg.name,sg.y)};
    st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);pubDraft();done(`${sg.name} signed.`);}return true;}
  if(e.target.closest("[data-inn-next]")){innUI.kind=null;
-  if(innUI.mode==="quest"){
+  if(innUI.mode==="quest"&&A().slots.every(Boolean)){
    if(ebHeldList(st).some(h=>h.decision||ebQuestExpired(h,ebQuestSeason()))){innMsg="Replace the expired quest / decide keep-or-swap first.";renderShop();return true;}
    st.quest.doneSi=ebQuestSeason();ebCommit(st,0);}
   if(innUI.mode==="start"){st.selDone=true;ebCommit(st,0);}
@@ -5707,7 +5841,7 @@ function ebFactsFor(g,sim,k,row){
   const gap=ebLpCtx(pid).gap;
   if(pay&&gap<=0)pay=build.soft>0?Math.floor(pay/2):0;
   return pay;});
- return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,mainWudc:fkey()==="WUDC",
+ return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,mainWudc:!ext&&fkey()==="WUDC" /* ext: wudcBroke authoritative, prep break is not Worlds */,
    brk:(typeof FMT!=="undefined"&&FMT[fkey()])?FMT[fkey()].brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp},
   quests:ebHeldList(st).filter(h=>h.pickedSi<=g.season).map(h=>JSON.parse(JSON.stringify(h))),
   quest:ebHeldList(st).find(h=>h.pickedSi<=g.season)?JSON.parse(JSON.stringify(ebHeldList(st).find(h=>h.pickedSi<=g.season))):null,
@@ -5736,7 +5870,7 @@ function ebAdjForBoard(b,prevGross){
     qs.forEach(quest=>{
      if(ebQuestActive(quest,b.season)&&ebQuestDone(quest.qid,f.summary)){
       if(quest.reward.lp)adj+=quest.reward.lp;
-      if(b.season>=5)adj+=EB_TIER[quest.tier].v-(quest.reward.lp||0);
+      if(b.season>=5)adj+=ebQuestLpValue(quest.qid,quest.tier)-(quest.reward.lp||0);
      }});
    }
    if(f.gamble){
@@ -5814,16 +5948,15 @@ function ebApplyPending(){
     }else if(ebQuestDone(quest.qid,row.ebFacts.summary)){
      const r=quest.reward;
      grant("ebReel",r.respin||0);grant("ebLook",r.reveal||0);
-     if(r.named&&g.season<5)ebQueueSigning(st,{...r.named,tier:quest.tier,
+     if(r.named&&g.season<=5)ebQueueSigning /* season-4 signing lands in season-5 draft */(st,{...r.named,tier:quest.tier,
        theme:EB_QUEST_BY_ID[quest.qid].theme||null});
      st.hist=st.hist.concat([{qid:quest.qid,si:g.season-1,done:true}]);
      if(slot>=0)ebHelds(st)[slot]=null;
      if(quest.qid==="P6")st.fullSet=[];
     }else{
      st.hist=st.hist.concat([{qid:quest.qid,si:g.season-1,done:false}]);
-     if(slot>=0&&(ebHelds(st)[slot].keeps||0)>=2){
-      ebHelds(st)[slot]=null;if(quest.qid==="P6")st.fullSet=[];}
-     if(g.season>=5&&slot>=0)ebHelds(st)[slot]=null;
+     /* held quests stay until done/replaced; legacy keeps ignored */
+     /* failed season-4 quest stays held for final season */
     }
    });
    ebSyncHeld(st);st.quest.offers=null;st.quest.offerSi=-1;
@@ -5846,7 +5979,7 @@ function ebApplyPending(){
   if(st.pending.signing){
    let sg=st.pending.signing;
    if(A().slots.some(p=>p&&samePerson(tokset(p.name),tokset(sg.name)))){
-    st.pending.signing=null;
+    st.pending.signing=null;ebPromoteSigning(st); /* queued signing must not be stranded */
    }else{
     if(ebExcludeNames().some(n=>samePerson(tokset(n),tokset(sg.name)))){
      const np=ebNamedPool(sg.tier||"S",sg.theme,ebExcludeNames());
@@ -5864,7 +5997,7 @@ function ebStripHTML(){
  const st=ebState();
  if(g.settings.career&&g.phase==="draft"&&g.players.includes(ON.me))ebEnsureLpSnap(st);
  let h="";
- if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),ebQuestGate());
+ if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),st.quest.doneSi!==g.season);
  const extra=[];
  if(st.gamble&&st.gamble.si===g.season)extra.push(`🎲 Comeback gamble: ${st.gamble.stake} pts staked on bet ${st.gamble.bet}`);
  if(st.pending.signing)extra.push(`✍ Quest signing — Keep or Cut: ${esc(st.pending.signing.name)} (open the Shop)`);
@@ -5876,7 +6009,7 @@ function ebQuestSeason(){return ON.g?ON.g.season:1;}
 function ebQuestGate(){
  if(!G.quests||!CAREER())return false;
  if(!onGame()||!ON.g||ON.g.phase!=="draft"||ON.g.settings&&!ON.g.settings.career)return false;
- return ebState().quest.doneSi!==ebQuestSeason();
+ const q=ebState().quest;return q.doneSi!==ebQuestSeason()&&q.deferredSi!==ebQuestSeason(); /* deferred: draft first, pick before lock-in */
 }
 function openQuestPicker(){innMsg="";innUI={mode:"quest",team:0,kind:null};renderShop();const d=$("shopd");if(d&&!d.open)d.showModal();}
 
