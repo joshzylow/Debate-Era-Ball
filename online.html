@@ -2901,7 +2901,7 @@ async function drawClassic(teams,c,best,lp,ach){
   x.fillStyle="#5f2f9e";x.fillText(fit(ach?ach.headline:`Best: Team ${best.t}, ${best.res}`,960,`700 34px ${WS}`),60,424);
   if(lp){const parts=[];if(lp.team!=null)parts.push(`${lp.team} team`);if(lp.spk!=null)parts.push(`${lp.spk} speaker`);
     if(lp.aura)parts.push(`+${lp.aura} aura farm`);if(lp.bonus)parts.push(`+${lp.bonus} streak bonus`);
-    if(shopOn()&&lp.gross!=null)parts.push(`${lp.adj?`+${lp.adj} shop · `:""}gross ${lp.gross} · spent ${lp.spent} · net ${lp.base}`);
+    if(shopOn()&&lp.gross!=null)parts.push(`${lp.adj?`+${lp.adj} payouts · `:""}gross ${lp.gross} · spent ${lp.spent} · net ${lp.base}`);else if(lp.adj)parts.push(`+${lp.adj} payouts`);
     parts.push(`${lp.acc} accolade${lp.acc===1?"":"s"}`);
     x.fillStyle="#6c757d";x.fillText(fit(`Legacy breakdown: ${parts.join(" · ")}`,960,`500 26px ${WS}`),60,460);}
   let cardTop=486;
@@ -3898,7 +3898,7 @@ async function drawFinal(){
     x.textAlign="right";x.fillStyle="#5f2f9e";x.font=`900 64px ${BS}`;x.fillText(String(q.pts),W-96,y0+74);x.fillStyle="#6c757d";x.font=`600 20px ${WS}`;x.fillText(shopOn()?"net legacy pts":q.bonus?`pts · incl. +${q.bonus} streak`:"legacy pts",W-96,y0+102);x.textAlign="left";
     x.fillStyle="#212529";x.fillText(fit(`${q.acc} accolades · ${q.tit} title${q.tit===1?"":"s"} · ${q.fin} final${q.fin===1?"":"s"} · ${q.brk} break${q.brk===1?"":"s"} · ${q.t10} top-10 speaker${q.t10===1?"":"s"}`,640,`600 26px ${WS}`),170,y0+108);
     x.fillStyle="#6c757d";x.fillText(fit(q.ach.length?q.ach.join(" · "):`Best finish: ${q.best<=5?q.bestRes:"no breaks"}`,830,`600 24px ${WS}`),170,y0+148);
-    x.fillText(fit(shopOn()?`Gross ${q.gross} · spent ${q.spent} · net ${q.pts}${q.adj?` · incl. +${q.adj} shop payouts`:""}${q.bonus?` · +${q.bonus} streak`:""}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`:`Legacy: ${q.team} team · ${q.spk} speaker${q.aura?` · +${q.aura} aura farm`:""}${q.bonus?` · +${q.bonus} streak`:""}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`,830,`500 24px ${WS}`),170,y0+186);
+    x.fillText(fit(shopOn()?`Gross ${q.gross} · spent ${q.spent} · net ${q.pts}${q.adj?` · incl. +${q.adj} payouts`:""}${q.bonus?` · +${q.bonus} streak`:""}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`:`Legacy: ${q.team} team · ${q.spk} speaker${q.aura?` · +${q.aura} aura farm`:""}${q.bonus?` · +${q.bonus} streak`:""}${q.adj?` · incl. +${q.adj} payouts`:""}${q.mvp?` · MVP: ${q.mvp.name} (${q.mvp.pts} pts)`:""}`,830,`500 24px ${WS}`),170,y0+186);
   });
   footer(x,`Blind draft from ${tourLabel(g.settings.tours)} tabs`);
   ON.finURL=cv.toDataURL("image/png");ON.finBlob=await new Promise(r=>cv.toBlob(r,"image/png"));renderLobby();
@@ -3915,7 +3915,7 @@ function boardHTML(){
   const rows=last.rows.slice().sort((a,b)=>(career?tot[b.p]-tot[a.p]:0)||(shopOn()&&!career?tot[b.p]-tot[a.p]:0)||b.pts-a.pts||b.acc-a.acc);
   const lead=rows[0];
   const fin=ON.g&&ON.g.phase==="end";
-  return (fin?finalHTML():"")+groupHTML()+`<h2 style="margin-top:16px">${grpOn()?"Individual standings — ":""}${career?`Scoreboard after season ${last.season}`:"Scoreboard"}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Player</th><th>Team A</th><th>Team B</th><th>Team C</th><th>Accolades</th><th>Points${career?" this season":""}</th>${career?"<th>Total points</th>":""}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.p===ON.me?"me":""}"><td class="n">${i+1}</td><td class="w">${esc(r.n)}${i===0&&rows.length>1?" 🏆":""}</td>${r.fins.map(f=>`<td>${esc(f)}</td>`).join("")}<td class="n">${career?tacc[r.p]:r.acc}</td><td class="n w">${career?r.pts+(r.bonus||0)+(r.adj||0):shopOn()?tot[r.p]:r.pts+(r.bonus||0)}${r.bonus?`<small style="display:block;color:var(--pri)">+${r.bonus} streak</small>`:""}${r.adj?`<small style="display:block;color:var(--pri)">+${r.adj} shop</small>`:""}${shopOn()&&!career?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>${career?`<td class="n w">${tot[r.p]}${shopOn()?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="font-size:13px">Points: Champions 10 · Grand Finalists 7 · Semi-finalists 5 · Quarter-finalists 3 · Octo-finalists 2 · PDOs / partial octos 1 · Top speaker 5 · 2nd–3rd speaker 3 · 4th–10th speaker 1. Streaks: back-to-back titles +5 (and +5 more each season it continues); back-to-back top speaker +3 (and +3 more).${career?" Accolades column is the running total.":""}${shopOn()?" Shop: totals are net (gross − spent).":""}</p>`;
+  return (fin?finalHTML():"")+groupHTML()+`<h2 style="margin-top:16px">${grpOn()?"Individual standings — ":""}${career?`Scoreboard after season ${last.season}`:"Scoreboard"}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Player</th><th>Team A</th><th>Team B</th><th>Team C</th><th>Accolades</th><th>Points${career?" this season":""}</th>${career?"<th>Total points</th>":""}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.p===ON.me?"me":""}"><td class="n">${i+1}</td><td class="w">${esc(r.n)}${i===0&&rows.length>1?" 🏆":""}</td>${r.fins.map(f=>`<td>${esc(f)}</td>`).join("")}<td class="n">${career?tacc[r.p]:r.acc}</td><td class="n w">${career?r.pts+(r.bonus||0)+(r.adj||0):shopOn()?tot[r.p]:r.pts+(r.bonus||0)}${r.bonus?`<small style="display:block;color:var(--pri)">+${r.bonus} streak</small>`:""}${r.adj?(()=>{const ap=r.adjParts||{};const lines=[["shop",ap.shop],["quest",ap.quest],["gamble",ap.gamble],["hunter",ap.hunter],["loser",ap.loser]].filter(x=>x[1]);return (lines.length?lines:[["payouts",r.adj]]).map(x=>`<small style="display:block;color:var(--pri)">+${x[1]} ${x[0]}</small>`).join("");})():""}${shopOn()&&!career?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>${career?`<td class="n w">${tot[r.p]}${shopOn()?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="font-size:13px">Points: Champions 10 · Grand Finalists 7 · Semi-finalists 5 · Quarter-finalists 3 · Octo-finalists 2 · PDOs / partial octos 1 · Top speaker 5 · 2nd–3rd speaker 3 · 4th–10th speaker 1. Streaks: back-to-back titles +5 (and +5 more each season it continues); back-to-back top speaker +3 (and +3 more).${career?" Accolades column is the running total.":""}${shopOn()?" Shop: totals are net (gross − spent).":""}</p>`;
 }
 function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
@@ -3958,7 +3958,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v129 · 23 Dec";
+const BUILD="v130 · 23 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4707,7 +4707,9 @@ function ebNormStateDeep(x){
    .map(h=>({qid:h.qid,si:ebInt(h.si,0,9),done:!!h.done})):[],
   selRR:[0,1,2].map(j=>e.selRR&&e.selRR[j]!=null?ebInt(e.selRR[j],0,2):2),
   selDone:!!e.selDone,appliedFor:ebInt(e.appliedFor,0,9),pityUsed:!!e.pityUsed,
-  loserGrant:e.loserGrant&&typeof e.loserGrant==="object"?{si:ebInt(e.loserGrant.si,0,9),place:ebInt(e.loserGrant.place,1,99),n:ebInt(e.loserGrant.n,0,99),respin:ebInt(e.loserGrant.respin,0,8),reveal:ebInt(e.loserGrant.reveal,0,12)}:null,
+  loserGrant:e.loserGrant&&typeof e.loserGrant==="object"?{si:ebInt(e.loserGrant.si,0,9),place:ebInt(e.loserGrant.place,1,99),n:ebInt(e.loserGrant.n,0,99),respin:ebInt(e.loserGrant.respin,0,8),reveal:ebInt(e.loserGrant.reveal,0,12),wantRespin:ebInt(e.loserGrant.wantRespin,0,8),wantReveal:ebInt(e.loserGrant.wantReveal,0,12)}:null,
+  questGrant:e.questGrant&&typeof e.questGrant==="object"?{si:ebInt(e.questGrant.si,0,9),respin:ebInt(e.questGrant.respin,0,8),reveal:ebInt(e.questGrant.reveal,0,12),wantRespin:ebInt(e.questGrant.wantRespin,0,8),wantReveal:ebInt(e.questGrant.wantReveal,0,12)}:null,
+  gambleResult:e.gambleResult&&typeof e.gambleResult==="object"?{si:ebInt(e.gambleResult.si,0,9),won:!!e.gambleResult.won,stake:ebInt(e.gambleResult.stake,0,15),payout:ebInt(e.gambleResult.payout,0,40)}:null,
   prevChamp:Array.isArray(e.prevChamp)?e.prevChamp.filter(n=>typeof n==="string").slice(0,2):null,
   lpSnap:snap?{season:ebInt(snap.season,0,9),gap:Math.max(0,ebFin(snap.gap)),
    aboveLast:Math.max(0,ebFin(snap.aboveLast,15)),lead:!!snap.lead,last:!!snap.last,
@@ -6059,7 +6061,7 @@ function ebFactsFor(g,sim,k,row){
    season's sims split apart. The host now publishes each season's rows
    in g.bd (as a JSON string, so Firebase can't reshape arrays) and every
    phone adopts them. */
-const bdCanon=rows=>JSON.stringify(rows.map(r=>{const c={...r};delete c.bonus;delete c.adj;return c;}));
+const bdCanon=rows=>JSON.stringify(rows.map(r=>{const c={...r};delete c.bonus;delete c.adj;delete c.adjParts;return c;})); /* adj/adjParts derived by boardTotals, never published */
 function bdAdopt(g){
  if(!g||!g.bd||g.bd.gid!==g.gid||!g.bd.s||typeof g.bd.s!=="object")return false;
  let ch=false;
@@ -6103,18 +6105,18 @@ function recordBoard(g,sim){
  }catch(err){console.error("ebFacts",err);}
 }
 function ebAdjForBoard(b,prevGross){
- /* returns {pid: adj} deterministic from facts */
- const out={},gross={};
+ /* returns {adj:{pid:total},parts:{pid:{quest,gamble,hunter,loser}}} deterministic from facts */
+ const out={},parts={},gross={};
  b.rows.forEach(r=>gross[r.p]=r.pts+(r.bonus||0));
  b.rows.forEach(r=>{
-  let adj=0;const f=r.ebFacts;
+  let adj=0;const part={quest:0,gamble:0,hunter:0,loser:0};const f=r.ebFacts;
   if(f){
    if(G.quests!==false){
     const qs=Array.isArray(f.quests)&&f.quests.length?f.quests:(f.quest?[f.quest]:[]);
     qs.forEach(quest=>{
      if(ebQuestActive(quest,b.season)&&ebQuestDone(quest.qid,f.summary)){
-      if(quest.reward.lp)adj+=quest.reward.lp;
-      if(b.season>=5)adj+=ebQuestLpValue(quest.qid,quest.tier)-(quest.reward.lp||0);
+      if(quest.reward.lp){adj+=quest.reward.lp;part.quest+=quest.reward.lp;}
+      if(b.season>=5){const conv=ebQuestLpValue(quest.qid,quest.tier)-(quest.reward.lp||0);adj+=conv;part.quest+=conv;}
      }});
    }
    if(f.gamble){
@@ -6125,12 +6127,12 @@ function ebAdjForBoard(b,prevGross){
      won=others.length>0&&gross[r.p]>Math.max(...others);} /* strict: a tie loses */
     else if(gb.bet==="B")won=prevGross[r.p]!=null&&gross[r.p]>=prevGross[r.p]+5;
     else if(gb.bet==="C")won=Array.isArray(r.mainTi)&&r.mainTi.length===3&&r.mainTi.every(t=>t<=5);
-    if(won)adj+=stake+profit;
+    if(won){adj+=stake+profit;part.gamble+=stake+profit;}
    }
    (f.hunter||[]).forEach(v=>{
     if(v==null)return;
     /* new facts carry payout amounts; legacy facts carried ti (0/1/2) */
-    adj+=v>=4?v:v===0?10:v<=2?5:0;});
+    const hv=v>=4?v:v===0?10:v<=2?5:0;adj+=hv;part.hunter+=hv;});
   }
   /* season-5 loser reward converts to LP (no season-6 draft to spend it) */
   if(b.season>=5&&G.loserRewards!==false&&b.rows.length>=2){
@@ -6139,19 +6141,20 @@ function ebAdjForBoard(b,prevGross){
    const winnerGross=Math.max(...b.rows.map(x=>gross[x.p]));
    const rew=ebLoserReward(place,b.rows.length,winnerGross-myGross,
      !!(ON.g&&ON.g.settings.serp));
-   if(rew)adj+=(rew.respin||0)*4+(rew.reveal||0)*2+(rew.evolve||0)*2;
+   if(rew){const lv=(rew.respin||0)*4+(rew.reveal||0)*2+(rew.evolve||0)*2;adj+=lv;part.loser+=lv;}
   }
-  out[r.p]=adj;
+  out[r.p]=adj;parts[r.p]=part;
  });
- return out;
+ return {adj:out,parts};
 }
 function boardTotals(){
  const bt=boardTotalsLegacy();
  let prevGross={};
  for(const b of ON.board){
-  const adj=ebAdjForBoard(b,prevGross);
+  const ebAdj=ebAdjForBoard(b,prevGross);
   for(const r of b.rows){
-   const a=adj[r.p]||0;
+   const a=ebAdj.adj[r.p]||0;
+   r.adjParts={shop:r.adj||0,...(ebAdj.parts[r.p]||{quest:0,gamble:0,hunter:0,loser:0})}; /* legacy r.adj here is shop payouts only */
    if(a){r.adj=(r.adj||0)+a;bt.gross[r.p]=(bt.gross[r.p]||0)+a;
     bt.tot[r.p]=(bt.tot[r.p]||0)+a;bt.adj[r.p]=(bt.adj[r.p]||0)+a;}
   }
@@ -6174,13 +6177,15 @@ function ebApplyPending(){
   const row=prev.rows.find(r=>r.p===ON.me);
   const shopRec={};
   const grant=(key,n)=>{
-   if(!n)return;
+   if(!n)return 0;
    const cur=shopCount(key==="ebReel"?"reel":"look",ON.me,g.season)
      +(key==="ebReel"?(shopRec.ebReel||0):(shopRec.ebLook||0));
    const add=Math.max(0,Math.min(n,4-cur)); /* token cap is a total cap */
    if(add)shopRec[key]=(shopRec[key]||0)+add;
    return add;
   };
+  st.loserGrant=null;st.questGrant=null;st.gambleResult=null; /* this season's settlement only; toggle-off/winner leave no stale strip */
+  const qGrant={respin:0,reveal:0,wantRespin:0,wantReveal:0};
   const quests=row&&row.ebFacts?(Array.isArray(row.ebFacts.quests)&&row.ebFacts.quests.length?row.ebFacts.quests:(row.ebFacts.quest?[row.ebFacts.quest]:[])):[];
   if(quests.length&&G.quests!==false){
    quests.forEach(quest=>{
@@ -6192,7 +6197,8 @@ function ebApplyPending(){
       if(ebQuestExpired(held,g.season)){ebHelds(st)[slot]=null;if(quest.qid==="P6")st.fullSet=[];}}
     }else if(ebQuestDone(quest.qid,row.ebFacts.summary)){
      const r=quest.reward;
-     grant("ebReel",r.respin||0);grant("ebLook",r.reveal||0);
+     qGrant.wantRespin+=r.respin||0;qGrant.wantReveal+=r.reveal||0;
+     qGrant.respin+=grant("ebReel",r.respin||0);qGrant.reveal+=grant("ebLook",r.reveal||0);
      if(r.named&&g.season<=5)ebQueueSigning /* season-4 signing lands in season-5 draft */(st,{...r.named,tier:quest.tier,
        theme:EB_QUEST_BY_ID[quest.qid].theme||null});
      st.hist=st.hist.concat([{qid:quest.qid,si:g.season-1,done:true}]);
@@ -6205,6 +6211,16 @@ function ebApplyPending(){
     }
    });
    ebSyncHeld(st);st.quest.offers=null;st.quest.offerSi=-1;
+   if(qGrant.wantRespin||qGrant.wantReveal)st.questGrant={si:g.season,...qGrant};
+  }
+  if(row&&row.ebFacts&&row.ebFacts.gamble){
+   const gb=row.ebFacts.gamble,stake=ebInt(gb.stake,1,15);
+   const profit=Math.min(ebInt(gb.profit,0,25),ebGambleProfit(gb.gap,gb.bet,stake)||ebInt(gb.profit,0,25));
+   const grossOf=x=>x.pts+(x.bonus||0),myGross=grossOf(row);let won=false;
+   if(gb.bet==="A"){const others=prev.rows.filter(x=>x.p!==ON.me).map(grossOf);won=others.length>0&&myGross>Math.max(...others);}
+   else if(gb.bet==="B"){const pp=ON.board.find(b=>b.season===g.season-2),pr=pp&&pp.rows.find(x=>x.p===ON.me);won=!!pr&&myGross>=grossOf(pr)+5;}
+   else if(gb.bet==="C")won=Array.isArray(row.mainTi)&&row.mainTi.length===3&&row.mainTi.every(ti=>ti<=5);
+   st.gambleResult={si:g.season,won,stake,payout:won?stake+profit:0};
   }
   if(G.loserRewards!==false&&prev.rows.length>=2&&g.season<=5){
    const myGross=row?row.pts+(row.bonus||0):0;
@@ -6213,9 +6229,9 @@ function ebApplyPending(){
    const rew=ebLoserReward(place,prev.rows.length,winnerGross-myGross,!!g.settings.serp);
    if(rew){
     const gr=grant("ebReel",rew.respin||0),gv=grant("ebLook",rew.reveal||0);
-    st.loserGrant={si:g.season,place,n:prev.rows.length,respin:gr,reveal:gv};
+    st.loserGrant={si:g.season,place,n:prev.rows.length,respin:gr,reveal:gv,wantRespin:rew.respin||0,wantReveal:rew.reveal||0};
     if(rew.evolve)st.pending.evolve=Math.min(2,(st.pending.evolve||0)+rew.evolve);
-   }else st.loserGrant=null;
+   }
   }
   if(row&&row.ebFacts&&row.ebFacts.fullSet)st.fullSet=row.ebFacts.fullSet;
   st.appliedFor=g.season;
@@ -6245,7 +6261,15 @@ function ebStripHTML(){
  let h="";
  if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),st.quest.doneSi!==g.season,g.season>=5);
  const extra=[];
- if(st.loserGrant&&st.loserGrant.si===g.season&&(st.loserGrant.respin||st.loserGrant.reveal))extra.push(`🩹 Loser reward: +${st.loserGrant.respin} respin${st.loserGrant.respin===1?"":"s"}, +${st.loserGrant.reveal} Reveal speaks (placed ${st.loserGrant.place} of ${st.loserGrant.n} last season)`);
+ const tokParts=(gr,gv)=>[gr?`+${gr} respin${gr===1?"":"s"}`:null,gv?`+${gv} Reveal speaks`:null].filter(Boolean).join(", ");
+ if(st.loserGrant&&st.loserGrant.si===g.season){const lg=st.loserGrant,parts=tokParts(lg.respin,lg.reveal);
+  extra.push(parts?`🩹 Loser reward: ${parts} (placed ${lg.place} of ${lg.n} last season${lg.respin<(lg.wantRespin||0)||lg.reveal<(lg.wantReveal||0)?"; token cap trimmed it":""})`
+   :`🩹 Loser reward capped — token cap (4) already reached (placed ${lg.place} of ${lg.n} last season)`);}
+ if(st.questGrant&&st.questGrant.si===g.season){const qg=st.questGrant,parts=tokParts(qg.respin,qg.reveal);
+  extra.push(parts?`📜 Quest reward: ${parts} (last season's quest${qg.respin<(qg.wantRespin||0)||qg.reveal<(qg.wantReveal||0)?"; token cap trimmed it":""})`
+   :`📜 Quest reward capped — token cap (4) already reached (last season's quest)`);}
+ if(st.gambleResult&&st.gambleResult.si===g.season){const gr=st.gambleResult;
+  extra.push(gr.won?`🎲 Comeback gamble won: +${gr.payout} LP (last season)`:`🎲 Comeback gamble lost: stake ${gr.stake} LP gone (last season)`);}
  if(st.gamble&&st.gamble.si===g.season)extra.push(`🎲 Comeback gamble: ${st.gamble.stake} pts staked on bet ${st.gamble.bet}`);
  if(st.pending.signing)extra.push(`✍ Quest signing — Keep or Cut: ${esc(st.pending.signing.name)} (open the Shop)`);
  if(extra.length)h+=`<p class="slock" style="margin:-4px 0 10px">${extra.join(" · ")}</p>`;
