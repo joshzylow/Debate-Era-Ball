@@ -3869,7 +3869,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v119 · 22 Dec";
+const BUILD="v120 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4499,8 +4499,8 @@ function ebNormHeld(h){
  if(!h||typeof h!=="object"||!EB_QUEST_BY_ID[h.qid])return null;
  const def=EB_QUEST_BY_ID[h.qid];
  let reward=ebNormReward(h.reward);if(reward.lp)reward={lp:ebQuestLpValue(def.id,def.tier)}; /* rescale stored LP to current tier value */
- else if(!reward.named&&def.sig&&!def.sig.named&&(reward.respin||0)<=(def.sig.respin||0)&&(reward.reveal||0)<=(def.sig.reveal||0)&&((reward.respin||0)+(reward.reveal||0))<((def.sig.respin||0)+(def.sig.reveal||0)))reward=Object.assign({},def.sig); /* migrate held token reward to scaled payout */
- else if(reward.named&&def.sig&&def.sig.named){if(def.sig.respin&&(reward.respin||0)<def.sig.respin)reward.respin=def.sig.respin;if(def.sig.reveal&&(reward.reveal||0)<def.sig.reveal)reward.reveal=def.sig.reveal;}
+ else if(!reward.named&&def.sig&&!def.sig.named){const sr=ebQuestSigReward(def);if(!sr.named&&(reward.respin||0)<=(sr.respin||0)&&(reward.reveal||0)<=(sr.reveal||0)&&((reward.respin||0)+(reward.reveal||0))<((sr.respin||0)+(sr.reveal||0)))reward=Object.assign({},sr);} /* migrate held token reward to distortion-scaled payout (low stays 1 Reveal, high upgrades) */
+ else if(reward.named&&def.sig&&def.sig.named){const sr=ebQuestSigReward(def);if(sr.respin&&(reward.respin||0)<sr.respin)reward.respin=sr.respin;if(sr.reveal&&(reward.reveal||0)<sr.reveal)reward.reveal=sr.reveal;}
  return {qid:h.qid,tier:def.tier,reward,
   pickedSi:ebInt(h.pickedSi,0,9),keeps:ebInt(h.keeps,0,2),decidedFor:ebInt(h.decidedFor,-1,9)};
 }
@@ -4534,7 +4534,7 @@ function ebNormStateDeep(x){
   leaderNames:[null,null,null],
   builds,
   quest:{helds,held:helds[0],offers:offers&&offers.length===3?offers:null,
-   offerSi:ebInt(q.offerSi,-1,9),offersFor:ebInt(q.offersFor,-1,9),
+   offerSi:ebInt(q.offerSi,-1,9),offersFor:ebInt(q.offersFor,-1,9),offerSig:typeof q.offerSig==="string"?q.offerSig.slice(0,400):null,
    rerolledSi:ebInt(q.rerolledSi,-1,9),rerollN:ebInt(q.rerollN,0,99),
    swapN:ebInt(q.swapN,0,99),doneSi:ebInt(q.doneSi,-1,99),deferredSi:ebInt(q.deferredSi,-1,99),swapExclude:Array.isArray(q.swapExclude)?q.swapExclude.filter(id=>EB_QUEST_BY_ID[id]).slice(0,3):[]},
   gamble:g&&["A","B","C"].includes(g.bet)?{si:ebInt(g.si,0,9),bet:g.bet,
@@ -4760,14 +4760,14 @@ function ebQuestFit(slots){
  if(R.filter(p=>yr(p)>=2024).length>=2)fit.B3=1;
  if(Object.values(inst).some(v=>v>=2))["B4","S12","P9"].forEach(id=>fit[id]=1);
  if(Object.values(inst).some(v=>v>=4))fit.G12=1;
- if(pair(p=>true,p=>true)&&Math.max(...R.map(p=>p.avg))-Math.min(...R.map(p=>p.avg))>=3)["B9","S11","G13"].forEach(id=>fit[id]=1);
- if(R.some(p=>p.avg<80))fit.S2=1;
+ if(pair(p=>true,p=>true)&&Math.max(...R.map(p=>ebEraAvg(p)))-Math.min(...R.map(p=>ebEraAvg(p)))>=3)["B9","S11","G13"].forEach(id=>fit[id]=1);
+ if(R.some(p=>ebEraAvg(p)<80))fit.S2=1;
  if(R.filter(p=>tour(p)==="SG").length>=4)fit.S7=1;
  if(pair(p=>yr(p)<2012,p=>yr(p)>=2022))fit.S9=1;
- if(R.every(p=>p.avg<82))fit.S10=1;
- if(R.filter(p=>p.avg<81).length>=2)fit.G3=1;
- if(R.some(p=>p.avg<79.5))fit.G4=1;
- if(R.every(p=>p.avg<81))fit.P3=1;
+ if(R.every(p=>ebEraAvg(p)<82))fit.S10=1;
+ if(R.filter(p=>ebEraAvg(p)<81).length>=2)fit.G3=1;
+ if(R.some(p=>ebEraAvg(p)<79.5))fit.G4=1;
+ if(R.every(p=>ebEraAvg(p)<81))fit.P3=1;
  return fit;
 }
 function ebQuestPickerHTML(o){
@@ -4790,11 +4790,11 @@ function ebQuestPickerHTML(o){
  }).join("")+`</div><p class="qnote">Quests stay until you complete them or replace them. A completed quest pays out after the season.</p>${o.others||""}</div>`;
  return h;
 }
-function ebQuestChipsHTML(helds,pending){
+function ebQuestChipsHTML(helds,pending,finalSeason){
  const hs=helds.filter(Boolean);
  if(!hs.length&&!pending)return "";
  return `<div class="qchips"><span class="qlab">📜 Quests</span>`+hs.map(held=>{const def=EB_QUEST_BY_ID[held.qid];
-  return `<span class="qchip q-${held.tier}" data-tip="${esc(EB_TIER[held.tier].n)} · ${esc(def.cond)} Reward: ${esc(ebRewardLabel(held.reward))}" tabindex="0">${esc(def.n)}</span>`;}).join("")+
+  return `<span class="qchip q-${held.tier}" data-tip="${esc(EB_TIER[held.tier].n)} · ${esc(def.cond)} Reward: ${esc(finalSeason?`+${ebQuestLpValue(held.qid,held.tier)} LP (converted)`:ebRewardLabel(held.reward))}" tabindex="0">${esc(def.n)}</span>`;}).join("")+
   (pending?`<button type="button" class="qchip pend" data-eb-quest-open="1">📜 Pick this season's quest</button>`:"")+`</div>`;
 }
 
@@ -4857,23 +4857,56 @@ function ebPoolStats(ctx){
   &&(ctx.yf==null||+yrOf(p.y)>=ctx.yf)&&(ctx.yt==null||+yrOf(p.y)<=ctx.yt)
   &&(typeof poolOk!=="function"||poolOk(p.name,p.y)));
  const all=pool.concat((ctx.roster||[]).filter(Boolean).map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y)})));
- const inst={},tourN={};let lo=99,hi=0;
- all.forEach(p=>{if(p.inst)inst[p.inst]=(inst[p.inst]||0)+1;tourN[p.tour]=(tourN[p.tour]||0)+1;
-  lo=Math.min(lo,p.avg);hi=Math.max(hi,p.avg);});
- const avgs=all.map(p=>p.avg).sort((a,b)=>a-b);
- return {n:all.length,tourN,
-  pre2012:all.filter(p=>+yrOf(p.y)<2012).length,
-  to2012:all.filter(p=>+yrOf(p.y)<=2012).length,
-  from2022:all.filter(p=>+yrOf(p.y)>=2022).length,
-  from2024:all.filter(p=>+yrOf(p.y)>=2024).length,
-  under80:all.filter(p=>p.avg<80).length,
-  under795:all.filter(p=>p.avg<79.5).length,
-  under81:all.filter(p=>p.avg<81).length,
-  under82:all.filter(p=>p.avg<82).length,
-  pairMean80:avgs.length>=2&&(avgs[0]+avgs[1])/2<80,
-  gap3:all.length>=2&&hi-lo>=3,
+ /* distinct persons, era-adjusted averages (quest thresholds are era-adjusted;
+    one person in several years / already on the roster counts once) */
+ const byPerson={};
+ all.forEach(p=>{const k=(p.name||"").toLowerCase();const e=ebEraAvg(p),yr=+yrOf(p.y);
+  const d=byPerson[k]||(byPerson[k]={lo:99,hi:0,tours:{},insts:{},pre2012:0,to2012:0,from2022:0,from2024:0});
+  d.lo=Math.min(d.lo,e);d.hi=Math.max(d.hi,e);d.tours[p.tour]=1;if(p.inst)d.insts[p.inst]=1;
+  if(yr<2012)d.pre2012=1;if(yr<=2012)d.to2012=1;if(yr>=2022)d.from2022=1;if(yr>=2024)d.from2024=1;});
+ const ps=Object.values(byPerson),inst={},tourN={};
+ ps.forEach(d=>{Object.keys(d.tours).forEach(t=>tourN[t]=(tourN[t]||0)+1);
+  Object.keys(d.insts).forEach(i=>inst[i]=(inst[i]||0)+1);});
+ const los=ps.map(d=>d.lo).sort((a,b)=>a-b);
+ const hiD=ps.reduce((m,d)=>d.hi>(m?m.hi:-1)?d:m,null),loD=ps.reduce((m,d)=>d.lo<(m?m.lo:999)?d:m,null);
+ const gap3=ps.length>=2&&(hiD!==loD?hiD.hi-loD.lo>=3:
+  Math.max(...ps.filter(d=>d!==hiD).map(d=>d.hi))-loD.lo>=3||hiD.hi-Math.min(...ps.filter(d=>d!==loD).map(d=>d.lo))>=3);
+ return {n:ps.length,tourN,
+  pre2012:ps.filter(d=>d.pre2012).length,
+  to2012:ps.filter(d=>d.to2012).length,
+  from2022:ps.filter(d=>d.from2022).length,
+  from2024:ps.filter(d=>d.from2024).length,
+  under80:ps.filter(d=>d.lo<80).length,
+  under795:ps.filter(d=>d.lo<79.5).length,
+  under81:ps.filter(d=>d.lo<81).length,
+  under82:ps.filter(d=>d.lo<82).length,
+  pairMean80:los.length>=2&&(los[0]+los[1])/2<80,
+  gap3,
   sameInst:Object.values(inst).some(v=>v>=2),
   inst4:Object.values(inst).some(v=>v>=4)};
+}
+function ebQuestRosterOk(qid,roster){
+ const R=(roster||[]).filter(Boolean);if(R.length<6)return true;
+ const yr=p=>+yrOf(p.y),tour=p=>p.tour||tourOf(p.y),ea=p=>ebEraAvg(p);
+ const inst={};R.forEach(p=>{if(p.inst)inst[p.inst]=(inst[p.inst]||0)+1;});
+ switch(qid){
+  case "B1":case "S3":case "G1":case "P1":return R.filter(p=>tour(p)==="ABP").length>=2;
+  case "B2":return R.some(p=>yr(p)<=2012);
+  case "B3":return R.filter(p=>yr(p)>=2024).length>=2;
+  case "B4":case "S12":case "P9":return Object.values(inst).some(v=>v>=2);
+  case "B9":case "S11":case "G13":return Math.max(...R.map(ea))-Math.min(...R.map(ea))>=3;
+  case "B10":case "P2":{const a=R.map(ea).sort((x,y)=>x-y);return (a[0]+a[1])/2<80;}
+  case "S2":return R.some(p=>ea(p)<80);
+  case "S7":return R.filter(p=>tour(p)==="SG").length>=4;
+  case "S9":return R.some(p=>yr(p)<2012)&&R.some(p=>yr(p)>=2022);
+  case "S10":return R.every(p=>ea(p)<82);
+  case "G3":return R.filter(p=>ea(p)<81).length>=2;
+  case "G4":return R.some(p=>ea(p)<79.5);
+  case "G12":return Object.values(inst).some(v=>v>=4);
+  case "P3":return R.every(p=>ea(p)<81);
+  case "P4":return new Set(R.map(tour)).size===1;
+  default:return true;
+ }
 }
 function ebQuestGateOk(q,ctx){
  ctx=ctx||{};
@@ -4895,6 +4928,12 @@ function ebQuestGateOk(q,ctx){
  const qfStage=brk>=16||ctx.extOn,semiStage=brk>=8||ctx.extOn;
  if(["B12","S2","S9","S12"].includes(q.id)&&!qfStage)return false;
  if(["S7","S11","G3","G12","P2"].includes(q.id)&&!semiStage)return false;
+ /* quick mode (no adv bracket, no Extended): semi/final are avg thresholds
+    (semi >=81.5, final >=82.2), so weak-team semi/final quests cannot complete */
+ if(!ctx.advOn&&!ctx.extOn&&["G3","G4","P2","P3"].includes(q.id))return false;
+ /* final season with a full roster: composition preconditions must already hold,
+    there is no later season to rebuild for */
+ if(ctx.finalSeason&&Array.isArray(ctx.roster)&&ctx.roster.filter(Boolean).length>=6&&!ebQuestRosterOk(q.id,ctx.roster))return false;
  const P=ctx.pool||(ctx.pool=ebPoolStats(ctx));
  switch(q.id){
   case "B1":case "S3":case "G1":case "P1":return (P.tourN.ABP||0)>=2;
@@ -4984,7 +5023,7 @@ function ebQuestFitScore(qid,roster){
  const yr=p=>+yrOf(p.y),tour=p=>p.tour||tourOf(p.y);
  const inst={};R.forEach(p=>{if(p.inst)inst[p.inst]=(inst[p.inst]||0)+1;});
  const maxInst=Math.max(0,...Object.values(inst));
- const gap=R.length>=2?Math.max(...R.map(p=>p.avg))-Math.min(...R.map(p=>p.avg)):0;
+ const gap=R.length>=2?Math.max(...R.map(p=>ebEraAvg(p)))-Math.min(...R.map(p=>ebEraAvg(p))):0;
  switch(qid){
   case "B1":case "S3":case "G1":case "P1":{const n=R.filter(p=>tour(p)==="ABP").length;return n>=2?5:n===1?2.5:0.4;}
   case "S7":{const n=R.filter(p=>tour(p)==="SG").length;return n>=4?5:n>=2?2.5:n===1?1.2:0.3;}
@@ -4994,12 +5033,12 @@ function ebQuestFitScore(qid,roster){
   case "B4":case "S12":case "P9":return maxInst>=2?5:1.5;
   case "G12":return maxInst>=4?5:maxInst>=2?2.5:0.8;
   case "B9":case "S11":case "G13":return gap>=3?5:gap>=2?2:0.7;
-  case "B10":case "P2":return R.some(p=>p.avg<80)?3:0.7;
-  case "S2":return R.some(p=>p.avg<80)?5:0.7;
-  case "G3":return R.filter(p=>p.avg<81).length>=2?4:0.7;
-  case "G4":return R.some(p=>p.avg<79.5)?5:0.7;
-  case "S10":return R.some(p=>p.avg>=82)?0.1:R.length>=4?3:1.5;
-  case "P3":return R.some(p=>p.avg>=81)?0.1:R.length>=4?3:1.5;
+  case "B10":case "P2":return R.some(p=>ebEraAvg(p)<80)?3:0.7;
+  case "S2":return R.some(p=>ebEraAvg(p)<80)?5:0.7;
+  case "G3":return R.filter(p=>ebEraAvg(p)<81).length>=2?4:0.7;
+  case "G4":return R.some(p=>ebEraAvg(p)<79.5)?5:0.7;
+  case "S10":return R.some(p=>ebEraAvg(p)>=82)?0.1:R.length>=4?3:1.5;
+  case "P3":return R.some(p=>ebEraAvg(p)>=81)?0.1:R.length>=4?3:1.5;
   case "P4":{const ts=new Set(R.map(tour));return R.length>=4&&ts.size===1?4:ts.size<=2?1.5:0.5;}
   default:return 1;
  }
@@ -5997,7 +6036,7 @@ function ebStripHTML(){
  const st=ebState();
  if(g.settings.career&&g.phase==="draft"&&g.players.includes(ON.me))ebEnsureLpSnap(st);
  let h="";
- if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),st.quest.doneSi!==g.season);
+ if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),st.quest.doneSi!==g.season,g.season>=5);
  const extra=[];
  if(st.gamble&&st.gamble.si===g.season)extra.push(`🎲 Comeback gamble: ${st.gamble.stake} pts staked on bet ${st.gamble.bet}`);
  if(st.pending.signing)extra.push(`✍ Quest signing — Keep or Cut: ${esc(st.pending.signing.name)} (open the Shop)`);
