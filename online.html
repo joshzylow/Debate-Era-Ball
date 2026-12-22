@@ -485,6 +485,13 @@ dialog#shopd .sdh{display:none}
 #spotov .spotcard.lit{opacity:1;border-color:#ffd75e;box-shadow:0 0 0 3px #ffd75e66,0 0 42px 10px #ffd75e55;transform:scale(1.03)}
 #spotov .spotcard.rev{opacity:1;border-color:#9b6ddb}
 #spotov .spotcard.champ{border-color:#ffd75e;background:#3a2a12;box-shadow:0 0 42px 8px #ffd75e66}
+#spotov .spotcard{position:relative;overflow:hidden}
+#spotov .spotgrid.locking .spotcard:not(.locked):not(.rev){opacity:.2;filter:saturate(.35)}
+#spotov .spotcard.locked{opacity:1;border-color:#fff3c4;box-shadow:0 0 0 4px #ffd75e,0 0 70px 18px #ffd75e88;transform:scale(1.06);z-index:2;animation:spotlock .6s cubic-bezier(.2,1.6,.4,1)}
+#spotov .spotcard.locked::after{content:"";position:absolute;inset:-60% -20%;background:linear-gradient(105deg,transparent 42%,#ffffff55 50%,transparent 58%);animation:spotbeam .9s ease-out;pointer-events:none}
+@keyframes spotlock{0%{transform:scale(1.13)}55%{transform:scale(1.035)}100%{transform:scale(1.06)}}
+@keyframes spotbeam{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+@media(prefers-reduced-motion:reduce){#spotov .spotcard.locked,#spotov .spotcard.locked::after{animation:none}}
 #spotov .spotpos{font-size:26px;font-weight:900;color:#ffd75e;min-height:1.2em}
 #spotov .spotname{font-weight:800;font-size:17px;margin:4px 0}
 #spotov .spotsp{color:#e8ddff;font-size:14px;line-height:1.5}
@@ -671,14 +678,14 @@ const tourOf=ek=>String(ek).split(" ")[0],yrOf=ek=>String(ek).split(" ")[1]||Str
 const EKT={};for(const t of TOURS)EKT[t]=YEARS.filter(k=>tourOf(k)===t);
 const O=(n,sh,ti,lo,fin)=>({n,sh,ti,lo,fin});
 const FMT={
- WUDC:{title:"Worlds",champ:"World Champions",N:100,R:9,brk:48,bye:16,partial:"Partial double-octofinals",outs:[O("Partial double-octofinals","PDO",5,"PDOs","Partial double-octos"),O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
- ABP:{title:"ABP",champ:"ABP Champions",N:100,R:8,brk:32,bye:0,partial:"",outs:[O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
- SG:{title:"SG BP",champ:"Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
- OXF:{title:"Oxford IV",champ:"Oxford IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
- PRI:{title:"Princeton IV",champ:"Princeton IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
- CAM:{title:"Cambridge IV",champ:"Cambridge IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]},
- HWS:{title:"HWS Round Robin",champ:"HWS Champions",N:32,R:5,brk:4,bye:0,partial:"",outs:[O("Grand final","GF",1,"final","HWS finalists")]},
- EUDC:{title:"Euros",champ:"European Champions",N:100,R:9,brk:24,bye:8,partial:"Partial octofinals",outs:[O("Partial octofinals","P-Octos",5,"partial octos","Partial octofinalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand final","GF",1,"final","Grand finalists")]}};
+ WUDC:{title:"Worlds",champ:"World Champions",N:100,R:9,brk:48,bye:16,partial:"Partial double-octofinals",outs:[O("Partial double-octofinals","PDO",5,"PDOs","Partial double-octos"),O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]},
+ ABP:{title:"ABP",champ:"ABP Champions",N:100,R:8,brk:32,bye:0,partial:"",outs:[O("Octofinals","Octos",4,"octos","Octo-finalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]},
+ SG:{title:"SG BP",champ:"Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]},
+ OXF:{title:"Oxford IV",champ:"Oxford IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]},
+ PRI:{title:"Princeton IV",champ:"Princeton IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]},
+ CAM:{title:"Cambridge IV",champ:"Cambridge IV Champions",N:52,R:5,brk:16,bye:0,partial:"",outs:[O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]},
+ HWS:{title:"HWS Round Robin",champ:"HWS Champions",N:32,R:5,brk:4,bye:0,partial:"",outs:[O("Grand Final","GF",1,"final","HWS finalists")]},
+ EUDC:{title:"Euros",champ:"European Champions",N:100,R:9,brk:24,bye:8,partial:"Partial octofinals",outs:[O("Partial octofinals","P-Octos",5,"partial octos","Partial octofinalists"),O("Quarterfinals","QF",3,"quarters","Quarter-finalists"),O("Semifinals","Semis",2,"semis","Semi-finalists"),O("Grand Final","GF",1,"final","Grand Finalists")]}};
 const TL=()=>G.tours||TOURS;
 /* Restricted pool: selected tours (TL) + year range. Every bot/judge draw
    intersects its event tours with TL; empty intersection falls back to TL
@@ -797,20 +804,38 @@ function partnerTier(n){const h=METHIST[norm(n)],m=metOf({name:n,avg:h?h.max:80}
    tags shown plain; everyone else Flex (always an option, neutral
    effect, counts as either 1st or 2nd for team composition). Opening/
    closing and inside/outside shown only on strong observed tendency. */
-const inLabel=m=>m.i>=0.6?"Inside":m.i<=0.4?"Outside":"Flex";
-function positionLabel(n){const h=METHIST[norm(n)],m=metOf({name:n,avg:h?h.max:80});
-  if(m.tier==="inferred")return `${m.f>=0.5?"1st":"2nd"} speaker · ${inLabel(m)}`;
-  if(m.tier!=="observed"||!m.n)return `Flex · ${inLabel(m)}`;
-  const a=m.f>=0.75?"1st speaker":m.f<=0.25?"2nd speaker":"Flex",
-    b=m.o>=0.75?" · Opening":m.o<=0.25?" · Closing":"";
-  return `${a} · ${inLabel(m)}${b} (${m.n} speeches)`;}
+/* Position: ONE mutually exclusive category per speaker (22 Dec 2026).
+   Mapping (gov names; opp equivalents LO/DLO/MO/OW):
+     PM = 1st + Outside   DPM = 2nd + Inside
+     MG = 1st + Inside    GW  = 2nd + Outside
+   So 1st = PM/MG, 2nd = DPM/GW, Inside = DPM/MG, Outside = PM/GW.
+   Data axes: f = % 1st speeches (PM/LO/MG/MO), i = % inside speeches
+   (DPM/DLO/MG/MO) — both verified against the scoresheet scrape.
+   Category = dominant axis only, never two tags: 1st/2nd need >=75%
+   one way, Inside/Outside >=60%; stronger deviation wins; else Flex
+   (genuinely mixed or no signal, neutral). Composition: 1st+1st and
+   2nd+2nd do not activate leader builds; Inside/Outside/Flex count as
+   either side (an Inside speaker may be DPM or MG, Outside PM or GW). */
+function posCat(m){
+  const cand=[];
+  if(m.f>=0.75||m.f<=0.25)cand.push([Math.abs(m.f-0.5)*2,m.f>0.5?"1st":"2nd"]);
+  if(m.i>=0.6||m.i<=0.4)cand.push([Math.abs(m.i-0.5)*2,m.i>0.5?"Inside":"Outside"]);
+  if(!cand.length)return "Flex";
+  cand.sort((a,b)=>b[0]-a[0]);return cand[0][1];}
+const POSDESC={"1st":"mostly PM/MG","2nd":"mostly DPM/GW","Inside":"mostly DPM/MG","Outside":"mostly PM/GW","Flex":"no dominant position"};
+function positionLabel(n){const h=METHIST[norm(n)],m=metOf({name:n,avg:h?h.max:80}),c=posCat(m);
+  const base=`${c} — ${POSDESC[c]}`;
+  return m.tier==="observed"&&m.n?`${base} (${m.n} speeches)`:base;}
 const statRows=n=>{const c=clutchTier(n),k=consistencyTier(n),p=partnerTier(n);
-  return `<p class="slock" style="margin:2px 0 10px;line-height:1.7">Position: <b>${positionLabel(n)}</b><br>Clutch: <b class="${c[1]}">${c[0]}</b><br>Consistency: <b class="${k[1]}">${k[0]}</b><br>Partner effect: <b class="${p[1]}">${p[0]}</b></p>`;};
+  return `<p class="slock" style="margin:2px 0 10px;line-height:1.7">Position: <b>${positionLabel(n)}</b> <span style="color:var(--soft)">(1st = PM/MG · 2nd = DPM/GW · Inside = DPM/MG · Outside = PM/GW; Inside/Outside/Flex fit either slot)</span><br>Clutch: <b class="${c[1]}">${c[0]}</b><br>Consistency: <b class="${k[1]}">${k[0]}</b><br>Partner effect: <b class="${p[1]}">${p[0]}</b></p>`;};
 function metShift(t,pi,k,out){
   if(!G.mPos&&!G.mClutch&&!G.mPartner)return 0;
   const p=t.sp[k],m=metOf(p);let s=0;
-  if(G.mPos){const obs=m.tier==="observed"&&m.n,c=obs?m.n/(m.n+8):0,opening=pi<2,inside=opening?k===1:k===0;
-    s+=0.14*(obs?c:(m.posC||0))*(2*m.f-1)*(k?-1:1)+0.10*c*(2*m.o-1)*(opening?1:-1)+0.05*(obs?c:(m.iC||0))*(2*m.i-1)*(inside?1:-1);}
+  if(G.mPos){const obs=m.tier==="observed"&&m.n,cat=posCat(m),opening=pi<2,inside=opening?k===1:k===0;
+    /* assigned speech: slot1 = PM/LO/MG/MO (1st), slot2 = DPM/DLO/GW/OW (2nd);
+       inside speech = DPM/DLO/MG/MO, outside = PM/LO/GW/OW */
+    if(cat==="1st"||cat==="2nd")s+=0.14*(obs?m.n/(m.n+8):(m.posC||0))*(2*m.f-1)*(k?-1:1);
+    else if(cat==="Inside"||cat==="Outside")s+=0.14*(obs?m.n/(m.n+8):(m.iC||0))*(2*m.i-1)*(inside?1:-1);}
   if(G.mClutch&&out)s+=clutchOf(p);
   if(G.mPartner){const q=t.sp[1-k],c=m.np?m.np/(m.np+8):0.25,gap=m.gap==null?0:Math.max(-1,Math.min(1,m.gap)),diff=p.avg-q.avg;
     let ps=c*(0.22*gap*Math.tanh(diff/1.5)+(m.corr!=null?0.16*Math.max(0,m.corr)*(Math.abs(diff)<1?1:0.3):0));
@@ -818,11 +843,7 @@ function metShift(t,pi,k,out){
     s+=Math.max(-0.15,Math.min(0.15,ps));}
   return s;
 }
-const posLabel=p=>{if(!G.mPos)return "";const m=metOf(p),il=inLabel(m);
-  if(m.tier==="inferred")return ` · ${m.f>=0.5?"1st":"2nd"} · ${il}`;
-  if(m.tier!=="observed"||!m.n)return il==="Flex"?" · Flex":` · Flex · ${il}`;
-  const a=m.f>=0.75?"1st":m.f<=0.25?"2nd":"Flex",b=m.o>=0.75?" · Opening":m.o<=0.25?" · Closing":"";
-  return ` · ${a} · ${il}${b}`;};
+const posLabel=p=>G.mPos?` · ${posCat(metOf(p))}`:"";
 
 const IDX={},RANK={};
 for(const y of YEARS){
@@ -844,7 +865,7 @@ function lookup(y,name){
 }
 const TIERS=[[83.0,"World Champions","Champs"],[82.2,"Grand Finalists","GF"],[81.5,"Semi-finalists","Semis"],[80.8,"Quarter-finalists","QF"],[80.0,"Octo-finalists","Octos"],[79.2,"Broke to partial double-octos","PDO"],[78.0,"Just missed the break","Near miss"],[76.5,"Top half of the tab","Top half"],[74.5,"Bottom half of the tab","Bottom half"],[0,"Propping up the tab","Bottom"]];
 const tierI=a=>TIERS.findIndex(t=>a>=t[0]);
-const CAB=["Titles","Grand finals","Semis","Quarters","Octos","PDOs"];
+const CAB=["Titles","Grand Finals","Semis","Quarters","Octos","PDOs"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const CELL=52,rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -1185,7 +1206,7 @@ function ebBuildLineHTML(n){
 function showSp(n){
   const C=TS().career,h0=(C.hist||{})[n];let h=h0;
   if(h0&&h0.length){const last=h0[h0.length-1].iid;h=h0.filter(e=>e.iid===last);}
-  if(!h){$("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2>${ebBuildLineHTML(n)}${statRows(n)}<p class="slock">No record yet this run. A season's results are added once its grand final is reached.</p>`;$("spd").showModal();return;}
+  if(!h){$("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2>${ebBuildLineHTML(n)}${statRows(n)}<p class="slock">No record yet this run. A season's results are added once its Grand Final is reached.</p>`;$("spd").showModal();return;}
   const brk=h.filter(e=>e.ti<=5).length,tit=h.filter(e=>e.ti===0).length,fin=h.filter(e=>e.ti<=1).length,t10=h.filter(e=>e.sr<=10).length,bestSr=Math.min(...h.map(e=>e.sr)),pts=h.reduce((a,e)=>a+(e.ti<=5?LPTS[e.ti]:0)+spPts(e.sr),0);
   const best=h.reduce((b,e)=>e.ti<b.ti?e:b);
   $("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2>${ebBuildLineHTML(n)}<p class="slock" style="margin:0 0 10px">${h.length} season${h.length===1?"":"s"} this run · best finish: ${esc(best.res)} · best speaker rank: ${bestSr<999?"#"+bestSr:"—"} · ${pts} legacy pts</p>${statRows(n)}
@@ -1345,8 +1366,8 @@ function samePerson(a,b){
 const ALLSP=YEARS.flatMap(y=>IDX[y].map(p=>({name:p.name,avg:p.avg,inst:p.inst,y,tour:tourOf(y)})));
 const STAGES=["R1","R2","R3","R4","R5","R6","R7","R8","R9","The break","PDOs","Octos","Quarters","Semis","Final"],NST=15;
 const rname=(rooms,i)=>i===0?"Top Room":`${rooms[i].b} point room`;
-const OUTN=["Partial double-octofinals","Octofinals","Quarterfinals","Semifinals","Grand final"];
-const FIN=["World Champions","Grand finalists","Semi-finalists","Quarter-finalists","Octo-finalists","Partial double-octos"];
+const OUTN=["Partial double-octofinals","Octofinals","Quarterfinals","Semifinals","Grand Final"];
+const FIN=["World Champions","Grand Finalists","Semi-finalists","Quarter-finalists","Octo-finalists","Partial double-octos"];
 function newIid(){const C=CAREER()?TS().career:null;if(!C)return 0;C.iid=(C.iid||0)+1;return C.iid;}
 function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].inst?sp[0].inst:`${sp[0].inst} / ${sp[1].inst}`},extra||{});return t;}
 function buildFieldLegacy(mine,opt){
@@ -2496,8 +2517,8 @@ function spotPlay(sim,Fm,rm){
  const T=sim.T,old=document.getElementById("spotov");if(old)old.remove();
  __spotTimers.forEach(clearTimeout);__spotTimers=[];
  const cards=rm.t.map((id,pi)=>({pi,id,t:T[id],rank:rm.r[pi],tot:rm.tot[pi],s:rm.s[pi]}));
- const ov=document.createElement("div");ov.id="spotov";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Grand final reveal");
- ov.innerHTML=`<div class="spotbox"><h2>🏆 ${esc(Fm.title)} grand final</h2><p class="spotsub" id="spotsub">🥁 Drum roll…</p><div class="spotgrid">${cards.map((c,i)=>`<div class="spotcard" data-spot="${i}"><div class="spotpos"></div><div class="spotname">${esc(c.t.name)}</div><div class="spotsp">${POS[c.pi]} · ${c.t.sp.map(p=>esc(p.name)).join(" &amp; ")}</div><div class="spottot"></div></div>`).join("")}</div><button class="spotbtn" id="spotskip" type="button">Skip reveal</button></div>`;
+ const ov=document.createElement("div");ov.id="spotov";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Grand Final reveal");
+ ov.innerHTML=`<div class="spotbox"><h2>🏆 ${esc(Fm.title)} Grand Final</h2><p class="spotsub" id="spotsub">🥁 Drum roll…</p><div class="spotgrid">${cards.map((c,i)=>`<div class="spotcard" data-spot="${i}"><div class="spotpos"></div><div class="spotname">${esc(c.t.name)}</div><div class="spotsp">${POS[c.pi]} · ${c.t.sp.map(p=>esc(p.name)).join(" &amp; ")}</div><div class="spottot"></div></div>`).join("")}</div><button class="spotbtn" id="spotskip" type="button">Skip reveal</button></div>`;
  document.body.appendChild(ov);
  const els=[...ov.querySelectorAll(".spotcard")],sub=ov.querySelector("#spotsub"),btn=ov.querySelector("#spotskip");
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2505,44 +2526,71 @@ function spotPlay(sim,Fm,rm){
  const revealed=new Set();let finished=false;
  const reveal=rank=>{
    const i=cards.findIndex(c=>c.rank===rank);if(i<0)return;const c=cards[i];
-   revealed.add(i);els[i].classList.remove("lit");els[i].classList.add("rev");
+   revealed.add(i);els[i].classList.remove("lit");els[i].classList.add("rev"); /* locked stays on through the reveal */
    if(rank===0)els[i].classList.add("champ");
    els[i].querySelector(".spotpos").textContent=rank===0?"🏆 1st":ORD[rank];
    els[i].querySelector(".spotsp").innerHTML=`${POS[c.pi]} · ${c.t.sp.map((p,k)=>`${esc(p.name)} <b>${c.s[k].toFixed(1)}</b>`).join(" &amp; ")}`;
    els[i].querySelector(".spottot").textContent=`${c.tot.toFixed(1)} speaks${rank===0?" · "+Fm.champ:""}`;
    sub.textContent=rank===0?`🏆 ${c.t.name} — ${Fm.champ}!`:`${ORD[rank]}: ${c.t.name}`;
  };
- const finish=()=>{if(finished)return;finished=true;__spotTimers.forEach(clearTimeout);
+ const finish=()=>{if(finished)return;finished=true;__spotTimers.forEach(clearTimeout);els.forEach(e=>e.classList.remove("lit","locked"));ov.querySelector(".spotgrid").classList.remove("locking");ov.dataset.spotPhase="done";
    order.forEach(reveal);btn.textContent="Continue";
    btn.onclick=e=>{e.stopPropagation();ov.remove();};};
  btn.onclick=e=>{e.stopPropagation();finish();};
  /* v102: only the button skips: a stray tap on a phone no longer ends the reveal */
  /* v102: Reduce Motion still reveals 4th→1st, just without the roulette */
- /* v106: slower drum roll, clear pause after each reveal, champion lingers.
-    Per stage: hops decelerate (~110ms -> ~430ms), land + hold 750ms,
-    reveal, then pause 1700ms before the next cycle (champion: 3000ms
-    linger before Continue). Skip button still ends it immediately. */
+ /* v108: the spotlight must FINISH landing before anything is revealed.
+    The hop path is built up front to end on the target team (target kept
+    out of the two hops before the landing, so the final move onto it is
+    unmistakable), hops decelerate (~70ms -> ~400ms), fewer hops, then the card
+    LOCKS: gold ring pulse + beam sweep + scale, every other unrevealed
+    card dims, and it holds locked for 800ms (champion 1000ms) with no
+    position/speaks shown. Only then does reveal() run, while still
+    locked; pause; next stage bounces among remaining eligible only.
+    Champion stage has one eligible team, so it goes straight to a
+    build-up pause then the lock. Skip button still ends it immediately;
+    Reduce Motion locks without the roulette or pulse. */
+ const grid=ov.querySelector(".spotgrid");
  const runStage=stage=>{
    if(finished)return;
    if(stage>=order.length){finish();return;}
-   const rank=order[stage];
+   const rank=order[stage],ti=cards.findIndex(c=>c.rank===rank);
    const unrev=cards.map((c,i)=>i).filter(i=>!revealed.has(i));
+   els.forEach(e=>e.classList.remove("lit","locked"));grid.classList.remove("locking");
+   ov.dataset.spotPhase="bouncing";ov.dataset.spotRank=rank;
    sub.textContent=`\u{1F941} ${stage===3?"And the champions are\u2026":"In "+ORD[rank]+" place\u2026"}`;
-   const hops=reduced?0:12-stage*1;let h=0,cur=-1;
+   const lock=()=>{
+     if(finished)return;
+     els.forEach(e=>e.classList.remove("lit"));
+     els[ti].classList.add("locked");grid.classList.add("locking");
+     ov.dataset.spotPhase="locked";ov.dataset.spotLockedAt=performance.now();
+     __spotTimers.push(setTimeout(()=>{if(finished)return;
+       ov.dataset.spotPhase="revealed";ov.dataset.spotRevealedAt=performance.now();
+       reveal(rank); /* reveal while still locked; lock clears next stage */
+       __spotTimers.push(setTimeout(()=>runStage(stage+1),rank===0?1600:900));
+     },reduced?300:(rank===0?1000:800)));
+   };
+   if(reduced||unrev.length<2){__spotTimers.push(setTimeout(lock,reduced?150:500));return;}
+   const N=10-stage,path=[];let cur=-1;
+   if(unrev.length===2){const other=unrev.find(i=>i!==ti);
+     for(let i=0;i<N-1;i++)path.push((N-2-i)%2===0?other:ti); /* alternate, end on other */
+   }else for(let i=0;i<N-1;i++){let nxt;
+     do{nxt=unrev[Math.floor(Math.random()*unrev.length)];}
+     while(nxt===cur||(i>=N-3&&nxt===ti)); /* target absent just before landing */
+     path.push(nxt);cur=nxt;}
+   path.push(ti); /* final hop lands on the team about to be revealed */
+   let h=0;
    const hop=()=>{
      if(finished)return;
      els.forEach(e=>e.classList.remove("lit"));
-     if(h>=hops){const ti=cards.findIndex(c=>c.rank===rank);els[ti].classList.add("lit");
-       __spotTimers.push(setTimeout(()=>{if(finished)return;reveal(rank);
-         __spotTimers.push(setTimeout(()=>runStage(stage+1),rank===0?3000:1700));
-       },reduced?250:750));return;}
-     let nxt;do{nxt=unrev[Math.floor(Math.random()*unrev.length)];}while(unrev.length>1&&nxt===cur);
-     cur=nxt;els[cur].classList.add("lit");h++;
-     __spotTimers.push(setTimeout(hop,110+h*h*6)); /* slower decelerating drum roll */
+     els[path[h]].classList.add("lit");
+     if(h>=path.length-1){lock();return;}
+     const p=h/(path.length-2);h++;
+     __spotTimers.push(setTimeout(hop,70+Math.pow(p,2.2)*330));
    };
    hop();
  };
- __spotTimers.push(setTimeout(()=>runStage(0),600));
+ __spotTimers.push(setTimeout(()=>runStage(0),400));
 }
 
 function renderSim(){
@@ -2569,7 +2617,7 @@ function renderSim(){
       if(sim.shown>R){const rev=sim.shown-R-1;
         if(t.rank>Fm.brk)tail=compact?`Out · #${t.rank}`:`Missed break · seed ${t.rank} · ${a.pts} pts`;
         else{let stt=null;for(let i=0;i<rev&&!stt;i++){const rm=(sim.out[i]||[]).find(x=>x.t.includes(t.id));if(!rm)continue;const pi=rm.t.indexOf(t.id),last=i===NO-1;
-            if(last)stt=rm.r[pi]===0?Fm.champ:"Grand finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
+            if(last)stt=rm.r[pi]===0?Fm.champ:"Grand Finalists";else if(rm.r[pi]>=2)stt=`Out in the ${Fm.outs[i].lo}`;}
           tail=compact?((stt===Fm.champ?"Champs":stt)||(rev===0?`Broke · #${t.rank}`:`Alive · #${t.rank}`)):(stt||(rev===0?"Broke":"Alive"))+` · seed ${t.rank} · ${a.pts} pts`;}}
       return tail;};
     /* Team results live ONLY in the sticky compact header (one group
@@ -2608,7 +2656,7 @@ function renderSim(){
     window.__mSimState.stratVals=Object.fromEntries(nx.map(t=>[t.id,ON.myStrat.v[t.id]||"na"]));
     window.__mSimState.stratVals2=Object.fromEntries(nx.map(t=>[t.id,ON.myStrat.v2[t.id]||"na"]));
     window.__mSimState.stratIds=nx.map(t=>t.id);}
-  setStages([...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand final":"Final"})[o.n])).map((n,i)=>{const dr=i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join(""),st);
+  setStages([...Array(R).keys()].map(i=>"R"+(i+1)).concat(["The break"],Fm.outs.map(o=>({"Partial double-octofinals":"PDOs","Partial octofinals":"P-Octos","Octofinals":"Octos","Quarterfinals":"Quarters","Semifinals":"Semis","Grand Final":"Final"})[o.n])).map((n,i)=>{const dr=i===sim.played&&sim.pend&&sim.pend.st===i;return `<button data-st="${i}" aria-pressed="${i===st}" ${i>=sim.shown&&!dr?"disabled":""} ${dr?`class="drw" title="See the draw for this round"`:""}>${n}${dr?"<small> draw</small>":""}</button>`;}).join(""),st);
   /* One sub-tab row at every width: Your rooms (Player rooms for
      spectators, the default) | All rooms | Team standings/tab |
      Speaker | Breaking (once the break is known). At the break there
@@ -2649,10 +2697,10 @@ function renderSim(){
   }else if(sim.tab==="mine"){
     const rooms=sim.out[st-R-1];
     const mine=rooms.filter(rm=>rm.t.some(id=>hasMine?T[id].mine:T[id].pl!=null));
-    h=`<div class="rooms${mMob?" mswipe":""}">${mine.map(rm=>roomCard(sim,rm,rooms.length>1?`Room ${rooms.indexOf(rm)+1}`:"Grand final",true,st===sim.n-1)).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`;
+    h=`<div class="rooms${mMob?" mswipe":""}">${mine.map(rm=>roomCard(sim,rm,rooms.length>1?`Room ${rooms.indexOf(rm)+1}`:"Grand Final",true,st===sim.n-1)).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`;
   }else if(sim.tab==="all"&&!isIn){
     const rooms=sim.out[st-R-1];
-    h=`<div class="rooms">${rooms.map((rm,i)=>roomCard(sim,rm,rooms.length>1?`Room ${i+1}`:"Grand final",true,st===sim.n-1)).join("")}</div>`;
+    h=`<div class="rooms">${rooms.map((rm,i)=>roomCard(sim,rm,rooms.length>1?`Room ${i+1}`:"Grand Final",true,st===sim.n-1)).join("")}</div>`;
   }else if(sim.tab==="brk"){
     const B=T.filter(t=>t.rank<=Fm.brk).sort((a,b)=>a.rank-b.rank);
     const miss=T.filter(t=>t.mine&&t.rank>Fm.brk);
@@ -3762,7 +3810,7 @@ function boardHTML(){
   const rows=last.rows.slice().sort((a,b)=>(career?tot[b.p]-tot[a.p]:0)||(shopOn()&&!career?tot[b.p]-tot[a.p]:0)||b.pts-a.pts||b.acc-a.acc);
   const lead=rows[0];
   const fin=ON.g&&ON.g.phase==="end";
-  return (fin?finalHTML():"")+groupHTML()+`<h2 style="margin-top:16px">${grpOn()?"Individual standings — ":""}${career?`Scoreboard after season ${last.season}`:"Scoreboard"}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Player</th><th>Team A</th><th>Team B</th><th>Team C</th><th>Accolades</th><th>Points${career?" this season":""}</th>${career?"<th>Total points</th>":""}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.p===ON.me?"me":""}"><td class="n">${i+1}</td><td class="w">${esc(r.n)}${i===0&&rows.length>1?" 🏆":""}</td>${r.fins.map(f=>`<td>${esc(f)}</td>`).join("")}<td class="n">${career?tacc[r.p]:r.acc}</td><td class="n w">${career?r.pts+(r.bonus||0)+(r.adj||0):shopOn()?tot[r.p]:r.pts+(r.bonus||0)}${r.bonus?`<small style="display:block;color:var(--pri)">+${r.bonus} streak</small>`:""}${r.adj?`<small style="display:block;color:var(--pri)">+${r.adj} shop</small>`:""}${shopOn()&&!career?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>${career?`<td class="n w">${tot[r.p]}${shopOn()?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="font-size:13px">Points: Champions 10 · Grand finalists 7 · Semi-finalists 5 · Quarter-finalists 3 · Octo-finalists 2 · PDOs / partial octos 1 · Top speaker 5 · 2nd–3rd speaker 3 · 4th–10th speaker 1. Streaks: back-to-back titles +5 (and +5 more each season it continues); back-to-back top speaker +3 (and +3 more).${career?" Accolades column is the running total.":""}${shopOn()?" Shop: totals are net (gross − spent).":""}</p>`;
+  return (fin?finalHTML():"")+groupHTML()+`<h2 style="margin-top:16px">${grpOn()?"Individual standings — ":""}${career?`Scoreboard after season ${last.season}`:"Scoreboard"}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Player</th><th>Team A</th><th>Team B</th><th>Team C</th><th>Accolades</th><th>Points${career?" this season":""}</th>${career?"<th>Total points</th>":""}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.p===ON.me?"me":""}"><td class="n">${i+1}</td><td class="w">${esc(r.n)}${i===0&&rows.length>1?" 🏆":""}</td>${r.fins.map(f=>`<td>${esc(f)}</td>`).join("")}<td class="n">${career?tacc[r.p]:r.acc}</td><td class="n w">${career?r.pts+(r.bonus||0)+(r.adj||0):shopOn()?tot[r.p]:r.pts+(r.bonus||0)}${r.bonus?`<small style="display:block;color:var(--pri)">+${r.bonus} streak</small>`:""}${r.adj?`<small style="display:block;color:var(--pri)">+${r.adj} shop</small>`:""}${shopOn()&&!career?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>${career?`<td class="n w">${tot[r.p]}${shopOn()?`<small style="display:block;color:var(--soft)">gross ${gross[r.p]} · spent ${spent[r.p]} · net ${tot[r.p]}</small>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div><p style="font-size:13px">Points: Champions 10 · Grand Finalists 7 · Semi-finalists 5 · Quarter-finalists 3 · Octo-finalists 2 · PDOs / partial octos 1 · Top speaker 5 · 2nd–3rd speaker 3 · 4th–10th speaker 1. Streaks: back-to-back titles +5 (and +5 more each season it continues); back-to-back top speaker +3 (and +3 more).${career?" Accolades column is the running total.":""}${shopOn()?" Shop: totals are net (gross − spent).":""}</p>`;
 }
 function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
@@ -3803,7 +3851,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v105 · 22 Dec";
+const BUILD="v106 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4622,7 +4670,7 @@ function ebShowLeaderSkill(ti){
  <div class="lsk-card${ok?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>
  <div class="lsk-sub">Active · led by <b>${esc(p.name)}</b> (slot 1)</div>${ebSkillRowsHTML(d.id)}${(()=>{const st=ok?ebSkillStatus(d.id,p,q,ti):null;return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Condition met":st.met===false?"✗ Condition not met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}
  <div class="lsk-tip">${esc(d.tip)}.</div></div>`;
- if(!ok)h+=`<p class="lsk-warn">⚠ Not active: a team needs a 1st speaker and a 2nd speaker (Flex fits either). Both of these are ${esc(ebPosType(p))} speakers.</p>`;
+ if(!ok)h+=`<p class="lsk-warn">⚠ Not active: a team cannot have two 1st speakers or two 2nd speakers (Inside, Outside and Flex fit either slot). Both of these are ${esc(ebPosType(p))} speakers.</p>`;
  if(q){const d2=EB_BUILD_BY_ID[q.build.id];
   h+=`<div class="lsk-alt"><div class="lsk-sub">Partner's skill — only works if ${esc(q.name)} leads</div>
   <div class="lsk-card off"><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d2.n)}</b>${ebSkillTagHTML(d2.id)}</div>${ebSkillRowsHTML(d2.id)}${(()=>{const st=ebSkillStatus(d2.id,q,p,ti);return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Would be met":st.met===false?"✗ Wouldn't be met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}</div>
@@ -5079,12 +5127,10 @@ function innRoomMods(T,seat,final,inr,fk,jpanel,stage){
 }
 
 /* ---------- shared helpers ---------- */
-function ebPosType(p){const m=metOf(p);
- if(m.tier==="inferred")return m.f>=0.5?"1st":"2nd";
- if(m.tier!=="observed"||!m.n)return "Flex";
- return m.f>=0.75?"1st":m.f<=0.25?"2nd":"Flex";}
+function ebPosType(p){return posCat(metOf(p));}
 function ebCompOkPair(a,b){if(!a||!b)return true;const x=ebPosType(a),y=ebPosType(b);
- return x==="Flex"||y==="Flex"||x!==y;}
+ /* only 1st+1st / 2nd+2nd clash; Inside/Outside/Flex count as either */
+ return !((x==="1st"&&y==="1st")||(x==="2nd"&&y==="2nd"));}
 function ebEvolveOffers(b,seedKey){
  /* Only meaningful options are offered: no-op cap/curve/soft choices are
     hidden or replaced by a build-specific widening. */
