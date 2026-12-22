@@ -603,7 +603,7 @@ const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,shopInnate:true,innateStart:false,judges:false,mVar:false,mPos:false,mClutch:false,mPartner:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,shopInnate:true,innateStart:false,judges:false,quests:true,gamble:true,loserRewards:true,leaderBuilds:true,mVar:false,mPos:false,mClutch:false,mPartner:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",HWS:"HWS",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",HWS:"HWS Round Robin tabs 2007–2026",ALL:"WUDC, ABP and EUDC tabs"};
@@ -793,7 +793,8 @@ function setReel(id,items,dur){
 }
 const taken=()=>{const s=A();const g=(typeof ON!=="undefined"&&ON.g&&ON.g.sd&&ON.g.settings&&ON.g.settings.serp)?[...ON.g.sd.picks.map(p=>p.name),...((ON.g.sd.retained||[]).map(p=>p.name))]:[];
   const cryo=(typeof ON!=="undefined"&&typeof shopOn==="function"&&shopOn())?(ON.g.players||[]).map(pp=>shopBuyRec(pp,ON.g.season).cryo).filter(Boolean).map(c=>c.name):[];
-  return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[]),...g,...cryo]);};
+  const ebres=(typeof ebStateOf==="function"&&typeof ON!=="undefined"&&ON.g)?(ON.g.players||[]).flatMap(pp=>{const st=ebStateOf(pp);return [st.pending.signing&&st.pending.signing.name,st.quest.held&&st.quest.held.reward&&st.quest.held.reward.named&&st.quest.held.reward.named.name].filter(Boolean);}):[];
+  return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[]),...g,...cryo,...ebres]);};
 const takenP=()=>{const L=[...taken()].map(tokset);return {has:n=>{const t=tokset(n);return L.some(u=>samePerson(u,t));}};};
 const firstEmpty=()=>A().slots.findIndex(v=>!v);
 function fixSel(){const s=A();if(s.sel==null||s.sel<0||s.slots[s.sel])s.sel=firstEmpty();}
@@ -846,7 +847,7 @@ function updButtons(){
   const per=c?" this season":"";
   ry.textContent=!s.usedY?`Respin year · 1 left${per}${tok?` + 🎰${tok}`:""}`:tok>0?`Respin year · 🎰 token (${tok} left)`:`Year respin used${per}`;
   ri.textContent=!s.usedI?`Respin institution · 1 left${per}${tok?` + 🎰${tok}`:""}`:tok>0?`Respin institution · 🎰 token (${tok} left)`:`Institution respin used${per}`;
-  {const sb=$("shopbtn");if(sb){const show=shopOn()&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me);sb.hidden=!show;if(show)sb.textContent=`🛒 Shop · bank ${shopBank(ON.me)}`;}}
+  {const sb=$("shopbtn");if(sb){const show=ON.g&&ON.g.settings.career&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me)&&(shopOn()||G.quests||G.gamble||G.leaderBuilds);sb.hidden=!show;if(show)sb.textContent=`🛒 Shop · bank ${typeof ebBank==="function"?ebBank(ON.me):shopBank(ON.me)}`;}}
   if(c){
     if(C.phase==="draft"){sp.textContent="Spin";sp.disabled=busy||!!s.cur||full();}
     else{sp.textContent=C.phase==="done"?"Career complete":C.phase==="sim"?"Simulating":"Season played";sp.disabled=true;ry.hidden=true;ri.hidden=true;}
@@ -870,8 +871,8 @@ function updButtons(){
   }
   /* innate from the get-go: selector button in place of Simulate /
      Lock in until every team has picked; never auto-opens */
-  const innLeft=innStartOpen()?innState().teams.filter(x=>!x).length:0;
-  if(innLeft&&!s.lock){go.hidden=false;go.textContent=`✦ Innate skill selector · ${innLeft} to pick`;go.disabled=busy;go.classList.remove("ghost");}
+  const innLeft=innStartOpen()&&full()&&ebBuildsOn()&&!ebState().selDone?3:(innStartOpen()&&!ebBuildsOn()?innState().teams.filter(x=>!x).length:0);
+  if(innLeft&&!s.lock){go.hidden=false;go.textContent=ebBuildsOn()?"👑 Leader build selector":`✦ Innate skill selector · ${innLeft} to pick`;go.disabled=busy;go.classList.remove("ghost");}
 }
 
 /* ---------- scout token: 1 per season, reveals speaks for current list ---------- */
@@ -915,9 +916,9 @@ function renderTeams(){
   fixSel();
   const s=A(),sw=s.sw,lk=locked(),c=CAREER(),C=TS().career;
   $("rtop").textContent=c?`Your contingent · Season ${C.si+1}`:"Your contingent";
-  $("teams").innerHTML=["A","B","C"].map((t,ti)=>{
+  $("teams").innerHTML=(typeof ebStripHTML==="function"?ebStripHTML():"")+["A","B","C"].map((t,ti)=>{
     const filled=s.slots.slice(ti*2,ti*2+2).filter(Boolean).length;
-    return `<div class="team"><h3>Team ${t} <span>${filled}/2</span></h3>`+(innMine()[ti]?innBadgeHTML(innMine()[ti],"Team "+t):"")+[0,1].map(k=>{
+    return `<div class="team"><h3>Team ${t} <span>${filled}/2</span></h3>`+(typeof ebBadgeHTML==="function"&&ebBuildsOn()?ebBadgeHTML(ti):(innMine()[ti]?innBadgeHTML(innMine()[ti],"Team "+t):""))+[0,1].map(k=>{
       const ix=ti*2+k,p=s.slots[ix];
       let cls="slot",tag="";
       if(!p)cls+=" empty";
@@ -933,8 +934,9 @@ function renderTeams(){
         if(p.bridge)who+=`<small>Gap year: not on this tab, so scored on the average of their ${p.bridge} other tournament${p.bridge===1?"":"s"} that year</small>`;
       }
       const cut=c&&C.phase==="draft"&&p&&p.ret&&sw==null&&!(typeof serpOn==="function"&&serpOn()&&(serpStage()!=="cuts"||ON.cutsDone))?`<button class="cut ${C.arm===ix?"arm":""}" data-cut="${ix}">${C.arm===ix?"Confirm cut":"Cut"}</button>`:"";
+      const crown=p&&typeof ebState==="function"&&ebBuildsOn()?`<button class="cut" data-crown="${ix}" title="Designate leader">${ebState().leaders[ti]===k?"👑":"♟"}</button>`:"";
       const inf=p?`<button class="inf" data-sp="${esc(p.name)}" aria-label="${esc(p.name)} career record" title="Career record">ⓘ</button>`:"";
-      return `<div class="sw8"><button class="${cls}" data-s="${ix}"><span class="no">${k+1}</span><span class="who">${who}</span>${tag?`<span class="tag">${tag}</span>`:""}</button>${inf}${cut}</div>`;
+      return `<div class="sw8"><button class="${cls}" data-s="${ix}"><span class="no">${k+1}</span><span class="who">${who}</span>${tag?`<span class="tag">${tag}</span>`:""}</button>${inf}${crown}${cut}</div>`;
     }).join("")+"</div>";
   }).join("");
   let h;
@@ -1075,9 +1077,9 @@ function diffShift(a,b){
 function teamsOf(slots){
   return ["A","B","C"].map((t,i)=>{
     const sp=slots.slice(i*2,i*2+2).map(p=>G.era?Object.assign({},p,{avg:eff(p),raw:p.avg}):p);
-    const chemN=G.chem?chemYears(sp[0],sp[1]):0,chem=Math.min(0.6,Math.round(chemN*0.2*100)/100),sh=diffShift(sp[0].avg,sp[1].avg);
+    const chemN=chemYears(sp[0],sp[1]),chem=G.chem?Math.min(0.6,Math.round(chemN*0.2*100)/100):0,sh=diffShift(sp[0].avg,sp[1].avg);
     const avg=(sp[0].avg+sp[1].avg)/2+chem+(sh[0]+sh[1])/2,ti=tierI(avg);
-    return {t,sp,avg,ti,res:TIERS[ti][1],chem,chemN,sh};
+    return {t,sp,avg,ti,res:TIERS[ti][1],chem,chemN,sh,teamIx:i};
   });
 }
 function recordHist(teams,sim){
@@ -1086,13 +1088,20 @@ function recordHist(teams,sim){
   if(sim&&G.mem&&false) /* online: field records would differ per client */{const F=FMT[sim.fk];sim.T.filter(t=>!t.mine).forEach(t=>{const f=finOf(t,F);t.sp.forEach(p=>add(p.name,{iid:p.iid||0,s:S,y:p.y,inst:p.inst,team:t.name,res:f.res,ti:f.ti,sr:p.sr||999,avg:(p.st||0)/F.R,sim:true}));});}
 }
 const spN=n=>{const C=CAREER()&&TS().career;return C&&(C.hist&&C.hist[n])?`<span class="spl" data-sp="${esc(n)}" title="Career record">${esc(n)}</span>`:esc(n);};
+function ebBuildLineHTML(n){
+ if(typeof ebState!=="function"||!ON.g||!ON.g.settings.career)return "";
+ const s=A(),ix=s.slots.findIndex(p=>p&&p.name===n);if(ix<0)return "";
+ const st=ebState(),b=ebBuildNorm(st.builds[n],n);
+ const lead=st.leaders[Math.floor(ix/2)]===ix%2||(st.leaderNames||[]).includes(n);
+ return `<p class="slock" style="margin:0 0 10px">${lead?"👑 Leader":"💤 Dormant (not leader)"} · <b>${esc(ebBuildName(b))}</b> — ${esc(ebBuildDesc(b))}</p>`;
+}
 function showSp(n){
   const C=TS().career,h0=(C.hist||{})[n];let h=h0;
   if(h0&&h0.length){const last=h0[h0.length-1].iid;h=h0.filter(e=>e.iid===last);}
-  if(!h){$("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2>${statRows(n)}<p class="slock">No record yet this run. A season's results are added once its grand final is reached.</p>`;$("spd").showModal();return;}
+  if(!h){$("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2>${ebBuildLineHTML(n)}${statRows(n)}<p class="slock">No record yet this run. A season's results are added once its grand final is reached.</p>`;$("spd").showModal();return;}
   const brk=h.filter(e=>e.ti<=5).length,tit=h.filter(e=>e.ti===0).length,fin=h.filter(e=>e.ti<=1).length,t10=h.filter(e=>e.sr<=10).length,bestSr=Math.min(...h.map(e=>e.sr)),pts=h.reduce((a,e)=>a+(e.ti<=5?LPTS[e.ti]:0)+spPts(e.sr),0);
   const best=h.reduce((b,e)=>e.ti<b.ti?e:b);
-  $("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2><p class="slock" style="margin:0 0 10px">${h.length} season${h.length===1?"":"s"} this run · best finish: ${esc(best.res)} · best speaker rank: ${bestSr<999?"#"+bestSr:"—"} · ${pts} legacy pts</p>${statRows(n)}
+  $("spbody").innerHTML=`<h2 style="margin:0 0 4px">${esc(n)}</h2>${ebBuildLineHTML(n)}<p class="slock" style="margin:0 0 10px">${h.length} season${h.length===1?"":"s"} this run · best finish: ${esc(best.res)} · best speaker rank: ${bestSr<999?"#"+bestSr:"—"} · ${pts} legacy pts</p>${statRows(n)}
 <div class="cab" style="margin-bottom:10px">${[["Titles",tit],["Finals",fin],["Breaks",brk],["Top-10 speaker",t10]].map(([a,v])=>`<div class="${v?"":"z"}"><b>${v}</b><span>${a}</span></div>`).join("")}</div>
 <div class="tabw"><table><thead><tr><th>Season</th><th>Year</th><th>Team</th><th>Result</th><th>Spk rank</th><th>Avg</th></tr></thead><tbody>${h.map(e=>`<tr><td>S${e.s}</td><td>${esc(dy(e.y))}<span class="rp"> ${esc(e.inst)}</span></td><td>${esc(e.team)}</td><td class="${e.ti<=5?"w":""}">${esc(e.res)}</td><td class="n">${e.sr<999?"#"+e.sr:"—"}</td><td class="n">${(+e.avg).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>
 <p class="slock">Records are kept for speakers on your own teams. This season's result is added once it's played.</p>`;
@@ -1253,13 +1262,14 @@ const OUTN=["Partial double-octofinals","Octofinals","Quarterfinals","Semifinals
 const FIN=["World Champions","Grand finalists","Semi-finalists","Quarter-finalists","Octo-finalists","Partial double-octos"];
 function newIid(){const C=CAREER()?TS().career:null;if(!C)return 0;C.iid=(C.iid||0)+1;return C.iid;}
 function botTeam(sp,extra){const t=Object.assign({sp,name:sp[0].inst===sp[1].inst?sp[0].inst:`${sp[0].inst} / ${sp[1].inst}`},extra||{});return t;}
-function buildField(mine,opt){
+function buildFieldLegacy(mine,opt){
   opt=opt||{};const fkB=opt.fk||fkey();
-  if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,innate:t.inn||t.innate||null,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],diffApplied:t.diffApplied||0,sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
+  if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,teamIx:t.teamIx,chemN:t.chemN||0,innate:t.inn||t.innate||null,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],diffApplied:t.diffApplied||0,sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
     applyBotDiff(T);innBotField(T);T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
-  const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
+  if(typeof ebReservedNames==="function")ebReservedNames().forEach(n=>used.push(tokset(n))); /* quest-reserved signings stay out of the bot field (deterministic from g.eb) */
+  const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,teamIx:t.teamIx!=null?t.teamIx:i%3,chemN:t.chemN||0,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
   const toursB=restrTours(opt.tours),NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>toursB.includes(q.tour)));let pi=0;
   const draw=()=>{while(pi<pool.length){const p=pool[pi++],ts=tokset(p.name);if(used.some(u=>samePerson(u,ts)))continue;used.push(ts);return Object.assign({},p,{yrs:1,iid:newIid()});}return null;};
   const C=CAREER()?TS().career:null;
@@ -1287,7 +1297,7 @@ function buildField(mine,opt){
     }
   }
   applyBotDiff(T);innBotField(T);
-  for(const t of T){if(t.mine)continue;const[a,b]=t.sp;if(t.pl==null){const n=G.chem?realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0):0;t.chem=Math.min(0.6,Math.round(n*0.2*100)/100);}t.sh=diffShift(a.avg,b.avg);} /* player teams keep published chem (career seasons together) */
+  for(const t of T){if(t.mine)continue;const[a,b]=t.sp;if(t.pl==null){const n=realTog(a,b,Math.min(+yrOf(a.y),+yrOf(b.y)))+(t.tog||0);t.chemN=n;t.chem=G.chem?Math.min(0.6,Math.round(n*0.2*100)/100):0;}t.sh=diffShift(a.avg,b.avg);} /* player teams keep published chem (career seasons together) */
   const seen={};
   for(const t of T){if(t.mine)continue;seen[t.name]=(seen[t.name]||0)+1;if(seen[t.name]>1)t.name+=" "+String.fromCharCode(64+seen[t.name]);}
   T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});
@@ -1704,7 +1714,7 @@ function innEditOffers(s,seedKey,exclude){
    do not stack between teams: the strongest (by magnitude, ties by
    seat) applies and other owners' room effects are suppressed.
    Mod: {sh:[s1,s2],xv,floor,tfloor,cap,carry,fired,suppressed,note} */
-function innRoomMods(T,seat,final,inr,fk){
+function innRoomModsLegacy(T,seat,final,inr,fk){
  const Fm=(typeof FMT!=="undefined"&&FMT[fk])||{R:9,brk:48},R=Fm.R;
  const avg=t=>(t.sp[0].avg+t.sp[1].avg)/2+(t.chem||0);
  /* standings before this round; deterministic tie-break by team id */
@@ -1863,7 +1873,7 @@ function bShopShell(o){
   `<main class="bmain">${o.msg?`<div class="bmsg">${esc(o.msg)}</div>`:""}${o.main}</main></div>`;
 }
 
-function playRoom(T,seat,sgs,final,inr,out,fk,judges){
+function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   const rv=seat.map((id,pi)=>G.riv&&RIV?seat.some((id2,pj)=>pj!==pi&&rivOn(T[id].key,T[id2].key)):false);
   const own=seat.map(id=>ownKey(T[id]));
   /* each team: [primary, second] — second only via Dual licence in outrounds; bots single */
@@ -1876,7 +1886,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
   const sg=pairs.map(p=>p[0]),sg2=pairs.map(p=>p[1]);
   const has=(pi,k)=>pairs[pi].includes(k);
   const sepXv=pairs.some(p=>p.includes("seppuku"))?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
-  const innMods=innRoomMods(T,seat,final,inr,fk);
+  const innMods=innRoomMods(T,seat,final,inr,fk,judges,stage);
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
     let shift=carry,xv=sepXv+(out?0.4:0)+(judges?2*judges.d:0)+(has(pi,"chaos")&&pairs.some((p,pj)=>pj!==pi&&p.includes("seppuku"))?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.2 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */ /* Judges: xv += 2Δ */
     if(has(pi,"teamplay"))shift+=-0.5;
@@ -1885,11 +1895,11 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
     if(has(pi,"rest")){shift+=-0.5;t.carry=0.3;}
     if(has(pi,"allin")){if(final){shift+=0.4;xv+=0.8;}else{shift+=0.3;t.carry=-0.5;}}
     xv+=(SG[pairs[pi][0]]||0)+(SG[pairs[pi][1]]||0);
-    const inn=innMods[pi];t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k]+metShift(t,pi,k,out),(rv[pi]?0.3:0)+xv+inn.xv,G.mVar?metOf(p).vf:1));if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tot=sc[0]+sc[1];if(tot<fl){const d=Math.round((fl-tot)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});return sc;});
+    const inn=innMods[pi];t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k]+metShift(t,pi,k,out),(rv[pi]?0.3:0)+xv+inn.xv,G.mVar?metOf(p).vf:1));if(inn.floor){if(!inn.floorFrom)inn.floorFrom=sc.slice();t.sp.forEach((p,k)=>{const fl=Math.round((p.avg-(inn.floorVal??0.25))*10)/10;sc[k]=Math.max(sc[k],inn.floorCap!=null?Math.min(fl,Math.round((inn.floorFrom[k]+inn.floorCap)*10)/10):fl);});}if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tot=sc[0]+sc[1];if(tot<fl){const d=Math.round((fl-tot)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});return sc;});
   const sepCap=()=>{pairs.forEach((p,pi)=>{if(!p.includes("seppuku"))return;const opp=s.filter((_,pj)=>pj!==pi&&!pairs[pj].includes("seppuku")).flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
   const innBounds=()=>{seat.forEach((id,pi)=>{const t=T[id],inn=innMods[pi],sc=s[pi];
-    if(inn.floor)t.sp.forEach((p,k)=>{sc[k]=Math.max(sc[k],Math.round((p.avg-0.25)*10)/10);});
+    if(inn.floor){if(!inn.floorFrom)inn.floorFrom=sc.slice();t.sp.forEach((p,k)=>{const fl=Math.round((p.avg-(inn.floorVal??0.25))*10)/10;sc[k]=Math.max(sc[k],inn.floorCap!=null?Math.min(fl,Math.round((inn.floorFrom[k]+inn.floorCap)*10)/10):fl);});}
     if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tt=sc[0]+sc[1];if(tt<fl){const d=Math.round((fl-tt)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}
     if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});});};
   /* Leveller cap and the floors promise final speaks, so they are re-applied
@@ -1914,7 +1924,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges){
   seat.forEach((id,pi)=>{tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;});
   [0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]).forEach((pi,k)=>r[pi]=k); /* final ranks on final speaks */
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
-  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
+  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=s[pi].slice();t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:r[pi]===1?(t.ebStreak||0):0;{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
 function seatRoom(T,ids){
   let best=null,bc=1e9;
@@ -2206,7 +2216,7 @@ function simPlay(sim){
       const str=seat.map(id=>tStr(T[id]));
       const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botElim(byStr.indexOf(id),final),final,{str,rank:byStr.indexOf(id)+1,brk:2,roundsLeft:final?0:1,dead:false,locked:false,team:!!ownKey(T[id])&&seat.some((id2,pj)=>pj!==seat.indexOf(id)&&ownKey(T[id2])===ownKey(T[id])),major:MAJ.includes(sim.fk)})));
       const sg2=seat.map(id=>stratFor2(sim,id));
-      return playRoom(T,seat,seat.map((id,pi)=>[sg[pi],sg2[pi]]),!!sim.pend.final,false,true,sim.fk,sim.pend.judges?sim.pend.judges[ri]:null);});
+      return playRoom(T,seat,sg.map((k,pi)=>[k,sg2[pi]]),!!sim.pend.final,false,true,sim.fk,sim.pend.judges?sim.pend.judges[ri]:null,{e,defs:defs.length});});
     sim.out.push(rooms);
     if(final)T[rooms[0].t[rooms[0].r.indexOf(0)]].fin=0;
   }
@@ -2740,9 +2750,9 @@ $("ry-b").onclick=respinYear;
 $("scout").onclick=useScout;
 $("ri-b").onclick=respinInst;
 $("names").onclick=e=>{const b=e.target.closest("button[data-i]");if(b&&!b.disabled&&!busy)draft(+b.dataset.i);};
-$("teams").onclick=e=>{const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
+$("teams").onclick=e=>{const cr=e.target.closest("[data-crown]");if(cr){const ix=+cr.dataset.crown;const st=ebState();st.leaders[Math.floor(ix/2)]=ix%2;ebCommit(st,0);renderTeams();return;}const c=e.target.closest("[data-cut]");if(c)return cutClick(+c.dataset.cut);const b=e.target.closest("[data-s]");if(b)slotClick(+b.dataset.s);};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const s=A();if(s.sw!=null||(CAREER()&&TS().career.arm!=null)){s.sw=null;if(CAREER())TS().career.arm=null;renderTeams();}}});
-$("go").onclick=()=>{if(innStartOpen()&&innState().teams.some(x=>!x)&&!A().lock){innMsg="";openInnateSelector();return;}if(onGame()){const s=A();if(s.lock&&ON.g.phase==="draft"){s.lock=false;msg(CAREER()?"Unlocked. Cut or swap speakers, then lock in again.":"Unlocked. Swap speakers, then lock in again.");renderAll(false);pubDraft();return;}if(full()&&!s.cur&&!s.lock&&ON.g.phase==="draft"){if(typeof serpOn==="function"&&serpOn()&&!ON.g.sd.done){msg("The serpentine draft is not finished yet.");return;}s.lock=true;s.sw=null;if(CAREER())TS().career.arm=null;msg("Teams locked in. The simulation starts when everyone has locked in.");renderTeams();renderPick();}return;}if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv)return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
+$("go").onclick=()=>{if(innStartOpen()&&((ebBuildsOn()&&full()&&!ebState().selDone)||(!ebBuildsOn()&&innState().teams.some(x=>!x)))&&!A().lock){innMsg="";openInnateSelector();return;}if(onGame()){const s=A();if(s.lock&&ON.g.phase==="draft"){s.lock=false;msg(CAREER()?"Unlocked. Cut or swap speakers, then lock in again.":"Unlocked. Swap speakers, then lock in again.");renderAll(false);pubDraft();return;}if(full()&&!s.cur&&!s.lock&&ON.g.phase==="draft"){if(typeof serpOn==="function"&&serpOn()&&!ON.g.sd.done){msg("The serpentine draft is not finished yet.");return;}if(typeof ebQuestBlockMsg==="function"&&ebQuestBlockMsg()){msg(ebQuestBlockMsg());innMsg=ebQuestBlockMsg();innUI={mode:"shop",team:0,kind:null};renderShop();const d=$("shopd");if(d&&!d.open)d.showModal();return;}s.lock=true;s.sw=null;if(CAREER())TS().career.arm=null;msg("Teams locked in. The simulation starts when everyone has locked in.");renderTeams();renderPick();}return;}if(CAREER())return playSeason();if(!full()||TS().classic.simOn)return;if(G.adv)return openSim();TS().classic.done=true;renderAll(false);$("results").scrollIntoView({behavior:"smooth"});};
 $("next").onclick=()=>{if(onGame()){readyUp(99);return;}advance();};
 $("adv").onchange=e=>{G.adv=e.target.checked;updButtons();};
 $("tour").onchange=e=>{if(busy||A().simOn){e.target.value=G.t;return;}G.t=e.target.value;blob=null;renderAll(true);};
@@ -2837,7 +2847,7 @@ function extOnlineSim(g,idx,sims){
     if(T.length<16){const R0=Math.random;Math.random=mulberry(seed);
       try{const mine=simTeams(g);const bots=buildField(mine,{fk:"WUDC",tours:d.tours}).filter(t=>t.pl==null).sort((a,b)=>tStr(b)-tStr(a));
       const seen=new Set(T.map(t=>t.sp.map(p=>norm(p.name)).sort().join("|")));
-      for(const t of [...mine.map(t=>({name:t.name,pl:t.pl,inn:t.inn||null,chem:t.chem,sh:t.sh,sp:t.sp,qual:"Invited"})),...bots]){if(T.length>=16)break;const k=t.sp.map(p=>norm(p.name)).sort().join("|");if(!seen.has(k)){seen.add(k);T.push(Object.assign({},t,{qual:t.qual||"Invited"}));}}
+      for(const t of [...mine.map(t=>({name:t.name,pl:t.pl,teamIx:t.teamIx,chemN:t.chemN,inn:t.inn||null,chem:t.chem,sh:t.sh,sp:t.sp,qual:"Invited"})),...bots]){if(T.length>=16)break;const k=t.sp.map(p=>norm(p.name)).sort().join("|");if(!seen.has(k)){seen.add(k);T.push(Object.assign({},t,{qual:t.qual||"Invited"}));}}
       }finally{Math.random=R0;}}
     opt.teams=T;}
   const sim=runSim(simTeams(g),seed,opt);sim.online=true;sim.key=g.gid+":"+g.season;
@@ -2877,7 +2887,7 @@ function normalizeG(g){
   if(!g||typeof g!=="object")return g;
   if(!Array.isArray(g.players))g.players=[];
   if(g.settings&&!Array.isArray(g.settings.tours))g.settings.tours=["WUDC"];
-  for(const k of ["sg","sg2","shop","innate","grp","names","grpLock"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
+  for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
   if(g.sd&&typeof g.sd==="object"){
     if(!Array.isArray(g.sd.picks))g.sd.picks=[];
     if(!Array.isArray(g.sd.retained))g.sd.retained=[];
@@ -2948,8 +2958,8 @@ function simTeams(g){
     const nick=typeof e.n==="string"?e.n.slice(0,24):"Player";
     const sl=Array.isArray(e.sl)?e.sl:[],ch=Array.isArray(e.ch)?e.ch:[];
     return [0,1,2].map(j=>{const sp=[sl[2*j],sl[2*j+1]].map(x=>{x=Array.isArray(x)?x:[];const y=(YEARS.includes(String(x[1]))||/^[A-Z]+ \d{4}$/.test(String(x[1])))?String(x[1]):YEARS[0];const a=Math.min(90,Math.max(60,Number(x[3])/100||75));const p={name:String(x[0]||"Speaker").slice(0,60),avg:a,y,inst:String(x[2]||"").slice(0,40)};p.avg=eff(p);return p;});
-      const n=G.chem?Math.max(0,Math.min(10,Number(ch[j])||0)):0;
-      return {t:"ABC"[j],name:`${nick} ${"ABC"[j]}`,pl:k,inn:innOf(g.players&&g.players[k],j),sp,chem:Math.min(0.6,Math.round(n*0.2*100)/100),sh:diffShift(sp[0].avg,sp[1].avg)};});
+      const n=Math.max(0,Math.min(10,Number(ch[j])||0));
+      return {t:"ABC"[j],name:`${nick} ${"ABC"[j]}`,pl:k,teamIx:j,chemN:n,inn:innOf(g.players&&g.players[k],j),sp,chem:G.chem?Math.min(0.6,Math.round(n*0.2*100)/100):0,sh:diffShift(sp[0].avg,sp[1].avg)};});
   });
 }
 function applyG(){
@@ -2957,11 +2967,11 @@ function applyG(){
   const keepSimScroll=!!(g.phase==="sim"&&A().sim&&A().sim.online&&!$("sim").hidden&&(ON.lastStage==null||ON.lastStage>=0));
   if(keepSimScroll)simKeepCapture();
   if(ON.pendingShop&&g.gid===ON.pendingShop.gid&&g.season===ON.pendingShop.season)shopRetry();
-  innRetry();
+  innRetry();if(typeof ebRetry==="function")ebRetry();
   patchNames(g);
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
-  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
+  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","quests","gamble","loserRewards","leaderBuilds","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=boardLoad(g.gid);ON.dseason=1;blob=null;reels=true;} /* restore board: refresh must not wipe bank/streaks */
@@ -2972,7 +2982,7 @@ function applyG(){
     const C=TS().career;
     if(C.si+1<g.season){if(C.simOn||C.phase==="sim")finishSim(true);if(C.phase==="season"){advance();C.lock=false;reels=true;}}
   }
-  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",")+":"+(()=>{let h=0;const str=JSON.stringify([(g.teams||[]).map(e=>({p:e.p,sl:e.sl,ch:e.ch})),g.settings,g.innate||null]);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;})(); /* names excluded: host rename patches in place, never rebuilds the sim */
+  const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",")+":"+(()=>{let h=0;const str=JSON.stringify([(g.teams||[]).map(e=>({p:e.p,sl:e.sl,ch:e.ch})),g.settings,g.innate||null,g.eb||null]);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;})(); /* names excluded: host rename patches in place, never rebuilds the sim */
   if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==simKey){
     if(g.settings.ext){ON.ext={list:extListS(Object.assign(SDEF(),g.settings)),idx:0,sims:[],results:[],off:0};
       s.sim=extOnlineSim(g,0,[]);}
@@ -3040,7 +3050,7 @@ const PTS=[10,7,5,3,2,1];
 const ptsOf=(fins,sps)=>fins.reduce((a,f)=>a+(f.ti<=5?PTS[f.ti]:0),0)+sps.reduce((a,p)=>a+(p.sr===1?5:p.sr<=3?3:p.sr<=10?1:0),0);
 function boardSave(){try{if(ON.g&&ON.g.gid)localStorage.setItem("erb-board-"+ON.g.gid,JSON.stringify(ON.board));}catch(e){}}
 function boardLoad(gid){try{const v=JSON.parse(localStorage.getItem("erb-board-"+gid)||"[]");return Array.isArray(v)?v.filter(b=>b&&typeof b.season==="number"&&Array.isArray(b.rows)):[];}catch(e){return[];}}
-function recordBoard(g,sim){
+function recordBoardLegacy(g,sim){
   if(g.settings.ext&&ON.ext&&ON.ext.results.length){
     const rows=(g.teams||[]).map((e,k)=>{
       const per=ON.ext.results.map(r=>r.per[k]||{team:0,spk:0,pts:0,title:false,obs:false,acc:0,fins:[]});
@@ -3084,16 +3094,25 @@ function shopOn(){return !!(ON.g&&ON.g.settings&&ON.g.settings.shop&&ON.g.settin
 function shopEntry(pid){const e=ON.g&&ON.g.shop?ON.g.shop[pid]:null;return e&&typeof e==="object"?e:{spent:0,buy:{},adj:{}};}
 function shopBuyRec(pid,season){const b=shopEntry(pid).buy||{};const r=b[season];return r&&typeof r==="object"?r:{};}
 function shopCount(k,pid,season){
+  /* eb tokens work with shop items off: reel/look counted regardless of
+     shopOn (quest/loser grants live in ebReel/ebLook, bought in reel/look) */
+  const rec=shopBuyRec(pid||ON.me,season==null?(ON.g?ON.g.season:1):season);
+  if(k==="reel")return (Number(rec.reel)||0)+(Number(rec.ebReel)||0);
+  if(k==="look")return (Number(rec.look)||0)+(Number(rec.ebLook)||0);
   if(!shopOn())return 0;
-  const v=shopBuyRec(pid||ON.me,season==null?(ON.g?ON.g.season:1):season)[k];
+  const v=rec[k];
   return Array.isArray(v)?v.length:v&&typeof v==="object"?1:(Number(v)||0);
+}
+function shopSpentBySeason(pid,season){
+  const e=shopEntry(pid),m=e.spentBySeason;
+  return m&&typeof m==="object"?(Number(m[season])||0):null;
 }
 function shopSpent(pid){return Number(shopEntry(pid).spent)||0;}
 const reelStoreKey=()=>ON.g&&ON.g.gid?"erb-reel-"+ON.g.gid+":"+ON.g.season:null;
 const reelSpentN=s=>{let n=(s&&s.reelSpent)||0;try{const k=reelStoreKey();if(k)n=Math.max(n,parseInt(localStorage.getItem(k),10)||0);}catch(e){}return n;};
 function reelTokensLeft(s){return Math.max(0,shopCount("reel")-reelSpentN(s));} /* persisted: refresh must not refund tokens */
 function shopBank(pid){
-  if(!shopOn())return 0;
+  if(!ON.g||!ON.g.settings.career)return 0; /* bank exists shop-off too (eb spending) */
   const g=ON.g,spent=shopSpent(pid);
   boardTotals(); /* sets r.bonus / r.adj */
   let prior=0;
@@ -3119,9 +3138,11 @@ function cryoRetired(pid){
 function cryoCandidates(){
   const s=A(),banned=(CAREER()?TS().career.banned:[])||[];
   const others=(ON.g.players||[]).filter(pp=>pp!==ON.me).map(pp=>shopBuyRec(pp,ON.g.season).cryo).filter(Boolean).map(c=>c.name);
+  const ebRes=(typeof ebReservedNames==="function")?ebReservedNames():[];
   return cryoRetired(ON.me).filter(r=>r&&r.name
     &&!s.slots.some(p=>p&&samePerson(tokset(p.name),tokset(r.name)))
     &&!banned.some(n=>samePerson(tokset(n),tokset(r.name)))
+    &&!ebRes.some(n=>samePerson(tokset(n),tokset(r.name)))
     &&!others.some(n=>samePerson(tokset(n),tokset(r.name))))
     .slice().sort((a,b)=>norm(a.name)<norm(b.name)?-1:1); /* locale-independent: seeded choice must match across devices */
 }
@@ -3139,7 +3160,8 @@ function shopEligible(k){
   const season=g.season,n=shopCount(k),s=A();
   const serpCuts=typeof serpOn==="function"&&serpOn()&&serpStage()==="cuts";
   if(k==="reel"||k==="look"){
-    if(n>=2)return {ok:false,reason:"Max 2 per season"};
+    if((Number(shopBuyRec(ON.me,season)[k])||0)>=2)return {ok:false,reason:"Max 2 bought per season"};
+    if(n>=4)return {ok:false,reason:"Token cap (4) reached"};
     if(k==="look"&&g.settings.show)return {ok:false,reason:"Show scores is already on"};
     if(!serpCuts&&(s.lock||full()))return {ok:false,reason:"Roster full / locked in"};
   }
@@ -3191,7 +3213,7 @@ function applyCryoIfNeeded(){
   if((C.banned||[]).some(n=>samePerson(tokset(n),tokset(c.name))))return; /* cut after buying: stays cut */
   const ix=s.sel!=null&&!s.slots[s.sel]?s.sel:s.slots.findIndex(p=>!p);
   if(ix<0)return;
-  s.slots[ix]={name:c.name,avg:(Number(c.avg)||7500)/100,y:c.y,inst:c.inst,yrs:(Number(c.yrs)||1)+1,ret:true,prevY:c.y,prevInst:c.inst,prevAvg:(Number(c.avg)||7500)/100,bridge:0,iid:newIid()};
+  s.slots[ix]={name:c.name,avg:(Number(c.avg)||7500)/100,y:c.y,inst:c.inst,yrs:(Number(c.yrs)||1)+1,ret:true,prevY:c.y,prevInst:c.inst,prevAvg:(Number(c.avg)||7500)/100,bridge:0,iid:newIid(),build:(typeof ebState==="function")?ebBuildNorm(ebState().builds[c.name],c.name):undefined};
   s.lock=false;fixSel();
   C.notes=(C.notes?C.notes+"<br>":"")+`<b>🧊 Cryo Chamber:</b> ${esc(c.name)} returns from retirement.`;
   msg(`🧊 ${c.name} returns from the Cryo Chamber into your open slot.`);
@@ -3218,12 +3240,13 @@ function shopBuy(k,arg){
     rec.steroids.push({name:ster.p.name,fromY:ster.p.y,toY:ster.nx.y});
   }else rec[k]=(Number(rec[k])||0)+1;
   e.spent=(Number(e.spent)||0)+price;
-  ON.pendingShop={gid:g.gid,season,spent:e.spent,rec:JSON.parse(JSON.stringify(rec))}; /* re-merged by shopRetry if a concurrent write overwrites this purchase */
+  e.spentBySeason=e.spentBySeason||{};e.spentBySeason[season]=(Number(e.spentBySeason[season])||0)+price;
+  ON.pendingShop={gid:g.gid,season,spent:e.spent,spentBySeason:JSON.parse(JSON.stringify(e.spentBySeason)),rec:JSON.parse(JSON.stringify(rec))}; /* re-merged by shopRetry if a concurrent write overwrites this purchase */
   setG({...g,shop});
   if(k==="cryo")applyCryoIfNeeded();
   if(k==="steroids"&&ster){
     const C=TS().career,p=ster.p,nx=ster.nx;
-    A().slots[ster.ix]={name:nx.name,avg:nx.avg,y:nx.y,inst:nx.inst,yrs:(p.yrs||1)+1,ret:true,prevAvg:p.avg,prevY:p.y,prevInst:p.inst,bridge:nx.bridge||0,iid:p.iid||newIid()};
+    A().slots[ster.ix]={name:nx.name,avg:nx.avg,y:nx.y,inst:nx.inst,yrs:(p.yrs||1)+1,ret:true,prevAvg:p.avg,prevY:p.y,prevInst:p.inst,bridge:nx.bridge||0,iid:p.iid||newIid(),build:p.build};
     C.notes=(C.notes?C.notes+"<br>":"")+`<b>💉 Steroids:</b> ${esc(p.name)} advanced ${esc(dy(p.y))} → ${esc(dy(nx.y))}.`;
     msg(`💉 ${p.name} advanced to ${dy(nx.y)}.`);
     renderTeams();renderPick();
@@ -3232,10 +3255,13 @@ function shopBuy(k,arg){
 }
 function shopRetry(){
   const p=ON.pendingShop,g=ON.g;
-  if(!p||!g||!shopOn())return;
+  if(!p||!g||!g.settings.career)return; /* eb economy retries shop-off too */
   if(p.gid!==g.gid||p.season!==g.season){ON.pendingShop=null;return;}
   const cur=shopBuyRec(ON.me,p.season),spent=shopSpent(ON.me);
-  const missing=spent<p.spent||Object.keys(p.rec).some(k=>{
+  const curSbs=shopEntry(ON.me).spentBySeason||{};
+  const missing=spent<p.spent
+    ||Object.keys(p.spentBySeason||{}).some(sn=>(Number(curSbs[sn])||0)<(Number(p.spentBySeason[sn])||0))
+    ||Object.keys(p.rec).some(k=>{
     if(k==="cryo")return !cur.cryo||cur.cryo.name!==p.rec.cryo.name;
     if(k==="steroids")return !(Array.isArray(cur.steroids)&&p.rec.steroids.every(x=>cur.steroids.some(y=>y&&y.name===x.name&&y.toY===x.toY)));
     return (Number(cur[k])||0)<(Number(p.rec[k])||0);});
@@ -3250,6 +3276,8 @@ function shopRetry(){
     else rec[k]=Math.max(Number(rec[k])||0,Number(p.rec[k])||0);
   }
   e.spent=Math.max(Number(e.spent)||0,p.spent);
+  e.spentBySeason=e.spentBySeason||{};
+  for(const sn in (p.spentBySeason||{}))e.spentBySeason[sn]=Math.max(Number(e.spentBySeason[sn])||0,Number(p.spentBySeason[sn])||0);
   setG({...g,shop}); /* merge into current state: concurrent picks/settings preserved */
 }
 
@@ -3284,7 +3312,8 @@ function innCommit(st,spend,kind){
   const rec=e.buy[g.season]=e.buy[g.season]||{};
   rec[kind]=(Number(rec[kind])||0)+1;
   e.spent=(Number(e.spent)||0)+spend;
-  ON.pendingShop={gid:g.gid,season:g.season,spent:e.spent,rec:JSON.parse(JSON.stringify(rec))};
+  e.spentBySeason=e.spentBySeason||{};e.spentBySeason[g.season]=(Number(e.spentBySeason[g.season])||0)+spend;
+  ON.pendingShop={gid:g.gid,season:g.season,spent:e.spent,spentBySeason:JSON.parse(JSON.stringify(e.spentBySeason)),rec:JSON.parse(JSON.stringify(rec))};
  }
  ON.pendingInn={gid:g.gid,st:JSON.parse(JSON.stringify(st))};
  setG({...g,innate,shop});
@@ -3305,7 +3334,7 @@ function openInnateSelector(){
  innUI={mode:"start",team:0,kind:null};renderShop();
  const d=$("shopd");if(d&&!d.open)d.showModal();
 }
-function renderShop(){
+function renderShopLegacy(){
  const body=$("shopbody");if(!body)return;
  const g=ON.g,st=innState(),startMode=innUI.mode==="start";
  if(!startMode&&!shopOn()){body.innerHTML="<p>Career only.</p>";return;}
@@ -3374,7 +3403,7 @@ function renderShop(){
   note:startMode?"Free picks, 2 rerolls per team. Close any time: the ✦ Innate skill selector button reopens this."
    :"Draft only. Spending comes off your final legacy."});
 }
-function innClick(e){
+function innClickLegacy(e){
  const st=innState(),j=innUI.team,L="ABC"[j],bank=shopOn()?shopBank(ON.me):0;
  const done=m=>{innMsg=m||"";renderTeams();renderShop();updButtons();};
  if(e.target.closest("[data-inn-next]")){innUI.kind=null;$("shopd").close();return true;}
@@ -3436,7 +3465,7 @@ function retiredFrom(g){
   return {season:g.season+1,by};
 }
 function shopPayoutSync(g){ /* host mirrors deterministic payouts into g.shop adj exactly once */
-  if(!shopOn()||!ON.board.length)return false;
+  if(!g.settings.career||!ON.board.length)return false; /* eb adj mirrors shop-off too */
   const b=ON.board.find(x=>x.season===g.season);
   if(!b)return false;
   boardTotals();
@@ -3451,7 +3480,7 @@ function shopPayoutSync(g){ /* host mirrors deterministic payouts into g.shop ad
   return false;
 }
 /* streak bonuses: back-to-back titles +5 per consecutive season (+5, +10, …); back-to-back top speaker +3 per consecutive season */
-function boardTotals(){
+function boardTotalsLegacy(){
   const gross={},tacc={},bon={},st={},adjT={};
   for(const b of ON.board)for(const r of b.rows){
     const S=st[r.p]=st[r.p]||{t:0,o:0};S.t=r.title?S.t+1:0;S.o=r.obs?S.o+1:0;
@@ -3469,7 +3498,7 @@ function boardTotals(){
   }
   const tot={},spent={};
   for(const p in gross){
-    spent[p]=shopOn()?shopSpent(p):0;
+    spent[p]=shopSpent(p); /* eb/shop spending always counts, shop items on or off */
     tot[p]=gross[p]-spent[p]; /* net */
   }
   return {tot,gross,spent,adj:adjT,tacc,bon};
@@ -3609,7 +3638,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v93 · 22 Dec";
+const BUILD="v95 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3655,7 +3684,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can unlock an innate skill per team (pick 1 of 3) and pay to adjust it. Bot teams get innate skills from season 2.")}${cb("innateStart","✦ Innate skills from the get-go","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career season 1, via the Innate skill selector button. Bot teams get innate skills from season 1 too.")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("shopInnate","✦ Innate skills in shop","Needs Shop on. Each player can unlock an innate skill per team (pick 1 of 3) and pay to adjust it. Bot teams get innate skills from season 2.")}${cb("innateStart","✦ Innate skills from the get-go","Every player picks a free innate skill per team (1 of 3, 2 rerolls per team) at the start of Classic and Career season 1, via the Innate skill selector button. Bot teams get innate skills from season 1 too.")}${cb("quests","📜 Season quests","Career only. Pick 1 of 3 specific-feat quests each draft; exactly one reward is LP, others are respins, Reveal speaks or a named signing (Silver+). Keep or swap unfinished quests.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks / free Evolve next draft).")}${cb("leaderBuilds","👑 Leader builds","Innate builds tagged to speakers, only the designated leader (👑) fires. Equaliser mechanics up to +1.0; Evolve replaces Adjust.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
@@ -3690,8 +3719,8 @@ $("lob").addEventListener("click",e=>{
   if(b.id==="host")goHost();
   else if(b.id==="join")goJoin($("jcode").value);
   else if(b.id==="leave")leaveRoom();
-  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
-  else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,shop:null,retired:null,sg:null,sg2:null,grpLock:null});
+  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},eb:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
+  else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,shop:null,eb:null,retired:null,sg:null,sg2:null,grpLock:null});
   else if(b.id==="sbtoggle"){SBShow=!SBShow;renderLobby();}
   else if(b.id==="histclear")histClear();
   else if(b.id==="sbrec-retry")sbRecord(true);
@@ -4200,6 +4229,1267 @@ function sbHistHTML(){
 }
 (async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
+
+/* ===== v97 DRAFT SYSTEMS: quests / comeback gamble / loser rewards / leader builds =====
+   Shared module injected into index.html (v97) and online.html (BUILD v95).
+   EB_ONLINE distinguishes adapters. All randomness deterministic (hash-seeded)
+   so online clients agree; no Math.random in offers/builds/settlement. */
+const EB_ONLINE=(typeof ON!=="undefined");
+const ebClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ebR2=v=>Math.round(v*100)/100;
+function ebHash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}h^=h>>>16;h=Math.imul(h,2654435761);h^=h>>>16;return h>>>0;}
+function ebRng(seed){let a=ebHash(seed);return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function ebPick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
+function ebShuffle(rng,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const ebFin=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:(d===undefined?0:d);};
+const ebInt=(v,a,b)=>Math.max(a,Math.min(b,Math.round(ebFin(v,a))));
+/* era-adjusted average regardless of the Era-adjusted toggle (quest thresholds are era-adjusted by design) */
+function ebEraAvg(p){if(!p)return 0;const f=(typeof eraF==="function")?eraF(p.y):[1,0];return Math.round((f[0]*ebFin(p.avg)+f[1])*100)/100;}
+function ebNormNamed(x){
+ if(!x||typeof x!=="object"||typeof x.name!=="string"||!x.name)return null;
+ const avg=ebFin(x.avg,NaN);if(!Number.isFinite(avg)||avg<60||avg>95)return null;
+ return {name:x.name.slice(0,80),avg:Math.round(avg*100)/100,
+  eavg:Number.isFinite(Number(x.eavg))?Math.round(Number(x.eavg)*100)/100:Math.round(avg*10)/10,
+  y:typeof x.y==="string"?x.y:"",inst:typeof x.inst==="string"?x.inst.slice(0,60):"",
+  tour:typeof x.tour==="string"?x.tour:"",tier:["S","G","P"].includes(x.tier)?x.tier:null,
+  theme:typeof x.theme==="string"?x.theme:null};
+}
+function ebNormReward(r){
+ if(!r||typeof r!=="object"||Array.isArray(r))return {respin:1};
+ const lp=ebInt(r.lp,0,25);if(lp>0)return {lp};
+ const out={};const named=ebNormNamed(r.named);if(named)out.named=named;
+ const respin=ebInt(r.respin,0,4),reveal=ebInt(r.reveal,0,4);
+ if(respin)out.respin=respin;if(reveal)out.reveal=reveal;
+ return (out.named||out.respin||out.reveal)?out:{respin:1};
+}
+function ebNormHeld(h){
+ if(!h||typeof h!=="object"||!EB_QUEST_BY_ID[h.qid])return null;
+ const def=EB_QUEST_BY_ID[h.qid];
+ let reward=ebNormReward(h.reward);if(reward.lp)reward={lp:EB_TIER[def.tier].v}; /* rescale stored LP to current tier value */
+ return {qid:h.qid,tier:def.tier,reward,
+  pickedSi:ebInt(h.pickedSi,0,9),keeps:ebInt(h.keeps,0,2),decidedFor:ebInt(h.decidedFor,-1,9)};
+}
+function ebNormOffer(o){
+ if(!o||typeof o!=="object"||!EB_QUEST_BY_ID[o.qid])return null;
+ const tier=EB_QUEST_BY_ID[o.qid].tier;let reward=ebNormReward(o.reward);
+ if(reward.lp)reward={lp:EB_TIER[tier].v}; /* rescale stored LP to current tier value */
+ return {qid:o.qid,tier,reward};
+}
+/* Deep-normalise eb state (saves / Firebase / tampered values): every numeric
+   field finite and clamped, quest/reward/build shapes validated. */
+function ebNormStateDeep(x){
+ const e=x&&typeof x==="object"&&!Array.isArray(x)?x:{};
+ const q=e.quest&&typeof e.quest==="object"&&!Array.isArray(e.quest)?e.quest:{};
+ const pend=e.pending&&typeof e.pending==="object"&&!Array.isArray(e.pending)?e.pending:{};
+ const builds={};
+ if(e.builds&&typeof e.builds==="object"&&!Array.isArray(e.builds))
+  for(const k of Object.keys(e.builds).slice(0,40))if(typeof k==="string"&&k)builds[k.slice(0,80)]=ebBuildNorm(e.builds[k],k);
+ const offers=Array.isArray(q.offers)?q.offers.map(ebNormOffer).filter(Boolean):null;
+ const g=e.gamble&&typeof e.gamble==="object"&&!Array.isArray(e.gamble)?e.gamble:null;
+ const snap=e.lpSnap&&typeof e.lpSnap==="object"&&!Array.isArray(e.lpSnap)?e.lpSnap:null;
+ return {
+  leaders:[0,1,2].map(j=>e.leaders&&e.leaders[j]===1?1:0),
+  leaderNames:[0,1,2].map(j=>e.leaderNames&&typeof e.leaderNames[j]==="string"?e.leaderNames[j].slice(0,80):null),
+  builds,
+  quest:{held:ebNormHeld(q.held),offers:offers&&offers.length===3?offers:null,
+   offerSi:ebInt(q.offerSi,-1,9),offersFor:ebInt(q.offersFor,-1,9),
+   rerolledSi:ebInt(q.rerolledSi,-1,9),rerollN:ebInt(q.rerollN,0,99),
+   swapN:ebInt(q.swapN,0,99),swapExclude:Array.isArray(q.swapExclude)?q.swapExclude.filter(id=>EB_QUEST_BY_ID[id]).slice(0,3):[]},
+  gamble:g&&["A","B","C"].includes(g.bet)?{si:ebInt(g.si,0,9),bet:g.bet,
+   stake:ebInt(g.stake,1,15),gap:Math.max(0,ebFin(g.gap)),profit:ebInt(g.profit,0,25),
+   prevGross:ebFin(g.prevGross)}:null,
+  pending:{respin:ebInt(pend.respin,0,4),reveal:ebInt(pend.reveal,0,4),
+   evolve:ebInt(pend.evolve,0,4),signing:ebNormNamed(pend.signing)},
+  fullSet:Array.isArray(e.fullSet)?[...new Set(e.fullSet.filter(v=>Number.isInteger(v)&&v>=0&&v<=3))]:[],
+  hist:Array.isArray(e.hist)?e.hist.filter(h=>h&&EB_QUEST_BY_ID[h.qid]).slice(-20)
+   .map(h=>({qid:h.qid,si:ebInt(h.si,0,9),done:!!h.done})):[],
+  selRR:[0,1,2].map(j=>e.selRR&&e.selRR[j]!=null?ebInt(e.selRR[j],0,2):2),
+  selDone:!!e.selDone,appliedFor:ebInt(e.appliedFor,0,9),pityUsed:!!e.pityUsed,
+  prevChamp:Array.isArray(e.prevChamp)?e.prevChamp.filter(n=>typeof n==="string").slice(0,2):null,
+  lpSnap:snap?{season:ebInt(snap.season,0,9),gap:Math.max(0,ebFin(snap.gap)),
+   aboveLast:Math.max(0,ebFin(snap.aboveLast,15)),lead:!!snap.lead,last:!!snap.last,
+   cum:ebFin(snap.cum)}:null};
+}
+/* A held quest only counts in a season it was picked or explicitly kept for. */
+function ebQuestActive(held,season){return !!held&&(held.pickedSi===season||held.decidedFor===season);}
+function ebQuestDecisionPending(held,season){
+ return !!held&&held.pickedSi<season&&held.decidedFor!==season;}
+function ebQuestExpired(held,season){return !!held&&season-held.pickedSi>=3;}
+
+/* ---------- leader builds: 38 archetypes ---------- */
+/* kind: eq equaliser (cap<=1) | fr front-runner (cap<=.5) | cp counterplay */
+const EB_BUILDS=[
+{id:"equaliser",n:"Equaliser",arch:"Logic",kind:"eq",cap:1,desc:"Both speakers move toward the pair mean +0.25. Leader gain capped +1.00, partner loss capped −0.75. Fades as the pair evens out."},
+{id:"giants",n:"Giant's Shoulders",arch:"Rhetoric",kind:"eq",cap:1,desc:"+0.38 per point your partner averages above you (cap +1.00). Partner −0.25."},
+{id:"mentor",n:"Mentor",arch:"Rhetoric",kind:"eq",cap:1,desc:"Partner +0.38 per point you average above them (cap +1.00). You −0.25."},
+{id:"underdogEngine",n:"Underdog Engine",arch:"Chaos",kind:"eq",cap:.9,desc:"Each round won while your partner averages below you: permanent +0.12 (scaled by the gap), cap +0.90."},
+{id:"counterPuncher",n:"Counter-Puncher",arch:"Discipline",kind:"eq",cap:1,desc:"+0.30 per point the opposing speakers average above you (cap +1.00). Nothing when favourite."},
+{id:"roomLeveller",n:"Room Leveller",arch:"Logic",kind:"eq",cap:.65,desc:"Both speakers +0.20 per point the room's teams average above yours (cap +0.65 each)."},
+{id:"bubbleFighter",n:"Bubble Fighter",arch:"Chaos",kind:"eq",cap:.9,desc:"+0.30 per point behind the break line (cap +0.90). Nothing when safe or dead."},
+{id:"lowSeed",n:"Low Seed, Deep Run",arch:"Discipline",kind:"eq",cap:1,desc:"Outrounds: +0.05 per seed below 8 (seed 28 → +1.00). Nothing for top seeds or inrounds."},
+{id:"comebackKid",n:"Comeback Kid",arch:"Chaos",kind:"eq",cap:1,desc:"+0.033 per LP behind the career leader at season start (30 behind → +1.00). Leader gets +0."},
+{id:"lastPlace",n:"Last Place Laurels",arch:"Rhetoric",kind:"eq",cap:1,desc:"Last on cumulative LP: +1.00, scaling to +0 at 15 LP above last."},
+{id:"cCaptain",n:"C-Team Captain",arch:"Discipline",kind:"eq",cap:1,desc:"Only on your genuinely weakest team: +0.38 per point your roster's team average is above this team (cap +1.00)."},
+{id:"anchor",n:"Anchor",arch:"Discipline",kind:"eq",cap:1,desc:"Neither speaker drops more than 0.10 below their average (floor adjustment capped +1.00 each)."},
+{id:"secondWind",n:"Second Wind",arch:"Discipline",kind:"eq",cap:.65,desc:"After a 4th: next round both speakers +0.40 + 0.25 per point behind the break line (cap +0.65 each)."},
+{id:"coldStreak",n:"Cold Streak",arch:"Chaos",kind:"eq",cap:.9,desc:"Spoke below your average last round: +1.25× the shortfall this round (cap +0.90)."},
+{id:"marathoner",n:"Marathoner",arch:"Discipline",kind:"eq",cap:.9,desc:"+0.12 per round played (cap +0.90), only while below the break line."},
+{id:"clutchGene",n:"Clutch Gene",arch:"Discipline",kind:"eq",cap:1,desc:"Outrounds +0.40 + 0.04 per seed below 8 (cap +1.00). Inrounds +0."},
+{id:"chaosAgent",n:"Chaos Agent",arch:"Chaos",kind:"eq",cap:.65,desc:"Room swings grow; you +0.20 per point opponents average above you (cap +0.65)."},
+{id:"glassCannon",n:"Glass Cannon",arch:"Chaos",kind:"eq",cap:1,desc:"Leader +1.00, partner −0.60."},
+{id:"specialistBench",n:"Specialist Bench",arch:"Logic",kind:"eq",cap:1,desc:"Government bench +0.65, opposition −0.25; bonus ×1.5 when your team averages below the room (cap +1.00)."},
+{id:"judgeWhisperer",n:"Judge Whisperer",arch:"Logic",kind:"eq",cap:.75,desc:"Weak panels (skill ≤4) +0.75; strong panels (≥8) −0.25. No judges, no effect."},
+{id:"chemistryConductor",n:"Chemistry Conductor",arch:"Rhetoric",kind:"eq",cap:1,desc:"+0.25 per chemistry year with your partner (cap +1.00), doubled while partner averages below you."},
+{id:"institutionLoyalist",n:"Institution Loyalist",arch:"Logic",kind:"eq",cap:.65,desc:"Partner from the same institution: weaker speaker +0.65, stronger +0.10."},
+{id:"eraBridge",n:"Era Bridge",arch:"Logic",kind:"eq",cap:.65,desc:"Partner from a different decade: weaker speaker +0.65, stronger +0.10."},
+{id:"legacyHunter",n:"Legacy Hunter",arch:"Rhetoric",kind:"eq",cap:0,desc:"Team makes semis +5 LP, wins +10 LP — only while you are behind the LP leader. No speaks effect."},
+{id:"duoDynasty",n:"Duo: Cross-Examination",arch:"Logic",kind:"eq",cap:.65,desc:"Weaker speaker +0.65 when the partner scores 78+. All 3 leaders same archetype (Dynasty): equaliser caps +0.25 toward +1.00."},
+{id:"frontRunner",n:"Front-Runner",arch:"Discipline",kind:"fr",cap:.4,desc:"Top-8 / safely above the break line: +0.40. Below the line: −0.25."},
+{id:"soloStar",n:"Solo Star",arch:"Rhetoric",kind:"fr",cap:.45,desc:"You average 2+ above partner and team is room favourite: +0.45. Partner −0.35."},
+{id:"streaker",n:"Streaker",arch:"Chaos",kind:"fr",cap:.45,desc:"+0.15 per consecutive 1st (cap +0.45). A 3rd/4th resets and −0.25 next round."},
+{id:"topSeed",n:"Top Seed",arch:"Discipline",kind:"fr",cap:.5,desc:"Outrounds, seed 1–8: +0.50 down to +0.25. Seed 9+ or inrounds: +0."},
+{id:"crownBearer",n:"Crown Bearer",arch:"Rhetoric",kind:"fr",cap:.4,desc:"You lead cumulative LP: +0.40, scaling to +0 at 10 LP behind."},
+{id:"favouriteAura",n:"Favourite's Aura",arch:"Chaos",kind:"fr",cap:.2,desc:"Your team averages highest in room: both +0.20. Out-averaged: both −0.20."},
+{id:"closer",n:"Closer",arch:"Discipline",kind:"fr",cap:.5,desc:"Semis/final as the better seed: +0.50. As underdog seed there: −0.25."},
+{id:"gapHunter",n:"Gap Hunter",arch:"Discipline",kind:"cp",cap:.5,desc:"Suppress the largest opposing gap bonus by up to 0.50; you gain half the suppressed amount (cap +0.25)."},
+{id:"levellerTax",n:"Leveller's Tax",arch:"Logic",kind:"cp",cap:.5,desc:"Opposing pair 1.5+ apart: stronger speaker −0.35, weaker speaker's bonus halved. You +0.20."},
+{id:"comebackBreaker",n:"Comeback Breaker",arch:"Chaos",kind:"cp",cap:.5,desc:"Halve LP-gap builds of players 15+ LP behind (cap −0.50). If you lead LP, +0.25."},
+{id:"equaliserJammer",n:"Equaliser Jammer",arch:"Logic",kind:"cp",cap:.5,desc:"Opposing transfer builds (Equaliser/Mentor/Giant's Shoulders/Glass Cannon) transfer half as much, both ways."},
+{id:"underdogTax",n:"Underdog Tax",arch:"Rhetoric",kind:"cp",cap:.5,desc:"+0.15 per point you average above the room (cap +0.50). Inverts −0.25 in stronger rooms."},
+{id:"bubbleBurster",n:"Bubble Burster",arch:"Chaos",kind:"cp",cap:.4,desc:"Suppress a below-the-line opponent's standings bonus by up to 0.40; +0.20 while you are safe."}];
+const EB_BUILD_BY_ID={};EB_BUILDS.forEach(b=>EB_BUILD_BY_ID[b.id]=b);
+const EB_TRANSFER={equaliser:1,mentor:1,giants:1,glassCannon:1};
+function ebBuildRoll(seedKey){
+ const rng=ebRng("build|"+seedKey),r=rng();
+ const kind=r<0.625?"eq":r<0.85?"fr":"cp"; /* eq ~62.5% fr ~22.5% cp ~15% */
+ const pool=EB_BUILDS.filter(b=>b.kind===kind);
+ return ebPick(rng,pool).id;
+}
+function ebBuildNorm(x,seedKey){
+ if(x&&typeof x==="object"&&EB_BUILD_BY_ID[x.id])return {id:x.id,capB:ebClamp(ebFin(x.capB),0,0.75),curve:ebInt(x.curve,0,3),soft:ebInt(x.soft,0,3),evo:ebInt(x.evo,0,3),evoSeason:ebInt(x.evoSeason,0,9),src:typeof x.src==="string"?x.src:"latent"};
+ if(typeof x==="string"&&EB_BUILD_BY_ID[x])return {id:x,capB:0,curve:0,soft:0,evo:0,evoSeason:0,src:"latent"};
+ return {id:ebBuildRoll(seedKey||"x"),capB:0,curve:0,soft:0,evo:0,evoSeason:0,src:"latent"};
+}
+function ebBuildCap(b){const d=EB_BUILD_BY_ID[b.id];const hard=d.kind==="eq"?1:d.kind==="fr"?.5:.65;return Math.min(hard,d.cap+(b.capB||0));}
+function ebBuildName(b){return b?EB_BUILD_BY_ID[b.id].n:"";}
+function ebBuildDesc(b){return b?EB_BUILD_BY_ID[b.id].desc:"";}
+
+/* ---------- season quests ---------- */
+const EB_TIER={B:{n:"Bronze",v:2},S:{n:"Silver",v:4},G:{n:"Gold",v:7},P:{n:"Platinum",v:12}};
+const EB_QUESTS=[
+{id:"B1",tier:"B",n:"Regional Pride",cond:"Break with a team whose both speakers were drafted from ABP tabs",sig:{respin:1}},
+{id:"B2",tier:"B",n:"Old Guard",cond:"Break with a team containing a speaker from a pre-2015 edition",sig:{reveal:2}},
+{id:"B3",tier:"B",n:"New Blood",cond:"Break with a team of two speakers both from 2024+ editions",sig:{respin:1}},
+{id:"B4",tier:"B",n:"One Club",cond:"Break with both speakers from the same institution",sig:{respin:1}},
+{id:"B5",tier:"B",n:"Globetrotters",cond:"All 6 speakers from 6 different institutions, and any team breaks",sig:{reveal:2}},
+{id:"B6",tier:"B",n:"Closing Time",cond:"Win 3 inrounds from closing bench (CG/CO)",sig:{reveal:2}},
+{id:"B7",tier:"B",n:"Bench Merchant",cond:"Trigger a Gov/Opp bench bet successfully twice",sig:{reveal:2}},
+{id:"B8",tier:"B",n:"Flex Pair",cond:"Break with a team of two Flex-position speakers",sig:{respin:1}},
+{id:"S1",tier:"S",n:"No HWS Crutch",cond:"Reach WUDC semis with zero HWS-tab speakers in the roster",sig:{named:1},theme:"nonHWS"},
+{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach quarters with a team containing a speaker averaging under 80.0",sig:{respin:1,reveal:1}},
+{id:"S3",tier:"S",n:"Pure ABP, Deep",cond:"Reach WUDC semis with a pure ABP-tab team",sig:{named:1},theme:"ABP"},
+{id:"S4",tier:"S",n:"Seppuku Artist",cond:"Win a room while Seppukuing, twice",sig:{respin:2}},
+{id:"S5",tier:"S",n:"Comeback Kings",cond:"A team on 3 pts or fewer after round 4 still breaks",sig:{named:1}},
+{id:"S6",tier:"S",n:"Giant Killer",cond:"Outrank a team averaging 1.5+ higher than yours, 3 times",sig:{named:1}},
+{id:"S7",tier:"S",n:"Singapore Deep Run",cond:"Reach semis with at least 4 of 6 speakers from SG tabs",sig:{named:1},theme:"SG"},
+{id:"S8",tier:"S",n:"Choker Redemption",cond:"Reach quarters with a Choker/Heavy choker leader (metrics on)",sig:{respin:2},metrics:1},
+{id:"S9",tier:"S",n:"Era Clash",cond:"Reach quarters pairing a pre-2012 speaker with a 2022+ speaker",sig:{named:1}},
+{id:"S10",tier:"S",n:"No Elite, No Problem",cond:"Break all 3 teams with no speaker averaging 82+",sig:{respin:1,reveal:1}},
+{id:"G1",tier:"G",n:"Pure ABP Final",cond:"Reach the WUDC final with a pure ABP-tab team",sig:{named:1},theme:"ABP"},
+{id:"G2",tier:"G",n:"No HWS, No Problem",cond:"Win WUDC with zero HWS-tab speakers in the roster",sig:{named:1},theme:"nonHWS"},
+{id:"G3",tier:"G",n:"Carried",cond:"Win WUDC with a speaker averaging under 80.0 on the champion team",sig:{named:1}},
+{id:"G4",tier:"G",n:"Sub-80 Final",cond:"Reach the WUDC final with a finalist speaker averaging under 79.5",sig:{respin:2,reveal:2}},
+{id:"G5",tier:"G",n:"One Institution Army",cond:"All 6 speakers same institution, any team reaches semis",sig:{named:1}},
+{id:"G6",tier:"G",n:"Low Seed, Deep Run",cond:"A team seeded in the bottom quarter of the break reaches the final",sig:{named:1}},
+{id:"G7",tier:"G",n:"Strategy Purist",cond:"Reach the final with a team that never used a strategy",sig:{named:1}},
+{id:"G8",tier:"G",n:"Aura Farmer",cond:"Aura farm in a majors final and win that final",sig:{respin:3}},
+{id:"G9",tier:"G",n:"Weakest Roster Wins",cond:"Win the tournament with a below-median roster average",sig:{named:1}},
+{id:"G10",tier:"G",n:"Bench Sweep",cond:"Win an outround room from each bench (OG/OO/CG/CO)",sig:{respin:2,reveal:2}},
+{id:"P1",tier:"P",n:"Pure ABP Champions",cond:"Win Worlds with a pure ABP-tab champion team",sig:{named:1,respin:1},theme:"ABP"},
+{id:"P2",tier:"P",n:"Sub-79 Champion",cond:"Win WUDC with champion team average under 79.5",sig:{named:1,respin:1}},
+{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Win WUDC with no speaker averaging 81+ in the roster",sig:{named:1,reveal:1}},
+{id:"P4",tier:"P",n:"Pure Region Champions",cond:"Win WUDC with all 6 speakers from one region's tabs",sig:{named:1,respin:1}},
+{id:"P5",tier:"P",n:"HWS Invite, Worlds Break",cond:"Qualify for HWS and break at WUDC in the same season (Extended)",sig:{named:1,respin:1},ext:1},
+{id:"P6",tier:"P",n:"The Full Set",cond:"Career: one team breaks from each bench across the career",sig:{named:1,reveal:2},career:1},
+{id:"P7",tier:"P",n:"Seppuku Champions",cond:"Win an outround room while Seppukuing, then win the tournament",sig:{respin:3,reveal:4}},
+{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Beat the reigning champion player's team in the final",sig:{named:1,reveal:1}}];
+const EB_QUEST_BY_ID={};EB_QUESTS.forEach(q=>EB_QUEST_BY_ID[q.id]=q);
+/* offer gates: adv = needs Advanced/Extended room sim, strat = needs strategies,
+   wudc = needs a WUDC stage, champ = needs a reigning champion to beat,
+   tourReq = a speaker from that tour must be draftable */
+{const ADV=new Set(["B6","S5","S6","G6","G10","P6","P8"]),
+ STRAT=new Set(["B7","S4","G7","G8","P7"]),
+ WUDC=new Set(["S1","S3","G1","G2","G3","G4","P1","P2","P3","P4"]);
+ EB_QUESTS.forEach(q=>{if(ADV.has(q.id))q.adv=1;if(STRAT.has(q.id))q.strat=1;
+  if(WUDC.has(q.id))q.wudc=1;if(q.id==="P8")q.champ=1;
+  if(["B1","S3","G1","P1"].includes(q.id))q.tourReq="ABP";
+  if(q.id==="S7")q.tourReq="SG";});}
+function ebQuestGateOk(q,ctx){
+ ctx=ctx||{};
+ if(q.metrics&&!ctx.metricsOn)return false;
+ if(q.ext&&!ctx.extOn)return false;
+ if(q.adv&&!ctx.advOn)return false;
+ if(q.strat&&!ctx.stratOn)return false;
+ if(q.wudc&&!ctx.wudcOn)return false;
+ if(q.champ&&!ctx.champOn)return false;
+ if(q.tourReq&&Array.isArray(ctx.tours)&&!ctx.tours.includes(q.tourReq))return false;
+ return true;
+}
+function ebRewardLabel(r){
+ if(!r)return "—";
+ if(r.lp)return `+${r.lp} LP`;
+ const parts=[];
+ if(r.named)parts.push(`Sign: ${r.named.name} (${ebFin(r.named.eavg!=null?r.named.eavg:r.named.avg).toFixed(1)})`);
+ if(r.respin)parts.push(`${r.respin} respin${r.respin>1?"s":""}`);
+ if(r.reveal)parts.push(`${r.reveal} Reveal speaks`);
+ return parts.join(" + ")||"—";
+}
+function ebNamedThreshold(tier){return tier==="S"?80.5:tier==="G"?82:tier==="P"?84:null;}
+function ebNamedPool(tier,theme,excludeNames){
+ const th=ebNamedThreshold(tier);if(th==null)return [];
+ const ex=(excludeNames||[]).filter(n=>typeof n==="string"&&n);
+ const exSets=(typeof tokset==="function")?ex.map(n=>tokset(n)):[];
+ const excluded=name=>ex.some(n=>norm(n)===norm(name))
+  ||(typeof samePerson==="function"&&exSets.some(u=>samePerson(u,tokset(name))));
+ const best={};
+ for(const p of ALLSP){
+  if(excluded(p.name))continue;
+  if(typeof inRange==="function"&&!inRange(p.y))continue; /* year-range setting binds signings */
+  const ea=ebEraAvg(p);if(ea<th)continue; /* threshold on era-adjusted avg */
+  if(theme==="ABP"&&p.tour!=="ABP")continue;
+  if(theme==="SG"&&p.tour!=="SG")continue;
+  if(theme==="nonHWS"&&p.tour==="HWS")continue;
+  if(typeof restrTours==="function"&&!restrTours().includes(p.tour))continue;
+  const k=norm(p.name);
+  /* store RAW avg (slot avg; eff() era-adjusts it) + eavg for the card */
+  if(!best[k]||ea>best[k].eavg)best[k]={name:p.name,avg:p.avg,eavg:Math.round(ea*10)/10,y:p.y,inst:p.inst,tour:p.tour,tier,theme:theme||null};
+ }
+ return Object.values(best).sort((a,b)=>a.name<b.name?-1:1);
+}
+function ebPrimaryType(r){
+ if(!r)return "none";if(r.lp)return "lp";if(r.named)return "named";
+ return (r.respin||0)*4>=(r.reveal||0)*2?"respin":"reveal";
+}
+/* tier-value token bundle when a named signing is unavailable / would duplicate */
+function ebTokenBundle(tier,avoidPrimary){
+ const opts={S:[{respin:2},{respin:1,reveal:1},{reveal:3}],
+  G:[{respin:3},{respin:2,reveal:2},{reveal:4,respin:1}],
+  P:[{respin:3,reveal:4},{respin:4,reveal:2},{reveal:4,respin:3}],
+  B:[{respin:1},{reveal:2}]}[tier]||[{respin:1}];
+ return Object.assign({},opts.find(o=>ebPrimaryType(o)!==avoidPrimary)||opts[0]);
+}
+function ebQuestOffers(seedKey,ctx){
+ /* ctx:{season,metricsOn,extOn,advOn,stratOn,wudcOn,champOn,tours,excludeNames,
+    excludeQuestIds,trailing} -> 3 offers, exactly one LP, different primary
+    types on the two non-LP rewards, no duplicate quest or named player,
+    gates respected even in fallback. */
+ ctx=ctx||{};
+ const rng=ebRng("quest|"+seedKey);
+ const tiers=[["B","S"],["S","G"],["G","P"]].map(pair=>{
+   let t=pair[rng()<0.5?0:1];
+   if(ctx.trailing&&pair[1]==="P"&&rng()<0.7)t="P";
+   return t;});
+ const lpIx=Math.floor(rng()*3);
+ const hist=new Set(ctx.excludeQuestIds||[]);
+ const used=new Set(),usedNamed=[];
+ const pickQuest=tier=>{
+  /* fallback order: same tier fresh -> same tier repeat -> adjacent tier fresh
+     -> any gated quest; gates and in-set duplicates always respected */
+  const adj={B:["S"],S:["B","G"],G:["S","P"],P:["G"]}[tier];
+  const pools=[
+   EB_QUESTS.filter(q=>q.tier===tier&&!used.has(q.id)&&!hist.has(q.id)&&ebQuestGateOk(q,ctx)),
+   EB_QUESTS.filter(q=>q.tier===tier&&!used.has(q.id)&&ebQuestGateOk(q,ctx)),
+   EB_QUESTS.filter(q=>adj.includes(q.tier)&&!used.has(q.id)&&!hist.has(q.id)&&ebQuestGateOk(q,ctx)),
+   EB_QUESTS.filter(q=>!used.has(q.id)&&ebQuestGateOk(q,ctx))];
+  const pool=pools.find(x=>x.length)||EB_QUESTS.filter(q=>!used.has(q.id));
+  const q=ebPick(rng,pool);used.add(q.id);return q;
+ };
+ const offers=tiers.map((tier,ix)=>{
+  const q=pickQuest(tier),t=q.tier;
+  let reward;
+  if(ix===lpIx)reward={lp:EB_TIER[t].v};
+  else{
+   reward=Object.assign({},q.sig);
+   if(reward.named){
+    const np=ebNamedPool(t,q.theme,[...(ctx.excludeNames||[]),...usedNamed]);
+    if(np.length){reward.named=ebPick(rng,np);usedNamed.push(reward.named.name);}
+    else reward=ebTokenBundle(t,null);
+   }
+  }
+  return {qid:q.id,tier:t,reward};
+ });
+ /* different primary types on the two non-LP offers where the tier allows */
+ const nonLp=offers.filter((o,i)=>i!==lpIx);
+ if(nonLp.length===2&&ebPrimaryType(nonLp[0].reward)===ebPrimaryType(nonLp[1].reward)){
+  const o=nonLp[1],avoid=ebPrimaryType(nonLp[0].reward),q=EB_QUEST_BY_ID[o.qid];
+  let fixed=null;
+  if(avoid!=="named"&&o.tier!=="B"){
+   const np=ebNamedPool(o.tier,q.theme,[...(ctx.excludeNames||[]),...usedNamed]);
+   if(np.length){const named=ebPick(rng,np);usedNamed.push(named.name);
+    fixed={named};if(o.tier==="P")fixed.respin=1;}
+  }
+  if(!fixed)fixed=ebTokenBundle(o.tier,avoid);
+  o.reward=fixed;
+ }
+ return offers;
+}
+
+function ebQuestDone(qid,S){
+ if(!S||!S.teams)return false;
+ const R=S.roster||[],T=S.teams,rm=S.rooms||{};
+ const sp=t=>t.spIdx.map(i=>R[i]).filter(Boolean);
+ const broke=t=>t.ti<=5,semi=t=>t.ti<=2,fin=t=>t.ti<=1,win=t=>t.ti===0,qf=t=>t.ti<=3;
+ const pureTour=(t,tour)=>sp(t).length===2&&sp(t).every(p=>p.tour===tour);
+ switch(qid){
+  case "B1":return T.some(t=>broke(t)&&pureTour(t,"ABP"));
+  case "B2":return T.some(t=>broke(t)&&sp(t).some(p=>+yrOf(p.y)<2015));
+  case "B3":return T.some(t=>broke(t)&&sp(t).every(p=>+yrOf(p.y)>=2024));
+  case "B4":return T.some(t=>broke(t)&&sp(t)[0]&&sp(t)[1]&&sp(t)[0].inst===sp(t)[1].inst);
+  case "B5":return new Set(R.map(p=>p.inst)).size>=6&&T.some(broke);
+  case "B6":return (rm.closingWins||0)>=3;
+  case "B7":return (rm.benchBetWins||0)>=2;
+  case "B8":return T.some(t=>broke(t)&&sp(t).every(p=>p.pos==="Flex"));
+  case "S1":return T.some(semi)&&!R.some(p=>p.tour==="HWS");
+  case "S2":return T.some(t=>qf(t)&&sp(t).some(p=>p.avg<80));
+  case "S3":return T.some(t=>semi(t)&&pureTour(t,"ABP"));
+  case "S4":return (rm.seppukuWins||0)>=2;
+  case "S5":return T.some((t,i)=>broke(t)&&(rm.ptsAfterR4||[])[i]!=null&&rm.ptsAfterR4[i]<=3);
+  case "S6":return (rm.giantKills||0)>=3;
+  case "S7":return T.some(semi)&&R.filter(p=>p.tour==="SG").length>=4;
+  case "S8":return T.some(t=>qf(t)&&sp(t).some(p=>p.leader&&(p.clutchTier==="Choker"||p.clutchTier==="Heavy choker")));
+  case "S9":return T.some(t=>qf(t)&&sp(t).some(p=>+yrOf(p.y)<2012)&&sp(t).some(p=>+yrOf(p.y)>=2022));
+  case "S10":return T.every(broke)&&!R.some(p=>p.avg>=82);
+  case "G1":return T.some(t=>fin(t)&&pureTour(t,"ABP"));
+  case "G2":return T.some(win)&&!R.some(p=>p.tour==="HWS");
+  case "G3":return T.some(t=>win(t)&&sp(t).some(p=>p.avg<80));
+  case "G4":return T.some(t=>fin(t)&&sp(t).some(p=>p.avg<79.5));
+  case "G5":return new Set(R.map(p=>p.inst)).size===1&&T.some(semi);
+  case "G6":return T.some(t=>fin(t)&&t.seed&&S.brk&&t.seed>S.brk*0.75);
+  case "G7":return T.some((t,i)=>fin(t)&&!(rm.strategyUsed||[])[i]);
+  case "G8":return !!rm.auraFinalWin;
+  case "G9":return T.some(win)&&S.rosterAvg!=null&&S.fieldMedianRosterAvg!=null&&S.rosterAvg<S.fieldMedianRosterAvg;
+  case "G10":return Array.isArray(rm.outBenchWins)&&rm.outBenchWins.every(Boolean);
+  case "P1":return T.some(t=>win(t)&&pureTour(t,"ABP"));
+  case "P2":return T.some(t=>win(t)&&sp(t).length===2&&(sp(t)[0].avg+sp(t)[1].avg)/2<79.5);
+  case "P3":return T.some(win)&&!R.some(p=>p.avg>=81);
+  case "P4":return T.some(win)&&new Set(R.map(p=>p.tour)).size===1;
+  case "P5":return !!(S.ext&&S.ext.hwsQual&&S.ext.wudcBroke);
+  case "P6":return Array.isArray(S.fullSetBenches)&&[0,1,2,3].every(b=>S.fullSetBenches.includes(b));
+  case "P7":return !!rm.seppukuOutWin&&T.some(win);
+  case "P8":return !!S.beatChamp;
+  default:return false;
+ }
+}
+/* gamble pricing */
+function ebGambleTerms(gap,bet){
+ gap=ebFin(gap);if(gap<10)return null;
+ let maxStake,mult;
+ if(gap<20){maxStake=8;mult=1.2;}else if(gap<30){maxStake=12;mult=1.6;}
+ else if(gap<45){maxStake=15;mult=2.2;}else{maxStake=15;mult=3.0;}
+ if(bet&&bet!=="A"){mult=Math.max(1,Math.round((mult-0.4)*10)/10);}
+ maxStake=Math.min(maxStake,Math.floor(5+gap/4));
+ return {maxStake,mult,profitCap:25};
+}
+function ebGambleProfit(gap,bet,stake){const t=ebGambleTerms(gap,bet);if(!t)return 0;stake=ebInt(stake,0,15);return Math.min(t.profitCap,Math.round(stake*t.mult));}
+/* loser rewards: place 1..n -> {respin,reveal,evolve} */
+function ebLoserReward(place,n,gapToWinner,serpentine){
+ place=ebInt(place,1,99);n=ebInt(n,0,99);
+ if(place<=1||n<2)return null;
+ const table={
+  2:{2:[0,1,0]},
+  3:{2:[0,1,0],3:[1,1,0]},
+  4:{2:[0,1,0],3:[1,1,0],4:[2,1,0]},
+  5:{2:[0,1,0],3:[0,1,0],4:[1,1,0],5:[2,1,1]},
+  6:{2:[0,1,0],3:[0,1,0],4:[1,1,0],5:[2,1,0],6:[2,2,1]}};
+ const row=(table[Math.min(6,n)]||{})[Math.min(place,6)];if(!row)return null;
+ let [respin,reveal,evolve]=row;
+ if(gapToWinner!=null&&gapToWinner<5){respin=Math.floor(respin/2);reveal=Math.floor(reveal/2);evolve=0;if(place===2&&reveal<1)reveal=1;}
+ if(serpentine)respin=Math.floor(respin/2);
+ if(!respin&&!reveal&&!evolve)return null;
+ return {respin,reveal,evolve};
+}
+
+/* ---------- leader build room resolution ---------- */
+function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
+ const Fm=(typeof FMT!=="undefined"&&FMT[fk])||{R:9,brk:48};
+ const avg=t=>(ebFin(t.sp[0].avg)+ebFin(t.sp[1].avg))/2+(t.chem||0);
+ const order=T.map(t=>t.id).sort((a,b)=>T[b].pts-T[a].pts||T[b].spk-T[a].spk||a-b);
+ const pos={};order.forEach((id,i)=>pos[id]=i+1);
+ const breakPts=order.length?T[order[Math.min(Fm.brk,order.length)-1]].pts:0;
+ const judgeSkill=jpanel?(Number.isFinite(Number(jpanel.q))?Number(jpanel.q)
+   :(Array.isArray(jpanel.panel)&&jpanel.panel.length?jpanel.panel.reduce((a,p)=>a+ebFin(p.skill),0)/jpanel.panel.length
+   :Array.isArray(jpanel.m)&&jpanel.m.length?jpanel.m.reduce((a,p)=>a+ebFin(p.skill),0)/jpanel.m.length:null)):null;
+ const mods=seat.map(()=>({sh:[0,0],xv:0,floor:false,floorVal:0.25,floorCap:null,tfloor:false,cap:false,carry:0,fired:false,suppressed:false,note:"",build:null}));
+ const infos=seat.map((id,pi)=>{
+  const t=T[id];
+  const li=(t.ebLeader===1)?1:0;
+  const b=t.ebActive&&t.ebBuilds?ebBuildNorm(t.ebBuilds[li],t.sp[li].name):null;
+  const lpRaw=t.ebLp||{};
+  const lp={gap:Math.max(0,ebFin(lpRaw.gap)),aboveLast:Math.max(0,ebFin(lpRaw.aboveLast,15)),
+   lead:!!lpRaw.lead,last:!!lpRaw.last};
+  const L=ebFin(t.sp[li].avg),P=ebFin(t.sp[1-li].avg),teamAvg=avg(t);
+  const rivals=[0,1,2,3].filter(pj=>pj!==pi);
+  const oppSpk=rivals.flatMap(pj=>T[seat[pj]].sp.map(p=>ebFin(p.avg)));
+  const oppAvg=oppSpk.reduce((a,x)=>a+x,0)/Math.max(1,oppSpk.length);
+  const roomTeamAvg=seat.reduce((a,id2)=>a+avg(T[id2]),0)/4;
+  const behindLine=Math.max(0,breakPts-(t.pts||0));
+  const safe=(t.pts||0)>=breakPts&&pos[id]<=Fm.brk;
+  const seed=t.rank||pos[id];
+  const curve=1+((b&&b.curve)||0)*0.25;
+  const softF=Math.pow(0.5,(b&&b.soft)||0); /* soften catch: each Evolve halves it */
+  const cap=b?ebBuildCap(b)+(t.ebDynasty&&EB_BUILD_BY_ID[b.id].kind==="eq"?0.25:0):0;
+  const capEff=Math.min(EB_BUILD_BY_ID[b?b.id:"equaliser"].kind==="eq"?1:0.65,cap);
+  const capBoth=Math.min(capEff,0.65); /* both-speaker builds capped +0.65 each */
+  const sh=[0,0];let xv=0,floor=false,floorVal=0.25,floorCap=null,gapBonus=0;
+  const addL=v=>{sh[li]+=v;if(v>0)gapBonus+=v;};
+  const addP=v=>{sh[1-li]+=v;if(v>0)gapBonus+=v;};
+  const addBoth=v=>{sh[0]+=v;sh[1]+=v;if(v>0)gapBonus+=v;};
+  if(b){
+   const idb=b.id;
+   switch(idb){
+    case "equaliser":{const mean=(L+P)/2+0.25;addL(ebClamp((mean-L)*curve,-0.75*softF,capEff));
+     const pv=ebClamp(mean-P,-0.75,capEff);addP(pv<0?pv*softF:pv);break;}
+    case "giants":addL(Math.min(capEff,Math.max(0,(P-L))*0.38*curve));if(P>L)addP(-0.25*softF);break;
+    case "mentor":addP(Math.min(capEff,Math.max(0,(L-P))*0.38*curve));if(L>P)addL(-0.25*softF);break;
+    case "underdogEngine":addL(Math.min(capEff,(t.ebEngine||0)*curve));break;
+    case "counterPuncher":addL(Math.min(capEff,Math.max(0,oppAvg-L)*0.30*curve));break;
+    case "roomLeveller":addBoth(Math.min(capBoth,Math.max(0,roomTeamAvg-teamAvg)*0.20*curve));break;
+    case "bubbleFighter":if(inr&&behindLine>0&&pos[id]<=Fm.brk*2)addL(Math.min(capEff,behindLine*0.30*curve));break;
+    case "lowSeed":if(!inr)addL(Math.min(capEff,Math.max(0,seed-8)*0.05*curve));break;
+    case "comebackKid":addL(Math.min(capEff,lp.gap*0.033*curve));break;
+    case "lastPlace":if(lp.last||lp.aboveLast<15)addL(Math.min(capEff,ebClamp(1-lp.aboveLast/15,0,1)*curve));break;
+    case "cCaptain":if(t.ebWeakest)addL(Math.min(capEff,Math.max(0,(t.ebRosterAvg||teamAvg)-teamAvg)*0.38*curve));break;
+    case "anchor":floor=true;floorVal=Math.max(0,0.10-0.05*(b.curve||0));floorCap=1;break;
+    case "secondWind":if(t.prevRank===4)addBoth(Math.min(capBoth,(0.40+behindLine*0.25)*curve));break;
+    case "coldStreak":{const last=t.ebLast?t.ebLast[li]:null;if(last!=null&&last<L)addL(Math.min(capEff,(L-last)*1.25*curve));break;}
+    case "marathoner":if(inr&&behindLine>0)addL(Math.min(capEff,(t.innRounds||0)*0.12*curve));break;
+    case "clutchGene":if(!inr)addL(Math.min(capEff,(0.40+Math.max(0,seed-8)*0.04)*curve));break;
+    case "chaosAgent":xv+=2;addL(Math.min(capEff,Math.max(0,oppAvg-L)*0.20*curve));break;
+    case "glassCannon":addL(capEff);addP(-0.60*softF);break;
+    case "specialistBench":{const gov=pi%2===0;let v=gov?0.65:-0.25*softF;if(gov&&teamAvg<roomTeamAvg)v*=1.5;addL(ebClamp(v*curve,-0.25,capEff));break;}
+    case "judgeWhisperer":{const js=judgeSkill!=null?judgeSkill:t.ebJudgeSkill;
+     if(js!=null){if(js<=4)addL(Math.min(capEff,(0.75+(b.capB||0))*curve));else if(js>=8)addL(-0.25*softF);}break;}
+    case "chemistryConductor":{let v=(t.chemN||0)*0.25;if(P<L)v*=2;addL(Math.min(capEff,v*curve));break;}
+    case "institutionLoyalist":if(t.sp[0].inst&&t.sp[0].inst===t.sp[1].inst){const w=L<=P?li:1-li;
+     sh[w]+=Math.min(capBoth,0.65);sh[1-w]+=Math.min(0.25,0.10+0.15*(b.curve||0));gapBonus+=0.65;}break;
+    case "eraBridge":{const y0=Math.floor((+yrOf(t.sp[0].y)||0)/10),y1=Math.floor((+yrOf(t.sp[1].y)||0)/10);
+      if(y0&&y1&&y0!==y1){const w=L<=P?li:1-li;sh[w]+=Math.min(capBoth,0.65);
+       sh[1-w]+=Math.min(0.25,0.10+0.15*(b.curve||0));gapBonus+=0.65;}break;}
+    case "legacyHunter":break;
+    case "duoDynasty":{const partnerBuild=t.ebBuilds&&t.ebBuilds[1-li]?ebBuildNorm(t.ebBuilds[1-li],t.sp[1-li].name):null;
+     const archOk=EB_BUILD_BY_ID[b.id].arch==="Logic"&&partnerBuild&&EB_BUILD_BY_ID[partnerBuild.id].arch==="Rhetoric";
+     if(archOk){const w=L<=P?li:1-li,strong=Math.max(L,P);
+      if(strong>=78-2*(b.curve||0)){sh[w]+=Math.min(capBoth,0.65);gapBonus+=0.65;}}break;}
+    case "frontRunner":if(inr&&(t.innRounds||0)>=1) /* no standings read in round 1 */
+     addL(safe||pos[id]<=8?Math.min(capEff,0.40*curve):-0.25*softF);break;
+    case "soloStar":if(L-P>=2&&rivals.every(pj=>teamAvg>=avg(T[seat[pj]]))){addL(Math.min(capEff,0.45*curve));addP(-0.35*softF);}break;
+    case "streaker":{const st=t.ebStreak||0;
+     if(st>0)addL(Math.min(capEff,st*0.15*curve));
+     else if(t.ebStreakReset||t.prevRank>=3)addL(-0.25*softF);break;}
+    case "topSeed":if(!inr&&seed<=8)addL(Math.min(capEff,(0.50-(seed-1)*(0.25/7))*curve));break;
+    case "crownBearer":if(lp.lead)addL(Math.min(capEff,ebClamp(0.40-lp.gap*0.04,0,0.40)*curve));break;
+    case "favouriteAura":addBoth(rivals.every(pj=>teamAvg>=avg(T[seat[pj]]))?Math.min(capBoth,0.20*curve):-0.20*softF);break;
+    case "closer":{/* semis/final only, seed vs room median seed */
+     const late=stage?(stage.e>=stage.defs-2):!!final;
+     if(!inr&&late){const seeds=seat.map(id2=>T[id2].rank||pos[id2]).sort((a,b2)=>a-b2);
+      const median=(seeds[1]+seeds[2])/2;
+      if(seed<median)addL(Math.min(capEff,0.50*curve));
+      else if(seed>median)addL(-0.25*softF);}break;}
+    case "underdogTax":{const d=L-oppAvg;addL(d>0?Math.min(capEff,d*0.15*curve):-0.25*softF);break;}
+    default:break; /* counterplay handled phase 2 */
+   }
+  }
+  return {t,pi,li,b,sh,xv,floor,floorVal,floorCap,gapBonus,lp,seed,safe,behindLine,L,P,teamAvg,oppAvg};
+ });
+ /* Phase 2 counterplay: each counterplay build targets ONE opposing team;
+    per target only the STRONGEST single suppression applies, capped 0.50.
+    Leveller/Jammer are candidates in the same contest — they never stack
+    with Gap Hunter / Comeback Breaker / Bubble Burster or each other. */
+ const candidates=seat.map(()=>[]); /* per target pi: {amt,src,apply(sh)->sh} */
+ infos.forEach(info=>{
+  if(!info.b||EB_BUILD_BY_ID[info.b.id].kind!=="cp"||info.b.id==="underdogTax")return;
+  const idb=info.b.id,targets=infos.filter(o=>o.pi!==info.pi);
+  const steep=Math.min(0.875,0.5+0.125*(info.b.curve||0)); /* Evolve: steepen suppression */
+  const gainCap=0.25+(info.b.capB||0),gainFloor=0.05*(info.b.soft||0);
+  let cand=null;
+  if(idb==="gapHunter"){
+   const tgt=targets.slice().sort((a,b2)=>b2.gapBonus-a.gapBonus)[0];
+   if(tgt&&tgt.gapBonus>0){const amt=Math.min(0.50,steep*tgt.gapBonus);
+    cand={tgt,amt,gain:Math.min(gainCap,amt/2)+gainFloor};}
+  }else if(idb==="levellerTax"){
+   const tgt=targets.filter(o=>Math.abs(o.L-o.P)>=1.5)
+    .sort((a,b2)=>Math.abs(b2.L-b2.P)-Math.abs(a.L-a.P))[0];
+   if(tgt){const strong=tgt.L>=tgt.P?tgt.li:1-tgt.li,weak=1-strong;
+    const weakCut=tgt.sh[weak]>0?Math.min(tgt.sh[weak]*steep,0.15):0;
+    cand={tgt,amt:0.35+weakCut,gain:0.20+gainFloor,apply:sh=>{sh[strong]-=0.35;sh[weak]-=weakCut;return sh;}};}
+  }else if(idb==="comebackBreaker"){
+   const tgt=targets.filter(o=>o.b&&(o.b.id==="comebackKid"||o.b.id==="lastPlace")&&(o.lp.gap||0)>=15&&o.gapBonus>0)
+    .sort((a,b2)=>b2.gapBonus-a.gapBonus)[0];
+   if(tgt)cand={tgt,amt:Math.min(0.50,steep*tgt.gapBonus),gain:(info.lp.lead?0.25:0)+gainFloor};
+   else if(info.lp.lead)info.sh[info.li]+=Math.min(gainCap,0.25)+gainFloor;
+  }else if(idb==="equaliserJammer"){
+   const tgt=targets.filter(o=>o.b&&EB_TRANSFER[o.b.id])
+    .sort((a,b2)=>b2.gapBonus-a.gapBonus)[0];
+   if(tgt){const posSum=tgt.sh.reduce((a,v)=>a+Math.max(0,v),0);
+    const amt=Math.min(0.50,posSum*steep);
+    cand={tgt,amt,gain:gainFloor,apply:sh=>{
+     const scale=posSum>0?Math.min(steep,amt/posSum):0;
+     return sh.map(v=>v>0?v*(1-scale):v*(1-steep));}};}
+  }else if(idb==="bubbleBurster"){
+   const tgt=targets.filter(o=>o.behindLine>0&&o.gapBonus>0).sort((a,b2)=>b2.gapBonus-a.gapBonus)[0];
+   if(tgt)cand={tgt,amt:Math.min(0.50,(0.40+0.05*(info.b.curve||0)),tgt.gapBonus),
+    gain:(info.safe?0.20:0)+gainFloor};
+   else if(info.safe)info.sh[info.li]+=0.20+gainFloor;
+  }
+  if(cand&&cand.amt>0)candidates[cand.tgt.pi].push({...cand,src:info});
+ });
+ const suppress=seat.map(()=>0),directApply=seat.map(()=>null);
+ candidates.forEach((list,pi)=>{
+  if(!list.length)return;
+  list.sort((a,b2)=>b2.amt-a.amt);
+  const win=list[0];
+  if(win.apply)directApply[pi]=win.apply;
+  else suppress[pi]=Math.min(0.50,win.amt);
+  if(win.gain)win.src.sh[win.src.li]+=win.gain; /* only the winning suppression pays its gain */
+ });
+ infos.forEach(info=>{
+  const out=mods[info.pi];let sh=info.sh.slice();
+  if(directApply[info.pi]){sh=directApply[info.pi](sh);out.suppressed=true;}
+  else if(suppress[info.pi]>0&&info.gapBonus>0){
+   const frac=Math.min(1,suppress[info.pi]/info.gapBonus);
+   sh=sh.map(v=>v>0?v*(1-frac):v);out.suppressed=true;
+  }
+  sh=sh.map(v=>ebClamp(Math.round(ebFin(v)*100)/100,-1,1)); /* hard ceiling +1.00/speaker */
+  out.sh=sh;out.xv=info.xv;out.floor=info.floor;out.floorVal=info.floorVal;out.floorCap=info.floorCap;
+  out.build=info.b?info.b.id:null;
+  out.fired=!!info.b&&(sh.some(v=>Math.abs(v)>=0.01)||info.floor||info.xv>0);
+  if(info.b)out.note=`${ebBuildName(info.b)}${out.suppressed?" (suppressed)":""}: ${sh.map(v=>(v>=0?"+":"")+v.toFixed(2)).join(" / ")}`;
+  if(info.t.innCarry){out.sh=out.sh.map(v=>ebClamp(v+info.t.innCarry,-1,1));info.t.innCarry=0;}
+ });
+ return mods;
+}
+function innRoomMods(T,seat,final,inr,fk,jpanel,stage){
+ if(typeof G!=="undefined"&&G.leaderBuilds===false&&typeof innRoomModsLegacy==="function")
+  return innRoomModsLegacy(T,seat,final,inr,fk);
+ return ebRoomMods(T,seat,final,inr,fk,jpanel,stage);
+}
+
+/* ---------- shared helpers ---------- */
+function ebPosType(p){const m=metOf(p);
+ if(m.tier==="inferred")return m.f>=0.5?"1st":"2nd";
+ if(m.tier!=="observed"||!m.n)return "Flex";
+ return m.f>=0.75?"1st":m.f<=0.25?"2nd":"Flex";}
+function ebCompOkPair(a,b){if(!a||!b)return true;const x=ebPosType(a),y=ebPosType(b);
+ return x==="Flex"||y==="Flex"||x!==y;}
+function ebEvolveOffers(b,seedKey){
+ /* Only meaningful options are offered: no-op cap/curve/soft choices are
+    hidden or replaced by a build-specific widening. */
+ const def=EB_BUILD_BY_ID[b.id],kind=def.kind;
+ const rng=ebRng("evo|"+seedKey+"|"+b.id+"|"+(b.evo||0));
+ const opts=[];
+ const capOpt={k:"cap",n:"Raise cap",d:kind==="cp"?"Counterplay gain cap +0.08 (suppression stays capped 0.50)"
+   :`Cap +${kind==="fr"?"0.08":"0.25"} (toward ${kind==="fr"?"+0.50":"+1.00"})`};
+ const curveOpt={k:"curve",n:"Steepen curve",d:kind==="cp"?"Suppression steepens (50% → 62.5% of the bonus, cap 0.50)"
+   :"Gap scaling +25% — full effect at a smaller gap"};
+ const softOpt={k:"soft",n:"Soften catch",d:"Catch / downside halved"};
+ const BOTH_CAPPED=new Set(["roomLeveller","secondWind","favouriteAura"]);
+ const NO_CURVE=new Set(["glassCannon","anchor"]);
+ const SOFT_OK=new Set(["equaliser","giants","mentor","glassCannon","specialistBench",
+  "judgeWhisperer","frontRunner","soloStar","streaker","favouriteAura","closer","underdogTax"]);
+ if(b.id==="legacyHunter"){
+  opts.push({k:"cap",n:"Raise payout",d:"Semis/win payout +2 LP (while behind the leader)"});
+  opts.push({k:"curve",n:"Quarter payout",d:"Quarters finish also pays +2 LP (while behind)"});
+  if(!(b.soft>0))opts.push({k:"soft",n:"Leader payout",d:"Pays half even while you lead LP"});
+ }else if(b.id==="anchor"){
+  if((b.curve||0)<2)opts.push({k:"curve",n:"Tighter floor",d:"Floor rises: neither speaker below avg −0.05 (then avg)"});
+ }else if(b.id==="institutionLoyalist"||b.id==="eraBridge"){
+  if(!(b.curve>0))opts.push({k:"curve",n:"Widen pairing",d:"Stronger speaker +0.10 → +0.25 (weaker stays +0.65)"});
+ }else if(b.id==="duoDynasty"){
+  opts.push({k:"curve",n:"Widen duo",d:"Weaker speaker pays when the stronger averages 76+ (was 78+)"});
+ }else if(kind==="cp"&&b.id!=="underdogTax"){
+  opts.push(capOpt,curveOpt,{k:"soft",n:"Gain floor",d:"Counterplay gain +0.05 whenever it lands"});
+ }else{
+  const hard=kind==="eq"?1:kind==="fr"?0.5:0.65;
+  if(def.cap+(b.capB||0)<hard&&!BOTH_CAPPED.has(b.id))opts.push(capOpt);
+  if(!NO_CURVE.has(b.id)&&!(b.id==="judgeWhisperer"&&!(b.capB>0)))opts.push(curveOpt);
+  if(SOFT_OK.has(b.id))opts.push(softOpt);
+ }
+ return ebShuffle(rng,opts);
+}
+function ebApplyEvolve(b,k){
+ const offers=ebEvolveOffers(b,"apply-check");
+ if(!offers.some(o=>o.k===k))return b; /* no-op / invalid option: no charge, no level */
+ b.evo=(b.evo||0)+1;
+ if(k==="cap")b.capB=(b.capB||0)+(EB_BUILD_BY_ID[b.id].kind==="eq"?0.25:0.08);
+ else if(k==="curve")b.curve=(b.curve||0)+1;
+ else if(k==="soft")b.soft=(b.soft||0)+1;
+ return b;
+}
+const EB_EVOLVE_COST=[2,4,7];
+
+/* ===== online adapter ===== */
+function ebNormState(x){return ebNormStateDeep(x);}
+function ebReservedNames(){
+ /* deterministic from published g.eb/g.teams: every held/pending/offered
+    named signing is reserved and stays out of bot fields and other offers */
+ const g=ON.g;if(!g)return [];
+ const out=[];
+ (g.players||[]).forEach(pp=>{const st=ebStateOf(pp);
+  if(st.pending.signing)out.push(st.pending.signing.name);
+  if(st.quest.held&&st.quest.held.reward.named)out.push(st.quest.held.reward.named.name);
+  (st.quest.offers||[]).forEach(o=>{if(o.reward&&o.reward.named)out.push(o.reward.named.name);});
+ });
+ return out;
+}
+function ebQuestBlockMsg(){
+ const g=ON.g;if(!g||!g.settings.career||G.quests===false||g.phase!=="draft")return "";
+ const st=ebState();if(!st.quest.held)return "";
+ if(ebQuestExpired(st.quest.held,g.season))
+  return "📜 Your quest has expired after 3 seasons — swap it for a new one in the Shop panel before locking in.";
+ if(ebQuestDecisionPending(st.quest.held,g.season))
+  return "📜 Keep or swap your unfinished quest in the Shop panel before locking in.";
+ return "";
+}
+function ebPriorCum(pid,season){
+ /* published prior-season totals only: pts+bonus+adj minus prior spending.
+    Current-season spending/results never move the season-start gap. */
+ boardTotals();
+ let prior=0;
+ for(const b of ON.board)if(b.season<season)for(const r of b.rows)if(r.p===pid)prior+=r.pts+(r.bonus||0)+(r.adj||0);
+ const sbs=shopSpentBySeason(pid,season);
+ const priorSpent=sbs==null?shopSpent(pid):Math.max(0,shopSpent(pid)-sbs);
+ return prior-priorSpent;
+}
+let ebSnapBusy=false;
+const ebSnapReady=()=>{const g=ON.g;return !!g&&(g.season<=1||ON.board.some(b=>b.season<g.season));};
+function ebEnsureLpSnap(st){
+ const g=ON.g;if(!g||ebSnapBusy||!ebSnapReady())return st;
+ if(st.lpSnap&&st.lpSnap.season===g.season)return st;
+ const ctx=ebLpCtx(ON.me);
+ st.lpSnap={season:g.season,gap:ctx.gap,aboveLast:ctx.aboveLast,lead:ctx.lead,last:ctx.last,cum:ctx.cum};
+ ebSnapBusy=true;
+ try{ebCommit(st,0);}finally{ebSnapBusy=false;}
+ return st;
+}
+const ebStateOf=pid=>ebNormState(ON.g&&ON.g.eb?ON.g.eb[pid]:null);
+const ebState=()=>ebStateOf(ON.me);
+function ebCommit(st,spend,kind,shopRec){
+ const g=ON.g;if(!g)return;
+ st=ebNormState(st);
+ /* season-start LP snapshot is taken before any current-season spending */
+ if(g.settings.career&&g.phase==="draft"&&ebSnapReady()&&(!st.lpSnap||st.lpSnap.season!==g.season)){
+  const ctx=ebLpCtx(ON.me);
+  st.lpSnap={season:g.season,gap:ctx.gap,aboveLast:ctx.aboveLast,lead:ctx.lead,last:ctx.last,cum:ctx.cum};
+ }
+ const eb=JSON.parse(JSON.stringify(g.eb||{}));eb[ON.me]=st;
+ let shop=g.shop||{};
+ if(spend||shopRec){
+  shop=JSON.parse(JSON.stringify(g.shop||{}));
+  const e=shop[ON.me]=shop[ON.me]||{spent:0,buy:{},adj:{}};
+  e.buy=e.buy||{};e.adj=e.adj||{};
+  const rec=e.buy[g.season]=e.buy[g.season]||{};
+  if(kind)rec[kind]=(Number(rec[kind])||0)+1;
+  if(shopRec)for(const k in shopRec)rec[k]=(Number(rec[k])||0)+shopRec[k];
+  if(spend){e.spent=(Number(e.spent)||0)+spend;
+   e.spentBySeason=e.spentBySeason||{};e.spentBySeason[g.season]=(Number(e.spentBySeason[g.season])||0)+spend;}
+  ON.pendingShop={gid:g.gid,season:g.season,spent:e.spent,
+   spentBySeason:JSON.parse(JSON.stringify(e.spentBySeason||{})),rec:JSON.parse(JSON.stringify(rec))};
+ }
+ ON.pendingEb={gid:g.gid,st:JSON.parse(JSON.stringify(st))};
+ setG({...g,eb,shop});
+}
+function ebRetry(){
+ const p=ON.pendingEb,g=ON.g;if(!p||!g)return;
+ if(p.gid!==g.gid){ON.pendingEb=null;return;}
+ if(JSON.stringify(ebState())===JSON.stringify(ebNormState(p.st)))return;
+ const eb=JSON.parse(JSON.stringify(g.eb||{}));eb[ON.me]=p.st;setG({...g,eb});
+}
+function ebBuildsOn(){return G.leaderBuilds!==false;}
+function ebEnsureBuilds(){
+ const s=A(),st=ebState();
+ s.slots.forEach(p=>{if(p)p.build=ebBuildNorm(st.builds[p.name]||p.build,p.name);});
+ return s;
+}
+function ebBank(pid){
+ pid=pid||ON.me;if(!ON.g)return 0;
+ boardTotals();
+ let prior=0;
+ for(const b of ON.board)if(b.season<ON.g.season)for(const r of b.rows)if(r.p===pid)prior+=r.pts+(r.bonus||0)+(r.adj||0);
+ return prior-shopSpent(pid);
+}
+function ebLpCtx(pid){
+ pid=pid||ON.me;const g=ON.g;if(!g)return{gap:0,aboveLast:15,lead:false,last:false,cum:0};
+ const st=ebStateOf(pid);
+ if(st.lpSnap&&st.lpSnap.season===g.season&&pid===ON.me&&ebSnapReady())
+  return {gap:st.lpSnap.gap,aboveLast:st.lpSnap.aboveLast,lead:st.lpSnap.lead,last:st.lpSnap.last,cum:st.lpSnap.cum};
+ /* deterministic from published prior-season totals for every player */
+ const cums=(g.players||[]).map(pp=>ebPriorCum(pp,g.season));
+ const mine=ebPriorCum(pid,g.season);
+ const lead=cums.length?Math.max(...cums):mine,last=cums.length?Math.min(...cums):mine;
+ return {gap:Math.max(0,lead-mine),aboveLast:Math.max(0,mine-last),
+  lead:mine>=lead,last:mine<=last&&lead>last,cum:mine};
+}
+function ebGroupGap(){
+ if(!grpOn())return ebLpCtx().gap;
+ const g=ON.g,mem={};
+ (g.players||[]).forEach(pp=>{const k=grpOf(pp)||("solo:"+pp);(mem[k]=mem[k]||[]).push(pp);});
+ const cum={};(g.players||[]).forEach(pp=>cum[pp]=ebPriorCum(pp,g.season));
+ const totals=Object.values(mem).map(members=>members.reduce((a,pp)=>a+(cum[pp]||0),0));
+ const myKey=grpOf(ON.me)||("solo:"+ON.me);
+ const mine=(mem[myKey]||[]).reduce((a,pp)=>a+(cum[pp]||0),0);
+ return totals.length?Math.max(0,Math.max(...totals)-mine):ebLpCtx().gap;
+}
+function ebActiveMine(){
+ if(!ebBuildsOn())return false;
+ if(G.innateStart)return true;
+ return CAREER()&&G.shop&&G.shopInnate;
+}
+function ebBotActive(){
+ if(!ebBuildsOn())return false;
+ if(G.innateStart)return true;
+ return CAREER()&&(ON.g?ON.g.season>=2:TS().career.si>=1)&&G.shop&&G.shopInnate;
+}
+function ebAnnotateField(T){
+ const g=ON.g;
+ const lpByPid={};
+ T.forEach(t=>{
+  t.chemN=t.chemN||0;
+  if(t.pl!=null&&g&&g.players[t.pl]){
+   const pid=g.players[t.pl],st=ebStateOf(pid);
+   const entry=(g.teams||[])[t.pl],sl=entry&&Array.isArray(entry.sl)?entry.sl:[];
+   /* team index from the team itself (HWS field is a reordered subset —
+      id%3 is wrong there); fall back to matching published slot names */
+   let ti=(t.teamIx!=null&&t.teamIx>=0&&t.teamIx<=2)?t.teamIx:null;
+   if(ti==null)ti=[0,1,2].find(j=>sl[j*2]&&sl[j*2+1]
+     &&t.sp.some(p=>p.name===sl[j*2][0])&&t.sp.some(p=>p.name===sl[j*2+1][0]));
+   if(ti==null)ti=0;
+   t.teamIx=ti;
+   t.ebBuilds=t.sp.map(p=>ebBuildNorm(st.builds[p.name],p.name));
+   const slotLeader=sl[ti*2+st.leaders[ti]]?sl[ti*2+st.leaders[ti]][0]:null;
+   const leaderName=(st.leaderNames&&st.leaderNames[ti]
+     &&t.sp.some(p=>p.name===st.leaderNames[ti]))?st.leaderNames[ti]
+     :(slotLeader&&t.sp.some(p=>p.name===slotLeader))?slotLeader:t.sp[0].name;
+   t.ebLeader=t.sp[0].name===leaderName?0:1;
+   t.ebActive=ebActiveMine()&&ebCompOkPair(t.sp[0],t.sp[1]);
+   if(!lpByPid[pid])lpByPid[pid]=ebLpCtx(pid);
+   t.ebLp=lpByPid[pid];
+   /* roster stats from the full published roster, not the HWS subset */
+   const roster=[0,1,2].map(j=>{const a=sl[j*2],b=sl[j*2+1];
+     return a&&b?((Number(a[3])||7500)+(Number(b[3])||7500))/200:null;}).filter(x=>x!=null);
+   const myAvg=(t.sp[0].avg+t.sp[1].avg)/2;
+   t.ebRosterAvg=roster.length?roster.reduce((a,x)=>a+x,0)/roster.length:myAvg;
+   t.ebWeakest=roster.length===3&&myAvg<=Math.min(...roster);
+   const archs=[0,1,2].map(j=>{const x=sl[j*2+st.leaders[j]];
+     return x?EB_BUILD_BY_ID[ebBuildNorm(st.builds[x[0]],x[0]).id].arch:null;});
+   t.ebDynasty=archs[0]&&archs.every(x=>x===archs[0]);
+   if(!t.chemN&&entry&&Array.isArray(entry.ch))t.chemN=Math.max(0,Math.min(10,Number(entry.ch[ti])||0));
+  }else{
+   t.ebLeader=ebHash(t.sp.map(p=>p.name).join("|"))%2;
+   t.ebBuilds=t.sp.map(p=>ebBuildNorm(null,p.name));
+   t.ebActive=ebBotActive()&&ebCompOkPair(t.sp[0],t.sp[1]); /* bots: composition gate too */
+   t.ebLp={gap:0,aboveLast:15,lead:false,last:false};
+   t.ebRosterAvg=(t.sp[0].avg+t.sp[1].avg)/2;t.ebWeakest=false;t.ebDynasty=false;
+   if(!t.chemN)t.chemN=realTog(t.sp[0],t.sp[1],Math.min(+yrOf(t.sp[0].y),+yrOf(t.sp[1].y)))+(t.tog||0);
+  }
+ });
+ return T;
+}
+function buildField(mine,opt){const T=buildFieldLegacy(mine,opt);return ebAnnotateField(T);}
+
+function ebExcludeNames(){
+ const g=ON.g,out=[];
+ (g.teams||[]).forEach(e=>{(Array.isArray(e.sl)?e.sl:[]).forEach(x=>{if(x&&x[0])out.push(x[0]);});});
+ if(g.sd){(g.sd.picks||[]).forEach(pk=>{if(pk&&pk.name)out.push(pk.name);});
+  Object.values(g.sd.retained||{}).flat().forEach(x=>{if(x&&x[0])out.push(x[0]);});}
+ try{const P=PMAP();present().forEach(pp=>{const d=(P[pp]||{}).d;
+  if(d&&d.gid===g.gid&&d.s===g.season&&Array.isArray(d.sl))d.sl.forEach(x=>{if(x&&x[0])out.push(x[0]);});});}catch(err){}
+ A().slots.filter(Boolean).forEach(p=>out.push(p.name));
+ out.push(...(CAREER()?TS().career.banned||[]:[]));
+ if(g.sd&&g.sd.banned)out.push(...Object.values(g.sd.banned).flat());
+ (g.players||[]).forEach(pp=>{
+  const rec=shopBuyRec(pp,g.season);if(rec.cryo&&rec.cryo.name)out.push(rec.cryo.name);
+  const st=ebStateOf(pp);
+  if(st.pending.signing)out.push(st.pending.signing.name);
+  if(st.quest.held&&st.quest.held.reward.named)out.push(st.quest.held.reward.named.name);
+  if(pp!==ON.me)(st.quest.offers||[]).forEach(o=>{if(o.reward&&o.reward.named)out.push(o.reward.named.name);});
+ });
+ return out;
+}
+function ebQuestCtx(){
+ const g=ON.g,st=ebState(),set=g.settings;
+ const extDef=set.ext?extListS(Object.assign(SDEF(),set)):[];
+ const prevBoard=ON.board.find(b=>b.season===g.season-1);
+ const champRow=prevBoard?prevBoard.rows.find(r=>r.title):null;
+ return {season:g.season,metricsOn:!!G.mClutch,
+  extOn:extDef.some(d=>d.k==="hws"),advOn:true, /* online sim always advanced */
+  stratOn:!!set.strat,
+  wudcOn:extDef.some(d=>d.k==="wudc")||(set.tours||[]).includes("WUDC"),
+  champOn:g.season>=2&&!!champRow&&champRow.p!==ON.me,
+  tours:set.tours||[],trailing:ebLpCtx().gap>=15,
+  excludeNames:ebExcludeNames(),
+  excludeQuestIds:[...st.hist.map(h=>h.qid),...(st.quest.swapExclude||[])]};
+}
+function ebQuestOffersMine(st){
+ const g=ON.g;
+ if(st.quest.held)return st.quest.offers;
+ const q=st.quest;
+ if(q.offerSi===g.season&&Array.isArray(q.offers)&&q.offers.length===3)return q.offers;
+ const offers=ebQuestOffers(String(g.gid)+"|"+ON.me+"|quest|"+g.season
+   +"|r"+(q.rerollN||0)+"|s"+(q.swapN||0),ebQuestCtx());
+ /* publish offers so offered named signings are reserved for everyone */
+ if(g.phase==="draft"&&g.players.includes(ON.me)&&!ebSnapBusy){
+  st.quest={...q,offers,offerSi:g.season};
+  ebSnapBusy=true;
+  try{ebCommit(st,0);}finally{ebSnapBusy=false;}
+ }
+ return offers;
+}
+function ebQuestPanelHTML(st){
+ const g=ON.g;
+ if(!g.settings.career||G.quests===false||g.phase!=="draft")return "";
+ let h=`<div class="bgroup"><h3 class="bh">📜 Season quest</h3>`;
+ if(st.pending.signing){
+  h+=`<div class="bcard"><div class="bname">Signing: ${esc(st.pending.signing.name)}</div>
+   <div class="bdesc">Roster is full — choose who they replace.</div>
+   ${A().slots.map((p,i)=>p?`<button type="button" data-eb-sign-replace="${i}">Replace ${esc(p.name)}</button>`:"").join(" ")}</div>`;
+ }
+ const others=(g.players||[]).filter(pp=>pp!==ON.me).map(pp=>{const q=ebStateOf(pp).quest;
+   return q.held?`${esc(nickOf(pp))}: ${esc(EB_QUEST_BY_ID[q.held.qid].n)} (${esc(ebRewardLabel(q.held.reward))})`:null;}).filter(Boolean);
+ if(others.length)h+=`<p style="color:#e3d6f3">${others.join("<br>")}</p>`;
+ if(st.quest.held){
+  const def=EB_QUEST_BY_ID[st.quest.held.qid];
+  h+=`<div class="bcard"><div class="bname">${EB_TIER[st.quest.held.tier].n} · ${esc(def.n)}</div>
+   <div class="bdesc">${esc(def.cond)}</div><div class="bown">Reward: ${esc(ebRewardLabel(st.quest.held.reward))}</div>`;
+  if(ebQuestExpired(st.quest.held,g.season))
+   h+=`<div class="breason">Expired after 3 seasons — swap for a new quest before locking in.</div>
+       <button type="button" data-eb-quest-swap="1">Swap for 3 new</button>`;
+  else if(ebQuestDecisionPending(st.quest.held,g.season))
+   h+=`<div class="breason">Keep or swap before locking in.</div>
+       <button type="button" data-eb-quest-keep="1">Keep quest</button>
+       <button type="button" data-eb-quest-swap="1">Swap for 3 new</button>`;
+  h+=`</div>`;
+ }else{
+  const offers=ebQuestOffersMine(st);
+  h+=`<div class="bgrid">`+offers.map((o,i)=>{const def=EB_QUEST_BY_ID[o.qid];
+   return `<div class="bcard"><div class="bname">${EB_TIER[o.tier].n} · ${esc(def.n)}</div>
+    <div class="bdesc">${esc(def.cond)}</div><div class="bown">Reward: ${esc(ebRewardLabel(o.reward))}</div>
+    <button type="button" data-eb-quest-pick="${i}">Take quest</button></div>`;}).join("")+`</div>`;
+  if(st.quest.rerolledSi!==g.season)
+   h+=`<button type="button" data-eb-quest-reroll="1" ${ebBank()<1?"disabled":""}>Reroll offers · 1 pt</button>`;
+ }
+ return h+`</div>`;
+}
+function ebGamblePanelHTML(st){
+ const g=ON.g;
+ if(!g.settings.career||G.gamble===false||g.phase!=="draft"||g.season<2)return "";
+ const gap=ebGroupGap();
+ let h=`<div class="bgroup"><h3 class="bh">🎲 Comeback gamble</h3><div class="bcard">`;
+ if(st.gamble&&st.gamble.si===g.season){
+  h+=`<div class="bname">Staked ${st.gamble.stake} pts</div><div class="bdesc">Bet ${st.gamble.bet}: profit ${st.gamble.profit} pts if it lands. Stake lost if it misses.</div>`;
+ }else{
+  const terms=ebGambleTerms(gap,"A");
+  if(!terms||(g.season>=5&&gap<20)){
+   h+=`<div class="bdesc">Locked: comeback-only, needs 10+ LP behind the leader${g.season>=5?" (20+ in season 5)":""}. Currently ${Math.round(gap)} behind.</div>`;
+  }else{
+   const cap=Math.min(terms.maxStake,ebBank());
+   h+=`<div class="bdesc">${Math.round(gap)} LP behind. Stake 1–${terms.maxStake} (profit cap +25):</div>`+
+    (cap>=1?`<input type="number" id="ebStake" min="1" max="${cap}" value="${Math.min(4,cap)}" style="width:72px"> `+
+     ["A","B","C"].map(bet=>{
+      const label=bet==="A"?"Outscore the leader":bet==="B"?"Beat last season by 5+":"Break all 3";
+      return `<button type="button" data-eb-gamble="${bet}">${bet}. ${label}</button>`;
+     }).join(" ")
+     :`<div class="breason">Not enough bank to stake.</div>`);
+  }
+ }
+ return h+`</div></div>`;
+}
+function ebBuildsPanelHTML(st,startMode){
+ const s=ebEnsureBuilds(),bank=ebBank(),g=ON.g;
+ let h=`<div class="bgroup"><h3 class="bh">👑 Leader builds</h3>`;
+ if(!s.slots.every(Boolean)){
+  return h+`<p style="color:#e3d6f3">Draft all six speakers: each has a latent build. Designate one leader per team (👑) — only the leader's build fires. Team needs a 1st-type + 2nd-type (Flex counts as either).</p></div>`;
+ }
+ h+=`<div class="bgrid">`+[0,1,2].map(ti=>{
+  const a=s.slots[ti*2],b=s.slots[ti*2+1],comp=ebCompOkPair(a,b);
+  const rows=[a,b].map((p,k)=>{
+   const lead=st.leaders[ti]===k;
+   return `<div class="bdesc">${lead?"👑":"💤"} <b>${esc(p.name)}</b> (${ebPosType(p)}) — <b>${esc(ebBuildName(p.build))}</b> <span style="opacity:.8">${esc(EB_BUILD_BY_ID[p.build.id].arch)} · ${EB_BUILD_BY_ID[p.build.id].kind==="eq"?"equaliser":EB_BUILD_BY_ID[p.build.id].kind==="fr"?"front-runner":"counterplay"}</span><br>${esc(ebBuildDesc(p.build))}${lead?"":"<br><i>Dormant — not leader.</i>"}</div>
+   <button type="button" data-eb-leader="${ti*2+k}" ${lead?"disabled":""}>${lead?"👑 Leader":"Make leader"}</button>
+   ${startMode?`<button type="button" data-eb-sel-reroll="${ti*2+k}" ${st.selRR[ti]<=0?"disabled":""}>Reroll build · free (${st.selRR[ti]} left)</button>`
+    :`<button type="button" data-eb-build-reroll="${ti*2+k}" ${bank<1||g.phase!=="draft"?"disabled":""}>Reroll build · 1 pt</button>`}`;
+  }).join("");
+  const leaderP=s.slots[ti*2+st.leaders[ti]];
+  const evoCost=EB_EVOLVE_COST[Math.min(2,leaderP.build.evo||0)];
+  const freeEvo=(st.pending.evolve||0)>0;
+  const canEvo=!startMode&&g.settings.career&&g.phase==="draft"&&(leaderP.build.evo||0)<3&&leaderP.build.evoSeason!==g.season&&(freeEvo||bank>=evoCost)&&ebEvolveOffers(leaderP.build,"panel").length>0;
+  const evoUI=innUI.kind==="evolve"&&innUI.team===ti
+   ?ebEvolveOffers(leaderP.build,String(g.gid)+"|"+leaderP.name).map(o=>
+     `<button type="button" data-eb-evolve-pick="${o.k}">${esc(o.n)} — ${esc(o.d)}</button>`).join(" ")
+   :`<button type="button" data-eb-evolve="${ti}" ${canEvo?"":"disabled"}>Evolve leader · ${freeEvo?"free":evoCost+" pts"}</button>`;
+  return `<div class="bcard"><div class="bname">Team ${"ABC"[ti]}${comp?"":" · ⚠ needs 1st + 2nd/Flex"}</div>${rows}${startMode?"":evoUI}</div>`;
+ }).join("")+`</div></div>`;
+ return h;
+}
+function renderShop(){
+ if(!ebBuildsOn())return renderShopLegacy();
+ const body=$("shopbody");if(!body)return;
+ const g=ON.g;if(!g){body.innerHTML="<p>Join a room first.</p>";return;}
+ ebApplyPending();
+ const st=ebState(),startMode=innUI.mode==="start";
+ const bank=ebBank(),spent=shopSpent(ON.me),season=g.season;
+ let main="";
+ if(startMode){
+  main=`<h3 class="bh">Leader build selector — your three teams</h3>`+ebBuildsPanelHTML(st,true)+
+   `<p style="color:#e3d6f3">Designate a leader per team, 2 free build rerolls per team. Only the leader's build fires.</p>`;
+ }else{
+  main=ebQuestPanelHTML(st)+ebGamblePanelHTML(st)+
+   (g.settings.shopInnate?ebBuildsPanelHTML(st,false):`<p style="color:#e3d6f3">Host has innate shop skills off.</p>`)+
+   (shopOn()?SHOP_GROUPS.map(gr=>`<div class="bgroup"><h3 class="bh">${gr[1]}</h3><div class="bgrid">`+SHOP_ITEMS.filter(it=>gr[2].includes(it.k)).map(it=>{
+     const n=shopCount(it.k),el=shopEligible(it.k);
+     const owned=it.k==="cryo"&&shopBuyRec(ON.me,season).cryo?`Owned: ${esc(shopBuyRec(ON.me,season).cryo.name)} returns`
+      :it.k==="steroids"&&steroidUsed().length?`Used on ${esc(steroidUsed().join(", "))}`
+      :n?`Owned this season${n>1?" ×"+n:""}`:"";
+     const btn=it.k==="steroids"&&el.ok
+      ?`<span class="bster">${steroidSlots().map(x=>`<button type="button" data-buy="steroids" data-steroid="${x.ix}">💉 ${esc(x.p.name)} ${esc(dy(x.p.y))} → ${esc(dy(x.nx.y))} · ${it.price}</button>`).join("")}</span>`
+      :`<button type="button" data-buy="${it.k}" ${el.ok?"":"disabled"}>Buy · ${it.price} pts</button>`;
+     return `<div class="bcard"><div class="bart">${it.icon}</div><div class="bname">${esc(it.name)}</div><div class="bdesc">${esc(it.desc)}</div>${owned?`<div class="bown">${owned}</div>`:""}${!el.ok?`<div class="breason">${esc(el.reason)}</div>`:""}${btn}</div>`;
+    }).join("")+`</div></div>`).join(""):`<p style="color:#e3d6f3">Shop items off (host setting); quests, gamble and builds still work.</p>`);
+ }
+ body.innerHTML=bShopShell({
+  title:startMode?"BUILDS":"SHOP",free:startMode,
+  sub:startMode?"Designate leaders":"Quests · gamble · builds · shop",
+  bank,season:g.settings.career?season+" / 5":"Classic",spent,active:"",
+  msg:innMsg,main,nextLabel:"✓ Done",demo:!startMode&&!!ON.demo,
+  note:startMode?"Free picks, 2 rerolls per team.":"Draft only. Spending comes off your final legacy."});
+}
+function innClick(e){
+ const g=ON.g,st=ebState(),s=ebEnsureBuilds();
+ const done=m=>{innMsg=m||"";renderTeams();renderShop();updButtons();};
+ const q=e.target;let b;
+ const draft=g&&g.phase==="draft"&&g.players.includes(ON.me);
+ if(b=q.closest("[data-eb-leader]")){const ix=+b.dataset.ebLeader;
+  if(!draft||ix<0||ix>5||!s.slots[ix])return true;
+  st.leaders[Math.floor(ix/2)]=ix%2;st.leaderNames[Math.floor(ix/2)]=s.slots[ix].name;
+  ebCommit(st,0);done("Leader designated.");return true;}
+ if(b=q.closest("[data-eb-sel-reroll]")){const ix=+b.dataset.ebSelReroll,ti=Math.floor(ix/2);
+  if(!draft||ix<0||ix>5||!s.slots[ix]||st.selRR[ti]<=0)return true;st.selRR[ti]--;
+  st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|rr|"+st.selRR[ti]+"|"+g.gid+"|"+st.selRR.join(","));
+  ebCommit(st,0);done("Build rerolled.");return true;}
+ if(b=q.closest("[data-eb-build-reroll]")){const ix=+b.dataset.ebBuildReroll;
+  if(!draft||ix<0||ix>5||!s.slots[ix]||ebBank()<1)return true;
+  st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|shop|"+shopSpent(ON.me));
+  ebCommit(st,1,"buildReroll");done("Build rerolled.");return true;}
+ if(b=q.closest("[data-eb-evolve]")){innUI={mode:"shop",team:+b.dataset.ebEvolve,kind:"evolve"};renderShop();return true;}
+ if(b=q.closest("[data-eb-evolve-pick]")){
+  const ti=innUI.team,p=s.slots[ti*2+st.leaders[ti]];
+  if(!draft||!p)return true;
+  const cur=ebBuildNorm(st.builds[p.name]||p.build,p.name);
+  if((cur.evo||0)>=3||cur.evoSeason===g.season)return true;
+  if(!ebEvolveOffers(cur,"click").some(o=>o.k===b.dataset.ebEvolvePick))return true;
+  const cost=EB_EVOLVE_COST[Math.min(2,cur.evo||0)];
+  const nb=ebApplyEvolve(cur,b.dataset.ebEvolvePick);nb.evoSeason=g.season;st.builds[p.name]=nb;
+  if((st.pending.evolve||0)>0){st.pending.evolve--;ebCommit(st,0);}
+  else{if(ebBank()<cost)return true;ebCommit(st,cost,"evolve");}
+  innUI.kind=null;done(`${ebBuildName(nb)} evolved.`);return true;}
+ if(b=q.closest("[data-eb-quest-pick]")){
+  if(!draft||G.quests===false||st.quest.held)return true;
+  const o=ebQuestOffersMine(st)[+b.dataset.ebQuestPick];if(!o)return true;
+  let reward=ebNormReward(o.reward),note="";if(reward.lp)reward={lp:EB_TIER[o.tier].v};
+  if(reward.named){
+   const ctx=ebQuestCtx();
+   const clash=ctx.excludeNames.some(n=>norm(n)===norm(reward.named.name)
+     ||samePerson(tokset(n),tokset(reward.named.name)));
+   if(clash){const np=ebNamedPool(o.tier,EB_QUEST_BY_ID[o.qid].theme,ctx.excludeNames);
+    if(np.length){reward={...reward,named:np[ebHash(o.qid+"|"+g.season)%np.length]};note=" Signing redrawn (original unavailable).";}
+    else{reward=ebTokenBundle(o.tier,null);note=" Signing unavailable — token bundle instead.";}}
+  }
+  st.quest.held={qid:o.qid,tier:o.tier,reward,pickedSi:g.season,keeps:0,decidedFor:g.season};
+  st.quest.offers=null;st.quest.offerSi=-1;
+  ebCommit(st,0);done("Quest taken."+note);return true;}
+ if(b=q.closest("[data-eb-quest-reroll]")){
+  if(!draft||G.quests===false||st.quest.held||st.quest.rerolledSi===g.season||ebBank()<1)return true;
+  st.quest.rerolledSi=g.season;st.quest.rerollN=(st.quest.rerollN||0)+1;
+  st.quest.offers=null;st.quest.offerSi=-1;
+  ebCommit(st,1,"questReroll");done("Quest offers rerolled.");return true;}
+ if(b=q.closest("[data-eb-quest-keep]")){
+  const held=st.quest.held;
+  if(!draft||!held||!ebQuestDecisionPending(held,g.season)||ebQuestExpired(held,g.season)||(held.keeps||0)>=2)return true;
+  held.keeps=(held.keeps||0)+1;held.decidedFor=g.season;ebCommit(st,0);done("Quest kept.");return true;}
+ if(b=q.closest("[data-eb-quest-swap]")){
+  const held=st.quest.held;
+  if(!draft||!held||held.decidedFor===g.season)return true;
+  if(held.qid==="P6")st.fullSet=[];
+  st.quest.swapExclude=[held.qid];st.quest.swapN=(st.quest.swapN||0)+1;
+  st.quest.held=null;st.quest.offers=null;st.quest.offerSi=-1;
+  ebCommit(st,0);done("Quest swapped — pick a new one.");return true;}
+ if(b=q.closest("[data-eb-gamble]")){
+  const bet=b.dataset.ebGamble,inp=$("ebStake"),stake=inp?Math.round(Number(inp.value)):NaN;
+  const gap=ebGroupGap(),terms=ebGambleTerms(gap,bet);
+  if(!draft||G.gamble===false||g.season<2||(st.gamble&&st.gamble.si===g.season)
+     ||!["A","B","C"].includes(bet)||!terms||(g.season>=5&&gap<20)
+     ||!Number.isInteger(stake)||stake<1||stake>terms.maxStake||ebBank()<stake){
+   done("Gamble unavailable — check stake, bank and gap.");return true;}
+  st.gamble={si:g.season,bet,stake,gap:Math.round(gap),profit:ebGambleProfit(gap,bet,stake)};
+  ebCommit(st,stake,"gamble");done(`Staked ${stake} pts on the comeback.`);return true;}
+ if(b=q.closest("[data-eb-sign-replace]")){const ix=+b.dataset.ebSignReplace,sg=st.pending.signing;
+  if(sg&&draft&&ix>=0&&ix<=5){
+   if(A().slots.some((p,j)=>p&&j!==ix&&samePerson(tokset(p.name),tokset(sg.name)))){
+    st.pending.signing=null;ebCommit(st,0);done(`${sg.name} is already on your roster.`);return true;}
+   A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),
+    build:ebBuildNorm(st.builds[sg.name],sg.name)};
+   st.pending.signing=null;ebCommit(st,0);pubDraft();done(`${sg.name} signed.`);}return true;}
+ if(e.target.closest("[data-inn-next]")){innUI.kind=null;
+  if(innUI.mode==="start"){st.selDone=true;ebCommit(st,0);}
+  $("shopd").close();renderTeams();updButtons();return true;}
+ if(e.target.closest("[data-inn-cancel]")){innUI.kind=null;renderShop();return true;}
+ return innClickLegacy(e);
+}
+
+function ebFactsFor(g,sim,k,row){
+ const e=g.teams[k],pid=e.p,st=ebStateOf(pid);
+ const sl=Array.isArray(e.sl)?e.sl:[];
+ const roster=sl.map((x,i)=>{x=Array.isArray(x)?x:[];
+  const p={name:String(x[0]||"Speaker"),y:String(x[1]||YEARS[0]),inst:String(x[2]||"")};
+  p.avg=ebEraAvg({name:p.name,y:p.y,avg:(Number(x[3])||7500)/100});
+  return {name:p.name,avg:p.avg,y:p.y,inst:p.inst,tour:tourOf(p.y),pos:ebPosType(p),
+   leader:(st.leaderNames&&st.leaderNames[Math.floor(i/2)])
+     ?st.leaderNames[Math.floor(i/2)]===p.name:st.leaders[Math.floor(i/2)]===i%2,
+   clutchTier:clutchTier(p.name)[0]};});
+ const mainTi=Array.isArray(row.mainTi)&&row.mainTi.length?row.mainTi:(row.ti||[]).slice(0,3);
+ const teams=[0,1,2].map(ti=>({ti:mainTi[ti]!=null?mainTi[ti]:6,
+  avg:(roster[ti*2].avg+roster[ti*2+1].avg)/2,spIdx:[ti*2,ti*2+1],
+  seed:sim&&sim.T[3*k+ti]?sim.T[3*k+ti].rank:null}));
+ const rooms={closingWins:0,benchBetWins:0,seppukuWins:0,seppukuOutWin:false,giantKills:0,beatChamp:false,
+  outBenchWins:[false,false,false,false],strategyUsed:[false,false,false],auraFinalWin:false,ptsAfterR4:[null,null,null]};
+ const fullSet=(st.fullSet||[]).slice();
+ if(sim&&sim.T){
+  const mineIds=[0,1,2].map(ti=>3*k+ti);
+  const scan=(rounds,out)=>{(rounds||[]).forEach(rd=>rd.forEach(rm=>{
+   rm.t.forEach((id,pi)=>{const ti=mineIds.indexOf(id);if(ti<0)return;
+    const sg=rm.sg[pi];
+    if(sg&&sg!=="na")rooms.strategyUsed[ti]=true;
+    if(!out&&pi>=2&&rm.r[pi]===0)rooms.closingWins++;
+    if((sg==="govbench"||sg==="oppbench")&&rm.trig[pi])rooms.benchBetWins++;
+    if(sg==="seppuku"&&rm.r[pi]===0){rooms.seppukuWins++;if(out)rooms.seppukuOutWin=true;}
+    if(out&&rm.r[pi]===0)rooms.outBenchWins[pi]=true;
+    if(out&&st.quest.held&&st.quest.held.qid==="P6"
+       &&ebQuestActive(st.quest.held,g.season)&&!fullSet.includes(pi))fullSet.push(pi);
+    const myAvg=(sim.T[id].sp[0].avg+sim.T[id].sp[1].avg)/2;
+    rm.t.forEach((id2,pj)=>{if(pj!==pi){const oAvg=(sim.T[id2].sp[0].avg+sim.T[id2].sp[1].avg)/2;
+      if(oAvg>=myAvg+1.5&&rm.r[pi]<rm.r[pj])rooms.giantKills++;}});
+   });}));};
+  scan(sim.rounds,false);scan(sim.out,true);
+  mineIds.forEach((id,ti)=>{let pts=0;
+   (sim.rounds||[]).slice(0,4).forEach(rd=>rd.forEach(rm=>{const pi=rm.t.indexOf(id);
+     if(pi>=0)pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];}));
+   rooms.ptsAfterR4[ti]=pts;});
+  const fin=(sim.out||[])[(sim.out||[]).length-1];
+  if(fin)fin.forEach(rm=>rm.t.forEach((id,pi)=>{
+   if(mineIds.includes(id)&&rm.sg[pi]==="aurafarm"&&rm.r[pi]===0)rooms.auraFinalWin=true;}));
+  /* P8 Dynasty Denied: win the final with last season's champion in it */
+  const prevBoard=ON.board.find(b=>b.season===g.season-1);
+  const champRow=prevBoard?prevBoard.rows.find(r=>r.title):null;
+  const champK=champRow?g.players.indexOf(champRow.p):-1;
+  if(fin&&champK>=0&&champK!==k)fin.forEach(rm=>{
+   const myPi=rm.t.findIndex(id=>mineIds.includes(id));
+   const champIn=rm.t.some(id=>id>=3*champK&&id<3*champK+3);
+   if(myPi>=0&&rm.r[myPi]===0&&champIn)rooms.beatChamp=true;});
+ }
+ const rosterAvg=roster.reduce((a,p)=>a+p.avg,0)/6;
+ let fieldMedian=null;
+ if(sim&&sim.T){const avgs=sim.T.map(t=>(t.sp[0].avg+t.sp[1].avg)/2).sort((a,b)=>a-b);
+  fieldMedian=avgs[Math.floor(avgs.length/2)];}
+ let ext=null;
+ if(g.settings.ext&&ON.ext&&ON.ext.sims){
+  const hws=ON.ext.sims.find(x=>x.extDef&&x.extDef.k==="hws");
+  const wudc=ON.ext.sims.find(x=>x.extDef&&x.extDef.k==="wudc");
+  ext={hwsQual:!!(hws&&hws.T.some(t=>t.pl===k)),
+       wudcBroke:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=5))};
+ }
+ const hunter=[0,1,2].map(ti=>{
+  const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2+st.leaders[ti]];
+  const build=ebBuildNorm(st.builds[p.name],p.name);
+  if(build.id!=="legacyHunter")return null;
+  const tiRes=teams[ti].ti;
+  let pay=tiRes===0?10+Math.round((build.capB||0)*8):tiRes<=2?5+Math.round((build.capB||0)*8)
+   :tiRes===3?2*(build.curve||0):0;
+  const gap=ebLpCtx(pid).gap;
+  if(pay&&gap<=0)pay=build.soft>0?Math.floor(pay/2):0;
+  return pay;});
+ return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,
+   brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp},
+  quest:st.quest.held&&st.quest.held.pickedSi<=g.season?JSON.parse(JSON.stringify(st.quest.held)):null,
+  gamble:st.gamble&&st.gamble.si===g.season?JSON.parse(JSON.stringify(st.gamble)):null,
+  hunter,fullSet};
+}
+function recordBoard(g,sim){
+ recordBoardLegacy(g,sim);
+ try{
+  const b=ON.board[ON.board.length-1];if(!b||b.season!==g.season)return;
+  const mainSim=(g.settings.ext&&ON.ext&&ON.ext.sims.length)
+   ?(ON.ext.sims.find(x=>x.extDef&&x.extDef.k==="wudc")||sim):sim;
+  b.rows.forEach((row,k)=>{row.ebFacts=ebFactsFor(g,mainSim,k,row);});
+  boardSave();
+ }catch(err){console.error("ebFacts",err);}
+}
+function ebAdjForBoard(b,prevGross){
+ /* returns {pid: adj} deterministic from facts */
+ const out={},gross={};
+ b.rows.forEach(r=>gross[r.p]=r.pts+(r.bonus||0));
+ b.rows.forEach(r=>{
+  let adj=0;const f=r.ebFacts;
+  if(f){
+   if(G.quests!==false&&f.quest&&ebQuestActive(f.quest,b.season)){
+    if(ebQuestDone(f.quest.qid,f.summary)){
+     if(f.quest.reward.lp)adj+=f.quest.reward.lp;
+     if(b.season>=5)adj+=EB_TIER[f.quest.tier].v-(f.quest.reward.lp||0);
+    }
+   }
+   if(f.gamble){
+    const gb=f.gamble,stake=ebInt(gb.stake,1,15);
+    const profit=Math.min(ebInt(gb.profit,0,25),ebGambleProfit(gb.gap,gb.bet,stake)||ebInt(gb.profit,0,25));
+    let won=false;
+    if(gb.bet==="A"){const others=b.rows.filter(x=>x.p!==r.p).map(x=>gross[x.p]);
+     won=others.length>0&&gross[r.p]>Math.max(...others);} /* strict: a tie loses */
+    else if(gb.bet==="B")won=prevGross[r.p]!=null&&gross[r.p]>=prevGross[r.p]+5;
+    else if(gb.bet==="C")won=Array.isArray(r.mainTi)&&r.mainTi.length===3&&r.mainTi.every(t=>t<=5);
+    if(won)adj+=stake+profit;
+   }
+   (f.hunter||[]).forEach(v=>{
+    if(v==null)return;
+    /* new facts carry payout amounts; legacy facts carried ti (0/1/2) */
+    adj+=v>=4?v:v===0?10:v<=2?5:0;});
+  }
+  /* season-5 loser reward converts to LP (no season-6 draft to spend it) */
+  if(b.season>=5&&G.loserRewards!==false&&b.rows.length>=2){
+   const myGross=gross[r.p];
+   const place=1+b.rows.filter(x=>gross[x.p]>myGross).length; /* ties share better */
+   const winnerGross=Math.max(...b.rows.map(x=>gross[x.p]));
+   const rew=ebLoserReward(place,b.rows.length,winnerGross-myGross,
+     !!(ON.g&&ON.g.settings.serp));
+   if(rew)adj+=(rew.respin||0)*4+(rew.reveal||0)*2+(rew.evolve||0)*2;
+  }
+  out[r.p]=adj;
+ });
+ return out;
+}
+function boardTotals(){
+ const bt=boardTotalsLegacy();
+ let prevGross={};
+ for(const b of ON.board){
+  const adj=ebAdjForBoard(b,prevGross);
+  for(const r of b.rows){
+   const a=adj[r.p]||0;
+   if(a){r.adj=(r.adj||0)+a;bt.gross[r.p]=(bt.gross[r.p]||0)+a;
+    bt.tot[r.p]=(bt.tot[r.p]||0)+a;bt.adj[r.p]=(bt.adj[r.p]||0)+a;}
+  }
+  prevGross={};b.rows.forEach(r=>prevGross[r.p]=r.pts+(r.bonus||0));
+ }
+ return bt;
+}
+let ebApplying=false;
+function ebApplyPending(){
+ const g=ON.g;
+ if(ebApplying||!g||!g.settings.career||g.phase!=="draft"||g.season<2)return;
+ if(!g.players.includes(ON.me))return;
+ const st=ebState();
+ if(st.appliedFor>=g.season)return;
+ const prev=ON.board.find(b=>b.season===g.season-1);
+ if(!prev)return;
+ ebApplying=true;
+ try{
+  boardTotals();
+  const row=prev.rows.find(r=>r.p===ON.me);
+  const shopRec={};
+  const grant=(key,n)=>{
+   if(!n)return;
+   const cur=shopCount(key==="ebReel"?"reel":"look",ON.me,g.season)
+     +(key==="ebReel"?(shopRec.ebReel||0):(shopRec.ebLook||0));
+   const add=Math.max(0,Math.min(n,4-cur)); /* token cap is a total cap */
+   if(add)shopRec[key]=(shopRec[key]||0)+add;
+  };
+  const quest=row&&row.ebFacts?row.ebFacts.quest:null;
+  if(quest&&G.quests!==false){
+   if(!ebQuestActive(quest,g.season-1)){
+    /* undecided season: no reward, season consumed as a keep */
+    st.hist=st.hist.concat([{qid:quest.qid,si:g.season-1,done:false}]);
+    if(st.quest.held&&st.quest.held.qid===quest.qid){
+     st.quest.held.keeps=(st.quest.held.keeps||0)+1;
+     st.quest.held.decidedFor=g.season-1;
+     if(ebQuestExpired(st.quest.held,g.season)){st.quest.held=null;st.fullSet=[];}
+    }
+   }else if(ebQuestDone(quest.qid,row.ebFacts.summary)){
+    const r=quest.reward;
+    grant("ebReel",r.respin||0);grant("ebLook",r.reveal||0);
+    if(r.named)st.pending.signing={...r.named,tier:quest.tier,
+      theme:EB_QUEST_BY_ID[quest.qid].theme||null};
+    st.hist=st.hist.concat([{qid:quest.qid,si:g.season-1,done:true}]);
+    if(st.quest.held&&st.quest.held.qid===quest.qid)st.quest.held=null;
+    if(quest.qid==="P6")st.fullSet=[];
+   }else{
+    st.hist=st.hist.concat([{qid:quest.qid,si:g.season-1,done:false}]);
+    if(st.quest.held&&st.quest.held.qid===quest.qid&&(st.quest.held.keeps||0)>=2){
+     st.quest.held=null;if(quest.qid==="P6")st.fullSet=[];}
+   }
+   st.quest.offers=null;st.quest.offerSi=-1;
+  }
+  if(G.loserRewards!==false&&prev.rows.length>=2&&g.season<=5){
+   const myGross=row?row.pts+(row.bonus||0):0;
+   const place=1+prev.rows.filter(x=>(x.pts+(x.bonus||0))>myGross).length; /* ties share better */
+   const winnerGross=Math.max(...prev.rows.map(x=>x.pts+(x.bonus||0)));
+   const rew=ebLoserReward(place,prev.rows.length,winnerGross-myGross,!!g.settings.serp);
+   if(rew){
+    grant("ebReel",rew.respin||0);grant("ebLook",rew.reveal||0);
+    if(rew.evolve)st.pending.evolve=Math.min(2,(st.pending.evolve||0)+rew.evolve);
+   }
+  }
+  if(row&&row.ebFacts&&row.ebFacts.fullSet)st.fullSet=row.ebFacts.fullSet;
+  st.appliedFor=g.season;
+  st.selRR=[2,2,2];
+  /* signing into open slot, with duplicate/banned checks */
+  if(st.pending.signing){
+   let sg=st.pending.signing;
+   if(A().slots.some(p=>p&&samePerson(tokset(p.name),tokset(sg.name)))){
+    st.pending.signing=null;
+   }else{
+    if(ebExcludeNames().some(n=>samePerson(tokset(n),tokset(sg.name)))){
+     const np=ebNamedPool(sg.tier||"S",sg.theme,ebExcludeNames());
+     if(np.length){sg={...np[0],tier:sg.tier,theme:sg.theme};st.pending.signing=sg;}
+    }
+    const ix=A().slots.findIndex(p=>!p);
+    if(ix>=0&&!A().slots.some(p=>p&&samePerson(tokset(p.name),tokset(sg.name)))){
+     A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),
+      build:ebBuildNorm(st.builds[sg.name],sg.name)};
+     st.pending.signing=null;
+     setTimeout(()=>{renderTeams();pubDraft();},0);
+    }
+   }
+  }
+  ebCommit(st,0,null,Object.keys(shopRec).length?shopRec:null);
+ }finally{ebApplying=false;}
+}
+function ebStripHTML(){
+ const g=ON.g;if(!g||!g.settings.career)return "";
+ ebApplyPending();
+ const st=ebState(),parts=[];
+ if(g.settings.career&&g.phase==="draft"&&g.players.includes(ON.me))ebEnsureLpSnap(st);
+ if(G.quests!==false&&g.phase==="draft"){
+  if(st.quest.held){const def=EB_QUEST_BY_ID[st.quest.held.qid];
+   const bm=ebQuestBlockMsg();
+   parts.push(`📜 <b>${esc(def.n)}</b> — ${esc(def.cond)} · Reward: ${esc(ebRewardLabel(st.quest.held.reward))}${bm?`<br><b>${esc(bm)}</b>`:""}`);}
+  else parts.push(`📜 <b>Season quest:</b> pick 1 of 3 in the Shop panel`);
+ }
+ if(st.gamble&&st.gamble.si===g.season)parts.push(`🎲 Comeback gamble: ${st.gamble.stake} staked on bet ${st.gamble.bet}`);
+ if(st.pending.signing)parts.push(`✍ Signing pending: ${esc(st.pending.signing.name)}`);
+ return parts.length?`<div class="ebstrip" style="margin:8px 0;padding:8px 12px;border:1px solid var(--line,#ccc);border-radius:10px">${parts.join("<br>")}</div>`:"";
+}
+function ebBadgeHTML(ti){
+ const s=ebEnsureBuilds(),st=ebState();
+ const a=s.slots[ti*2],b=s.slots[ti*2+1];
+ if(!a||!b||!ebBuildsOn())return "";
+ const leader=s.slots[ti*2+st.leaders[ti]];
+ return `<div class="innbadge" title="${esc(ebBuildDesc(leader.build))}">👑 ${esc(leader.name)} · ${esc(ebBuildName(leader.build))}${ebCompOkPair(a,b)?"":" · ⚠ composition"}</div>`;
+}
 
 start({});
 renderLobby();
