@@ -1049,7 +1049,7 @@ function renderPick(){
   {const note=box.querySelector("p");if(note){note.className="";note.textContent=(canSeeSpeaks()||scoutOn(s))?(G.show?"Base speaks are shown (Show scores is on).":myViewSpeaks()?"👁 Base speaks are shown (you have the View speaks buff).":"🔭 Scouted: base speaks revealed for this list only (only you can see them).")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
   const rev=canSeeSpeaks()||scoutOn(s);
   const order=list.map((p,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
-  $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<div class="namerow"><button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${posInd(list[i][0],list[i][1]/10)}${own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(list[i][0])}" aria-label="${esc(list[i][0])} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;}).join("");
+  $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<div class="namerow"><button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${posInd(list[i][0],list[i][1]/10)}${own?` <span class="bsc">${esc(own)}</span>`:""}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(list[i][0])}" aria-label="${esc(list[i][0])} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;}).join("");
   box.classList.add("on");updButtons();
 }
 
@@ -3205,6 +3205,20 @@ function hostTick(){
     }
     return;
   }
+  if((g.phase==="results"||g.phase==="end")&&g.settings.career){
+    /* Record + publish this season before advancing: sync() runs hostTick
+       before applyG, so a host waking in results with the countdown
+       already expired (or everyone ready) used to advance to the next
+       draft before recordBoard/bdPublish ever ran. Returning here lets
+       applyG record the board; the 500ms tick then publishes/advances. */
+    if(!ON.board.some(b=>b.season===g.season)){
+      const sim=A()&&A().sim;
+      if(sim&&sim.online&&sim.key===g.gid+":"+g.season&&sim.played>=sim.n
+         &&(!ON.ext||ON.ext.results.length>=ON.ext.list.length))recordBoard(g,sim);
+      if(!ON.board.some(b=>b.season===g.season))return;
+    }
+    if(bdPublish(g))return;
+  }
   if((g.phase==="results"||g.phase==="end")&&shopPayoutSync(g))return;
   const need=g.phase==="sim"?g.stage:RES;
   if(g.phase!=="sim"&&g.phase!=="results")return;
@@ -3944,7 +3958,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v127 · 23 Dec";
+const BUILD="v128 · 23 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -3954,26 +3968,48 @@ const BUILD="v127 · 23 Dec";
    cache-busting refresh instead of silently joining a room on an old build. */
 (function staleCheck(){
   if(!/^https?:$/.test(location.protocol))return;
-  let shown=false;
+  let shown=false,checkedLM=null,busy=false;
+  const myV=parseInt((BUILD.match(/v(\d+)/)||[])[1],10)||0;
+  const show=()=>{
+    if(shown||document.getElementById("stalebar"))return;
+    shown=true;
+    const bar=document.createElement("div");
+    bar.id="stalebar";
+    bar.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 18px rgba(0,0,0,.4)";
+    bar.innerHTML='<span>⚠ A newer version of Era Ball online is available — this copy is '+BUILD+'. Refresh before joining a room (or between games) so everyone matches.</span>';
+    const btn=document.createElement("button");
+    btn.textContent="Refresh now";
+    btn.style.cssText="flex:none;background:#fff;color:#7a1f1f;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
+    btn.onclick=()=>location.replace(location.pathname+"?v="+Date.now());
+    const x=document.createElement("button");
+    x.textContent="×";x.setAttribute("aria-label","Dismiss");
+    x.style.cssText="flex:none;background:transparent;color:#fff;border:0;font-size:20px;line-height:1;padding:4px 2px;cursor:pointer";
+    x.onclick=()=>bar.remove();
+    bar.appendChild(btn);bar.appendChild(x);document.body.appendChild(bar);
+  };
   const check=()=>{
-    if(shown)return;
+    if(shown||busy)return;busy=true;
     fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{
-      const lm=r.headers.get("last-modified");if(!lm)return;
+      const lm=r.headers.get("last-modified");if(!lm||lm===checkedLM){busy=false;return;}
       const server=Date.parse(lm),mine=Date.parse(document.lastModified);
-      if(!isFinite(server)||!isFinite(mine)||server-mine<60000)return;
-      shown=true;
-      const bar=document.createElement("div");
-      bar.id="stalebar";
-      bar.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 18px rgba(0,0,0,.4)";
-      bar.innerHTML='<span>⚠ A newer version of Era Ball online is available — this copy is '+BUILD+'. Refresh before joining a room so everyone matches.</span>';
-      const btn=document.createElement("button");
-      btn.textContent="Refresh now";
-      btn.style.cssText="flex:none;background:#fff;color:#7a1f1f;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
-      btn.onclick=()=>location.replace(location.pathname+"?v="+Date.now());
-      bar.appendChild(btn);document.body.appendChild(bar);
-    }).catch(()=>{});
+      if(!isFinite(server)||!isFinite(mine)||server-mine<60000){busy=false;return;}
+      /* GitHub Pages stamps EVERY file with the deploy time, so an
+         index/Poker-only push bumps this file's Last-Modified too and
+         v127 bannered everyone mid-game for a build that had not
+         changed. Verify the server copy's BUILD before banner-ing;
+         one full fetch per deploy, remembered by Last-Modified. */
+      fetch(location.pathname,{cache:"no-store"}).then(r2=>r2.text().then(txt=>{
+        const glm=Date.parse(r2.headers.get("last-modified"));
+        if(isFinite(glm)&&glm>=server)checkedLM=lm; /* else edge lag: retry next check */
+        const m=txt.match(/const BUILD="v(\d+)/);
+        busy=false;
+        if(!m||parseInt(m[1],10)>myV)show();
+      })).catch(()=>{busy=false;});
+    }).catch(()=>{busy=false;});
   };
   check();setInterval(check,5*60*1000);
+  addEventListener("pageshow",check);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
 })();
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
@@ -4019,7 +4055,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}
 <div class="sopt"><span><b>👁 View speaks buff</b><small>${host?"Give specific players the buff: they see all speaks (pick list, serpentine spectate, their contingent) as if Show scores were on for them alone. Everyone else stays hidden. The buff is badged on the player list, so it is never secret. You can also toggle it with the 👁 button beside a player's name at any time.":"The host can give specific players the View speaks buff: they see all speaks, everyone else stays hidden. Buffed players are badged 👁 in the player list."}</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><label><input type="checkbox" data-vs="${esc(pp)}" ${viewSpeaksOf(pp)?"checked":""} ${d}> View speaks</label></span>`).join("")}</span></div></div>
-<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
+<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has (except a 🧊 Cryo Chamber return, who anyone may still draft), and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you except a Cryo Chamber return, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("abpTop16","ABP top 16 only","Host-controlled alternative ABP pool: only speakers from the top 16 teams in each ABP edition can be drafted, fill bot teams, judge or be quest signings. Other tournaments are unaffected.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
 ${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
@@ -4120,7 +4156,15 @@ function serpStage(){return serpOn()?(ON.g.sd.stage||"draft"):null;}
 function serpSeq(order,needs){const seq=[];for(let r=0;r<SERP_PICKS;r++){const row=r%2?[...order].reverse():order;for(const pp of row)if(!needs||r<(needs[pp]??SERP_PICKS))seq.push(pp);}return seq;}
 function serpTurn(){if(!serpOn())return null;const sd=ON.g.sd;if(sd.stage==="cuts")return null;const seq=serpSeq(sd.order,sd.needs);return sd.pick<seq.length?seq[sd.pick]:null;}
 function serpMyTurn(){return serpOn()&&serpTurn()===ON.me;}
-function serpOwner(name){if(!serpOn())return null;const t=tokset(name);const r=(ON.g.sd.retained||[]).find(x=>samePerson(tokset(x.name),t));if(r)return nickOf(r.p)+" (retained)";const p=ON.g.sd.picks.find(x=>samePerson(tokset(x.name),t));return p?nickOf(p.p):null;}
+function serpOwner(name,forPid){if(!serpOn())return null;const t=tokset(name),who=forPid||ON.me;
+  const cryoOf=x=>{try{const c=shopOn()?shopBuyRec(x,ON.g.season).cryo:null;return c&&c.name;}catch(e){return null;}};
+  const rets=(ON.g.sd.retained||[]).filter(x=>samePerson(tokset(x.name),t));
+  const blocking=rets.find(x=>x.p===who||!(cryoOf(x.p)&&samePerson(tokset(cryoOf(x.p)),t)));
+  if(blocking)return "taken by "+nickOf(blocking.p)+" (retained)";
+  const p=ON.g.sd.picks.find(x=>samePerson(tokset(x.name),t));
+  if(p)return "taken by "+nickOf(p.p);
+  if(rets.length)return "🧊 retained by "+rets.map(x=>nickOf(x.p)).join(", ")+" · still draftable";
+  return null;}
 function serpPublish(p,slot,cur){
   const sd=ON.g.sd;
   pres({sp:{gid:ON.g.gid,s:ON.g.season,pick:sd.pick,name:p[0],y:A().slots[slot].y,inst:A().slots[slot].inst,avg:Math.round(p[1]*10),slot},
@@ -4186,8 +4230,8 @@ function renderSerpSpec(){
     :`${nickOf(st.who)} is choosing from these speakers. Taken speakers are marked.`;}
   const order=list.map((q,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
   $("names").innerHTML=order.map(i=>{
-    const nm=list[i][0],own=serpOwner(nm),isCh=chosen&&samePerson(tokset(nm),tokset(chosen));
-    return `<div class="namerow"><button disabled class="${isCh?"chosen":""}">${esc(nm)}${posInd(nm,list[i][1]/10)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${canSeeSpeaks()?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(nm)}" aria-label="${esc(nm)} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;
+    const nm=list[i][0],own=serpOwner(nm,st.who),isCh=chosen&&samePerson(tokset(nm),tokset(chosen));
+    return `<div class="namerow"><button disabled class="${isCh?"chosen":""}">${esc(nm)}${posInd(nm,list[i][1]/10)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">${esc(own)}</span>`:""}${canSeeSpeaks()?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(nm)}" aria-label="${esc(nm)} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;
   }).join("");
   box.classList.add("on");
   msg(chosen?(st.auto?`${chosen} autopicked for ${nickOf(st.who)}.`:`${nickOf(st.who)} chose ${chosen}.`):`${dy(st.y)} · ${st.inst}: ${nickOf(st.who)} is picking.`);
@@ -4228,7 +4272,8 @@ function pubCuts(){
 function serpCutsReady(){if(!serpOn()||serpStage()!=="cuts")return;pubCuts();ON.cutsDone=true;pubCuts();renderSerp();renderTeams();msg("Cuts locked. Waiting for the others, then the snake draft starts.");}
 function serpAutopick(g,pp,ignoreBan){
   const cryoOf=x=>{const c=shopOn()?(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo:null;return c&&c.name;};
-  const takenNames=new Set([...g.sd.picks.map(p=>p.name),...((g.sd.retained||[]).filter(r=>!(r.p!==pp&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name)),...(ignoreBan?[]:((g.sd.banned||{})[pp]||[]))]); /* Cryo never reserves a speaker against other players */
+  const ebRes=(typeof ebStateOf==="function")?(g.players||[]).flatMap(x=>{const st=ebStateOf(x);return [st.pending.signing&&st.pending.signing.name,...(st.pending.signQueue||[]).map(y=>y.name),...ebHeldList(st).map(h=>h.reward&&h.reward.named&&h.reward.named.name)].filter(Boolean);}):[];
+  const takenNames=new Set([...g.sd.picks.map(p=>p.name),...((g.sd.retained||[]).filter(r=>!(r.p!==pp&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name)),...ebRes,...(ignoreBan?[]:((g.sd.banned||{})[pp]||[]))]); /* Cryo never reserves a speaker against other players; quest signings do (as in taken()) */
   const tk={has:n=>{const t=tokset(n);return [...takenNames].some(x=>samePerson(tokset(x),t));}};
   const pool=YEARS.filter(k=>g.settings.tours.includes(tourOf(k))&&+yrOf(k)>=(g.settings.yf||YMIN)&&+yrOf(k)<=(g.settings.yt||YMAX));
   for(let tries=0;tries<400;tries++){
@@ -4253,14 +4298,15 @@ function serpHostTick(g,P){
       let ret=(ct&&ct.gid===g.gid&&ct.s===g.season&&Array.isArray(ct.ret))?ct.ret
         :(d&&d.gid===g.gid&&d.s===g.season&&Array.isArray(d.sl))?d.sl.map((x,slot)=>x&&x[4]?{name:x[0],slot,y:x[1],inst:x[2],avg:x[3],yrs:x[5]||1}:null).filter(Boolean)
         :serpDeriveRetained((sd.prev||{})[pp]);
-      const usedSlots=new Set();let kept=0;
+      const usedSlots=new Set();let kept=0;const ownSeen=[];
       const myCryo=shopOn()?((((g.shop||{})[pp]||{}).buy||{})[g.season]?.cryo||(((g.shop||{})[pp]||{}).buy||{})[sd.season]?.cryo):null;
       for(const r of ret){
         if(kept>=6||!r||typeof r.name!=="string")continue;
+        if(ownSeen.some(x=>samePerson(tokset(x),tokset(r.name))))continue; /* never two copies on one roster, Cryo included */
         const isCryo=!!(myCryo&&myCryo.name&&samePerson(tokset(myCryo.name),tokset(r.name)));
         if(!isCryo&&seen.some(x=>samePerson(tokset(x),tokset(r.name))))continue; /* Cryo copy coexists with a friend's copy */
         let slot=Number.isInteger(r.slot)&&r.slot>=0&&r.slot<6&&!usedSlots.has(r.slot)?r.slot:[0,1,2,3,4,5].find(i=>!usedSlots.has(i));
-        usedSlots.add(slot);if(!isCryo)seen.push(r.name);
+        usedSlots.add(slot);ownSeen.push(r.name);if(!isCryo)seen.push(r.name);
         const e={p:pp,slot,name:String(r.name).slice(0,60)};
         if(typeof r.y==="string"&&typeof r.inst==="string"){e.y=r.y.slice(0,20);e.inst=r.inst.slice(0,40);e.avg=Math.min(9000,Math.max(6000,Number(r.avg)||7500));e.yrs=Math.min(9,Math.max(1,Number(r.yrs)||1));if(typeof r.prevY==="string")e.prevY=r.prevY.slice(0,20);if(typeof r.prevInst==="string")e.prevInst=r.prevInst.slice(0,40);if(Number(r.prevAvg))e.prevAvg=Number(r.prevAvg);e.bridge=Number(r.bridge)||0;}
         retained.push(e);kept++;
@@ -4276,7 +4322,8 @@ function serpHostTick(g,P){
   if(sd.hold&&Date.now()<sd.hold)return false;
   const sp=(P[cur]||{}).sp;
   const cryoOf=x=>{const c=shopOn()?(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo:null;return c&&c.name;};
-  const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).filter(r=>!(r.p!==cur&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name))]); /* Cryo never reserves a speaker against other players */
+  const ebRes=(typeof ebStateOf==="function")?(g.players||[]).flatMap(x=>{const st=ebStateOf(x);return [st.pending.signing&&st.pending.signing.name,...(st.pending.signQueue||[]).map(y=>y.name),...ebHeldList(st).map(h=>h.reward&&h.reward.named&&h.reward.named.name)].filter(Boolean);}):[];
+  const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).filter(r=>!(r.p!==cur&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name)),...ebRes]); /* Cryo never reserves a speaker against other players; quest signings do (as in taken()) */
   if(sp&&sp.gid===g.gid&&sp.s===g.season&&sp.pick===sd.pick&&typeof sp.name==="string"
      &&![...takenNames,...((sd.banned||{})[cur]||[])].some(x=>samePerson(tokset(x),tokset(sp.name)))){
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
@@ -4335,7 +4382,7 @@ function renderSerp(){
     const P=PMAP();
     el.innerHTML=`<b>Serpentine career · season ${ON.g.season} cuts phase</b> · <span class="stimer ${sec<=10?"low":""}">${sec}s</span>`
       +`<div class="sq">${sd.order.map(pp=>{const ct=(P[pp]||{}).ct;const done=ct&&ct.gid===ON.g.gid&&ct.s===ON.g.season&&ct.done;const n=ct&&Array.isArray(ct.ret)?ct.ret.length:null;return `<span class="${done?"done":""}">${esc(nickOf(pp))}${pp===ON.me?" (you)":""} · ${done?"cuts done":n==null?"cutting…":`keeping ${n}`}</span>`;}).join("")}</div>`
-      +`<small>Cut any returning speakers freely (Cut button on their slot). Retained speakers are locked to you. Cut speakers return to the pool for other players, but you cannot re-draft your own cuts this season. No cuts once the draft starts. Draft order (worst last season first, snake rounds, full rosters skipped): ${sd.order.map(pp=>esc(nickOf(pp))).join(" → ")}.</small>`
+      +`<small>Cut any returning speakers freely (Cut button on their slot). Retained speakers are locked to you — except a 🧊 Cryo Chamber return, who other players may still draft. Cut speakers return to the pool for other players, but you cannot re-draft your own cuts this season. No cuts once the draft starts. Draft order (worst last season first, snake rounds, full rosters skipped): ${sd.order.map(pp=>esc(nickOf(pp))).join(" → ")}.</small>`
       +(ON.g.players.includes(ON.me)?(ON.cutsDone?`<span class="slast">✓ Your cuts are locked — waiting for the others.</span>`:`<div style="margin-top:8px"><button onclick="serpCutsReady()">Done cutting — ready to draft</button></div>`):"");
     return;
   }
@@ -4359,7 +4406,7 @@ function pubDraft(){
   const js=JSON.stringify(d);
   if(ON._pubD!==js){ON._pubD=js;pres({d});} /* cache locally: the Firebase copy (nulls/empties dropped, key order) never string-equals d, so comparing against it republished on every render */
 }
-setInterval(()=>{if(ON.g&&ON.R){if(actingHost())hostTick();renderTimer();renderSerp();if(serpOn()){updButtons();renderSerpSpec();}}},500);
+setInterval(()=>{if(ON.g&&ON.R){if(actingHost()&&!bdPublish(ON.g))hostTick();renderTimer();renderSerp();if(serpOn()){updButtons();renderSerpSpec();}}},500);
 
 /* ---- Firebase room layer (replaces Claude rooms) ---- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
@@ -5669,7 +5716,7 @@ function ebExcludeNames(){
  const g=ON.g,out=[];
  (g.teams||[]).forEach(e=>{(Array.isArray(e.sl)?e.sl:[]).forEach(x=>{if(x&&x[0])out.push(x[0]);});});
  if(g.sd){(g.sd.picks||[]).forEach(pk=>{if(pk&&pk.name)out.push(pk.name);});
-  Object.values(g.sd.retained||{}).flat().forEach(x=>{if(x&&x[0])out.push(x[0]);});}
+  (g.sd.retained||[]).forEach(x=>{if(x&&x.name)out.push(x.name);});}
  try{const P=PMAP();present().forEach(pp=>{const d=(P[pp]||{}).d;
   if(d&&d.gid===g.gid&&d.s===g.season&&Array.isArray(d.sl))d.sl.forEach(x=>{if(x&&x[0])out.push(x[0]);});});}catch(err){}
  A().slots.filter(Boolean).forEach(p=>out.push(p.name));
@@ -6023,12 +6070,25 @@ function bdAdopt(g){
  if(ch){ON.board.sort((a,b)=>a.season-b.season);boardSave();}
  return ch;
 }
-function bdPublish(g){ /* host only: once this season's rows exist locally */
- if(!g||!g.gid||!g.settings.career||!["results","end"].includes(g.phase))return false;
- const b=ON.board.find(x=>x.season===g.season);if(!b)return false;
- const str=bdCanon(b.rows),cur=g.bd&&g.bd.gid===g.gid&&g.bd.s?g.bd.s:{};
- if(cur[g.season]===str)return false;
- setG({...g,bd:{gid:g.gid,s:{...cur,[g.season]:str}}});return true;
+function bdPublish(g){ /* host only: publish every recorded season not yet out.
+   v127 published only the current season in results/end, so if the advance
+   beat the publish (host woke with the countdown already expired, acting
+   host had no local rows) that season was never published and a phone that
+   missed recording it never healed. Prior seasons now heal in any phase;
+   the current season still waits for results/end. ON.gid guard: on a new
+   game the board is still the old game's until applyG resets it. */
+ if(!g||!g.gid||ON.gid!==g.gid||!g.settings.career||g.phase==="lobby")return false;
+ const cur=g.bd&&g.bd.gid===g.gid&&g.bd.s?g.bd.s:{};
+ const s={...cur};let ch=false;
+ for(const b of ON.board){
+  if(!b||!Array.isArray(b.rows)||!(b.season>=1))continue;
+  if(b.season>g.season)continue;
+  if(b.season===g.season&&!["results","end"].includes(g.phase))continue;
+  const str=bdCanon(b.rows);
+  if(s[b.season]!==str){s[b.season]=str;ch=true;}
+ }
+ if(!ch)return false;
+ setG({...g,bd:{gid:g.gid,s}});return true;
 }
 function recordBoard(g,sim){
  if(g.bd&&g.bd.gid===g.gid&&g.bd.s&&typeof g.bd.s[g.season]==="string"){bdAdopt(g);return;} /* host's rows already out: use them */
