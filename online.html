@@ -910,10 +910,13 @@ function setReel(id,items,dur){
   strip.style.transform=`translateY(${off}px)`;
   return new Promise(r=>setTimeout(r,dur+40));
 }
-const taken=()=>{const s=A();const g=(typeof ON!=="undefined"&&ON.g&&ON.g.sd&&ON.g.settings&&ON.g.settings.serp)?[...ON.g.sd.picks.map(p=>p.name),...((ON.g.sd.retained||[]).map(p=>p.name))]:[];
-  const cryo=(typeof ON!=="undefined"&&typeof shopOn==="function"&&shopOn())?(ON.g.players||[]).map(pp=>shopBuyRec(pp,ON.g.season).cryo).filter(Boolean).map(c=>c.name):[];
+const taken=()=>{const s=A();const serp=(typeof ON!=="undefined"&&ON.g&&ON.g.sd&&ON.g.settings&&ON.g.settings.serp);
+  /* Cryo Chamber only returns a speaker to its owner's roster: it never reserves
+     him against other players, who may still draft the same guy (duplicate copy). */
+  const cryoOf=pp=>{try{const c=shopOn()?shopBuyRec(pp,ON.g.season).cryo:null;return c&&c.name;}catch(e){return null;}};
+  const g=serp?[...ON.g.sd.picks.map(p=>p.name),...((ON.g.sd.retained||[]).filter(r=>!(r.p!==ON.me&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name))]:[];
   const ebres=(typeof ebStateOf==="function"&&typeof ON!=="undefined"&&ON.g)?(ON.g.players||[]).flatMap(pp=>{const st=ebStateOf(pp);return [st.pending.signing&&st.pending.signing.name,...(st.pending.signQueue||[]).map(x=>x.name),...ebHeldList(st).map(h=>h.reward&&h.reward.named&&h.reward.named.name)].filter(Boolean);}):[];
-  return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[]),...g,...cryo,...ebres]);};
+  return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[]),...g,...ebres]);};
 const takenP=()=>{const L=[...taken()].map(tokset);return {has:n=>{const t=tokset(n);return L.some(u=>samePerson(u,t));}};};
 const firstEmpty=()=>A().slots.findIndex(v=>!v);
 function fixSel(){const s=A();if(s.sel==null||s.sel<0||s.slots[s.sel])s.sel=firstEmpty();}
@@ -3364,7 +3367,7 @@ const SHOP_ITEMS=[
  {k:"sweep",icon:"🎯",name:"Clean Sweep",price:4,desc:"+12 legacy if all three of your teams break (WUDC in Extended)."},
  {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Underdogs only — same rule as the comeback gamble: you must be 10+ LP behind the leader. Doubles next season's legacy, up to +20 extra. Not in the last season."},
  {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"+8 legacy if none of your teams break (WUDC in Extended)."},
- {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"One random speaker who retired last season comes back. Seasons 2–5."},
+ {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"One random speaker who retired last season comes back to your roster. Doesn't stop anyone else drafting him. Seasons 2–5."},
  {k:"steroids",icon:"💉",name:"Steroids",price:6,desc:"Moves a speaker on to their next year now. Not for anyone retiring. Max 2 a season."},
  {k:"trials",icon:"🧪",name:"Trials",price:3,desc:"Shows your six speakers' base speaks for this season."}];
 const shopPrice=k=>(SHOP_ITEMS.find(x=>x.k===k)||{}).price||0;
@@ -3415,13 +3418,11 @@ function cryoRetired(pid){
 }
 function cryoCandidates(){
   const s=A(),banned=(CAREER()?TS().career.banned:[])||[];
-  const others=(ON.g.players||[]).filter(pp=>pp!==ON.me).map(pp=>shopBuyRec(pp,ON.g.season).cryo).filter(Boolean).map(c=>c.name);
   const ebRes=(typeof ebReservedNames==="function")?ebReservedNames():[];
   return cryoRetired(ON.me).filter(r=>r&&r.name
     &&!s.slots.some(p=>p&&samePerson(tokset(p.name),tokset(r.name)))
     &&!banned.some(n=>samePerson(tokset(n),tokset(r.name)))
-    &&!ebRes.some(n=>samePerson(tokset(n),tokset(r.name)))
-    &&!others.some(n=>samePerson(tokset(n),tokset(r.name))))
+    &&!ebRes.some(n=>samePerson(tokset(n),tokset(r.name)))) /* another player's Cryo pick does not block mine */
     .slice().sort((a,b)=>norm(a.name)<norm(b.name)?-1:1); /* locale-independent: seeded choice must match across devices */
 }
 const steroidNext=p=>{if(!p||(G.cap&&(p.yrs||1)>=4))return null;let ny=nextYear(p.y),m=ny?lookup(ny,p.name):null,br=0;
@@ -3943,7 +3944,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v125 · 23 Dec";
+const BUILD="v127 · 23 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4226,8 +4227,8 @@ function pubCuts(){
 }
 function serpCutsReady(){if(!serpOn()||serpStage()!=="cuts")return;pubCuts();ON.cutsDone=true;pubCuts();renderSerp();renderTeams();msg("Cuts locked. Waiting for the others, then the snake draft starts.");}
 function serpAutopick(g,pp,ignoreBan){
-  const cryo=shopOn()?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[];
-  const takenNames=new Set([...g.sd.picks.map(p=>p.name),...((g.sd.retained||[]).map(p=>p.name)),...cryo,...(ignoreBan?[]:((g.sd.banned||{})[pp]||[]))]);
+  const cryoOf=x=>{const c=shopOn()?(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo:null;return c&&c.name;};
+  const takenNames=new Set([...g.sd.picks.map(p=>p.name),...((g.sd.retained||[]).filter(r=>!(r.p!==pp&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name)),...(ignoreBan?[]:((g.sd.banned||{})[pp]||[]))]); /* Cryo never reserves a speaker against other players */
   const tk={has:n=>{const t=tokset(n);return [...takenNames].some(x=>samePerson(tokset(x),t));}};
   const pool=YEARS.filter(k=>g.settings.tours.includes(tourOf(k))&&+yrOf(k)>=(g.settings.yf||YMIN)&&+yrOf(k)<=(g.settings.yt||YMAX));
   for(let tries=0;tries<400;tries++){
@@ -4253,11 +4254,13 @@ function serpHostTick(g,P){
         :(d&&d.gid===g.gid&&d.s===g.season&&Array.isArray(d.sl))?d.sl.map((x,slot)=>x&&x[4]?{name:x[0],slot,y:x[1],inst:x[2],avg:x[3],yrs:x[5]||1}:null).filter(Boolean)
         :serpDeriveRetained((sd.prev||{})[pp]);
       const usedSlots=new Set();let kept=0;
+      const myCryo=shopOn()?((((g.shop||{})[pp]||{}).buy||{})[g.season]?.cryo||(((g.shop||{})[pp]||{}).buy||{})[sd.season]?.cryo):null;
       for(const r of ret){
         if(kept>=6||!r||typeof r.name!=="string")continue;
-        if(seen.some(x=>samePerson(tokset(x),tokset(r.name))))continue;
+        const isCryo=!!(myCryo&&myCryo.name&&samePerson(tokset(myCryo.name),tokset(r.name)));
+        if(!isCryo&&seen.some(x=>samePerson(tokset(x),tokset(r.name))))continue; /* Cryo copy coexists with a friend's copy */
         let slot=Number.isInteger(r.slot)&&r.slot>=0&&r.slot<6&&!usedSlots.has(r.slot)?r.slot:[0,1,2,3,4,5].find(i=>!usedSlots.has(i));
-        usedSlots.add(slot);seen.push(r.name);
+        usedSlots.add(slot);if(!isCryo)seen.push(r.name);
         const e={p:pp,slot,name:String(r.name).slice(0,60)};
         if(typeof r.y==="string"&&typeof r.inst==="string"){e.y=r.y.slice(0,20);e.inst=r.inst.slice(0,40);e.avg=Math.min(9000,Math.max(6000,Number(r.avg)||7500));e.yrs=Math.min(9,Math.max(1,Number(r.yrs)||1));if(typeof r.prevY==="string")e.prevY=r.prevY.slice(0,20);if(typeof r.prevInst==="string")e.prevInst=r.prevInst.slice(0,40);if(Number(r.prevAvg))e.prevAvg=Number(r.prevAvg);e.bridge=Number(r.bridge)||0;}
         retained.push(e);kept++;
@@ -4272,7 +4275,8 @@ function serpHostTick(g,P){
   const cur=seq[sd.pick];
   if(sd.hold&&Date.now()<sd.hold)return false;
   const sp=(P[cur]||{}).sp;
-  const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).map(p=>p.name)),...(shopOn()?(g.players||[]).map(x=>(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo).filter(Boolean).map(c=>c.name):[])]);
+  const cryoOf=x=>{const c=shopOn()?(((g.shop||{})[x]||{}).buy||{})[g.season]?.cryo:null;return c&&c.name;};
+  const takenNames=new Set([...sd.picks.map(p=>p.name),...((sd.retained||[]).filter(r=>!(r.p!==cur&&cryoOf(r.p)&&samePerson(tokset(cryoOf(r.p)),tokset(r.name)))).map(p=>p.name))]); /* Cryo never reserves a speaker against other players */
   if(sp&&sp.gid===g.gid&&sp.s===g.season&&sp.pick===sd.pick&&typeof sp.name==="string"
      &&![...takenNames,...((sd.banned||{})[cur]||[])].some(x=>samePerson(tokset(x),tokset(sp.name)))){
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
@@ -5672,7 +5676,7 @@ function ebExcludeNames(){
  out.push(...(CAREER()?TS().career.banned||[]:[]));
  if(g.sd&&g.sd.banned)out.push(...Object.values(g.sd.banned).flat());
  (g.players||[]).forEach(pp=>{
-  const rec=shopBuyRec(pp,g.season);if(rec.cryo&&rec.cryo.name)out.push(rec.cryo.name);
+  /* Cryo Chamber does not reserve a speaker: no exclusion here. */
   const st=ebStateOf(pp);
   if(st.pending.signing)out.push(st.pending.signing.name);
   (st.pending.signQueue||[]).forEach(x=>out.push(x.name));
@@ -6210,10 +6214,10 @@ renderLobby();
    the end-of-tournament legacy strip). Desktop is the
    same bar, roomier, with the single .sbtns node moved into it
    (Ready/Skip/Done — moved, never duplicated). */
-#mbar{display:block;position:sticky;top:0;z-index:35;background:var(--card);padding:6px 0 10px;border-bottom:1px solid var(--line)}
-#mtop{display:flex;align-items:center;gap:10px;min-height:44px}
-#mlabel{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pri)}
-#mtimer{font-size:13px;font-weight:700;color:var(--soft);white-space:nowrap}
+#mbar{display:block;position:sticky;top:0;z-index:35;background:var(--card);padding:6px 0 10px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:clip}
+#mtop{display:flex;align-items:center;gap:10px;min-height:44px;min-width:0}
+#mlabel{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pri);flex:0 1 auto;min-width:0}
+#mtimer{font-size:13px;font-weight:700;color:var(--soft);flex:1 1 auto;min-width:0;text-align:right;overflow-wrap:break-word}
 #mtop .sbtns{margin-left:auto;flex:none}
 #mtop .sbtns button{padding:0 14px;font-size:14px}
 #mteams{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:2px 2px 4px;margin-top:2px}
@@ -6258,7 +6262,7 @@ renderLobby();
 #msheet .close{width:100%;min-height:48px;background:var(--pri);color:#fff;border-radius:14px;font-size:16px;margin:0;cursor:pointer}
 body.msheetlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 @media(max-width:700px){
- html{overflow-anchor:none;scroll-behavior:auto}
+ html{overflow-anchor:none;scroll-behavior:auto;overflow-x:clip}
  body{font-size:16px;padding-bottom:calc(58px + env(safe-area-inset-bottom));overflow-x:clip;overflow-anchor:none}
  body.msheetlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  body.mhasaction{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
