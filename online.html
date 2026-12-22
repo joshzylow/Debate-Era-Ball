@@ -3958,7 +3958,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v130 · 23 Dec";
+const BUILD="v131 · 23 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4708,7 +4708,7 @@ function ebNormStateDeep(x){
   selRR:[0,1,2].map(j=>e.selRR&&e.selRR[j]!=null?ebInt(e.selRR[j],0,2):2),
   selDone:!!e.selDone,appliedFor:ebInt(e.appliedFor,0,9),pityUsed:!!e.pityUsed,
   loserGrant:e.loserGrant&&typeof e.loserGrant==="object"?{si:ebInt(e.loserGrant.si,0,9),place:ebInt(e.loserGrant.place,1,99),n:ebInt(e.loserGrant.n,0,99),respin:ebInt(e.loserGrant.respin,0,8),reveal:ebInt(e.loserGrant.reveal,0,12),wantRespin:ebInt(e.loserGrant.wantRespin,0,8),wantReveal:ebInt(e.loserGrant.wantReveal,0,12)}:null,
-  questGrant:e.questGrant&&typeof e.questGrant==="object"?{si:ebInt(e.questGrant.si,0,9),respin:ebInt(e.questGrant.respin,0,8),reveal:ebInt(e.questGrant.reveal,0,12),wantRespin:ebInt(e.questGrant.wantRespin,0,8),wantReveal:ebInt(e.questGrant.wantReveal,0,12)}:null,
+  questGrant:e.questGrant&&typeof e.questGrant==="object"?{si:ebInt(e.questGrant.si,0,9),n:ebInt(e.questGrant.n,0,3),respin:ebInt(e.questGrant.respin,0,8),reveal:ebInt(e.questGrant.reveal,0,12),wantRespin:ebInt(e.questGrant.wantRespin,0,8),wantReveal:ebInt(e.questGrant.wantReveal,0,12)}:null,
   gambleResult:e.gambleResult&&typeof e.gambleResult==="object"?{si:ebInt(e.gambleResult.si,0,9),won:!!e.gambleResult.won,stake:ebInt(e.gambleResult.stake,0,15),payout:ebInt(e.gambleResult.payout,0,40)}:null,
   prevChamp:Array.isArray(e.prevChamp)?e.prevChamp.filter(n=>typeof n==="string").slice(0,2):null,
   lpSnap:snap?{season:ebInt(snap.season,0,9),gap:Math.max(0,ebFin(snap.gap)),
@@ -6036,6 +6036,7 @@ function ebFactsFor(g,sim,k,row){
        wudcWinPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin===0&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP")))};
  }
  const hunter=[0,1,2].map(ti=>{
+  if(G.leaderBuilds===false)return null;
   const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2];
   const build=ebBuildNorm(st.builds[p.name],p.name,p.y);
   if(build.id!=="legacyHunter")return null;
@@ -6051,7 +6052,7 @@ function ebFactsFor(g,sim,k,row){
   quests:ebHeldList(st).filter(h=>h.pickedSi<=g.season).map(h=>JSON.parse(JSON.stringify(h))),
   quest:ebHeldList(st).find(h=>h.pickedSi<=g.season)?JSON.parse(JSON.stringify(ebHeldList(st).find(h=>h.pickedSi<=g.season))):null,
   gamble:st.gamble&&st.gamble.si===g.season?JSON.parse(JSON.stringify(st.gamble)):null,
-  hunter,fullSet};
+  hunter,hunterPay:hunter,fullSet}; /* hunterPay: payout amounts, unambiguous (0 = no pay); hunter kept for older phones */
 }
 /* ---- shared scoreboard (v124) ----
    Each phone used to build its own scoreboard from its own copy of the
@@ -6129,9 +6130,14 @@ function ebAdjForBoard(b,prevGross){
     else if(gb.bet==="C")won=Array.isArray(r.mainTi)&&r.mainTi.length===3&&r.mainTi.every(t=>t<=5);
     if(won){adj+=stake+profit;part.gamble+=stake+profit;}
    }
-   (f.hunter||[]).forEach(v=>{
+   if(Array.isArray(f.hunterPay))f.hunterPay.forEach(v=>{
+    if(v==null)return;const hv=ebInt(v,0,30);adj+=hv;part.hunter+=hv;});
+   else (f.hunter||[]).forEach(v=>{
     if(v==null)return;
-    /* new facts carry payout amounts; legacy facts carried ti (0/1/2) */
+    /* pre-v131 facts: payout amounts 0-3 collide with legacy ti values
+       (0 read as title +10, 1/2 as semi/final +5, 3 as 0) — recorded rows
+       keep that interpretation so totals don't jump mid-game; v131 facts
+       carry hunterPay and pay exactly. */
     const hv=v>=4?v:v===0?10:v<=2?5:0;adj+=hv;part.hunter+=hv;});
   }
   /* season-5 loser reward converts to LP (no season-6 draft to spend it) */
@@ -6185,7 +6191,7 @@ function ebApplyPending(){
    return add;
   };
   st.loserGrant=null;st.questGrant=null;st.gambleResult=null; /* this season's settlement only; toggle-off/winner leave no stale strip */
-  const qGrant={respin:0,reveal:0,wantRespin:0,wantReveal:0};
+  const qGrant={n:0,respin:0,reveal:0,wantRespin:0,wantReveal:0};
   const quests=row&&row.ebFacts?(Array.isArray(row.ebFacts.quests)&&row.ebFacts.quests.length?row.ebFacts.quests:(row.ebFacts.quest?[row.ebFacts.quest]:[])):[];
   if(quests.length&&G.quests!==false){
    quests.forEach(quest=>{
@@ -6197,7 +6203,7 @@ function ebApplyPending(){
       if(ebQuestExpired(held,g.season)){ebHelds(st)[slot]=null;if(quest.qid==="P6")st.fullSet=[];}}
     }else if(ebQuestDone(quest.qid,row.ebFacts.summary)){
      const r=quest.reward;
-     qGrant.wantRespin+=r.respin||0;qGrant.wantReveal+=r.reveal||0;
+     if(r.respin||r.reveal)qGrant.n++;qGrant.wantRespin+=r.respin||0;qGrant.wantReveal+=r.reveal||0;
      qGrant.respin+=grant("ebReel",r.respin||0);qGrant.reveal+=grant("ebLook",r.reveal||0);
      if(r.named&&g.season<=5)ebQueueSigning /* season-4 signing lands in season-5 draft */(st,{...r.named,tier:quest.tier,
        theme:EB_QUEST_BY_ID[quest.qid].theme||null});
@@ -6266,8 +6272,8 @@ function ebStripHTML(){
   extra.push(parts?`🩹 Loser reward: ${parts} (placed ${lg.place} of ${lg.n} last season${lg.respin<(lg.wantRespin||0)||lg.reveal<(lg.wantReveal||0)?"; token cap trimmed it":""})`
    :`🩹 Loser reward capped — token cap (4) already reached (placed ${lg.place} of ${lg.n} last season)`);}
  if(st.questGrant&&st.questGrant.si===g.season){const qg=st.questGrant,parts=tokParts(qg.respin,qg.reveal);
-  extra.push(parts?`📜 Quest reward: ${parts} (last season's quest${qg.respin<(qg.wantRespin||0)||qg.reveal<(qg.wantReveal||0)?"; token cap trimmed it":""})`
-   :`📜 Quest reward capped — token cap (4) already reached (last season's quest)`);}
+  extra.push(parts?`📜 Quest reward: ${parts} (last season's quest${qg.n>1?"s":""}${qg.respin<(qg.wantRespin||0)||qg.reveal<(qg.wantReveal||0)?"; token cap trimmed it":""})`
+   :`📜 Quest reward capped — token cap (4) already reached (last season's quest${qg.n>1?"s":""})`);}
  if(st.gambleResult&&st.gambleResult.si===g.season){const gr=st.gambleResult;
   extra.push(gr.won?`🎲 Comeback gamble won: +${gr.payout} LP (last season)`:`🎲 Comeback gamble lost: stake ${gr.stake} LP gone (last season)`);}
  if(st.gamble&&st.gamble.si===g.season)extra.push(`🎲 Comeback gamble: ${st.gamble.stake} pts staked on bet ${st.gamble.bet}`);
