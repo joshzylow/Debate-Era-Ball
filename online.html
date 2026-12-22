@@ -102,7 +102,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
 .names button{background:var(--card);color:var(--pri);border-color:var(--line);text-align:left;padding:8px 12px;line-height:1.25}
 .names button:hover:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
-.namerow{display:flex;gap:6px}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center;line-height:1.1}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none;vertical-align:middle}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
+.namerow{display:flex;gap:6px}.posind{color:var(--soft);font-size:.78em;font-weight:600;margin-left:6px;letter-spacing:.02em;vertical-align:baseline}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center;line-height:1.1}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none;vertical-align:middle}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
 
 /* roster */
 .roster{padding:16px}
@@ -844,6 +844,8 @@ function metShift(t,pi,k,out){
   return s;
 }
 const posLabel=p=>G.mPos?` · ${posCat(metOf(p))}`:"";
+const POSABBR={"1st":"1st","2nd":"2nd",Inside:"IN",Outside:"OUT",Flex:"FLX"};
+const posInd=(n,avg)=>{const c=posCat(metOf({name:n,avg:avg??80}));return `<span class="posind" title="Position: ${c} — ${POSDESC[c]}">${POSABBR[c]}</span>`;};
 
 const IDX={},RANK={};
 for(const y of YEARS){
@@ -1016,7 +1018,7 @@ function renderPick(){
   {const note=box.querySelector("p");if(note){note.className="";note.textContent=(G.show||scoutOn(s))?(G.show?"Base speaks are shown (Show scores is on).":"🔭 Scouted: base speaks revealed for this list only (only you can see them).")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
   const rev=G.show||scoutOn(s);
   const order=list.map((p,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
-  $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<div class="namerow"><button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(list[i][0])}" aria-label="${esc(list[i][0])} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;}).join("");
+  $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<div class="namerow"><button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${posInd(list[i][0],list[i][1]/10)}${own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(list[i][0])}" aria-label="${esc(list[i][0])} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;}).join("");
   box.classList.add("on");updButtons();
 }
 
@@ -1037,7 +1039,7 @@ function renderTeams(){
       }else if(ix===s.sel&&!p){cls+=" sel";tag="Next pick";}
       let who="<b>Open slot</b>";
       if(p){
-        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}${posLabel(p)}</small>`;
+        who=`<b>${spN(p.name)}${posInd(p.name,p.avg)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}</small>`;
         if(p.ret)who+=`<small>Retained from ${esc(dy(p.prevY))}${p.prevInst!==p.inst?` (${esc(p.prevInst)})`:""}: averaged ${p.prevAvg.toFixed(1)}</small>`;
         if(p.bridge)who+=`<small>Gap year: not on this tab, so scored on the average of their ${p.bridge} other tournament${p.bridge===1?"":"s"} that year</small>`;
       }
@@ -1200,8 +1202,9 @@ function ebBuildLineHTML(n){
  if(typeof ebBuildsOn!=="function"||!ebBuildsOn())return "";
  const s=A(),ix=s.slots.findIndex(p=>p&&p.name===n),st=typeof ebState==="function"?ebState():null;
  const b=ebBuildNorm((ix>=0&&s.slots[ix].build)||(st&&st.builds?st.builds[n]:null),n),d=EB_BUILD_BY_ID[b.id];
- const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2===0?"Leader skill · active (slot 1)":"Leader skill · inactive until they move to slot 1";
- return `<div class="lsk-card${ix>=0&&ix%2===0?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
+ const partner=ix>=0?s.slots[ix%2===0?ix+1:ix-1]:null,compOk=ix<0||!partner||ebCompOkPair(s.slots[ix],partner);
+ const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2!==0?"Leader skill · inactive until they move to slot 1":compOk?"Leader skill · active (slot 1)":"Leader skill · inactive: 1st+1st / 2nd+2nd clash";
+ return `<div class="lsk-card${ix>=0&&ix%2===0&&compOk?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
 }
 function showSp(n){
   const C=TS().career,h0=(C.hist||{})[n];let h=h0;
@@ -1377,7 +1380,7 @@ function buildFieldLegacy(mine,opt){
   const POOL=ALLSP.filter(q=>inRange(q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
   const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
   if(typeof ebReservedNames==="function")ebReservedNames().forEach(n=>used.push(tokset(n))); /* quest-reserved signings stay out of the bot field (deterministic from g.eb) */
-  const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,teamIx:t.teamIx!=null?t.teamIx:i%3,chemN:t.chemN||0,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,inst:p.inst,y:p.y}))}));
+  const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,teamIx:t.teamIx!=null?t.teamIx:i%3,chemN:t.chemN||0,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y)}))}));
   const toursB=restrTours(opt.tours),NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>toursB.includes(q.tour)));let pi=0;
   const draw=()=>{while(pi<pool.length){const p=pool[pi++],ts=tokset(p.name);if(used.some(u=>samePerson(u,ts)))continue;used.push(ts);return Object.assign({},p,{yrs:1,iid:newIid()});}return null;};
   const C=CAREER()?TS().career:null;
@@ -2003,7 +2006,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
     if(has(pi,"rest")){shift+=-0.5;t.carry=0.3;}
     if(has(pi,"allin")){if(final){shift+=0.4;xv+=0.8;}else{shift+=0.3;t.carry=-0.5;}}
     xv+=(SG[pairs[pi][0]]||0)+(SG[pairs[pi][1]]||0);
-    const inn=innMods[pi];t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k]+metShift(t,pi,k,out),(rv[pi]?0.3:0)+xv+inn.xv,G.mVar?metOf(p).vf:1));if(inn.floor){if(!inn.floorFrom)inn.floorFrom=sc.slice();t.sp.forEach((p,k)=>{const fl=Math.round((p.avg-(inn.floorVal??0.25))*10)/10;sc[k]=Math.max(sc[k],inn.floorCap!=null?Math.min(fl,Math.round((inn.floorFrom[k]+inn.floorCap)*10)/10):fl);});}if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tot=sc[0]+sc[1];if(tot<fl){const d=Math.round((fl-tot)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});return sc;});
+    const inn=innMods[pi];t._inn=inn;if(inn.carry)t.innCarry=(t.innCarry||0)+inn.carry;const sc=t.sp.map((p,k)=>sp1(p.avg,(t.chem||0)+((t.sh||[0,0])[k]||0)+POSADJ[pi]+shift+inn.sh[k]+metShift(t,pi,k,out),(rv[pi]?0.3:0)+xv+inn.xv,G.mVar?metOf(p).vf:1));t._ebBase=sc.map((v,k)=>v-shift-inn.sh[k]);if(inn.floor){if(!inn.floorFrom)inn.floorFrom=sc.slice();t.sp.forEach((p,k)=>{const fl=Math.round((p.avg-(inn.floorVal??0.25))*10)/10;sc[k]=Math.max(sc[k],inn.floorCap!=null?Math.min(fl,Math.round((inn.floorFrom[k]+inn.floorCap)*10)/10):fl);});}if(inn.tfloor){const fl=(t.sp[0].avg+t.sp[1].avg)-0.2,tot=sc[0]+sc[1];if(tot<fl){const d=Math.round((fl-tot)/2*10)/10;sc[0]=Math.round((sc[0]+d)*10)/10;sc[1]=Math.round((sc[1]+d)*10)/10;}}if(inn.cap)t.sp.forEach((p,k)=>{sc[k]=Math.min(sc[k],Math.round((p.avg+0.2)*10)/10);});return sc;});
   const sepCap=()=>{pairs.forEach((p,pi)=>{if(!p.includes("seppuku"))return;const opp=s.filter((_,pj)=>pj!==pi&&!pairs[pj].includes("seppuku")).flat();const cap=opp.length?Math.min(...opp):Math.min(...s.flat());s[pi]=s[pi].map(v=>Math.min(v,cap));});};
   sepCap(); /* neither Seppuku speaker above the lowest opposing speaker */
   const innBounds=()=>{seat.forEach((id,pi)=>{const t=T[id],inn=innMods[pi],sc=s[pi];
@@ -2032,7 +2035,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   seat.forEach((id,pi)=>{tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;});
   [0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]).forEach((pi,k)=>r[pi]=k); /* final ranks on final speaks */
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
-  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=s[pi].map((v,k)=>Math.round((v-((t._inn&&t._inn.sh&&t._inn.sh[k])||0))*100)/100); /* pre-bonus score: no bonus feedback into Cold Streak */t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:r[pi]===1?(t.ebStreak||0):0;{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
+  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=(t._ebBase||s[pi]).map(v=>Math.round(v*100)/100); /* base draw net of leader bonus/strategy/caps */ /* pre-bonus score: no bonus feedback into Cold Streak */t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:0; /* Hot Streak: consecutive 1sts only */{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
 function seatRoom(T,ids){
   let best=null,bc=1e9;
@@ -2306,7 +2309,8 @@ function simPlay(sim){
       const str=seat.map(id=>tStr(T[id]));
       const sg=seat.map((id,pi)=>stratFor(sim,id,()=>botPos(pi,botInround(Fm,pos.get(id),r),false,{str,pts:T[id].pts,rank:pos.get(id),brk:Fm.brk,roundsLeft:Fm.R-r-1,dead:pos.get(id)>Fm.brk*2&&r>=Fm.R-3,locked:pos.get(id)<=8&&r>=Fm.R-2,team:!!ownKey(T[id])&&seat.some((id2,pj)=>pj!==seat.indexOf(id)&&ownKey(T[id2])===ownKey(T[id])),major:MAJ.includes(sim.fk)}),true));
       const jd=sim.pend.judges?sim.pend.judges[ri]:null;
-      const rm=playRoom(T,seat,sg,false,true,false,sim.fk,jd);if(sim.fk==="HWS"){const rm2=playRoom(T,seat,sg.map(()=>"na"),false,true,false,sim.fk,jd);rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
+      const __snap=sim.fk==="HWS"?seat.map(id=>{const t=T[id];return{prevRank:t.prevRank,prevRank2:t.prevRank2,prevSide:t.prevSide,ebLast:t.ebLast,ebStreak:t.ebStreak,ebStreakReset:t.ebStreakReset,innRounds:t.innRounds,innOutSeen:t.innOutSeen,aura:t.aura,carry:t.carry};}):null;
+      const rm=playRoom(T,seat,sg,false,true,false,sim.fk,jd);if(sim.fk==="HWS"){seat.forEach((id,pi)=>Object.assign(T[id],__snap[pi])); /* second playing starts from pre-round state */ const rm2=playRoom(T,seat,sg.map(()=>"na"),false,true,false,sim.fk,jd);rm.pts=seat.map((id,pi)=>(3-rm.r[pi])+(3-rm2.r[seat.indexOf(id)]));}rm.b=Math.max(...seat.map(id=>T[id].pts));rooms.push(rm);
     }
     for(const rm of rooms)rm.t.forEach((id,pi)=>{const t=T[id];t.pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];t.spk=Math.round((t.spk+rm.tot[pi])*10)/10;t.pc[pi]++;t.ss[0]+=rm.s[pi][0];t.ss[1]+=rm.s[pi][1];});
     rooms.sort((a,b)=>b.b-a.b);
@@ -2495,7 +2499,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tryDrawJum
 document.addEventListener("close",()=>tryDrawJump(),true);
 
 /* ===== finals spotlight drum-roll reveal (local animation only) ===== */
-const __spotArmed=new Set();let __spotTimers=[];
+const __spotArmed=new Set(),__spotDoneMem=new Set();let __spotTimers=[]; /* in-memory done set: sessionStorage may be blocked */
 function __spotKey(sim){return sim.key||(sim.fk+":"+(sim.T||[]).filter(t=>t.mine||t.pl!=null).map(t=>t.name).join("|"));}
 function __spotDoneSigs(){try{return JSON.parse(sessionStorage.getItem("ebSpotDone")||"[]");}catch(e){return[];}}
 function __spotMark(sig){try{const a=__spotDoneSigs();if(!a.includes(sig)){a.push(sig);sessionStorage.setItem("ebSpotDone",JSON.stringify(a.slice(-20)));}}catch(e){}}
@@ -2503,12 +2507,14 @@ function spotMaybe(sim,Fm,st,arch){
  try{
   if(!sim||arch)return;
   const isFinal=st===sim.n-1&&sim.shown>=sim.n&&!(sim.pend&&st===sim.played&&sim.pend.st===st);
-  if(!isFinal){__spotArmed.add(__spotKey(sim));return;}
+  if(!isFinal){if(sim.shown<sim.n)__spotArmed.add(__spotKey(sim));return;} /* arm only pre-final: post-final spectator navigation must not replay */
   const rooms=sim.out&&sim.out[sim.out.length-1];const rm=rooms&&rooms[0];
   if(!rm||rm.t.length!==4)return;
   const sig=__spotKey(sim)+":"+rm.t.map((id,pi)=>id+"r"+rm.r[pi]+"t"+rm.tot[pi].toFixed(1)).join(",");
-  if(__spotDoneSigs().includes(sig))return;
-  __spotMark(sig);
+  if(__spotDoneMem.has(sig)||__spotDoneSigs().includes(sig))return;
+  if(document.querySelector("dialog[open]")){ /* modal sits in top layer: defer reveal until it closes */
+    document.addEventListener("close",function h(){document.removeEventListener("close",h,true);spotMaybe(sim,Fm,st,arch);},true);return;}
+  __spotDoneMem.add(sig);__spotMark(sig);
   if(!__spotArmed.has(__spotKey(sim)))return; /* resume/archive: final already revealed, don't replay */
   spotPlay(sim,Fm,rm);
  }catch(e){}
@@ -2517,7 +2523,7 @@ function spotPlay(sim,Fm,rm){
  const T=sim.T,old=document.getElementById("spotov");if(old)old.remove();
  __spotTimers.forEach(clearTimeout);__spotTimers=[];
  const cards=rm.t.map((id,pi)=>({pi,id,t:T[id],rank:rm.r[pi],tot:rm.tot[pi],s:rm.s[pi]}));
- const ov=document.createElement("div");ov.id="spotov";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Grand Final reveal");
+ const ov=document.createElement("div");ov.id="spotov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Grand Final reveal");
  ov.innerHTML=`<div class="spotbox"><h2>🏆 ${esc(Fm.title)} Grand Final</h2><p class="spotsub" id="spotsub">🥁 Drum roll…</p><div class="spotgrid">${cards.map((c,i)=>`<div class="spotcard" data-spot="${i}"><div class="spotpos"></div><div class="spotname">${esc(c.t.name)}</div><div class="spotsp">${POS[c.pi]} · ${c.t.sp.map(p=>esc(p.name)).join(" &amp; ")}</div><div class="spottot"></div></div>`).join("")}</div><button class="spotbtn" id="spotskip" type="button">Skip reveal</button></div>`;
  document.body.appendChild(ov);
  const els=[...ov.querySelectorAll(".spotcard")],sub=ov.querySelector("#spotsub"),btn=ov.querySelector("#spotskip");
@@ -2534,8 +2540,8 @@ function spotPlay(sim,Fm,rm){
    sub.textContent=rank===0?`🏆 ${c.t.name} — ${Fm.champ}!`:`${ORD[rank]}: ${c.t.name}`;
  };
  const finish=()=>{if(finished)return;finished=true;__spotTimers.forEach(clearTimeout);els.forEach(e=>e.classList.remove("lit","locked"));ov.querySelector(".spotgrid").classList.remove("locking");ov.dataset.spotPhase="done";
-   order.forEach(reveal);btn.textContent="Continue";
-   btn.onclick=e=>{e.stopPropagation();ov.remove();};};
+   order.forEach(reveal);btn.textContent="Continue";const doneAt=performance.now();
+   btn.onclick=e=>{e.stopPropagation();if(performance.now()-doneAt<400)return; /* double-tap on Skip must not dismiss */ ov.remove();};};
  btn.onclick=e=>{e.stopPropagation();finish();};
  /* v102: only the button skips: a stray tap on a phone no longer ends the reveal */
  /* v102: Reduce Motion still reveals 4th→1st, just without the roulette */
@@ -2590,6 +2596,7 @@ function spotPlay(sim,Fm,rm){
    };
    hop();
  };
+ try{btn.focus();}catch(e){}
  __spotTimers.push(setTimeout(()=>runStage(0),400));
 }
 
@@ -2749,7 +2756,7 @@ function simDone(){
 /* ---------- results ---------- */
 function rcards(teams,showRank){
   return teams.map(t=>`<div class="rcard"><h3>Team ${t.t}</h3><div class="res ${t.ti>5?"nb":""}">${esc(t.res)}</div><div class="avg">Team average ${t.avg.toFixed(2)}${G.era?" (era-adjusted)":""}${t.line?`<br>${esc(t.line)}`:""}</div><div class="meter"><i style="width:${pct(t.avg)}%"></i></div>`+
-    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:p.rank<999?`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`:"no speaker tab"}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
+    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${posInd(p.name,p.avg)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:p.rank<999?`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`:"no speaker tab"}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
 }
 function renderResults(){
   const sec=$("results"),c=CAREER(),C=TS().career;
@@ -3166,7 +3173,7 @@ function simTeams(g){
   return (g.teams||[]).flatMap((e,k)=>{
     const nick=typeof e.n==="string"?e.n.slice(0,24):"Player";
     const sl=Array.isArray(e.sl)?e.sl:[],ch=Array.isArray(e.ch)?e.ch:[];
-    return [0,1,2].map(j=>{const sp=[sl[2*j],sl[2*j+1]].map(x=>{x=Array.isArray(x)?x:[];const y=(YEARS.includes(String(x[1]))||/^[A-Z]+ \d{4}$/.test(String(x[1])))?String(x[1]):YEARS[0];const a=Math.min(90,Math.max(60,Number(x[3])/100||75));const p={name:String(x[0]||"Speaker").slice(0,60),avg:a,y,inst:String(x[2]||"").slice(0,40)};p.avg=eff(p);return p;});
+    return [0,1,2].map(j=>{const sp=[sl[2*j],sl[2*j+1]].map(x=>{x=Array.isArray(x)?x:[];const y=(YEARS.includes(String(x[1]))||/^[A-Z]+ \d{4}$/.test(String(x[1])))?String(x[1]):YEARS[0];const a=Math.min(90,Math.max(60,Number(x[3])/100||75));const p={name:String(x[0]||"Speaker").slice(0,60),avg:a,raw:a,y,inst:String(x[2]||"").slice(0,40),tour:tourOf(y)};p.avg=eff(p);return p;});
       const n=Math.max(0,Math.min(10,Number(ch[j])||0));
       return {t:"ABC"[j],name:`${nick} ${"ABC"[j]}`,pl:k,teamIx:j,chemN:n,inn:innOf(g.players&&g.players[k],j),sp,chem:G.chem?Math.min(0.6,Math.round(n*0.2*100)/100):0,sh:diffShift(sp[0].avg,sp[1].avg)};});
   });
@@ -3851,7 +3858,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v110 · 22 Dec";
+const BUILD="v112 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4057,7 +4064,7 @@ function renderSerpSpec(){
   const order=list.map((q,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
   $("names").innerHTML=order.map(i=>{
     const nm=list[i][0],own=serpOwner(nm),isCh=chosen&&samePerson(tokset(nm),tokset(chosen));
-    return `<div class="namerow"><button disabled class="${isCh?"chosen":""}">${esc(nm)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(nm)}" aria-label="${esc(nm)} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;
+    return `<div class="namerow"><button disabled class="${isCh?"chosen":""}">${esc(nm)}${posInd(nm,list[i][1]/10)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(nm)}" aria-label="${esc(nm)} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;
   }).join("");
   box.classList.add("on");
   msg(chosen?(st.auto?`${chosen} autopicked for ${nickOf(st.who)}.`:`${nickOf(st.who)} chose ${chosen}.`):`${dy(st.y)} · ${st.inst}: ${nickOf(st.who)} is picking.`);
@@ -4457,7 +4464,7 @@ function ebShuffle(rng,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){co
 const ebFin=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:(d===undefined?0:d);};
 const ebInt=(v,a,b)=>Math.max(a,Math.min(b,Math.round(ebFin(v,a))));
 /* era-adjusted average regardless of the Era-adjusted toggle (quest thresholds are era-adjusted by design) */
-function ebEraAvg(p){if(!p)return 0;const f=(typeof eraF==="function")?eraF(p.y):[1,0];return Math.round((f[0]*ebFin(p.avg)+f[1])*100)/100;}
+function ebEraAvg(p){if(!p)return 0;const f=(typeof eraF==="function")?eraF(p.y):[1,0];return Math.round((f[0]*ebFin(p.raw??p.avg)+f[1])*100)/100;} /* raw, not avg: sim avg is already era-adjusted when era is on (double-adjust bug) */
 function ebNormNamed(x){
  if(!x||typeof x!=="object"||typeof x.name!=="string"||!x.name)return null;
  const avg=ebFin(x.avg,NaN);if(!Number.isFinite(avg)||avg<60||avg>95)return null;
@@ -4547,13 +4554,13 @@ function ebQueueSigning(e,sg){if(!e.pending.signing)e.pending.signing=sg;
 function ebPromoteSigning(e){if(!e.pending.signing&&e.pending.signQueue&&e.pending.signQueue.length)
  e.pending.signing=e.pending.signQueue.shift();}
 
-/* ---------- leader skills (v102: 26 skills, plain When / Bonus / Catch) ----------
+/* ---------- leader skills (v102: 27 skills, plain When / Bonus / Catch) ----------
    kind: eq = helps when you're behind or unfancied, fr = helps when you're ahead.
    tag: shown on cards. Magnitudes are per speaker per round unless "team". */
 const EB_BUILDS=[
 {id:"comebackKid",n:"Comeback Kid",tag:"Comeback",kind:"eq",cap:.9,when:"You trail the career legacy leader",eff:"Leader +0.03 speaks for every legacy point behind (30 behind = +0.9)",tip:"Grows the worse your career is going"},
 {id:"lastPlace",n:"Last Place Laurels",tag:"Comeback",kind:"eq",cap:.4,when:"You're last on career legacy",eff:"Both speakers +0.4, fading to nothing once you're 15 points clear of last",tip:"A lifeline for the player at the bottom"},
-{id:"legacyHunter",n:"Legacy Hunter",tag:"Comeback",kind:"eq",cap:0,when:"You trail the career legacy leader",eff:"Semis +5 legacy, title +10 legacy (no speaks bonus)",tip:"Bonus legacy for deep runs while chasing"},
+{id:"legacyHunter",n:"Legacy Hunter",tag:"Comeback",kind:"eq",cap:0,when:"You trail the career legacy leader",eff:"Semis/final +5 legacy, title +10 legacy (no speaks bonus)",tip:"Bonus legacy for deep runs while chasing"},
 {id:"bubbleFighter",n:"Bubble Fighter",tag:"Comeback",kind:"eq",cap:.9,when:"In-rounds, while you're below the break line",eff:"Leader +0.3 for every team point you're short (max +0.9)",tip:"Claws a bad start back into the break"},
 {id:"secondWind",n:"Second Wind",tag:"Comeback",kind:"eq",cap:.5,when:"The round after you take a 4th",eff:"Both speakers +0.5",tip:"Bounces back from bad rooms"},
 {id:"coldStreak",n:"Cold Streak",tag:"Comeback",kind:"eq",cap:.8,when:"Your leader spoke below their average last round",eff:"Leader gets the shortfall back with interest (×1.25, max +0.8)",tip:"Smooths out a streaky leader"},
@@ -4570,9 +4577,9 @@ const EB_BUILDS=[
 {id:"chemistryConductor",n:"Old Partners",tag:"Pairing",kind:"eq",cap:.6,when:"The pair have debated together before",eff:"Both speakers +0.2 per year together (max +0.6)",tip:"Keep a pair together across seasons"},
 {id:"regionalPride",n:"Regional Pride",tag:"Region",kind:"eq",cap:.35,when:"Both speakers were drafted from regional tabs (ABP, EUDC or SG)",eff:"Both speakers +0.35",tip:"Draft off the Worlds tab"},
 {id:"cCaptain",n:"C-Team Captain",tag:"Underdog",kind:"eq",cap:.6,when:"This is your weakest team",eff:"Both speakers +0.2 for every 1.0 the team averages below your roster (max +0.6)",tip:"Makes a low-speaks third team a threat"},
-{id:"anchor",n:"Anchor",tag:"Underdog",kind:"eq",cap:0,when:"Every round",eff:"Neither speaker scores more than 0.3 below their average",tip:"Cuts out bad rounds"},
+{id:"anchor",n:"Anchor",tag:"Underdog",kind:"eq",cap:0,when:"Every round",eff:"Neither speaker scores more than 0.3 below their average (raise capped at +1.0; a Seppuku cap still applies)",tip:"Cuts out bad rounds"},
 {id:"counterPuncher",n:"Counter-Puncher",tag:"Underdog",kind:"eq",cap:.6,when:"The other teams in the room average more than you",eff:"Both speakers +0.2 for every 1.0 they average above you (max +0.6)",tip:"Thrives against stronger rooms"},
-{id:"chaosAgent",n:"Chaos Agent",tag:"Underdog",kind:"eq",cap:.5,when:"Every round",eff:"Room scores swing more, and both speakers +0.15 for every 1.0 the room averages above you (max +0.5)",tip:"Upsets from weaker teams"},
+{id:"chaosAgent",n:"Chaos Agent",tag:"Underdog",kind:"eq",cap:.5,when:"Every round",eff:"Your speakers' scores swing more, and both speakers +0.15 for every 1.0 the room averages above you (max +0.5)",tip:"Upsets from weaker teams"},
 {id:"underdogTax",n:"Bully",tag:"Front-runner",kind:"fr",cap:.5,when:"You average more than the other speakers in the room",eff:"Leader +0.15 for every 1.0 above them (max +0.5)",catch:"Leader −0.25 in stronger rooms",tip:"Punishes weaker rooms"},
 {id:"frontRunner",n:"Front-Runner",tag:"Front-runner",kind:"fr",cap:.4,when:"In-rounds from round 2, while safely above the break line",eff:"Leader +0.4",catch:"Leader −0.25 while below the line",tip:"Keeps a good start going"},
 {id:"streaker",n:"Hot Streak",tag:"Front-runner",kind:"fr",cap:.45,when:"After consecutive 1sts",eff:"Leader +0.15 per 1st in a row (max +0.45)",catch:"Leader −0.25 the round after a 3rd or 4th",tip:"Snowballs a winning run"},
@@ -4590,7 +4597,7 @@ function ebBuildRoll(seedKey){
 function ebBuildNorm(x,seedKey){
  let id=x&&typeof x==="object"?x.id:typeof x==="string"?x:null;
  if(id&&EB_BUILD_REMAP[id])id=EB_BUILD_REMAP[id];
- if(id&&EB_BUILD_BY_ID[id])return {id,capB:0,curve:0,soft:0,evo:0,evoSeason:0,src:(x&&typeof x.src==="string")?x.src:"latent"};
+ if(id&&EB_BUILD_BY_ID[id])return {id,capB:ebClamp(ebFin(x.capB),0,1),curve:ebInt(x.curve,0,3),soft:ebInt(x.soft,0,3),evo:ebInt(x.evo,0,3),evoSeason:ebInt(x.evoSeason,0,99),src:(x&&typeof x.src==="string")?x.src:"latent"}; /* preserve Evolve: stripping these made paid evolution do nothing */
  return {id:ebBuildRoll(seedKey||"x"),capB:0,curve:0,soft:0,evo:0,evoSeason:0,src:"latent"};
 }
 function ebBuildCap(b){return EB_BUILD_BY_ID[b.id].cap;}
@@ -4624,37 +4631,38 @@ function ebSkillStatus(id,p,q,ti){
  const L=ebEraAvg(p),P=ebEraAvg(q),f=v=>v.toFixed(1),tr=x=>x.tour||tourOf(x.y);
  const s2=v=>(v>0?"+":v<0?"\u2212":"+")+Math.abs(v).toFixed(2);
  const lp=(typeof CAREER==="function"&&CAREER()&&typeof ebLpCtx==="function")?ebLpCtx():{gap:0,aboveLast:15,lead:false,last:false};
+ const eb=ebBuildNorm(p.build,p.name),capB=eb.id===id?(eb.capB||0):0,curveF=eb.id===id?1+0.25*(eb.curve||0):1,softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
  const gap=Math.abs(L-P);
  switch(id){
-  case "mentor":{const v=Math.min(1,Math.max(0,(L-P)*0.4));return L>P?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`partner ${s2(v)}, leader \u22120.15 speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the stronger speaker",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "giants":{const v=Math.min(1,Math.max(0,(P-L)*0.4));return P>L?{met:true,txt:`partner averages ${f(P-L)} more`,bonus:`leader ${s2(v)}, partner \u22120.15 speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the weaker speaker",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "equaliser":{const v=Math.min(0.75,gap*0.3);return gap>0.05?{met:true,txt:`gap of ${f(gap)}`,bonus:`weaker speaker ${s2(v)}, stronger \u22120.10 speaks`,short:s2(v)}:{met:false,txt:"no gap between the pair",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "soloStar":return L-P>=2?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:"leader +0.60 speaks",short:"+0.60"}:{met:false,txt:`leader is only ${Math.max(0,L-P).toFixed(2)} ahead; needs 2.0`,bonus:"+0.00 speaks",short:"+0.00"};
-  case "institutionLoyalist":return p.inst&&p.inst===q.inst?{met:true,txt:`both ${p.inst}`,bonus:"weaker +0.60, stronger +0.20 speaks",short:"+0.60"}:{met:false,txt:"different institutions",bonus:"+0.00 speaks",short:"+0.00"};
-  case "eraBridge":{const a=Math.floor((+yrOf(p.y)||0)/10),b=Math.floor((+yrOf(q.y)||0)/10);return a&&b&&a!==b?{met:true,txt:"different decades",bonus:"weaker +0.50, stronger +0.10 speaks",short:"+0.50"}:{met:false,txt:"same decade",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "regionalPride":return [p,q].every(x=>["ABP","EUDC","SG"].includes(tr(x)))?{met:true,txt:"both from regional tabs",bonus:"both speakers +0.35 speaks",short:"+0.35"}:{met:false,txt:"not both from ABP, EUDC or SG tabs",bonus:"+0.00 speaks",short:"+0.00"};
-  case "chemistryConductor":{const n=typeof chemYears==="function"?chemYears(p,q):0,v=Math.min(0.6,n*0.2);return n>0?{met:true,txt:`${n} year${n>1?"s":""} together`,bonus:`both speakers ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"they haven't debated together",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "mentor":{const v=Math.min(capOf(1),Math.max(0,(L-P)*0.4))*curveF;return L>P?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`partner ${s2(v)}, leader \u2212${(0.15*softF).toFixed(2)} speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the stronger speaker",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "giants":{const v=Math.min(capOf(1),Math.max(0,(P-L)*0.4))*curveF;return P>L?{met:true,txt:`partner averages ${f(P-L)} more`,bonus:`leader ${s2(v)}, partner \u2212${(0.15*softF).toFixed(2)} speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the weaker speaker",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "equaliser":{const v=Math.min(capOf(0.75),gap*0.3)*curveF;return gap>0.05?{met:true,txt:`gap of ${f(gap)}`,bonus:`weaker speaker ${s2(v)}, stronger \u2212${(0.10*softF).toFixed(2)} speaks`,short:s2(v)}:{met:false,txt:"no gap between the pair",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "soloStar":return L-P>=2?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`leader ${s2(0.6*curveF)} speaks`,short:s2(0.6*curveF)}:{met:false,txt:`leader is only ${Math.max(0,L-P).toFixed(2)} ahead; needs 2.0`,bonus:"+0.00 speaks",short:"+0.00"};
+  case "institutionLoyalist":return p.inst&&p.inst===q.inst?{met:true,txt:`both ${p.inst}`,bonus:`weaker ${s2(capOf(0.6))}, stronger ${s2(eb.curve>0?0.25:0.2)} speaks`,short:s2(capOf(0.6))}:{met:false,txt:"different institutions",bonus:"+0.00 speaks",short:"+0.00"};
+  case "eraBridge":{const a=Math.floor((+yrOf(p.y)||0)/10),b=Math.floor((+yrOf(q.y)||0)/10);return a&&b&&a!==b?{met:true,txt:"different decades",bonus:`weaker ${s2(capOf(0.5))}, stronger ${s2(eb.curve>0?0.25:0.1)} speaks`,short:s2(capOf(0.5))}:{met:false,txt:"same decade",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "regionalPride":return [p,q].every(x=>["ABP","EUDC","SG"].includes(tr(x)))?{met:true,txt:"both from regional tabs",bonus:`both speakers ${s2(capOf(0.35)*curveF)} speaks`,short:s2(capOf(0.35)*curveF)}:{met:false,txt:"not both from ABP, EUDC or SG tabs",bonus:"+0.00 speaks",short:"+0.00"};
+  case "chemistryConductor":{const n=typeof chemYears==="function"?chemYears(p,q):0,v=Math.min(capOf(0.6),n*0.2)*curveF;return n>0?{met:true,txt:`${n} year${n>1?"s":""} together`,bonus:`both speakers ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"they haven't debated together",bonus:"+0.00 speaks",short:"+0.00"};}
   case "cCaptain":{const s=A().slots,av=[0,1,2].map(j=>s[j*2]&&s[j*2+1]?(ebEraAvg(s[j*2])+ebEraAvg(s[j*2+1]))/2:null);
-   if(av.some(x=>x==null))return null;const roster=av.reduce((a,x)=>a+x,0)/3,v=Math.min(0.6,Math.max(0,(roster-av[ti])*0.2));
+   if(av.some(x=>x==null))return null;const roster=av.reduce((a,x)=>a+x,0)/3,v=Math.min(capOf(0.6),Math.max(0,(roster-av[ti])*0.2))*curveF;
    return av[ti]<=Math.min(...av)?{met:true,txt:"your weakest team",bonus:`both speakers ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"not your weakest team",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "glassCannon":return {met:true,txt:"every round",bonus:"leader +0.70, partner \u22120.40 speaks",short:"+0.70"};
-  case "anchor":return {met:true,txt:"every round",bonus:"floor: neither speaker scores over 0.30 below their average",short:"floor \u22120.30"};
-  case "comebackKid":{const v=Math.min(0.9,(lp.gap||0)*0.03);return lp.gap>0?{met:true,txt:`${Math.round(lp.gap)} legacy behind the leader`,bonus:`leader ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"you don't trail the legacy leader",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "lastPlace":{const v=(lp.last||lp.aboveLast<15)?0.4*Math.max(0,Math.min(1,1-(lp.aboveLast||0)/15)):0;return v>0.005?{met:true,txt:"at/near last on career legacy",bonus:`both speakers ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"not last on career legacy",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "legacyHunter":return lp.gap>0?{met:true,txt:`${Math.round(lp.gap)} legacy behind the leader`,bonus:"semis +5 legacy, title +10 legacy",short:"+5/+10 legacy"}:{met:false,txt:"you don't trail the legacy leader",bonus:"+0 legacy",short:"+0 legacy"};
-  case "crownBearer":return lp.lead?{met:true,txt:"you lead the career legacy table",bonus:"leader +0.50, partner +0.20 speaks",short:"+0.50"}:{met:false,txt:"you don't lead the legacy table",bonus:"+0.00 speaks",short:"+0.00"};
-  case "bubbleFighter":return {met:null,txt:"depends on in-round standings (below the break line)",bonus:"leader +0.30 speaks per team point short, up to +0.90",short:"up to +0.90"};
-  case "secondWind":return {met:null,txt:"the round after a 4th",bonus:"both speakers +0.50 speaks",short:"+0.50"};
-  case "coldStreak":return {met:null,txt:"after the leader speaks below their average",bonus:"leader gets the shortfall \u00d71.25 back, up to +0.80 speaks",short:"up to +0.80"};
-  case "lowSeed":return {met:null,txt:"outrounds, seeded 9th or lower",bonus:"both +0.03 speaks per seed below 8th, up to +0.60 each",short:"up to +0.60"};
-  case "topSeed":return {met:null,txt:"outrounds, seeded top 8",bonus:"leader +0.50 speaks at seed 1 down to +0.25 at seed 8",short:"+0.25 to +0.50"};
-  case "clutchGene":return {met:null,txt:"outrounds",bonus:"both +0.25 speaks, +0.45 in semis/final",short:"+0.25/+0.45"};
-  case "counterPuncher":return {met:null,txt:"depends on the room (stronger opposing teams)",bonus:"both +0.20 speaks per 1.0 the room averages above you, up to +0.60",short:"up to +0.60"};
-  case "chaosAgent":return {met:null,txt:"depends on the room, every round",bonus:"both +0.15 speaks per 1.0 the room averages above you, up to +0.50, plus bigger swings",short:"up to +0.50"};
-  case "underdogTax":return {met:null,txt:"depends on the room (weaker opposing speakers)",bonus:"leader +0.15 speaks per 1.0 above them, up to +0.50; \u22120.25 in stronger rooms",short:"up to +0.50"};
-  case "frontRunner":return {met:null,txt:"in-rounds from round 2, above the break line",bonus:"leader +0.40 speaks; \u22120.25 below the line",short:"+0.40"};
-  case "streaker":return {met:null,txt:"after consecutive 1sts",bonus:"leader +0.15 speaks per 1st in a row, up to +0.45; \u22120.25 after a 3rd/4th",short:"up to +0.45"};
-  case "specialistBench":return {met:null,txt:"depends on bench each round",bonus:"both +0.35 speaks on government, \u22120.15 on opposition",short:"+0.35/\u22120.15"};
+  case "glassCannon":return {met:true,txt:"every round",bonus:`leader ${s2(capOf(0.7))}, partner \u2212${(0.4*softF).toFixed(2)} speaks`,short:s2(capOf(0.7))};
+  case "anchor":{const fv=[0.3,0.05,0][Math.min(2,eb.curve||0)];return {met:true,txt:"every round",bonus:`floor: neither speaker scores over ${fv.toFixed(2)} below their average (raise capped at +1.0)`,short:`floor \u2212${fv.toFixed(2)}`};}
+  case "comebackKid":{const v=Math.min(capOf(0.9),(lp.gap||0)*0.03)*curveF;return lp.gap>0?{met:true,txt:`${Math.round(lp.gap)} legacy behind the leader`,bonus:`leader ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"you don't trail the legacy leader",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "lastPlace":{const v=(lp.last||lp.aboveLast<15)?capOf(0.4)*Math.max(0,Math.min(1,1-(lp.aboveLast||0)/15))*curveF:0;return v>0.005?{met:true,txt:"at/near last on career legacy",bonus:`both speakers ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:"not last on career legacy",bonus:"+0.00 speaks",short:"+0.00"};}
+  case "legacyHunter":{const semis=5+Math.round(capB*8),title=10+Math.round(capB*8);return lp.gap>0||eb.soft>0?{met:true,txt:lp.gap>0?`${Math.round(lp.gap)} legacy behind the leader`:"you lead, but Evolve pays half",bonus:`semis/final +${semis} legacy, title +${title} legacy${eb.curve>0?", quarters +"+(2*eb.curve)+" legacy":""}`,short:`+${semis}/+${title} legacy`}:{met:false,txt:"you don't trail the legacy leader",bonus:"+0 legacy",short:"+0 legacy"};}
+  case "crownBearer":return lp.lead?{met:true,txt:"you lead the career legacy table",bonus:`leader ${s2(capOf(0.5)*curveF)}, partner ${s2(0.2*curveF)} speaks`,short:s2(capOf(0.5)*curveF)}:{met:false,txt:"you don't lead the legacy table",bonus:"+0.00 speaks",short:"+0.00"};
+  case "bubbleFighter":return {met:null,txt:"depends on in-round standings (below the break line)",bonus:`leader +0.30 speaks per team point short, up to ${s2(capOf(0.9)*curveF)}`,short:`up to ${s2(capOf(0.9)*curveF)}`};
+  case "secondWind":return {met:null,txt:"the round after a 4th",bonus:`both speakers ${s2(capOf(0.5)*curveF)} speaks`,short:s2(capOf(0.5)*curveF)};
+  case "coldStreak":return {met:null,txt:"after the leader speaks below their average",bonus:`leader gets the shortfall \u00d71.25 back, up to ${s2(capOf(0.8)*curveF)} speaks`,short:`up to ${s2(capOf(0.8)*curveF)}`};
+  case "lowSeed":return {met:null,txt:"outrounds, seeded 9th or lower",bonus:`both +0.03 speaks per seed below 8th, up to ${s2(capOf(0.6)*curveF)} each`,short:`up to ${s2(capOf(0.6)*curveF)}`};
+  case "topSeed":return {met:null,txt:"outrounds, seeded top 8",bonus:`leader ${s2(capOf(0.5)*curveF)} speaks at seed 1 down to ${s2((0.25+capB)*curveF)} at seed 8`,short:`${s2((0.25+capB)*curveF)} to ${s2(capOf(0.5)*curveF)}`};
+  case "clutchGene":return {met:null,txt:"outrounds",bonus:`both ${s2((0.25+capB)*curveF)} speaks, ${s2(capOf(0.45)*curveF)} in semis/final`,short:`${s2((0.25+capB)*curveF)}/${s2(capOf(0.45)*curveF)}`};
+  case "counterPuncher":return {met:null,txt:"depends on the room (stronger opposing teams)",bonus:`both +0.20 speaks per 1.0 the room averages above you, up to ${s2(capOf(0.6)*curveF)}`,short:`up to ${s2(capOf(0.6)*curveF)}`};
+  case "chaosAgent":return {met:null,txt:"depends on the room, every round",bonus:`both +0.15 speaks per 1.0 the room averages above you, up to ${s2(capOf(0.5)*curveF)}, plus your speakers swing more`,short:`up to ${s2(capOf(0.5)*curveF)}`};
+  case "underdogTax":return {met:null,txt:"depends on the room (weaker opposing speakers)",bonus:`leader +0.15 speaks per 1.0 above them, up to ${s2(capOf(0.5)*curveF)}; \u2212${(0.25*softF).toFixed(2)} in stronger rooms`,short:`up to ${s2(capOf(0.5)*curveF)}`};
+  case "frontRunner":return {met:null,txt:"in-rounds from round 2, above the break line",bonus:`leader ${s2(capOf(0.4)*curveF)} speaks; \u2212${(0.25*softF).toFixed(2)} below the line`,short:s2(capOf(0.4)*curveF)};
+  case "streaker":return {met:null,txt:"after consecutive 1sts",bonus:`leader +0.15 speaks per 1st in a row, up to ${s2(capOf(0.45)*curveF)}; \u2212${(0.25*softF).toFixed(2)} after a 3rd/4th`,short:`up to ${s2(capOf(0.45)*curveF)}`};
+  case "specialistBench":return {met:null,txt:"depends on bench each round",bonus:`both ${s2(capOf(0.35)*curveF)} speaks on government, \u2212${(0.15*softF).toFixed(2)} on opposition`,short:`${s2(capOf(0.35)*curveF)}/\u2212${(0.15*softF).toFixed(2)}`};
   default:return null;
  }
 }
@@ -4670,7 +4678,7 @@ function ebShowLeaderSkill(ti){
  const d=EB_BUILD_BY_ID[p.build.id],can=typeof ebCanEditRoster==="function"?ebCanEditRoster():false;
  let h=`<p class="lsk-kicker">Team ${"ABC"[ti]} · leader skill</p>
  <div class="lsk-card${ok?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>
- <div class="lsk-sub">Active · led by <b>${esc(p.name)}</b> (slot 1)</div>${ebSkillRowsHTML(d.id)}${(()=>{const st=ok?ebSkillStatus(d.id,p,q,ti):null;return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Condition met":st.met===false?"✗ Condition not met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}
+ <div class="lsk-sub">${ok?"Active":"Inactive"} · led by <b>${esc(p.name)}</b> (slot 1)</div>${ebSkillRowsHTML(d.id)}${(()=>{const st=ok?ebSkillStatus(d.id,p,q,ti):null;return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Condition met":st.met===false?"✗ Condition not met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}
  <div class="lsk-tip">${esc(d.tip)}.</div></div>`;
  if(!ok)h+=`<p class="lsk-warn">⚠ Not active: a team cannot have two 1st speakers or two 2nd speakers (Inside, Outside and Flex fit either slot). Both of these are ${esc(ebPosType(p))} speakers.</p>`;
  if(q){const d2=EB_BUILD_BY_ID[q.build.id];
@@ -4992,7 +5000,7 @@ function ebLoserReward(place,n,gapToWinner,serpentine){
 /* ---------- leader build room resolution ---------- */
 function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
  const Fm=(typeof FMT!=="undefined"&&FMT[fk])||{R:9,brk:48};
- const avg=t=>(ebEraAvg(t.sp[0])+ebEraAvg(t.sp[1]))/2+(t.chem||0); /* pre-bonus base only: leader bonus never feeds its own condition */
+ const avg=t=>(ebEraAvg(t.sp[0])+ebEraAvg(t.sp[1]))/2; /* pre-bonus base only, no chem: same basis as status/roster avg */
  const order=T.map(t=>t.id).sort((a,b)=>T[b].pts-T[a].pts||T[b].spk-T[a].spk||a-b);
  const pos={};order.forEach((id,i)=>pos[id]=i+1);
  const breakPts=order.length?T[order[Math.min(Fm.brk,order.length)-1]].pts:0;
@@ -5015,7 +5023,7 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
   const behindLine=Math.max(0,breakPts-(t.pts||0));
   const safe=(t.pts||0)>=breakPts&&pos[id]<=Fm.brk;
   const seed=t.rank||pos[id];
-  const cap=b?ebBuildCap(b):0,capEff=cap,capBoth=cap;
+  const cap=b?ebBuildCap(b)+(b.capB||0):0,capEff=cap,capBoth=cap; /* Evolve cap */
   const sh=[0,0];let xv=0,floor=false,floorVal=0.3,floorCap=null,gapBonus=0;
   const addL=v=>{sh[li]+=v;if(v>0)gapBonus+=v;};
   const addP=v=>{sh[1-li]+=v;if(v>0)gapBonus+=v;};
@@ -5027,36 +5035,39 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
     case "comebackKid":addL(Math.min(cap,lp.gap*0.03));break;
     case "lastPlace":if(lp.last||lp.aboveLast<15)addBoth(cap*ebClamp(1-lp.aboveLast/15,0,1));break;
     case "legacyHunter":break; /* paid in legacy at settlement */
-    case "bubbleFighter":if(inr&&behindLine>0&&pos[id]<=Fm.brk*2)addL(Math.min(cap,behindLine*0.30));break;
+    case "bubbleFighter":if(inr&&behindLine>0)addL(Math.min(cap,behindLine*0.30));break;
     case "secondWind":if(t.prevRank===4)addBoth(cap);break;
-    case "coldStreak":{const last=t.ebLast?t.ebLast[li]:null;if(last!=null&&last<L)addL(Math.min(cap,(L-last)*1.25));break;}
+    case "coldStreak":{const last=t.ebLast?t.ebLast[li]:null,base=t.sp[li].avg;if(last!=null&&last<base)addL(Math.min(cap,(base-last)*1.25));break;} /* score basis, not era avg */
     case "lowSeed":if(!inr&&seed>8)addBoth(Math.min(cap,(seed-8)*0.03));break;
-    case "topSeed":if(!inr&&seed<=8)addL(0.50-(seed-1)*(0.25/7));break;
-    case "clutchGene":if(!inr)addBoth(lateOut?0.45:0.25);break;
+    case "topSeed":if(!inr&&seed<=8)addL(cap-(seed-1)*(0.25/7));break;
+    case "clutchGene":if(!inr)addBoth((lateOut?0.45:0.25)+(b.capB||0));break;
     case "mentor":if(L>P){addP(Math.min(cap,(L-P)*0.4));addL(-0.15);}break;
     case "giants":if(P>L){addL(Math.min(cap,(P-L)*0.4));addP(-0.15);}break;
     case "equaliser":if(gap>0.05){sh[weakIx]+=Math.min(cap,gap*0.3);gapBonus+=Math.min(cap,gap*0.3);sh[1-weakIx]-=0.1;}break;
-    case "glassCannon":addL(0.7);addP(-0.4);break;
-    case "soloStar":if(L-P>=2)addL(0.6);break;
-    case "institutionLoyalist":if(t.sp[0].inst&&t.sp[0].inst===t.sp[1].inst){sh[weakIx]+=0.6;sh[1-weakIx]+=0.2;gapBonus+=0.8;}break;
+    case "glassCannon":addL(cap);addP(-0.4);break;
+    case "soloStar":if(L-P>=2)addL(cap);break;
+    case "institutionLoyalist":if(t.sp[0].inst&&t.sp[0].inst===t.sp[1].inst){if(L===P){addBoth(0.4+(b.capB||0)/2);}else{sh[weakIx]+=cap;sh[1-weakIx]+=(b.curve>0?0.25:0.2);gapBonus+=cap+(b.curve>0?0.25:0.2);}}break;
     case "eraBridge":{const y0=Math.floor((+yrOf(t.sp[0].y)||0)/10),y1=Math.floor((+yrOf(t.sp[1].y)||0)/10);
-      if(y0&&y1&&y0!==y1){sh[weakIx]+=0.5;sh[1-weakIx]+=0.1;gapBonus+=0.6;}break;}
+      if(y0&&y1&&y0!==y1){if(L===P){addBoth(0.3+(b.capB||0)/2);}else{sh[weakIx]+=cap;sh[1-weakIx]+=(b.curve>0?0.25:0.1);gapBonus+=cap+(b.curve>0?0.25:0.1);}}break;}
     case "chemistryConductor":addBoth(Math.min(cap,(t.chemN||0)*0.2));break;
-    case "regionalPride":if(t.sp.every(p=>["ABP","EUDC","SG"].includes(p.tour)))addBoth(cap);break;
+    case "regionalPride":if(t.sp.every(p=>["ABP","EUDC","SG"].includes(p.tour||tourOf(p.y))))addBoth(cap);break; /* human teams may lack tour */
     case "cCaptain":if(t.ebWeakest)addBoth(Math.min(cap,Math.max(0,(t.ebRosterAvg||teamAvg)-teamAvg)*0.2));break;
-    case "anchor":floor=true;floorVal=0.3;floorCap=1;break;
+    case "anchor":floor=true;floorVal=[0.3,0.05,0][Math.min(2,b.curve||0)];floorCap=1;break;
     case "counterPuncher":addBoth(Math.min(cap,Math.max(0,oppAvg-teamAvg)*0.2));break;
     case "chaosAgent":xv+=2;addBoth(Math.min(cap,Math.max(0,oppAvg-teamAvg)*0.15));break;
-    case "underdogTax":{const d=L-oppAvg;addL(d>0?Math.min(cap,d*0.15):-0.25);break;}
-    case "frontRunner":if(inr&&(t.innRounds||0)>=1)addL(safe||pos[id]<=8?0.4:-0.25);break;
+    case "underdogTax":{const d=L-oppAvg;addL(d>0?Math.min(cap,d*0.15):d<0?-0.25:0);break;}
+    case "frontRunner":if(inr&&(t.innRounds||0)>=1)addL(safe?cap:-0.25);break; /* safe only: pos<=8 fired below the line in HWS (brk 4) */
     case "streaker":{const st=t.ebStreak||0;
      if(st>0)addL(Math.min(cap,st*0.15));
      else if(t.ebStreakReset||t.prevRank>=3)addL(-0.25);break;}
-    case "crownBearer":if(lp.lead){addL(0.5);addP(0.2);}break;
-    case "specialistBench":addBoth(pi%2===0?0.35:-0.15);break;
+    case "crownBearer":if(lp.lead){addL(cap);addP(0.2);}break;
+    case "specialistBench":addBoth(pi%2===0?cap:-0.15);break;
     default:break;
    }
   }
+  if(b&&(b.curve||b.soft)){const curveSpecial=["anchor","institutionLoyalist","eraBridge","legacyHunter"].includes(b.id);
+   const curveF=curveSpecial?1:1+0.25*(b.curve||0),softF=Math.pow(0.5,b.soft||0);
+   for(let k=0;k<2;k++)sh[k]=sh[k]>0?sh[k]*curveF:sh[k]*softF; /* Evolve: curve steepens bonus, soft halves catch */ gapBonus*=curveF;}
   return {t,pi,li,b,sh,xv,floor,floorVal,floorCap,gapBonus,lp,seed,safe,behindLine,L,P,teamAvg,oppAvg};
  });
  /* Phase 2 counterplay: each counterplay build targets ONE opposing team;
@@ -5147,7 +5158,7 @@ function ebEvolveOffers(b,seedKey){
  const BOTH_CAPPED=new Set(["roomLeveller","secondWind","favouriteAura"]);
  const NO_CURVE=new Set(["glassCannon","anchor"]);
  const SOFT_OK=new Set(["equaliser","giants","mentor","glassCannon","specialistBench",
-  "judgeWhisperer","frontRunner","soloStar","streaker","favouriteAura","closer","underdogTax"]);
+  "frontRunner","streaker","underdogTax"]); /* only skills with a catch to soften */
  if(b.id==="legacyHunter"){
   opts.push({k:"cap",n:"Raise payout",d:"Semis/win payout +2 LP (while behind the leader)"});
   opts.push({k:"curve",n:"Quarter payout",d:"Quarters finish also pays +2 LP (while behind)"});
@@ -5155,7 +5166,7 @@ function ebEvolveOffers(b,seedKey){
  }else if(b.id==="anchor"){
   if((b.curve||0)<2)opts.push({k:"curve",n:"Tighter floor",d:"Floor rises: neither speaker below avg −0.05 (then avg)"});
  }else if(b.id==="institutionLoyalist"||b.id==="eraBridge"){
-  if(!(b.curve>0))opts.push({k:"curve",n:"Widen pairing",d:"Stronger speaker +0.10 → +0.25 (weaker stays +0.65)"});
+  if(!(b.curve>0))opts.push({k:"curve",n:"Widen pairing",d:"Stronger speaker rises to +0.25 (weaker unchanged)"});
  }else if(b.id==="duoDynasty"){
   opts.push({k:"curve",n:"Widen duo",d:"Weaker speaker pays when the stronger averages 76+ (was 78+)"});
  }else if(kind==="cp"&&b.id!=="underdogTax"){
@@ -5272,7 +5283,7 @@ function ebBank(pid){
  return prior-shopSpent(pid);
 }
 function ebLpCtx(pid){
- pid=pid||ON.me;const g=ON.g;if(!g)return{gap:0,aboveLast:15,lead:false,last:false,cum:0};
+ pid=pid||ON.me;const g=ON.g;if(!g||!g.settings.career)return{gap:0,aboveLast:15,lead:false,last:false,cum:0}; /* classic: no career table */
  const st=ebStateOf(pid);
  if(st.lpSnap&&st.lpSnap.season===g.season&&pid===ON.me&&ebSnapReady())
   return {gap:st.lpSnap.gap,aboveLast:st.lpSnap.aboveLast,lead:st.lpSnap.lead,last:st.lpSnap.last,cum:st.lpSnap.cum};
@@ -5319,8 +5330,8 @@ function ebAnnotateField(T){
    t.ebLp=lpByPid[pid];
    /* roster stats from the full published roster, not the HWS subset */
    const roster=[0,1,2].map(j=>{const a=sl[j*2],b=sl[j*2+1];
-     return a&&b?((Number(a[3])||7500)+(Number(b[3])||7500))/200:null;}).filter(x=>x!=null);
-   const myAvg=(t.sp[0].avg+t.sp[1].avg)/2;
+     return a&&b?(ebEraAvg({avg:(Number(a[3])||7500)/100,y:a[1]})+ebEraAvg({avg:(Number(b[3])||7500)/100,y:b[1]}))/2:null;}).filter(x=>x!=null);
+   const myAvg=(ebEraAvg(t.sp[0])+ebEraAvg(t.sp[1]))/2; /* same era basis as room/status */
    t.ebRosterAvg=roster.length?roster.reduce((a,x)=>a+x,0)/roster.length:myAvg;
    t.ebWeakest=roster.length===3&&myAvg<=Math.min(...roster);
    const archs=[0,1,2].map(j=>{const x=sl[j*2];
@@ -5430,7 +5441,7 @@ function ebBuildsPanelHTML(st,startMode){
  const s=ebEnsureBuilds(),bank=ebBank(),g=ON.g;
  let h=`<div class="bgroup"><h3 class="bh">Leader skills</h3>`;
  if(!s.slots.every(Boolean)){
-  return h+`<p style="color:#e3d6f3">Draft all six speakers: each has a latent build. The leader is whoever is in slot 1 of each team (circled L under the 1) — only the leader's build fires; the partner's is dormant. Team needs a 1st-type + 2nd-type (Flex counts as either).</p></div>`;
+  return h+`<p style="color:#e3d6f3">Draft all six speakers: each has a latent build. The leader is whoever is in slot 1 of each team (circled L under the 1) — only the leader's build fires; the partner's is dormant. Only 1st+1st and 2nd+2nd clash — Inside, Outside and Flex fit either slot.</p></div>`;
  }
  h+=`<div class="bgrid">`+[0,1,2].map(ti=>{
   const a=s.slots[ti*2],b=s.slots[ti*2+1],comp=ebCompOkPair(a,b);
@@ -5448,7 +5459,7 @@ function ebBuildsPanelHTML(st,startMode){
    ?ebEvolveOffers(leaderP.build,String(g.gid)+"|"+leaderP.name).map(o=>
      `<button type="button" data-eb-evolve-pick="${o.k}">${esc(o.n)} — ${esc(o.d)}</button>`).join(" ")
    :`<button type="button" data-eb-evolve="${ti}" ${canEvo?"":"disabled"}>Evolve leader · ${freeEvo?"free":evoCost+" pts"}</button>`;
-  return `<div class="bcard"><div class="bname">Team ${"ABC"[ti]}${comp?"":" · ⚠ needs 1st + 2nd/Flex"}</div>${rows}${startMode?"":evoUI}</div>`;
+  return `<div class="bcard"><div class="bname">Team ${"ABC"[ti]}${comp?"":" · ⚠ 1st+1st / 2nd+2nd clash"}</div>${rows}${startMode?"":evoUI}</div>`;
  }).join("")+`</div></div>`;
  return h;
 }
@@ -5653,7 +5664,7 @@ function ebFactsFor(g,sim,k,row){
   const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2];
   const build=ebBuildNorm(st.builds[p.name],p.name);
   if(build.id!=="legacyHunter")return null;
-  if(roster[ti*2].pos!=="Flex"&&roster[ti*2+1].pos!=="Flex"&&roster[ti*2].pos===roster[ti*2+1].pos)return null; /* composition gate */
+  if(!ebCompOkPair(roster[ti*2],roster[ti*2+1]))return null; /* composition gate: only 1st+1st / 2nd+2nd clash */
   const tiRes=teams[ti].ti;
   let pay=tiRes===0?10+Math.round((build.capB||0)*8):tiRes<=2?5+Math.round((build.capB||0)*8)
    :tiRes===3?2*(build.curve||0):0;
