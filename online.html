@@ -3131,7 +3131,7 @@ function normalizeG(g){
   if(!Array.isArray(g.players))g.players=[];
   if(!g.owner&&typeof g.host==="string")g.owner=g.host; /* pre-v123 room: stabilise on current host */
   if(g.settings&&!Array.isArray(g.settings.tours))g.settings.tours=["WUDC"];
-  for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb","viewSpeaks"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
+  for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb","viewSpeaks","bd"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
   if(g.sd&&typeof g.sd==="object"){
     if(!Array.isArray(g.sd.picks))g.sd.picks=[];
     if(!Array.isArray(g.sd.retained))g.sd.retained=[];
@@ -3148,7 +3148,7 @@ function sync(){
   let best=null;for(const p of ON.peers){const x=p.presence&&p.presence.g;if(validG(x)&&(!best||x.ver>best.ver||(x.ver===best.ver&&String(x.host)>String(best.host))))best=x;}
   if(best&&(!ON.g||best.ver>ON.g.ver||(best.ver===ON.g.ver&&String(best.host)>String(ON.g.host))))ON.g=normalizeG(best);
   if(ON.g&&ON.me){const mine=(PMAP()[ON.me]||{}).g;if(!mine||mine.ver<ON.g.ver)pres({g:ON.g});}
-  if(ON.g&&actingHost())hostTick();
+  if(ON.g&&actingHost()){if(!bdPublish(ON.g))hostTick();}
   applyG();
   updSimOnline();onlineResults();
 }
@@ -3220,6 +3220,7 @@ function applyG(){
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=boardLoad(g.gid);ON.dseason=1;blob=null;reels=true;} /* restore board: refresh must not wipe bank/streaks */
   if(!g.gid&&ON.gid){ON.gid=null;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=[];reels=true;}
+  bdAdopt(g);
   const player=g.players.includes(ON.me);
   const s=A(),key=g.gid+":"+g.season;
   if(g.phase==="draft"&&player&&CAREER()){
@@ -3235,7 +3236,7 @@ function applyG(){
       if(k>=0){sim.off=3*k;for(let i=0;i<3;i++)sim.T[3*k+i].mine=1;}
       s.sim=sim;}
     s.simOn=true;if(CAREER()&&player)TS().career.phase="sim";
-    ON.simKey=simKey;ON.lastStage=-1;ON.board=ON.board.filter(b=>b.season!==g.season);ON.resKey=null;
+    ON.simKey=simKey;ON.lastStage=-1;ON.board=ON.board.filter(b=>b.season!==g.season);ON.resKey=null;bdAdopt(g);
   }
   if(s.sim&&s.sim.online&&s.sim.key===key){
     let target=g.phase==="sim"?g.stage:1e9;
@@ -3309,7 +3310,7 @@ function recordBoardLegacy(g,sim){
         ti,mainTi,mainWin:mainTi.some(t=>t===0),acc:per.reduce((a,x)=>a+x.acc,0),team:per.reduce((a,x)=>a+(x.team||0),0),spk:per.reduce((a,x)=>a+(x.spk||0),0),aura:per.reduce((a,x)=>a+(x.aura||0),0),pts:per.reduce((a,x)=>a+x.pts,0),
         title:per.some(x=>x.title),obs:per.some(x=>x.obs),spd,
         ext:extAch(ON.ext.results,k).lines.map(l=>({label:l.label,kind:l.kind,pts:l.pts,acc:l.acc,team:l.team,spk:l.spk,aura:l.aura,bestRes:l.bestRes,bestShort:l.bestShort,bestTi:l.bestTi,titles:l.titles,det:l.det}))};});
-    ON.board.push({season:g.season,rows});boardSave();return;}
+    ON.board=ON.board.filter(b=>b.season!==g.season);ON.board.push({season:g.season,rows});boardSave();return;}
   const F=FMT[sim.fk];
   const rows=(g.teams||[]).map((e,k)=>{
     const ts=[0,1,2].map(j=>sim.T[3*k+j]);
@@ -3318,7 +3319,7 @@ function recordBoardLegacy(g,sim){
     const spd=ts.flatMap((t,j)=>t.sp.map(p=>({name:p.name,y:p.y,inst:p.inst,ti:fins[j].ti,res:fins[j].res,sr:p.sr||999,avg:(p.st||0)/F.R})));
     return {p:e.p,n:typeof e.n==="string"?e.n.slice(0,24):"Player",fins:fins.map(f=>f.res+(f.ti<=5?` (+${PTS[f.ti]})`:"")),ti:fins.map(f=>f.ti),mainTi:fins.map(f=>f.ti),mainWin:fins.some(f=>f.ti===0),acc,team:fins.reduce((a,f)=>a+(f.ti<=5?PTS[f.ti]:0),0),spk:sps.reduce((a,p)=>a+(p.sr===1?5:p.sr<=3?3:p.sr<=10?1:0),0),aura:ts.reduce((a,t)=>a+(t.aura||0),0),pts:ptsOf(fins,sps)+ts.reduce((a,t)=>a+(t.aura||0),0),title:fins.some(f=>f.ti===0),obs:sps.some(p=>p.sr===1),spd};
   });
-  ON.board.push({season:g.season,rows});boardSave();
+  ON.board=ON.board.filter(b=>b.season!==g.season);ON.board.push({season:g.season,rows});boardSave();
 }
 /* ---------- shop ---------- */
 const SHOP_GROUPS=[["draft","Draft help",["reel","look","trials","steroids","cryo"]],["bet","Bets · settled after the season",["wager","sweep","insurance","insure"]],["up","Upgrades",["dual","doubler"]]];
@@ -3907,7 +3908,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v123 · 22 Dec";
+const BUILD="v124 · 23 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -5468,7 +5469,7 @@ function ebPriorCum(pid,season){
  return prior-priorSpent;
 }
 let ebSnapBusy=false;
-const ebSnapReady=()=>{const g=ON.g;return !!g&&(g.season<=1||ON.board.some(b=>b.season<g.season));};
+const ebSnapReady=()=>{const g=ON.g;return !!g&&(g.season<=1||ON.board.some(b=>b.season===g.season-1));};
 function ebEnsureLpSnap(st){
  const g=ON.g;if(!g||ebSnapBusy||!ebSnapReady())return st;
  if(st.lpSnap&&st.lpSnap.season===g.season)return st;
@@ -5527,9 +5528,8 @@ function ebBank(pid){
 }
 function ebLpCtx(pid){
  pid=pid||ON.me;const g=ON.g;if(!g||!g.settings.career)return{gap:0,aboveLast:15,lead:false,last:false,cum:0}; /* classic: no career table */
- const st=ebStateOf(pid);
- if(st.lpSnap&&st.lpSnap.season===g.season&&pid===ON.me&&ebSnapReady())
-  return {gap:st.lpSnap.gap,aboveLast:st.lpSnap.aboveLast,lead:st.lpSnap.lead,last:st.lpSnap.last,cum:st.lpSnap.cum};
+ /* v124: every phone computes every player's context the same way from the shared scoreboard.
+    (The old own-snapshot path let your phone use different numbers for your teams than everyone else's.) */
  /* deterministic from published prior-season totals for every player */
  const cums=(g.players||[]).map(pp=>ebPriorCum(pp,g.season));
  const mine=ebPriorCum(pid,g.season);
@@ -5933,7 +5933,35 @@ function ebFactsFor(g,sim,k,row){
   gamble:st.gamble&&st.gamble.si===g.season?JSON.parse(JSON.stringify(st.gamble)):null,
   hunter,fullSet};
 }
+/* ---- shared scoreboard (v124) ----
+   Each phone used to build its own scoreboard from its own copy of the
+   season. A phone that slept through a results screen (or reloaded on
+   another device) never recorded that season, so its legacy totals were
+   short, comeback skills read different legacy gaps, and the next
+   season's sims split apart. The host now publishes each season's rows
+   in g.bd (as a JSON string, so Firebase can't reshape arrays) and every
+   phone adopts them. */
+const bdCanon=rows=>JSON.stringify(rows.map(r=>{const c={...r};delete c.bonus;delete c.adj;return c;}));
+function bdAdopt(g){
+ if(!g||!g.bd||g.bd.gid!==g.gid||!g.bd.s||typeof g.bd.s!=="object")return false;
+ let ch=false;
+ for(const k in g.bd.s){const se=+k,str=g.bd.s[k];if(!se||typeof str!=="string")continue;
+  const i=ON.board.findIndex(b=>b.season===se);
+  if(i>=0&&bdCanon(ON.board[i].rows)===str)continue;
+  let rows;try{rows=JSON.parse(str);}catch(e){continue;}if(!Array.isArray(rows))continue;
+  if(i>=0)ON.board[i]={season:se,rows};else ON.board.push({season:se,rows});ch=true;}
+ if(ch){ON.board.sort((a,b)=>a.season-b.season);boardSave();}
+ return ch;
+}
+function bdPublish(g){ /* host only: once this season's rows exist locally */
+ if(!g||!g.gid||!g.settings.career||!["results","end"].includes(g.phase))return false;
+ const b=ON.board.find(x=>x.season===g.season);if(!b)return false;
+ const str=bdCanon(b.rows),cur=g.bd&&g.bd.gid===g.gid&&g.bd.s?g.bd.s:{};
+ if(cur[g.season]===str)return false;
+ setG({...g,bd:{gid:g.gid,s:{...cur,[g.season]:str}}});return true;
+}
 function recordBoard(g,sim){
+ if(g.bd&&g.bd.gid===g.gid&&g.bd.s&&typeof g.bd.s[g.season]==="string"){bdAdopt(g);return;} /* host's rows already out: use them */
  recordBoardLegacy(g,sim);
  try{
   const b=ON.board[ON.board.length-1];if(!b||b.season!==g.season)return;
