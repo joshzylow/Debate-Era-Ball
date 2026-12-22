@@ -102,7 +102,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
 .names button{background:var(--card);color:var(--pri);border-color:var(--line);text-align:left;padding:8px 12px;line-height:1.25}
 .names button:hover:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
-.namerow{display:flex;gap:6px}.posind{color:var(--soft);font-size:.78em;font-weight:600;margin-left:6px;letter-spacing:.02em;vertical-align:baseline}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center;line-height:1.1}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none;vertical-align:middle}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
+.namerow{display:flex;gap:6px}.posind{color:var(--soft);font-size:.78em;font-weight:600;margin-left:6px;letter-spacing:.02em;vertical-align:baseline}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center;line-height:1.1}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none;vertical-align:middle}.namerow>button:first-child{flex:1;min-width:0;position:relative;padding-bottom:18px}.namerow .posind{position:absolute;right:8px;bottom:5px;margin-left:0;line-height:1}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
 
 /* roster */
 .roster{padding:16px}
@@ -1039,7 +1039,7 @@ function renderTeams(){
       }else if(ix===s.sel&&!p){cls+=" sel";tag="Next pick";}
       let who="<b>Open slot</b>";
       if(p){
-        who=`<b>${spN(p.name)}${posInd(p.name,p.avg)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}</small>`;
+        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}${posLabel(p)}</small>`;
         if(p.ret)who+=`<small>Retained from ${esc(dy(p.prevY))}${p.prevInst!==p.inst?` (${esc(p.prevInst)})`:""}: averaged ${p.prevAvg.toFixed(1)}</small>`;
         if(p.bridge)who+=`<small>Gap year: not on this tab, so scored on the average of their ${p.bridge} other tournament${p.bridge===1?"":"s"} that year</small>`;
       }
@@ -2756,7 +2756,7 @@ function simDone(){
 /* ---------- results ---------- */
 function rcards(teams,showRank){
   return teams.map(t=>`<div class="rcard"><h3>Team ${t.t}</h3><div class="res ${t.ti>5?"nb":""}">${esc(t.res)}</div><div class="avg">Team average ${t.avg.toFixed(2)}${G.era?" (era-adjusted)":""}${t.line?`<br>${esc(t.line)}`:""}</div><div class="meter"><i style="width:${pct(t.avg)}%"></i></div>`+
-    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${posInd(p.name,p.avg)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:p.rank<999?`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`:"no speaker tab"}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
+    t.sp.map(p=>`<div class="sp"><span><b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}</small>${showRank?`<small class="${p.rank<=10?"aw":""}">${p.rank===1?(p.sim?"Top speaker (simulated)":"Top speaker at Worlds"):p.rank<=10?`Top-10 speaker (#${p.rank})`:p.rank<999?`#${p.rank} on the ${p.sim?"simulated ":""}speaker tab`:"no speaker tab"}${p.sim?` · ${p.simAvg.toFixed(2)} avg in rounds`:""}</small>`:""}</span><em>${p.avg.toFixed(1)}</em></div>`).join("")+`</div>`).join("");
 }
 function renderResults(){
   const sec=$("results"),c=CAREER(),C=TS().career;
@@ -3858,7 +3858,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v113 · 22 Dec";
+const BUILD="v114 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
