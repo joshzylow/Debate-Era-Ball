@@ -3858,7 +3858,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v112 · 22 Dec";
+const BUILD="v113 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -5207,7 +5207,8 @@ function ebReservedNames(){
 }
 function ebQuestBlockMsg(){
  const g=ON.g;if(!g||!g.settings.career||G.quests===false||g.phase!=="draft")return "";
- const st=ebState();if(!ebHeldList(st).length)return "";
+ const st=ebState();if(st.pending.signing)return "✍ Choose whether to keep or cut your quest signing in the Shop panel before locking in.";
+ if(!ebHeldList(st).length)return "";
  if(ebHeldList(st).some(h=>ebQuestExpired(h,g.season)))
   return "📜 A quest has expired after 3 seasons — replace it in the Shop panel before locking in.";
  if(ebHeldList(st).some(h=>ebQuestDecisionPending(h,g.season)))
@@ -5404,9 +5405,11 @@ function ebQuestPanelHTML(st){
  if(!g.settings.career||G.quests===false||g.phase!=="draft")return "";
  ebPromoteSigning(st);
  const picked=st.quest.doneSi===g.season,offers=picked?null:ebQuestOffersMine(st);
- const signing=st.pending.signing?`<div class="bgroup"><h3 class="bh">✍ New signing</h3><div class="bcard"><div class="bname">${esc(st.pending.signing.name)}</div>
-   <div class="bdesc">Your roster is full. Choose who they replace.</div>
-   ${A().slots.map((p,i)=>p?`<button type="button" data-eb-sign-replace="${i}">Replace ${esc(p.name)}</button>`:"").join(" ")}</div></div>`:"";
+ const signing=st.pending.signing?`<div class="bgroup"><h3 class="bh">✍ Quest signing</h3><div class="bcard"><div class="bname">${esc(st.pending.signing.name)}${st.pending.signing.y?` (${esc(st.pending.signing.y)})`:""}</div>
+   <div class="bdesc">${A().slots.some(p=>!p)?"Keep them on your roster, or cut them now.":"Your roster is full. Keep them by choosing who they replace, or cut them now."}</div>
+   ${A().slots.some(p=>!p)?`<button type="button" data-eb-sign-keep="1">Keep ${esc(st.pending.signing.name)}</button>`:""}
+   ${A().slots.every(p=>p)?A().slots.map((p,i)=>`<button type="button" data-eb-sign-replace="${i}">Replace ${esc(p.name)}</button>`).join(" "):""}
+   <button type="button" data-eb-sign-cut="1">Cut ${esc(st.pending.signing.name)}</button></div></div>`:"";
  const others=(g.players||[]).filter(pp=>pp!==ON.me).map(pp=>{const hs=ebHeldList(ebStateOf(pp));
    return hs.length?`<b>${esc(nickOf(pp))}</b>: ${hs.map(x=>esc(EB_QUEST_BY_ID[x.qid].n)).join(", ")}`:null;}).filter(Boolean);
  const reroll=!picked&&st.quest.rerolledSi!==g.season&&shopOn()?`<button type="button" class="qreroll" data-eb-quest-reroll="1" ${ebBank()<1?"disabled":""}>New offers · 1 pt</button>`:"";
@@ -5570,6 +5573,12 @@ function innClick(e){
    done("Gamble unavailable — check stake, bank and gap.");return true;}
   st.gamble={si:g.season,bet,stake,gap:Math.round(gap),profit:ebGambleProfit(gap,bet,stake)};
   ebCommit(st,stake,"gamble");done(`Staked ${stake} pts on the comeback.`);return true;}
+ if(b=q.closest("[data-eb-sign-cut]")){const sg=st.pending.signing;
+  if(sg&&draft){st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);pubDraft();done(`${sg.name} cut — reservation released.`);}return true;}
+ if(b=q.closest("[data-eb-sign-keep]")){const sg=st.pending.signing,ix=A().slots.findIndex(p=>!p);
+  if(sg&&draft&&ix>=0){if(A().slots.some(p=>p&&samePerson(tokset(p.name),tokset(sg.name)))){st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);done(`${sg.name} is already on your roster.`);return true;}
+   A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),build:ebBuildNorm(st.builds[sg.name],sg.name)};
+   st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);pubDraft();done(`${sg.name} signed.`);}return true;}
  if(b=q.closest("[data-eb-sign-replace]")){const ix=+b.dataset.ebSignReplace,sg=st.pending.signing;
   if(sg&&draft&&ix>=0&&ix<=5){
    if(A().slots.some((p,j)=>p&&j!==ix&&samePerson(tokset(p.name),tokset(sg.name)))){
@@ -5816,13 +5825,7 @@ function ebApplyPending(){
      const np=ebNamedPool(sg.tier||"S",sg.theme,ebExcludeNames());
      if(np.length){sg={...np[0],tier:sg.tier,theme:sg.theme};st.pending.signing=sg;}
     }
-    const ix=A().slots.findIndex(p=>!p);
-    if(ix>=0&&!A().slots.some(p=>p&&samePerson(tokset(p.name),tokset(sg.name)))){
-     A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),
-      build:ebBuildNorm(st.builds[sg.name],sg.name)};
-     st.pending.signing=null;
-     setTimeout(()=>{renderTeams();pubDraft();},0);
-    }
+    /* no auto-join: player chooses Keep or Cut; reservation syncs via ebCommit below */
    }
   }
   ebCommit(st,0,null,Object.keys(shopRec).length?shopRec:null);
@@ -5837,7 +5840,7 @@ function ebStripHTML(){
  if(G.quests!==false&&g.phase==="draft")h+=ebQuestChipsHTML(ebHelds(st),ebQuestGate());
  const extra=[];
  if(st.gamble&&st.gamble.si===g.season)extra.push(`🎲 Comeback gamble: ${st.gamble.stake} pts staked on bet ${st.gamble.bet}`);
- if(st.pending.signing)extra.push(`✍ Signing waiting: ${esc(st.pending.signing.name)} (open the Shop)`);
+ if(st.pending.signing)extra.push(`✍ Quest signing — Keep or Cut: ${esc(st.pending.signing.name)} (open the Shop)`);
  if(extra.length)h+=`<p class="slock" style="margin:-4px 0 10px">${extra.join(" · ")}</p>`;
  return h;
 }
