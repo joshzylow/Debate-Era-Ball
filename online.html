@@ -3858,7 +3858,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v115 · 22 Dec";
+const BUILD="v116 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4774,6 +4774,9 @@ const EB_QUESTS=[
 {id:"B6",tier:"B",n:"Closing Firsts",cond:"Take first place in 3 in-rounds from closing (CG or CO).",sig:{reveal:3}},
 {id:"B9",tier:"B",n:"Carried",cond:"Break at a tournament with a team whose two speakers average 3.0+ apart.",sig:{respin:1,reveal:1}},
 {id:"B10",tier:"B",n:"Lucky Break",cond:"Break at a tournament with a team averaging under 80.0.",sig:{reveal:3}},
+{id:"B11",tier:"B",n:"Worlds Break",cond:"Break at Worlds with one of your teams.",sig:{respin:1,reveal:1}},
+{id:"B12",tier:"B",n:"Quarter-Final Team",cond:"Reach a quarter-final with one of your teams at a tournament.",sig:{reveal:3}},
+{id:"B13",tier:"B",n:"Break Through",cond:"Break at a tournament with one of your teams.",sig:{respin:1,reveal:1}},
 {id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0.",sig:{respin:2,reveal:2}},
 {id:"S3",tier:"S",n:"Asian Persuasion (II)",cond:"Reach a Worlds quarter-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
 {id:"S5",tier:"S",n:"Comeback Kings",cond:"Break at a tournament with a team that had 5 points or fewer after round 4.",sig:{named:1}},
@@ -4803,7 +4806,7 @@ const EB_QUEST_BY_ID={};EB_QUESTS.forEach(q=>EB_QUEST_BY_ID[q.id]=q);
    tourReq = a speaker from that tour must be draftable */
 {const ADV=new Set(["B6","S5","S6","G6","P8"]),
  STRAT=new Set([]),
- WUDC=new Set(["S3","G1","P1"]);
+ WUDC=new Set(["B11","S3","G1","P1"]);
  EB_QUESTS.forEach(q=>{if(ADV.has(q.id))q.adv=1;if(STRAT.has(q.id))q.strat=1;
   if(WUDC.has(q.id))q.wudc=1;if(q.id==="P8")q.champ=1;
   if(["B1","S3","G1","P1"].includes(q.id))q.tourReq="ABP";
@@ -4940,6 +4943,9 @@ function ebQuestDone(qid,S){
   case "B8":return T.some(t=>broke(t)&&sp(t).every(p=>p.pos==="Flex"));
   case "B9":return T.some(t=>broke(t)&&gap3(t));
   case "B10":return T.some(t=>broke(t)&&mean(t)<80);
+  case "B11":return !!((S.mainWudc!==false&&T.some(broke))||(S.ext&&S.ext.wudcBroke));
+  case "B12":return T.some(qf);
+  case "B13":return T.some(broke);
   case "S11":return T.some(t=>semi(t)&&gap3(t));
   case "S12":return T.some(t=>qf(t)&&sameInst(t));
   case "G12":{const c={};R.forEach(p=>{if(p.inst)c[p.inst]=(c[p.inst]||0)+1;});return Math.max(0,...Object.values(c))>=4&&T.some(semi);}
