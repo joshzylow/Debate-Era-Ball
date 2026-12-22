@@ -102,7 +102,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
 .names button{background:var(--card);color:var(--pri);border-color:var(--line);text-align:left;padding:8px 12px;line-height:1.25}
 .names button:hover:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
-.namerow{display:flex;gap:6px}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
+.namerow{display:flex;gap:6px}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center;line-height:1.1}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none;vertical-align:middle}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
 
 /* roster */
 .roster{padding:16px}
@@ -493,11 +493,11 @@ dialog#shopd .sdh{display:none}
 @media(max-width:520px){#spotov .spotgrid{gap:8px}#spotov .spotcard{min-height:118px;padding:12px 8px}#spotov .spotname{font-size:15px}}
 
 /* ===== v102 leader skills + quests ===== */
-.leadskill{flex-wrap:nowrap}
-.leadskill .lsk-crown{font-size:13px;flex:none}
+.leadskill{flex-wrap:nowrap;border-bottom:1px solid var(--line)} /* divider between leader skill and first speaker */
+.lsk-crown{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;font-size:13px;line-height:1;text-align:center;vertical-align:middle}
 .leadskill b{overflow:hidden;text-overflow:ellipsis}
 .leadskill .lsk-who{margin-left:auto;font-size:11.5px;color:var(--soft);opacity:1}
-.leadskill .q{margin-left:6px}
+.leadskill .q{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;margin-left:0;line-height:1;text-align:center}
 .leadskill.off b{color:var(--soft);text-decoration:line-through}
 .leadskill.off .lsk-who{color:#b3261e;font-weight:700}
 .lsk-tag{flex:none;display:inline-block;font-size:10px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--prib);color:var(--pri);border:1px solid color-mix(in srgb,var(--pri) 35%,transparent);white-space:nowrap}
@@ -508,7 +508,8 @@ dialog#shopd .sdh{display:none}
 .lsk-card{border:1.5px solid var(--pri);border-radius:10px;padding:10px 12px;background:var(--prib);margin:0 0 10px}
 .lsk-card.dim{opacity:.65}
 .lsk-card.off{border-color:var(--line);background:var(--fill);margin:6px 0 8px}
-.lsk-head{display:flex;align-items:center;gap:7px;font-size:17px}
+.lsk-head{display:flex;align-items:center;gap:7px;font-size:17px;line-height:1.2}
+.lsk-head>*{align-self:center}
 .lsk-card.off .lsk-head{font-size:14.5px}
 .lsk-sub{font-size:12.5px;color:var(--soft);margin:3px 0 7px}
 .lsk-rows{display:grid;gap:4px;font-size:13.5px;line-height:1.35}
@@ -522,11 +523,13 @@ dialog#shopd .sdh{display:none}
 .lsk-warn{font-size:12.5px;color:#b3261e;font-weight:700;margin:0 0 10px}
 .lsk-alt{border-top:1px solid var(--line);padding-top:10px}
 .lsk-swap{border:1px solid var(--pri);background:var(--card);color:var(--pri);font-weight:800;border-radius:8px;padding:8px 12px;cursor:pointer;width:100%}
-.lsk-ico{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:5px;border-radius:50%;font-size:11px;line-height:1;vertical-align:1px;background:var(--fill);border:1.5px solid var(--line);filter:grayscale(1);opacity:.7;cursor:pointer}
+.lsk-ico{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;margin-left:5px;border-radius:50%;font-size:11px;line-height:1;text-align:center;vertical-align:middle;background:var(--fill);border:1.5px solid var(--line);filter:grayscale(1);opacity:.7;cursor:pointer}
 .lsk-ico.on{filter:none;opacity:1;background:color-mix(in srgb,#c9a227 22%,var(--card));border-color:#c9a227}
-.lsk-room{font-size:11px;line-height:1.25;color:var(--soft);margin:-1px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsk-room{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.25;color:var(--soft);margin:-1px 0 3px;white-space:nowrap;overflow:hidden}
+.lsk-room::before{content:"👑";display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;font-size:11px;line-height:1;text-align:center;filter:grayscale(1);opacity:.55}
 .lsk-room.on{color:#9a6b00;font-weight:700}
-.lsk-room.on::before{content:"👑 "}
+.lsk-room.on::before{filter:none;opacity:1}
+.lsk-room-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* quest chips on the roster */
 .qchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .qlab{font-size:12px;font-weight:800;color:var(--soft);margin-right:2px}
@@ -1001,7 +1004,7 @@ function renderTeams(){
   $("rtop").textContent=c?`Your contingent · Season ${C.si+1}`:"Your contingent";
   $("teams").innerHTML=(typeof ebStripHTML==="function"?ebStripHTML():"")+["A","B","C"].map((t,ti)=>{
     const filled=s.slots.slice(ti*2,ti*2+2).filter(Boolean).length;
-    return `<div class="team"><h3>Team ${t} <span>${filled}/2</span></h3>`+(typeof ebBadgeHTML==="function"&&ebBuildsOn()?ebBadgeHTML(ti):(innMine()[ti]?innBadgeHTML(innMine()[ti],"Team "+t):""))+[0,1].map(k=>{
+    return `<div class="team"><h3>Team ${t} <span>${filled}/2</span></h3>`+(typeof ebBadgeHTML==="function"&&ebBuildsOn()?ebBadgeHTML(ti):"")+[0,1].map(k=>{
       const ix=ti*2+k,p=s.slots[ix];
       let cls="slot",tag="";
       if(!p)cls+=" empty";
@@ -1175,8 +1178,8 @@ function ebBuildLineHTML(n){
  if(typeof ebBuildsOn!=="function"||!ebBuildsOn())return "";
  const s=A(),ix=s.slots.findIndex(p=>p&&p.name===n),st=typeof ebState==="function"?ebState():null;
  const b=ebBuildNorm((ix>=0&&s.slots[ix].build)||(st&&st.builds?st.builds[n]:null),n),d=EB_BUILD_BY_ID[b.id];
- const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2===0?"👑 Leader skill · active (slot 1)":"Leader skill · inactive until they move to slot 1";
- return `<div class="lsk-card${ix>=0&&ix%2===0?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
+ const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2===0?"Leader skill · active (slot 1)":"Leader skill · inactive until they move to slot 1";
+ return `<div class="lsk-card${ix>=0&&ix%2===0?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
 }
 function showSp(n){
   const C=TS().career,h0=(C.hist||{})[n];let h=h0;
@@ -3797,7 +3800,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v100 · 22 Dec";
+const BUILD="v101 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4390,7 +4393,7 @@ function sbHistHTML(){
 
 
 /* ===== v101 DRAFT SYSTEMS: quests / comeback gamble / loser rewards / leader builds =====
-   Shared module injected into index.html (v101) and online.html (BUILD v99).
+   Shared module injected into index.html (v101) and online.html (BUILD v101).
    EB_ONLINE distinguishes adapters. All randomness deterministic (hash-seeded)
    so online clients agree; no Math.random in offers/builds/settlement. */
 const EB_ONLINE=(typeof ON!=="undefined");
@@ -4555,7 +4558,7 @@ function ebRoundLine(m,t){
  return parts.join(" · ");
 }
 /* ---------- leader skill + quest presentation (v102) ---------- */
-function ebLeaderOf(ti){const s=A(),e=ebState(),li=(e.leaders&&e.leaders[ti])||0;
+function ebLeaderOf(ti){const s=A(),e=ebState(),li=0; /* leader = slot 1, hardcoded (audit merge) */
  const p=s.slots[ti*2+li],q=s.slots[ti*2+(1-li)];
  if(p)p.build=ebBuildNorm(p.build||(e.builds&&e.builds[p.name]),p.name);
  if(q)q.build=ebBuildNorm(q.build||(e.builds&&e.builds[q.name]),q.name);
@@ -4595,7 +4598,7 @@ function ebShowLeaderSkill(ti){
  if(!ok)h+=`<p class="lsk-warn">⚠ Not active: a team needs a 1st speaker and a 2nd speaker (Flex fits either). Both of these are ${esc(ebPosType(p))} speakers.</p>`;
  if(q){const d2=EB_BUILD_BY_ID[q.build.id];
   h+=`<div class="lsk-alt"><div class="lsk-sub">Partner's skill — only works if ${esc(q.name)} leads</div>
-  <div class="lsk-card off"><div class="lsk-head"><b>${esc(d2.n)}</b>${ebSkillTagHTML(d2.id)}</div>${ebSkillRowsHTML(d2.id)}${(()=>{const st=ebSkillStatus(d2.id,q,p,ti);return st?`<div class="lsk-st ${st.met?"y":"n"}">${st.met?"✓ Would be met":"✗ Wouldn't be met"}: ${esc(st.txt)}</div>`:"";})()}</div>
+  <div class="lsk-card off"><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d2.n)}</b>${ebSkillTagHTML(d2.id)}</div>${ebSkillRowsHTML(d2.id)}${(()=>{const st=ebSkillStatus(d2.id,q,p,ti);return st?`<div class="lsk-st ${st.met?"y":"n"}">${st.met?"✓ Would be met":"✗ Wouldn't be met"}: ${esc(st.txt)}</div>`:"";})()}</div>
   ${can?`<button type="button" class="lsk-swap" data-eb-swaplead="${ti}">Make ${esc(q.name)} the leader</button>`:""}</div>`;}
  $("spbody").innerHTML=h;const dl=$("spd");if(dl&&!dl.open)dl.showModal();
 }
@@ -4622,7 +4625,7 @@ function ebRoomTag(rm,pi,t){
 function ebRoomLine(rm,pi,t){
  const m=rm&&rm.inn&&rm.inn[pi];if(!m||!m.build||!EB_BUILD_BY_ID[m.build]||!(t.mine||t.pl!=null))return "";
  const d=EB_BUILD_BY_ID[m.build];
- return `<div class="lsk-room${m.fired?" on":""}">${esc(d.n)} · ${m.fired?esc(ebRoundLine(m,t)):"idle"}</div>`;
+ return `<div class="lsk-room${m.fired?" on":""}"><span class="lsk-room-txt">${esc(d.n)} · ${m.fired?esc(ebRoundLine(m,t)):"idle"}</span></div>`;
 }
 /* quests */
 function ebQuestCardHTML(def,tier,reward,btn){
@@ -4660,36 +4663,36 @@ function ebQuestChipsHTML(helds,pending){
 /* ---------- season quests ---------- */
 const EB_TIER={B:{n:"Bronze",v:2},S:{n:"Silver",v:4},G:{n:"Gold",v:7},P:{n:"Platinum",v:12}};
 const EB_QUESTS=[
-{id:"B1",tier:"B",n:"ABP Pair",cond:"Break with a team whose two speakers both come from ABP tabs.",sig:{respin:1}},
-{id:"B2",tier:"B",n:"Old Guard",cond:"Break with a team that includes a speaker from 2012 or earlier.",sig:{reveal:2}},
-{id:"B3",tier:"B",n:"New Blood",cond:"Break with a team whose two speakers are both from 2024 or later.",sig:{respin:1}},
-{id:"B4",tier:"B",n:"Same Uni",cond:"Break with a team whose two speakers are from the same institution.",sig:{respin:1}},
+{id:"B1",tier:"B",n:"ABP Pair",cond:"Break at a tournament with a team whose two speakers both come from ABP tabs.",sig:{respin:1}},
+{id:"B2",tier:"B",n:"Old Guard",cond:"Break at a tournament with a team that includes a speaker from 2012 or earlier.",sig:{reveal:2}},
+{id:"B3",tier:"B",n:"New Blood",cond:"Break at a tournament with a team whose two speakers are both from 2024 or later.",sig:{respin:1}},
+{id:"B4",tier:"B",n:"Same Uni",cond:"Break at a tournament with a team whose two speakers are from the same institution.",sig:{respin:1}},
 {id:"B6",tier:"B",n:"Closing Time",cond:"Take 1sts in 3 in-rounds from closing (CG or CO).",sig:{reveal:2}},
-{id:"B9",tier:"B",n:"Odd Couple",cond:"Break with a team whose two speakers average 3.0+ apart.",sig:{respin:1}},
-{id:"B10",tier:"B",n:"Underdogs",cond:"Break with a team averaging under 80.0.",sig:{reveal:2}},
-{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach the quarter-finals with a team that includes a speaker averaging under 80.0.",sig:{respin:1,reveal:1}},
-{id:"S3",tier:"S",n:"ABP Semis",cond:"Reach the Worlds semi-finals with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
-{id:"S5",tier:"S",n:"Comeback Kings",cond:"Break with a team that had 3 points or fewer after round 4.",sig:{named:1}},
+{id:"B9",tier:"B",n:"Odd Couple",cond:"Break at a tournament with a team whose two speakers average 3.0+ apart.",sig:{respin:1}},
+{id:"B10",tier:"B",n:"Underdogs",cond:"Break at a tournament with a team averaging under 80.0.",sig:{reveal:2}},
+{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0.",sig:{respin:1,reveal:1}},
+{id:"S3",tier:"S",n:"ABP Semis",cond:"Reach a Worlds semi-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
+{id:"S5",tier:"S",n:"Comeback Kings",cond:"Break at a tournament with a team that had 3 points or fewer after round 4.",sig:{named:1}},
 {id:"S6",tier:"S",n:"Giant Killer",cond:"Finish above a team averaging 1.5+ more than yours, 3 times.",sig:{named:1}},
-{id:"S7",tier:"S",n:"Singapore Squad",cond:"Reach the semi-finals with at least 4 of your 6 speakers drafted from SG tabs.",sig:{named:1},theme:"SG"},
-{id:"S9",tier:"S",n:"Era Clash",cond:"Reach the quarter-finals with a team pairing a pre-2012 speaker and a 2022-or-later speaker.",sig:{named:1}},
-{id:"S10",tier:"S",n:"No Stars Needed",cond:"Break all 3 teams with no speaker averaging 82 or more.",sig:{respin:1,reveal:1}},
-{id:"S11",tier:"S",n:"Odd Couple, Deep Run",cond:"Reach the semi-finals with a team whose two speakers average 3.0+ apart.",sig:{named:1}},
-{id:"S12",tier:"S",n:"Same Uni Semis",cond:"Reach the semi-finals with a team whose two speakers are from the same institution.",sig:{named:1}},
+{id:"S7",tier:"S",n:"Singapore Squad",cond:"Reach a semi-final with at least 4 of your 6 speakers drafted from SG tabs.",sig:{named:1},theme:"SG"},
+{id:"S9",tier:"S",n:"Era Clash",cond:"Reach a quarter-final with a team pairing a pre-2012 speaker and a 2022-or-later speaker.",sig:{named:1}},
+{id:"S10",tier:"S",n:"No Stars Needed",cond:"Break all 3 teams at a tournament with no speaker averaging 82 or more.",sig:{respin:1,reveal:1}},
+{id:"S11",tier:"S",n:"Odd Couple, Deep Run",cond:"Reach a semi-final with a team whose two speakers average 3.0+ apart.",sig:{named:1}},
+{id:"S12",tier:"S",n:"Same Uni Semis",cond:"Reach a semi-final with a team whose two speakers are from the same institution.",sig:{named:1}},
 {id:"G1",tier:"G",n:"ABP Final",cond:"Reach the Worlds final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
-{id:"G3",tier:"G",n:"Carried",cond:"Win the tournament with a team that includes a speaker averaging under 80.0.",sig:{named:1}},
-{id:"G4",tier:"G",n:"Sub-80 Finalist",cond:"Reach the final with a team that includes a speaker averaging under 79.5.",sig:{respin:2,reveal:2}},
-{id:"G6",tier:"G",n:"From the Bubble",cond:"Reach the final with a team seeded in the bottom quarter of the break.",sig:{named:1}},
-{id:"G9",tier:"G",n:"Weakest Roster Wins",cond:"Win the tournament with a roster averaging below the typical team in the field.",sig:{named:1}},
-{id:"G12",tier:"G",n:"Uni Bloc",cond:"Draft 4 of your 6 speakers from one institution, and reach the semi-finals.",sig:{named:1}},
-{id:"G13",tier:"G",n:"Odd Couple Final",cond:"Reach the final with a team whose two speakers average 3.0+ apart.",sig:{respin:2,reveal:2}},
+{id:"G3",tier:"G",n:"Carried",cond:"Win a tournament with a team that includes a speaker averaging under 80.0.",sig:{named:1}},
+{id:"G4",tier:"G",n:"Sub-80 Finalist",cond:"Reach a final with a team that includes a speaker averaging under 79.5.",sig:{respin:2,reveal:2}},
+{id:"G6",tier:"G",n:"From the Bubble",cond:"Reach a final with a team seeded in the bottom quarter of the break.",sig:{named:1}},
+{id:"G9",tier:"G",n:"12th Seed Champions",cond:"Win a tournament with a team seeded 12th or below at the break.",sig:{named:1}},
+{id:"G12",tier:"G",n:"Uni Bloc",cond:"Draft 4 of your 6 speakers from one institution, and reach a semi-final.",sig:{named:1}},
+{id:"G13",tier:"G",n:"Odd Couple Final",cond:"Reach a final with a team whose two speakers average 3.0+ apart.",sig:{respin:2,reveal:2}},
 {id:"P1",tier:"P",n:"ABP Champions",cond:"Win Worlds with a team whose two speakers both come from ABP tabs.",sig:{named:1,respin:1},theme:"ABP"},
-{id:"P2",tier:"P",n:"Underdog Champions",cond:"Win the tournament with a team averaging under 80.0.",sig:{named:1,respin:1}},
-{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Win the tournament with no speaker in your 6 averaging 81 or more.",sig:{named:1,reveal:1}},
-{id:"P4",tier:"P",n:"One Circuit",cond:"Win the tournament with all 6 speakers drafted from the same circuit's tabs (e.g. all ABP).",sig:{named:1,respin:1}},
+{id:"P2",tier:"P",n:"Underdog Champions",cond:"Win a tournament with a team averaging under 80.0.",sig:{named:1,respin:1}},
+{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Win a tournament with no speaker in your 6 averaging 81 or more.",sig:{named:1,reveal:1}},
+{id:"P4",tier:"P",n:"One Circuit",cond:"Win a tournament with all 6 speakers drafted from the same circuit's tabs (e.g. all ABP).",sig:{named:1,respin:1}},
 {id:"P5",tier:"P",n:"HWS Underdog",cond:"Reach the HWS final with a team that includes a speaker averaging under 80.0. (Extended season.)",sig:{named:1,respin:1},ext:1},
-{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Beat last season's champions in this season's final.",sig:{named:1,reveal:1}},
-{id:"P9",tier:"P",n:"Same Uni Champions",cond:"Win the tournament with a team whose two speakers are from the same institution.",sig:{named:1,respin:1}}];
+{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Beat last season's champions in a final this season.",sig:{named:1,reveal:1}},
+{id:"P9",tier:"P",n:"Same Uni Champions",cond:"Win a tournament with a team whose two speakers are from the same institution.",sig:{named:1,respin:1}}];
 const EB_QUEST_BY_ID={};EB_QUESTS.forEach(q=>EB_QUEST_BY_ID[q.id]=q);
 /* offer gates: adv = needs Advanced/Extended room sim, strat = needs strategies,
    wudc = needs a WUDC stage, champ = needs a reigning champion to beat,
@@ -4710,6 +4713,8 @@ function ebQuestGateOk(q,ctx){
  if(q.wudc&&!ctx.wudcOn)return false;
  if(q.champ&&!ctx.champOn)return false;
  if(q.tourReq&&Array.isArray(ctx.tours)&&!ctx.tours.includes(q.tourReq))return false;
+ if(ctx.yf!=null&&ctx.yt!=null){if(q.id==="B2"&&ctx.yf>2012)return false;if(q.id==="B3"&&ctx.yt<2024)return false;if(q.id==="S9"&&(ctx.yf>=2012||ctx.yt<2022))return false;}
+ if(q.id==="P4"&&Array.isArray(ctx.tours)&&ctx.tours.length<=1)return false;
  return true;
 }
 function ebRewardLabel(r){
@@ -4838,7 +4843,7 @@ function ebQuestDone(qid,S){
   case "P9":return T.some(t=>win(t)&&sameInst(t));
   case "S1":return T.some(semi)&&!R.some(p=>p.tour==="HWS");
   case "S2":return T.some(t=>qf(t)&&sp(t).some(p=>p.avg<80));
-  case "S3":return T.some(t=>semi(t)&&pureTour(t,"ABP"));
+  case "S3":return !!((S.mainWudc!==false&&T.some(t=>semi(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcSemiPureABP));
   case "S4":return (rm.seppukuUses||0)>=2&&T.some(broke);
   case "S5":return T.some((t,i)=>broke(t)&&(rm.ptsAfterR4||[])[i]!=null&&rm.ptsAfterR4[i]<=3);
   case "S6":return (rm.giantKills||0)>=3;
@@ -4846,7 +4851,7 @@ function ebQuestDone(qid,S){
   case "S8":return T.some(t=>qf(t)&&sp(t).some(p=>p.leader&&(p.clutchTier==="Choker"||p.clutchTier==="Heavy choker")));
   case "S9":return T.some(t=>qf(t)&&sp(t).some(p=>+yrOf(p.y)<2012)&&sp(t).some(p=>+yrOf(p.y)>=2022));
   case "S10":return T.every(broke)&&!R.some(p=>p.avg>=82);
-  case "G1":return T.some(t=>fin(t)&&pureTour(t,"ABP"));
+  case "G1":return !!((S.mainWudc!==false&&T.some(t=>fin(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcFinalPureABP));
   case "G2":return T.some(win)&&!R.some(p=>p.tour==="HWS");
   case "G3":return T.some(t=>win(t)&&sp(t).some(p=>p.avg<80));
   case "G4":return T.some(t=>fin(t)&&sp(t).some(p=>p.avg<79.5));
@@ -4854,10 +4859,10 @@ function ebQuestDone(qid,S){
   case "G6":return T.some(t=>fin(t)&&t.seed&&S.brk&&t.seed>S.brk*0.75);
   case "G7":return T.some((t,i)=>fin(t)&&!(rm.strategyUsed||[])[i]);
   case "G8":return !!rm.auraFinalWin;
-  case "G9":return T.some(win)&&S.rosterAvg!=null&&S.fieldMedianRosterAvg!=null&&S.rosterAvg<S.fieldMedianRosterAvg;
+  case "G9":return T.some(t=>win(t)&&t.seed!=null&&t.seed>=12); /* seeded 12th or below at the break */
   case "G10":return Array.isArray(rm.outBenchWins)&&rm.outBenchWins.filter(Boolean).length>=3;
   case "G11":return !!rm.seppukuBestKO; /* outround room where my team Seppukus (advancement NOT required) and highest-avg opposing team in that room is eliminated */
-  case "P1":return T.some(t=>win(t)&&pureTour(t,"ABP"));
+  case "P1":return !!((S.mainWudc!==false&&T.some(t=>win(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcWinPureABP));
   case "P2":return T.some(t=>win(t)&&mean(t)<80);
   case "P3":return T.some(win)&&!R.some(p=>p.avg>=81);
   case "P4":return T.some(win)&&new Set(R.map(p=>p.tour)).size===1;
@@ -5234,7 +5239,7 @@ function ebAnnotateField(T){
    const myAvg=(t.sp[0].avg+t.sp[1].avg)/2;
    t.ebRosterAvg=roster.length?roster.reduce((a,x)=>a+x,0)/roster.length:myAvg;
    t.ebWeakest=roster.length===3&&myAvg<=Math.min(...roster);
-   const archs=[0,1,2].map(j=>{const x=sl[j*2+st.leaders[j]];
+   const archs=[0,1,2].map(j=>{const x=sl[j*2];
      return x?EB_BUILD_BY_ID[ebBuildNorm(st.builds[x[0]],x[0]).id].arch:null;});
    t.ebDynasty=archs[0]&&archs.every(x=>x===archs[0]);
    if(!t.chemN&&entry&&Array.isArray(entry.ch))t.chemN=Math.max(0,Math.min(10,Number(entry.ch[ti])||0));
@@ -5281,7 +5286,7 @@ function ebQuestCtx(){
   stratOn:!!set.strat,
   wudcOn:extDef.some(d=>d.k==="wudc")||(set.tours||[]).includes("WUDC"),
   champOn:g.season>=2&&!!champRow&&champRow.p!==ON.me,
-  tours:set.tours||[],trailing:ebLpCtx().gap>=15,
+  tours:set.tours||[],yf:set.yf,yt:set.yt,trailing:ebLpCtx().gap>=15,
   excludeNames:ebExcludeNames(),
   excludeQuestIds:[...st.hist.map(h=>h.qid),...ebHeldList(st).map(h=>h.qid),...(st.quest.swapExclude||[])]};
 }
@@ -5346,12 +5351,12 @@ function ebBuildsPanelHTML(st,startMode){
  h+=`<div class="bgrid">`+[0,1,2].map(ti=>{
   const a=s.slots[ti*2],b=s.slots[ti*2+1],comp=ebCompOkPair(a,b);
   const rows=[a,b].map((p,k)=>{
-   const lead=st.leaders[ti]===k;
-   return `<div class="bdesc">${lead?'<span class="lmark">L</span> ':""}<b>${esc(p.name)}</b> (${ebPosType(p)}) — <b>${esc(ebBuildName(p.build))}</b> <span style="opacity:.8">${esc(EB_BUILD_BY_ID[p.build.id].arch)} · ${EB_BUILD_BY_ID[p.build.id].kind==="eq"?"helps when behind":EB_BUILD_BY_ID[p.build.id].kind==="fr"?"helps when ahead":"targets opponents"}</span><br>${esc(ebBuildDesc(p.build))}${lead?"":"<br><i>Dormant — not leader.</i>"}</div>
+   const lead=k===0;
+   return `<div class="bdesc">${lead?'<span class="lmark">L</span> ':""}<b>${esc(p.name)}</b> (${ebPosType(p)}) — <b>${esc(ebBuildName(p.build))}</b> <span style="opacity:.8">${esc(EB_BUILD_BY_ID[p.build.id].tag)} · ${EB_BUILD_BY_ID[p.build.id].kind==="eq"?"helps when behind":"helps when ahead"}</span><br>${esc(ebBuildDesc(p.build))}${lead?"":"<br><i>Dormant — not leader.</i>"}</div>
    ${startMode?`<button type="button" data-eb-sel-reroll="${ti*2+k}" ${st.selRR[ti]<=0?"disabled":""}>Reroll build · free (${st.selRR[ti]} left)</button>`
     :`<button type="button" data-eb-build-reroll="${ti*2+k}" ${bank<1||g.phase!=="draft"?"disabled":""}>Reroll build · 1 pt</button>`}`;
   }).join("");
-  const leaderP=s.slots[ti*2+st.leaders[ti]];
+  const leaderP=s.slots[ti*2];
   const evoCost=EB_EVOLVE_COST[Math.min(2,leaderP.build.evo||0)];
   const freeEvo=(st.pending.evolve||0)>0;
   const canEvo=!startMode&&g.settings.career&&g.phase==="draft"&&(leaderP.build.evo||0)<3&&leaderP.build.evoSeason!==g.season&&(freeEvo||bank>=evoCost)&&ebEvolveOffers(leaderP.build,"panel").length>0;
@@ -5410,7 +5415,7 @@ function innClick(e){
   ebCommit(st,1,"buildReroll");done("Build rerolled.");return true;}
  if(b=q.closest("[data-eb-evolve]")){innUI={mode:"shop",team:+b.dataset.ebEvolve,kind:"evolve"};renderShop();return true;}
  if(b=q.closest("[data-eb-evolve-pick]")){
-  const ti=innUI.team,p=s.slots[ti*2+st.leaders[ti]];
+  const ti=innUI.team,p=s.slots[ti*2];
   if(!draft||!p)return true;
   const cur=ebBuildNorm(st.builds[p.name]||p.build,p.name);
   if((cur.evo||0)>=3||cur.evoSeason===g.season)return true;
@@ -5508,9 +5513,9 @@ function ebFactsFor(g,sim,k,row){
   const scan=(rounds,out)=>{(rounds||[]).forEach((rd,rdi)=>rd.forEach(rm=>{
    rm.t.forEach((id,pi)=>{const ti=mineIds.indexOf(id);if(ti<0)return;
     const sg=rm.sg?rm.sg[pi]:null,sg2=rm.sg2?rm.sg2[pi]:null; /* v100: sg2 was undefined and threw, so online quests never completed */
-    if(sg&&sg!=="na")rooms.strategyUsed[ti]=true;
+    if((sg&&sg!=="na")||(sg2&&sg2!=="na"))rooms.strategyUsed[ti]=true;
     if(!out&&pi>=2&&rm.r[pi]===0)rooms.closingWins++;
-    if((sg==="govbench"||sg==="oppbench")&&rm.trig[pi])rooms.benchBetWins++;
+    if(((sg==="govbench"||sg==="oppbench")&&rm.trig[pi])||((sg2==="govbench"||sg2==="oppbench")&&rm.trig2&&rm.trig2[pi]))rooms.benchBetWins++;
     if(sg==="seppuku"||sg2==="seppuku")rooms.seppukuUses++;
     if(out&&(sg==="seppuku"||(rm.sg2&&rm.sg2[pi]==="seppuku"))){
      let bestPi=-1,bestAvg=-1;
@@ -5532,7 +5537,7 @@ function ebFactsFor(g,sim,k,row){
    rooms.ptsAfterR4[ti]=pts;});
   const fin=(sim.out||[])[(sim.out||[]).length-1];
   if(fin)fin.forEach(rm=>rm.t.forEach((id,pi)=>{
-   if(mineIds.includes(id)&&rm.sg[pi]==="aurafarm"&&rm.r[pi]===0)rooms.auraFinalWin=true;}));
+   if(mineIds.includes(id)&&(rm.sg[pi]==="aurafarm"||(rm.sg2&&rm.sg2[pi]==="aurafarm"))&&rm.r[pi]===0)rooms.auraFinalWin=true;}));
   /* P8 Dynasty Denied: win the final with last season's champion in it */
   const prevBoard=ON.board.find(b=>b.season===g.season-1);
   const champRow=prevBoard?prevBoard.rows.find(r=>r.title):null;
@@ -5553,19 +5558,23 @@ function ebFactsFor(g,sim,k,row){
   ext={hwsQual:!!(hws&&hws.T.some(t=>t.pl===k)),
        wudcBroke:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=5)),
        hwsFinal:!!(hws&&hws.T.some(t=>t.pl===k&&t.fin<=1)),
-       hwsFinalSub80:!!(hws&&hws.T.some(t=>t.pl===k&&t.fin<=1&&t.sp&&t.sp.some(p=>p.avg<80)))};
+       hwsFinalSub80:!!(hws&&hws.T.some(t=>t.pl===k&&t.fin<=1&&t.sp&&t.sp.some(p=>p.avg<80))),
+       wudcSemiPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=2&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP"))),
+       wudcFinalPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=1&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP"))),
+       wudcWinPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin===0&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP")))};
  }
  const hunter=[0,1,2].map(ti=>{
-  const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2+st.leaders[ti]];
+  const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2];
   const build=ebBuildNorm(st.builds[p.name],p.name);
   if(build.id!=="legacyHunter")return null;
+  if(roster[ti*2].pos!=="Flex"&&roster[ti*2+1].pos!=="Flex"&&roster[ti*2].pos===roster[ti*2+1].pos)return null; /* composition gate */
   const tiRes=teams[ti].ti;
   let pay=tiRes===0?10+Math.round((build.capB||0)*8):tiRes<=2?5+Math.round((build.capB||0)*8)
    :tiRes===3?2*(build.curve||0):0;
   const gap=ebLpCtx(pid).gap;
   if(pay&&gap<=0)pay=build.soft>0?Math.floor(pay/2):0;
   return pay;});
- return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,
+ return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,mainWudc:fkey()==="WUDC",
    brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp},
   quests:ebHeldList(st).filter(h=>h.pickedSi<=g.season).map(h=>JSON.parse(JSON.stringify(h))),
   quest:ebHeldList(st).find(h=>h.pickedSi<=g.season)?JSON.parse(JSON.stringify(ebHeldList(st).find(h=>h.pickedSi<=g.season))):null,
