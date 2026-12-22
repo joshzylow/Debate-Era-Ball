@@ -997,6 +997,22 @@ function updButtons(){
   if(innLeft&&!s.lock){go.hidden=false;go.textContent=ebBuildsOn()?"Leader build selector":`✦ Innate skill selector · ${innLeft} to pick`;go.disabled=busy;go.classList.remove("ghost");}
 }
 
+/* ---------- selective View speaks buff (host-set, visible to all) ----------
+   g.viewSpeaks = {playerId:1}. Buffed players see all speaks exactly as
+   if Show scores were on for them alone; everyone else stays hidden.
+   The badge is public so the buff is never secret. Reveal tokens are
+   untouched: buffed players simply don't need them. */
+function viewSpeaksOf(pp){return !!(ON.g&&ON.g.viewSpeaks&&ON.g.viewSpeaks[pp]);}
+function myViewSpeaks(){return viewSpeaksOf(ON.me);}
+function canSeeSpeaks(){return !!G.show||myViewSpeaks();}
+function vsBadge(pp){return viewSpeaksOf(pp)?` <span class="shopbadge" title="View speaks buff: this player can see all speaks">👁 View speaks</span>`:"";}
+function toggleViewSpeaks(pp){
+  if(!ON.g||!actingHost()||!ON.g.players.includes(pp))return;
+  const vs={...(ON.g.viewSpeaks||{})};
+  if(vs[pp])delete vs[pp];else vs[pp]=1;
+  setG({...ON.g,viewSpeaks:vs});
+}
+
 /* ---------- scout token: 1 per season, reveals speaks for current list ---------- */
 const scoutKeyOf=s=>s.cur?s.cur.y+"|"+s.cur.inst:null;
 const scoutOn=s=>!!(s.cur&&s.scoutKey&&s.scoutKey===scoutKeyOf(s));
@@ -1005,14 +1021,14 @@ const scoutUsedN=s=>{let n=s.scoutUsed||0;try{const k=scoutStoreKey();if(k)n=Mat
 const scoutLeft=s=>Math.max(0,1+shopCount("look")-scoutUsedN(s));
 function updScout(){
   const b=$("scout");if(!b)return;const s=A();
-  b.hidden=!!G.show;if(G.show)return;
+  b.hidden=canSeeSpeaks();if(canSeeSpeaks())return;
   const left=scoutLeft(s),on=scoutOn(s);
   b.disabled=busy||!s.cur||locked()||s.lock||on||left<1||(typeof serpOn==="function"&&serpOn()&&!serpMyTurn());
   b.textContent=on?"👁 Speaks revealed":left>0?`👁 Reveal speaks (${left})`:"👁 Reveal speaks used";
 }
 function useScout(){
   const s=A();
-  if(busy||G.show||!s.cur||locked()||s.lock||scoutOn(s)||scoutLeft(s)<1)return;
+  if(busy||canSeeSpeaks()||!s.cur||locked()||s.lock||scoutOn(s)||scoutLeft(s)<1)return;
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn())return; /* private: never published in presence */
   s.scoutUsed=scoutUsedN(s)+1;
   try{const k=scoutStoreKey();if(k)localStorage.setItem(k,String(s.scoutUsed));}catch(e){}
@@ -1027,8 +1043,8 @@ function renderPick(){
   const list=pickList(s.cur.y,s.cur.inst);
   const tk=takenP();
   $("pickTitle").textContent=`${s.cur.inst}, ${dy(s.cur.y)}`;
-  {const note=box.querySelector("p");if(note){note.className="";note.textContent=(G.show||scoutOn(s))?(G.show?"Base speaks are shown (Show scores is on).":"🔭 Scouted: base speaks revealed for this list only (only you can see them).")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
-  const rev=G.show||scoutOn(s);
+  {const note=box.querySelector("p");if(note){note.className="";note.textContent=(canSeeSpeaks()||scoutOn(s))?(G.show?"Base speaks are shown (Show scores is on).":myViewSpeaks()?"👁 Base speaks are shown (you have the View speaks buff).":"🔭 Scouted: base speaks revealed for this list only (only you can see them).")+" Your pick goes into the slot marked Next pick.":"Speaks are hidden and names are listed alphabetically. Your pick goes into the slot marked Next pick.";}}
+  const rev=canSeeSpeaks()||scoutOn(s);
   const order=list.map((p,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
   $("names").innerHTML=order.map(i=>{const own=serpOn()?serpOwner(list[i][0]):null;return `<div class="namerow"><button data-i="${i}" ${tk.has(list[i][0])?"disabled":""}>${esc(list[i][0])}${posInd(list[i][0],list[i][1]/10)}${own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${rev?` <span class="bsc">${eff({avg:list[i][1]/10,y:s.cur.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(list[i][0])}" aria-label="${esc(list[i][0])} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;}).join("");
   box.classList.add("on");updButtons();
@@ -1051,7 +1067,7 @@ function renderTeams(){
       }else if(ix===s.sel&&!p){cls+=" sel";tag="Next pick";}
       let who="<b>Open slot</b>";
       if(p){
-        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}${posLabel(p)}</small>`;
+        who=`<b>${spN(p.name)}${p.ret?`<span class="ret">Year ${p.yrs}</span>`:""}</b><small>${esc(dy(p.y))} · ${esc(p.inst)}${canSeeSpeaks()?` · 👁 ${eff(p).toFixed(1)}`:typeof trialsOn==="function"&&trialsOn()?` · 🧪 ${eff(p).toFixed(1)}`:""}${posLabel(p)}</small>`;
         if(p.ret)who+=`<small>Retained from ${esc(dy(p.prevY))}${p.prevInst!==p.inst?` (${esc(p.prevInst)})`:""}: averaged ${p.prevAvg.toFixed(1)}</small>`;
         if(p.bridge)who+=`<small>Gap year: not on this tab, so scored on the average of their ${p.bridge} other tournament${p.bridge===1?"":"s"} that year</small>`;
       }
@@ -3104,7 +3120,7 @@ async function enter(code){
 async function goHost(){if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}ON.pendingHost=true;await enter(randCode());renderLobby();}
 async function goJoin(code){code=String(code||"").trim().toUpperCase();if(!ON.nick.trim()){ON.err="Enter a name first.";return renderLobby();}if(!/^[A-Z0-9]{4,8}$/.test(code)){ON.err="Enter the room code your host gave you.";return renderLobby();}await enter(code);renderLobby();}
 function leaveRoom(){const R=ON.R;Object.assign(ON,{R:null,code:null,me:null,g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,err:"",renaming:null,renameVal:"",dlSeen:null,cutsDone:false,cutsKey:null,specKey:null,specAnim:null});G.st.ALL=freshT();blob=null;try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}renderLobby();renderAll(true);if(R){Promise.resolve().then(()=>R.leave()).catch(()=>{});}window.scrollTo({top:0,behavior:"smooth"});}
-function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number")&&(!x.names||(typeof x.names==="object"&&!Array.isArray(x.names)))&&(!x.shop||(typeof x.shop==="object"&&!Array.isArray(x.shop)));}
+function validG(x){return x&&typeof x==="object"&&typeof x.ver==="number"&&Array.isArray(x.players)&&x.settings&&Array.isArray(x.settings.tours)&&x.settings.tours.every(t=>TOURS.includes(t))&&x.settings.tours.length>0&&(!["sim","results","end"].includes(x.phase)||typeof x.seed==="number")&&(!x.names||(typeof x.names==="object"&&!Array.isArray(x.names)))&&(!x.shop||(typeof x.shop==="object"&&!Array.isArray(x.shop)))&&(!x.viewSpeaks||(typeof x.viewSpeaks==="object"&&!Array.isArray(x.viewSpeaks)));}
 /* Firebase drops nulls, empty arrays and empty objects, so a g that has
    been through the room can be missing sd.picks/retained, shop, sg, teams
    slots etc. Restore the shapes the rest of the code assumes, once, when
@@ -3114,7 +3130,7 @@ function normalizeG(g){
   if(!g||typeof g!=="object")return g;
   if(!Array.isArray(g.players))g.players=[];
   if(g.settings&&!Array.isArray(g.settings.tours))g.settings.tours=["WUDC"];
-  for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
+  for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb","viewSpeaks"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
   if(g.sd&&typeof g.sd==="object"){
     if(!Array.isArray(g.sd.picks))g.sd.picks=[];
     if(!Array.isArray(g.sd.retained))g.sd.retained=[];
@@ -3141,7 +3157,7 @@ function hostTick(){
     const viewers=ON.peers.filter(p=>p.kind==="viewer"&&p.presence&&typeof p.presence.nick==="string").map(p=>p.peer);
     let pl=g.players.filter(x=>pr.has(x));for(const v of viewers)if(!pl.includes(v)&&pl.length<MAXP)pl.push(v);
     if(!pl.includes(ON.me))pl.unshift(ON.me);
-    if(pl.join()!==g.players.join()){const grp={},names={};for(const pp of pl){if(g.grp&&g.grp[pp])grp[pp]=g.grp[pp];if(g.names&&g.names[pp])names[pp]=g.names[pp];}setG({...g,players:pl,grp,names});}
+    if(pl.join()!==g.players.join()){const grp={},names={},viewSpeaks={};for(const pp of pl){if(g.grp&&g.grp[pp])grp[pp]=g.grp[pp];if(g.names&&g.names[pp])names[pp]=g.names[pp];if(g.viewSpeaks&&g.viewSpeaks[pp])viewSpeaks[pp]=1;}setG({...g,players:pl,grp,names,viewSpeaks,grpDouble:pl.includes(g.grpDouble)?g.grpDouble:null});}
     return;
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
@@ -3390,6 +3406,7 @@ function shopEligible(k){
     if((Number(shopBuyRec(ON.me,season)[k])||0)>=2)return {ok:false,reason:"Max 2 bought per season"};
     if(n>=4)return {ok:false,reason:"Token cap (4) reached"};
     if(k==="look"&&g.settings.show)return {ok:false,reason:"Show scores is already on"};
+    if(k==="look"&&myViewSpeaks())return {ok:false,reason:"You already see all speaks (View speaks buff)"};
     if(!serpCuts&&(s.lock||full()))return {ok:false,reason:"Roster full / locked in"};
   }
   if(k==="dual"){
@@ -3422,6 +3439,7 @@ function shopEligible(k){
   if(k==="trials"){
     if(n>=1)return {ok:false,reason:"Owned this season"};
     if(g.settings.show)return {ok:false,reason:"Show scores is already on"};
+    if(myViewSpeaks())return {ok:false,reason:"You already see all speaks (View speaks buff)"};
   }
   if(k==="steroids"){
     if(n>=2)return {ok:false,reason:"Max 2 per season"};
@@ -3740,6 +3758,22 @@ const grpOn=()=>!!(ON.g&&ON.g.settings&&ON.g.settings.groups);
 const grpAssign=()=>{const g=ON.g;if(!g)return{};return (g.phase==="lobby"?(g.grp||{}):(g.grpLock||g.grp||{}))||{};};
 const grpOf=pp=>{const v=grpAssign()[pp];return GRP.some(x=>x[0]===v)?v:null;};
 const grpBadge=pp=>{if(!grpOn())return"";const v=grpOf(pp);if(!v)return` <small style="color:var(--soft)">· solo</small>`;const c=GRP.find(x=>x[0]===v)[1];return` <small style="color:${c};font-weight:800">· Group ${v}</small>`;};
+/* Odd numbers: one player's score counts twice toward their GROUP total
+   only (group standings + recorded group scoreboard). Their personal LP
+   bank, shop spending and quest LP are the normal single amount — the
+   doubling never creates spendable points. Host designates who in the
+   Groups settings (g.grpDouble); if unset and there is exactly one solo
+   player against grouped players (the odd one out, e.g. solo vs a pair),
+   that player counts double automatically. */
+function grpDoubleOf(){
+  if(!grpOn())return null;
+  const g=ON.g,players=g.players||[];
+  if(g.grpDouble&&players.includes(g.grpDouble))return g.grpDouble;
+  if(g.grpDouble)return null; /* host set someone no longer in room: no auto */
+  const solo=players.filter(pp=>!grpOf(pp)),grouped=players.filter(pp=>grpOf(pp));
+  return solo.length===1&&grouped.length>=2?solo[0]:null;
+}
+const grpDoubleBadge=pp=>grpDoubleOf()===pp?` <span class="shopbadge" title="Score counts twice toward the group total only — personal LP bank and shop spending stay single">✖️2 group score</span>`:"";
 function groupStandings(){
   if(!grpOn()||!ON.board.length)return[];
   const {tot,tacc,bon}=boardTotals(),last=ON.board[ON.board.length-1];
@@ -3747,18 +3781,19 @@ function groupStandings(){
   const mem={};
   const all=new Set([...(ON.g.players||[]),...Object.keys(names)]);
   for(const pp of all){const v=grpOf(pp),k=v||("solo:"+pp);(mem[k]=mem[k]||[]).push(pp);}
+  const dbl=grpDoubleOf(),w=pp=>pp===dbl?2:1; /* group total only; tot[] personal stays single */
   return Object.entries(mem).map(([k,ps])=>({k,label:k.startsWith("solo:")?names[ps[0]]||nickOf(ps[0]):"Group "+k,
     color:k.startsWith("solo:")?"var(--soft)":GRP.find(x=>x[0]===k)[1],
-    members:ps.map(pp=>({p:pp,n:names[pp]||nickOf(pp),pts:tot[pp]||0,acc:tacc[pp]||0,bonus:bon[pp]||0,
+    members:ps.map(pp=>({p:pp,n:names[pp]||nickOf(pp),pts:tot[pp]||0,contrib:w(pp)*(tot[pp]||0),acc:tacc[pp]||0,bonus:bon[pp]||0,dbl:pp===dbl,
       season:(last.rows.find(r=>r.p===pp)||{pts:0,bonus:0}).pts+((last.rows.find(r=>r.p===pp)||{}).bonus||0)+((last.rows.find(r=>r.p===pp)||{}).adj||0)})).sort((a,b)=>b.pts-a.pts),
-    pts:ps.reduce((a,pp)=>a+(tot[pp]||0),0),acc:ps.reduce((a,pp)=>a+(tacc[pp]||0),0),
-    season:ps.reduce((a,pp)=>{const r=last.rows.find(x=>x.p===pp);return a+(r?r.pts+(r.bonus||0)+(r.adj||0):0);},0)}))
+    pts:ps.reduce((a,pp)=>a+w(pp)*(tot[pp]||0),0),acc:ps.reduce((a,pp)=>a+w(pp)*(tacc[pp]||0),0),
+    season:ps.reduce((a,pp)=>{const r=last.rows.find(x=>x.p===pp);return a+w(pp)*(r?r.pts+(r.bonus||0)+(r.adj||0):0);},0)}))
     .sort((a,b)=>b.pts-a.pts||b.acc-a.acc);
 }
 function groupHTML(){
   const gs=groupStandings();if(!gs.length)return"";
   const career=ON.g.settings.career,fin=ON.g.phase==="end";
-  return `<h2 style="margin-top:16px">Group standings${fin?" — final":""}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Group</th><th>Members (individual pts)</th>${career?"<th>Points this season</th>":""}<th>${career?"Total points":"Legacy points"}</th></tr></thead><tbody>${gs.map((g,i)=>`<tr><td class="n">${i+1}</td><td class="w" style="color:${g.color}">${esc(g.label)}${i===0&&gs.length>1?" 🏆":""}</td><td>${g.members.map(m=>`${esc(m.n)}${m.p===ON.me?" (you)":""} · ${m.pts}`).join("<br>")}</td>${career?`<td class="n w">${g.season}</td>`:""}<td class="n w">${g.pts}</td></tr>`).join("")}</tbody></table></div><p style="font-size:13px">Group total = members' legacy points added together${career?", accumulating across seasons":""}. Winner is decided by group; individual standings below.</p>`;
+  return `<h2 style="margin-top:16px">Group standings${fin?" — final":""}</h2><div class="tabw"><table><thead><tr><th>#</th><th>Group</th><th>Members (individual pts)</th>${career?"<th>Points this season</th>":""}<th>${career?"Total points":"Legacy points"}</th></tr></thead><tbody>${gs.map((g,i)=>`<tr><td class="n">${i+1}</td><td class="w" style="color:${g.color}">${esc(g.label)}${i===0&&gs.length>1?" 🏆":""}</td><td>${g.members.map(m=>`${esc(m.n)}${m.p===ON.me?" (you)":""} · ${m.pts}${m.dbl?` <span class="shopbadge" title="Group contribution = 2 × net score (earned − spent). Spending 5 LP cuts the group total by 10; personal bank only loses 5.">✖️2 group score = ${m.contrib} to group</span>`:""}`).join("<br>")}</td>${career?`<td class="n w">${g.season}</td>`:""}<td class="n w">${g.pts}</td></tr>`).join("")}</tbody></table></div><p style="font-size:13px">Group total = members' legacy points added together${career?", accumulating across seasons":""}${grpDoubleOf()?`; ${esc(nickOf(grpDoubleOf()))}'s final net score counts twice toward the group total only (✖️2: contribution = 2 × (LP earned − LP spent), so spending 5 cuts the group total by 10) — their personal LP bank and shop spending stay single, they cannot spend double`:""}. Winner is decided by group; individual standings below.</p>`;
 }
 const LP6=[10,7,5,3,2,1],spP=r=>r===1?5:r<=3?3:r<=10?1:0;
 function finalSummary(){
@@ -3862,14 +3897,14 @@ function roomHTML(){
   const canRename=!!(g&&actingHost());
   const chips=players.map(pp=>{const here=pr.has(pp),st=statusOf(pp);
     if(canRename&&ON.renaming===pp)return `<div class="pl ${pp===ON.me?"me":""}"><span class="renrow"><input type="text" id="renamein" maxlength="24" value="${esc(ON.renameInit||"")}" aria-label="New name for ${esc(nickOf(pp))}"><button type="button" class="btn-s" data-rensave="${esc(pp)}">Save</button><button type="button" class="btn-s" data-rencancel="1">Cancel</button></span><small>Host rename — blank resets to their own name (${esc(rawNick(pp))}).</small></div>`;
-    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===g.host&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${shopBadges(pp)}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
+    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===g.host&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${grpDoubleBadge(pp)}${vsBadge(pp)}${shopBadges(pp)}${canRename?` <button type="button" class="renbtn" data-vsbtn="${esc(pp)}" title="${viewSpeaksOf(pp)?"Remove":"Give"} View speaks buff (host)" aria-label="${viewSpeaksOf(pp)?"Remove View speaks buff from":"Give View speaks buff to"} ${esc(nickOf(pp))}" aria-pressed="${viewSpeaksOf(pp)}">👁</button>`:""}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
   const others=ON.peers.filter(p=>p.kind==="viewer"&&!players.includes(p.peer));
   const oth=others.map(p=>{const n=p.presence&&typeof p.presence.nick==="string"&&p.presence.nick.trim()?p.presence.nick.trim().slice(0,24):"Someone (joining…)";return `<div class="pl"><b><span class="dot on"></span>${esc(n)}${p.isMe?" (you)":""}</b><small>${g&&g.phase!=="lobby"?"Watching":players.length>=MAXP?"Room full · watching":"Joining"}</small></div>`;}).join("");
   const n=ON.peers.filter(p=>p.kind==="viewer").length;
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v121 · 22 Dec";
+const BUILD="v122 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -3912,13 +3947,14 @@ ${(()=>{const S=Object.assign(SDEF(),g.settings),d=host?"":"disabled",cb=(k,t,x,
 const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
 return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry, team diff and speaker metrics on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
 <div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
-${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
+${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}
+<div class="sopt"><span><b>👁 View speaks buff</b><small>${host?"Give specific players the buff: they see all speaks (pick list, serpentine spectate, their contingent) as if Show scores were on for them alone. Everyone else stays hidden. The buff is badged on the player list, so it is never secret. You can also toggle it with the 👁 button beside a player's name at any time.":"The host can give specific players the View speaks buff: they see all speaks, everyone else stays hidden. Buffed players are badged 👁 in the player list."}</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${vsBadge(pp)}</span><label><input type="checkbox" data-vs="${esc(pp)}" ${viewSpeaksOf(pp)?"checked":""} ${d}> View speaks</label></span>`).join("")}</span></div></div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("abpTop16","ABP top 16 only","Host-controlled alternative ABP pool: only speakers from the top 16 teams in each ABP edition can be drafted, fill bot teams, judge or be quest signings. Other tournaments are unaffected.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
 ${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
-${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
+${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine. For odd numbers, one player's score can count twice toward their group total (✖️2) so a solo player can match a pair — contribution = 2 × net score (earned − spent), so their spending also counts double against the group; group total only, their personal LP bank/shop spending stays single and they cannot spend double. If you don't designate anyone and there's exactly one solo player against grouped players, they count double automatically.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span><b>✖️2 group score</b> <small>(counts twice to group total only)</small></span><select data-grpdbl="1" ${d} aria-label="Player whose score counts twice toward the group total"><option value="" ${g.grpDouble?"":"selected"}>Auto (odd one out)</option>${g.players.map(pp=>`<option value="${esc(pp)}" ${g.grpDouble===pp?"selected":""}>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</option>`).join("")}</select></span></span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
 ${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (players’ or bots’) in inrounds — they only come into play from the break onwards.",!S.strat)}
 ${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
@@ -3944,6 +3980,7 @@ ${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap year
 $("lob").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const nk=$("nick");if(nk)ON.nick=nk.value.slice(0,24);
+  if(b.dataset.vsbtn&&ON.g&&actingHost()){toggleViewSpeaks(b.dataset.vsbtn);return;}
   if(b.dataset.rename&&ON.g&&actingHost()){ON.renaming=b.dataset.rename;ON.renameInit=nickOf(b.dataset.rename);ON.renameVal=ON.renameInit;renderLobby();const inp=$("renamein");if(inp){inp.focus();inp.select();}return;}
   if(b.dataset.rensave){renamePlayer(b.dataset.rensave,ON.renameVal!=null?ON.renameVal:($("renamein")?$("renamein").value:""));return;}
   if(b.dataset.rencancel){ON.renaming=null;ON.renameVal="";renderLobby();return;}
@@ -3960,6 +3997,8 @@ $("lob").addEventListener("click",e=>{
 $("lob").addEventListener("change",e=>{
   if(e.target.id==="mytheme"){G.theme=e.target.value;try{localStorage.setItem("erb-theme",G.theme);}catch(x){}applyTheme();return;}
   if(!ON.g||!actingHost()||ON.g.phase!=="lobby")return;
+  if(e.target.dataset&&e.target.dataset.vs){toggleViewSpeaks(e.target.dataset.vs);return;}
+  if(e.target.dataset&&e.target.dataset.grpdbl){setG({...ON.g,grpDouble:e.target.value||null});return;}
   if(e.target.dataset&&e.target.dataset.grp){const grp={...(ON.g.grp||{})};if(e.target.value)grp[e.target.dataset.grp]=e.target.value;else delete grp[e.target.dataset.grp];setG({...ON.g,grp});return;}
   let tl=[...document.querySelectorAll("#lob [data-tour]")].filter(x=>x.checked).map(x=>x.dataset.tour);
   const career=!!document.querySelector('#lob input[name=mode][value=career]:checked');
@@ -4077,7 +4116,7 @@ function renderSerpSpec(){
   const order=list.map((q,i)=>i).sort((a,b)=>list[a][0].localeCompare(list[b][0]));
   $("names").innerHTML=order.map(i=>{
     const nm=list[i][0],own=serpOwner(nm),isCh=chosen&&samePerson(tokset(nm),tokset(chosen));
-    return `<div class="namerow"><button disabled class="${isCh?"chosen":""}">${esc(nm)}${posInd(nm,list[i][1]/10)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${G.show?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(nm)}" aria-label="${esc(nm)} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;
+    return `<div class="namerow"><button disabled class="${isCh?"chosen":""}">${esc(nm)}${posInd(nm,list[i][1]/10)}${isCh?` <span class="bsc">${st.auto?"autopicked":"chosen"} ✓</span>`:own?` <span class="bsc">taken by ${esc(own)}</span>`:""}${canSeeSpeaks()?` <span class="bsc">${eff({avg:list[i][1]/10,y:st.y}).toFixed(1)}</span>`:""}</button><button type="button" class="inf" data-sp="${esc(nm)}" aria-label="${esc(nm)} leader build and stats" title="Leader build, clutch, consistency…">ⓘ</button></div>`;
   }).join("");
   box.classList.add("on");
   msg(chosen?(st.auto?`${chosen} autopicked for ${nickOf(st.who)}.`:`${nickOf(st.who)} chose ${chosen}.`):`${dy(st.y)} · ${st.inst}: ${nickOf(st.who)} is picking.`);
