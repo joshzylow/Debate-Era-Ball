@@ -3851,7 +3851,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v106 · 22 Dec";
+const BUILD="v107 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4755,28 +4755,28 @@ const EB_QUESTS=[
 {id:"B9",tier:"B",n:"Odd Couple",cond:"Break at a tournament with a team whose two speakers average 3.0+ apart.",sig:{respin:1}},
 {id:"B10",tier:"B",n:"Underdogs",cond:"Break at a tournament with a team averaging under 80.0.",sig:{reveal:2}},
 {id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0.",sig:{respin:1,reveal:1}},
-{id:"S3",tier:"S",n:"ABP Semis",cond:"Reach a Worlds semi-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
-{id:"S5",tier:"S",n:"Comeback Kings",cond:"Break at a tournament with a team that had 3 points or fewer after round 4.",sig:{named:1}},
-{id:"S6",tier:"S",n:"Giant Killer",cond:"Finish above a team averaging 1.5+ more than yours, 3 times.",sig:{named:1}},
+{id:"S3",tier:"S",n:"ABP Quarters",cond:"Reach a Worlds quarter-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
+{id:"S5",tier:"S",n:"Comeback Kings",cond:"Break at a tournament with a team that had 5 points or fewer after round 4.",sig:{named:1}},
+{id:"S6",tier:"S",n:"Giant Killer",cond:"Finish above a team averaging 1.5+ more than yours, 2 times.",sig:{named:1}},
 {id:"S7",tier:"S",n:"Singapore Squad",cond:"Reach a semi-final with at least 4 of your 6 speakers drafted from SG tabs.",sig:{named:1},theme:"SG"},
 {id:"S9",tier:"S",n:"Era Clash",cond:"Reach a quarter-final with a team pairing a pre-2012 speaker and a 2022-or-later speaker.",sig:{named:1}},
 {id:"S10",tier:"S",n:"No Stars Needed",cond:"Break all 3 teams at a tournament with no speaker averaging 82 or more.",sig:{respin:1,reveal:1}},
 {id:"S11",tier:"S",n:"Odd Couple, Deep Run",cond:"Reach a semi-final with a team whose two speakers average 3.0+ apart.",sig:{named:1}},
-{id:"S12",tier:"S",n:"Same Uni Semis",cond:"Reach a semi-final with a team whose two speakers are from the same institution.",sig:{named:1}},
-{id:"G1",tier:"G",n:"ABP Final",cond:"Reach the Worlds final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
-{id:"G3",tier:"G",n:"Carried",cond:"Win a tournament with a team that includes a speaker averaging under 80.0.",sig:{named:1}},
+{id:"S12",tier:"S",n:"Same Uni Quarters",cond:"Reach a quarter-final with a team whose two speakers are from the same institution.",sig:{named:1}},
+{id:"G1",tier:"G",n:"ABP Semis",cond:"Reach a Worlds semi-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
+{id:"G3",tier:"G",n:"Carried",cond:"Reach a semi-final with a team whose two speakers both average under 81.0.",sig:{named:1}},
 {id:"G4",tier:"G",n:"Sub-80 Finalist",cond:"Reach a final with a team that includes a speaker averaging under 79.5.",sig:{respin:2,reveal:2}},
-{id:"G6",tier:"G",n:"From the Bubble",cond:"Reach a final with a team seeded in the bottom quarter of the break.",sig:{named:1}},
-{id:"G9",tier:"G",n:"12th Seed Champions",cond:"Win a tournament with a team seeded 12th or below at the break.",sig:{named:1}},
+{id:"G6",tier:"G",n:"From the Bubble",cond:"Reach a semi-final with a team seeded in the bottom half of the break.",sig:{named:1}},
+{id:"G9",tier:"G",n:"12th Seed Final",cond:"Reach a final with a team seeded 12th or below at the break.",sig:{named:1}},
 {id:"G12",tier:"G",n:"Uni Bloc",cond:"Draft 4 of your 6 speakers from one institution, and reach a semi-final.",sig:{named:1}},
 {id:"G13",tier:"G",n:"Odd Couple Final",cond:"Reach a final with a team whose two speakers average 3.0+ apart.",sig:{respin:2,reveal:2}},
-{id:"P1",tier:"P",n:"ABP Champions",cond:"Win Worlds with a team whose two speakers both come from ABP tabs.",sig:{named:1,respin:1},theme:"ABP"},
-{id:"P2",tier:"P",n:"Underdog Champions",cond:"Win a tournament with a team averaging under 80.0.",sig:{named:1,respin:1}},
-{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Win a tournament with no speaker in your 6 averaging 81 or more.",sig:{named:1,reveal:1}},
+{id:"P1",tier:"P",n:"ABP Final",cond:"Reach the Worlds final with a team whose two speakers both come from ABP tabs.",sig:{named:1,respin:1},theme:"ABP"},
+{id:"P2",tier:"P",n:"Underdog Deep Run",cond:"Reach a semi-final with a team averaging under 80.0.",sig:{named:1,respin:1}},
+{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Reach a final with no speaker in your 6 averaging 81 or more.",sig:{named:1,reveal:1}},
 {id:"P4",tier:"P",n:"One Circuit",cond:"Win a tournament with all 6 speakers drafted from the same circuit's tabs (e.g. all ABP).",sig:{named:1,respin:1}},
 {id:"P5",tier:"P",n:"HWS Underdog",cond:"Reach the HWS final with a team that includes a speaker averaging under 80.0. (Extended season.)",sig:{named:1,respin:1},ext:1},
-{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Beat last season's champions in a final this season.",sig:{named:1,reveal:1}},
-{id:"P9",tier:"P",n:"Same Uni Champions",cond:"Win a tournament with a team whose two speakers are from the same institution.",sig:{named:1,respin:1}}];
+{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Knock last season's champions out in an outround this season.",sig:{named:1,reveal:1}},
+{id:"P9",tier:"P",n:"Same Uni Final",cond:"Reach a final with a team whose two speakers are from the same institution.",sig:{named:1,respin:1}}];
 const EB_QUEST_BY_ID={};EB_QUESTS.forEach(q=>EB_QUEST_BY_ID[q.id]=q);
 /* offer gates: adv = needs Advanced/Extended room sim, strat = needs strategies,
    wudc = needs a WUDC stage, champ = needs a reigning champion to beat,
@@ -4921,34 +4921,34 @@ function ebQuestDone(qid,S){
   case "B9":return T.some(t=>broke(t)&&gap3(t));
   case "B10":return T.some(t=>broke(t)&&mean(t)<80);
   case "S11":return T.some(t=>semi(t)&&gap3(t));
-  case "S12":return T.some(t=>semi(t)&&sameInst(t));
+  case "S12":return T.some(t=>qf(t)&&sameInst(t));
   case "G12":{const c={};R.forEach(p=>{if(p.inst)c[p.inst]=(c[p.inst]||0)+1;});return Math.max(0,...Object.values(c))>=4&&T.some(semi);}
   case "G13":return T.some(t=>fin(t)&&gap3(t));
-  case "P9":return T.some(t=>win(t)&&sameInst(t));
+  case "P9":return T.some(t=>fin(t)&&sameInst(t));
   case "S1":return T.some(semi)&&!R.some(p=>p.tour==="HWS");
   case "S2":return T.some(t=>qf(t)&&sp(t).some(p=>p.avg<80));
-  case "S3":return !!((S.mainWudc!==false&&T.some(t=>semi(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcSemiPureABP));
+  case "S3":return !!((S.mainWudc!==false&&T.some(t=>qf(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcQfPureABP));
   case "S4":return (rm.seppukuUses||0)>=2&&T.some(broke);
-  case "S5":return T.some((t,i)=>broke(t)&&(rm.ptsAfterR4||[])[i]!=null&&rm.ptsAfterR4[i]<=3);
-  case "S6":return (rm.giantKills||0)>=3;
+  case "S5":return T.some((t,i)=>broke(t)&&(rm.ptsAfterR4||[])[i]!=null&&rm.ptsAfterR4[i]<=5);
+  case "S6":return (rm.giantKills||0)>=2;
   case "S7":return T.some(semi)&&R.filter(p=>p.tour==="SG").length>=4;
   case "S8":return T.some(t=>qf(t)&&sp(t).some(p=>p.leader&&(p.clutchTier==="Choker"||p.clutchTier==="Heavy choker")));
   case "S9":return T.some(t=>qf(t)&&sp(t).some(p=>+yrOf(p.y)<2012)&&sp(t).some(p=>+yrOf(p.y)>=2022));
   case "S10":return T.every(broke)&&!R.some(p=>p.avg>=82);
-  case "G1":return !!((S.mainWudc!==false&&T.some(t=>fin(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcFinalPureABP));
+  case "G1":return !!((S.mainWudc!==false&&T.some(t=>semi(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcSemiPureABP));
   case "G2":return T.some(win)&&!R.some(p=>p.tour==="HWS");
-  case "G3":return T.some(t=>win(t)&&sp(t).some(p=>p.avg<80));
+  case "G3":return T.some(t=>semi(t)&&sp(t).length===2&&sp(t).every(p=>p.avg<81));
   case "G4":return T.some(t=>fin(t)&&sp(t).some(p=>p.avg<79.5));
   case "G5":return new Set(R.map(p=>p.inst)).size===1&&T.some(semi);
-  case "G6":return T.some(t=>fin(t)&&t.seed&&S.brk&&t.seed>S.brk*0.75);
+  case "G6":return T.some(t=>semi(t)&&t.seed&&S.brk&&t.seed>S.brk*0.5);
   case "G7":return T.some((t,i)=>fin(t)&&!(rm.strategyUsed||[])[i]);
   case "G8":return !!rm.auraFinalWin;
-  case "G9":return T.some(t=>win(t)&&t.seed!=null&&t.seed>=12); /* seeded 12th or below at the break */
+  case "G9":return T.some(t=>fin(t)&&t.seed!=null&&t.seed>=12); /* seeded 12th or below at the break */
   case "G10":return Array.isArray(rm.outBenchWins)&&rm.outBenchWins.filter(Boolean).length>=3;
   case "G11":return !!rm.seppukuBestKO; /* outround room where my team Seppukus (advancement NOT required) and highest-avg opposing team in that room is eliminated */
-  case "P1":return !!((S.mainWudc!==false&&T.some(t=>win(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcWinPureABP));
-  case "P2":return T.some(t=>win(t)&&mean(t)<80);
-  case "P3":return T.some(win)&&!R.some(p=>p.avg>=81);
+  case "P1":return !!((S.mainWudc!==false&&T.some(t=>fin(t)&&pureTour(t,"ABP")))||(S.ext&&S.ext.wudcFinalPureABP));
+  case "P2":return T.some(t=>semi(t)&&mean(t)<80);
+  case "P3":return T.some(fin)&&!R.some(p=>p.avg>=81);
   case "P4":return T.some(win)&&new Set(R.map(p=>p.tour)).size===1;
   case "P5":return !!(S.ext&&S.ext.hwsFinalSub80); /* HWS finalist team (fin<=1) containing a speaker avg<80; HWS final all-80+, or sub-80 without final, never completes it. Held P5 from older builds migrates by qid to this definition. */
   case "P6":return Array.isArray(S.fullSetBenches)&&[0,1,2,3].every(b=>S.fullSetBenches.includes(b));
@@ -5620,14 +5620,15 @@ function ebFactsFor(g,sim,k,row){
   const fin=(sim.out||[])[(sim.out||[]).length-1];
   if(fin)fin.forEach(rm=>rm.t.forEach((id,pi)=>{
    if(mineIds.includes(id)&&(rm.sg[pi]==="aurafarm"||(rm.sg2&&rm.sg2[pi]==="aurafarm"))&&rm.r[pi]===0)rooms.auraFinalWin=true;}));
-  /* P8 Dynasty Denied: win the final with last season's champion in it */
+  /* P8 Dynasty Denied: knock last season's champions out in an outround */
   const prevBoard=ON.board.find(b=>b.season===g.season-1);
   const champRow=prevBoard?prevBoard.rows.find(r=>r.title):null;
   const champK=champRow?g.players.indexOf(champRow.p):-1;
-  if(fin&&champK>=0&&champK!==k)fin.forEach(rm=>{
+  if(sim.out&&champK>=0&&champK!==k)sim.out.forEach((rd,rdi)=>rd.forEach(rm=>{
    const myPi=rm.t.findIndex(id=>mineIds.includes(id));
-   const champIn=rm.t.some(id=>id>=3*champK&&id<3*champK+3);
-   if(myPi>=0&&rm.r[myPi]===0&&champIn)rooms.beatChamp=true;});
+   const champPi=rm.t.findIndex(id=>id>=3*champK&&id<3*champK+3);
+   const elimAt=(rdi===sim.out.length-1)?1:2;
+   if(myPi>=0&&champPi>=0&&rm.r[myPi]<elimAt&&rm.r[champPi]>=elimAt)rooms.beatChamp=true;}));
  }
  const rosterAvg=roster.reduce((a,p)=>a+p.avg,0)/6;
  let fieldMedian=null;
@@ -5641,6 +5642,7 @@ function ebFactsFor(g,sim,k,row){
        wudcBroke:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=5)),
        hwsFinal:!!(hws&&hws.T.some(t=>t.pl===k&&t.fin<=1)),
        hwsFinalSub80:!!(hws&&hws.T.some(t=>t.pl===k&&t.fin<=1&&t.sp&&t.sp.some(p=>p.avg<80))),
+       wudcQfPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=3&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP"))),
        wudcSemiPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=2&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP"))),
        wudcFinalPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin<=1&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP"))),
        wudcWinPureABP:!!(wudc&&wudc.T.some(t=>t.pl===k&&t.fin===0&&t.sp&&t.sp.length===2&&t.sp.every(p=>p.tour==="ABP")))};
@@ -5657,7 +5659,7 @@ function ebFactsFor(g,sim,k,row){
   if(pay&&gap<=0)pay=build.soft>0?Math.floor(pay/2):0;
   return pay;});
  return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,mainWudc:fkey()==="WUDC",
-   brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp},
+   brk:(typeof FMT!=="undefined"&&FMT[fkey()])?FMT[fkey()].brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp},
   quests:ebHeldList(st).filter(h=>h.pickedSi<=g.season).map(h=>JSON.parse(JSON.stringify(h))),
   quest:ebHeldList(st).find(h=>h.pickedSi<=g.season)?JSON.parse(JSON.stringify(ebHeldList(st).find(h=>h.pickedSi<=g.season))):null,
   gamble:st.gamble&&st.gamble.si===g.season?JSON.parse(JSON.stringify(st.gamble)):null,
