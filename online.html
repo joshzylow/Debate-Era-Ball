@@ -3175,9 +3175,9 @@ const SHOP_ITEMS=[
  {k:"reel",icon:"🎰",name:"Extra Respin",price:4,desc:"+1 respin token, for year or institution. Max 2 a season."},
  {k:"look",icon:"🔭",name:"Extra Reveal",price:2,desc:"+1 Reveal speaks. Max 2 a season."},
  {k:"dual",icon:"🧠",name:"Dual Strategy",price:10,desc:"Each team runs two strategies in outrounds. Needs Strategies on."},
- {k:"wager",icon:"🏆",name:"Title Wager",price:5,desc:"+20 legacy if one of your teams wins the tournament (WUDC in Extended)."},
+ {k:"wager",icon:"🏆",name:"Title Wager",price:5,desc:"Underdogs only — same rule as the comeback gamble: you must be 10+ LP behind the leader. +20 legacy if one of your teams wins the tournament (WUDC in Extended)."},
  {k:"sweep",icon:"🎯",name:"Clean Sweep",price:4,desc:"+12 legacy if all three of your teams break (WUDC in Extended)."},
- {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Doubles next season's legacy, up to +20 extra. Not in the last season."},
+ {k:"doubler",icon:"✖️2",name:"Legacy Doubler",price:10,desc:"Underdogs only — same rule as the comeback gamble: you must be 10+ LP behind the leader. Doubles next season's legacy, up to +20 extra. Not in the last season."},
  {k:"insure",icon:"🛡️",name:"Break Insurance",price:3,desc:"+8 legacy if none of your teams break (WUDC in Extended)."},
  {k:"cryo",icon:"🧊",name:"Cryo Chamber",price:8,desc:"One random speaker who retired last season comes back. Seasons 2–5."},
  {k:"steroids",icon:"💉",name:"Steroids",price:6,desc:"Moves a speaker on to their next year now. Not for anyone retiring. Max 2 a season."},
@@ -3265,6 +3265,10 @@ function shopEligible(k){
   if(k==="wager"||k==="sweep"||k==="insure"){
     if(n>=1)return {ok:false,reason:"Owned this season"};
     if(g.settings.ext&&!extListS(Object.assign(SDEF(),g.settings)).some(d=>d.k==="wudc"))return {ok:false,reason:"No WUDC stage this season"};
+  }
+  if(k==="wager"||k==="doubler"){
+    const gap=typeof ebGroupGap==="function"?ebGroupGap():0;
+    if(gap<10)return {ok:false,reason:`Underdogs only: needs 10+ LP behind the leader (same rule as the comeback gamble). You are ${Math.round(gap)} behind.`};
   }
   if(k==="doubler"){
     if(season>=5)return {ok:false,reason:"Not in the final season"};
@@ -3731,7 +3735,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v97 · 22 Dec";
+const BUILD="v98 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4323,8 +4327,8 @@ function sbHistHTML(){
 (async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
 
-/* ===== v99 DRAFT SYSTEMS: quests / comeback gamble / loser rewards / leader builds =====
-   Shared module injected into index.html (v99) and online.html (BUILD v97).
+/* ===== v100 DRAFT SYSTEMS: quests / comeback gamble / loser rewards / leader builds =====
+   Shared module injected into index.html (v100) and online.html (BUILD v98).
    EB_ONLINE distinguishes adapters. All randomness deterministic (hash-seeded)
    so online clients agree; no Math.random in offers/builds/settlement. */
 const EB_ONLINE=(typeof ON!=="undefined");
@@ -4449,7 +4453,7 @@ const EB_BUILDS=[
 {id:"glassCannon",n:"Glass Cannon",arch:"Chaos",kind:"eq",cap:1,desc:"You get +1.0 speaks every round. Catch: your partner gets −0.60 every round."},
 {id:"specialistBench",n:"Specialist Bench",arch:"Logic",kind:"eq",cap:1,desc:"On Government bench (OG/CG) you get +0.65 speaks, more if your team is weaker than the room, up to +1.0. Catch: on Opposition bench you get −0.25."},
 {id:"judgeWhisperer",n:"Judge Whisperer",arch:"Logic",kind:"eq",cap:.75,desc:"With a weak judging panel you get +0.75 speaks. Catch: with a strong panel you get −0.25. No judges in the game = no effect."},
-{id:"chemistryConductor",n:"Chemistry Conductor",arch:"Rhetoric",kind:"eq",cap:1,desc:"You get +0.25 speaks for each year you and your partner have debated together before, up to +1.0 — doubled while your partner averages lower than you."},
+{id:"chemistryConductor",n:"Chemistry Conductor",arch:"Rhetoric",kind:"eq",cap:1,desc:"You get +0.25 speaks for each year you and your partner have debated together before, up to +1.0."},
 {id:"institutionLoyalist",n:"Institution Loyalist",arch:"Logic",kind:"eq",cap:.65,desc:"If your partner is from the same institution as you: the weaker speaker gets +0.65 speaks, the stronger gets +0.10."},
 {id:"eraBridge",n:"Era Bridge",arch:"Logic",kind:"eq",cap:.65,desc:"If your partner is from a different decade to you: the weaker speaker gets +0.65 speaks, the stronger gets +0.10."},
 {id:"legacyHunter",n:"Legacy Hunter",arch:"Rhetoric",kind:"eq",cap:0,desc:"No speaks bonus. Instead, while you are behind the career LP leader: your team reaching semis pays +5 LP, winning the tournament pays +10 LP."},
@@ -4815,7 +4819,7 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
     case "specialistBench":{const gov=pi%2===0;let v=gov?0.65:-0.25*softF;if(gov&&teamAvg<roomTeamAvg)v*=1.5;addL(ebClamp(v*curve,-0.25,capEff));break;}
     case "judgeWhisperer":{const js=judgeSkill!=null?judgeSkill:t.ebJudgeSkill;
      if(js!=null){if(js<=4)addL(Math.min(capEff,(0.75+(b.capB||0))*curve));else if(js>=8)addL(-0.25*softF);}break;}
-    case "chemistryConductor":{let v=(t.chemN||0)*0.25;if(P<L)v*=2;addL(Math.min(capEff,v*curve));break;}
+    case "chemistryConductor":{const v=(t.chemN||0)*0.25;addL(Math.min(capEff,v*curve));break;}
     case "institutionLoyalist":if(t.sp[0].inst&&t.sp[0].inst===t.sp[1].inst){const w=L<=P?li:1-li;
      sh[w]+=Math.min(capBoth,0.65);sh[1-w]+=Math.min(0.25,0.10+0.15*(b.curve||0));gapBonus+=0.65;}break;
     case "eraBridge":{const y0=Math.floor((+yrOf(t.sp[0].y)||0)/10),y1=Math.floor((+yrOf(t.sp[1].y)||0)/10);
