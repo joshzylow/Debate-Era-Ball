@@ -524,7 +524,8 @@ dialog#shopd .sdh{display:none}
 .lsk-alt{border-top:1px solid var(--line);padding-top:10px}
 .lsk-swap{border:1px solid var(--pri);background:var(--card);color:var(--pri);font-weight:800;border-radius:8px;padding:8px 12px;cursor:pointer;width:100%}
 .lsk-ico{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;margin-left:5px;border-radius:50%;font-size:11px;line-height:1;text-align:center;vertical-align:middle;background:var(--fill);border:1.5px solid var(--line);filter:grayscale(1);opacity:.7;cursor:pointer}
-.lsk-ico.on{filter:none;opacity:1;background:color-mix(in srgb,#c9a227 22%,var(--card));border-color:#c9a227}
+.lsk-ico.on{filter:none;opacity:1;background:color-mix(in srgb,#c9a227 30%,var(--card));border-color:#c9a227;box-shadow:0 0 0 2px color-mix(in srgb,#c9a227 45%,transparent);transform:scale(1.12)}
+.lsk-ico:not(.on){filter:grayscale(1);opacity:.45}
 .lsk-room{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.25;color:var(--soft);margin:-1px 0 3px;white-space:nowrap;overflow:hidden}
 .lsk-room::before{content:"👑";display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;flex:none;font-size:11px;line-height:1;text-align:center;filter:grayscale(1);opacity:.55}
 .lsk-room.on{color:#9a6b00;font-weight:700}
@@ -2376,7 +2377,7 @@ function roomCard(sim,rm,title,elim,fin){
   const T=sim.T,me=rm.t.some(id=>T[id].mine);
   const cell=pi=>{const t=T[rm.t[pi]],r=rm.r[pi];
     const a=elim&&(fin?r===0:r<2);
-    return `<div class="cellp ${t.mine?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk">${arr(r)}${ORD[r]}</span></div><div class="tn"><span class="tpl" data-tid="${t.id}">${esc(t.name)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}${ebRoomTag(rm,pi,t)}</div>${ebRoomLine(rm,pi,t)}${t.sp.map((p,k)=>`<div class="sv"><span>${esc(p.name)}</span><span>${rm.s[pi][k].toFixed(1)}</span></div>`).join("")}<div class="tt"><span>${elim?(a?(fin?"Champions":"Advances"):"Eliminated"):`${3-r} pt${r===2?"":"s"}`}</span><span>${rm.tot[pi].toFixed(1)}</span></div></div>`;};
+    return `<div class="cellp ${t.mine?"me":""} ${a?"adv":""}"><div class="top"><span class="pos">${POS[pi]}</span><span class="rk">${arr(r)}${ORD[r]}</span></div><div class="tn"><span class="tpl" data-tid="${t.id}">${esc(t.name)}</span>${G.strat&&rm.sg?sgIco(rm.sg[pi],rm.trig?rm.trig[pi]:null):""}${G.strat&&rm.sg2&&rm.sg2[pi]&&rm.sg2[pi]!=="na"?sgIco(rm.sg2[pi],rm.trig2?rm.trig2[pi]:null):""}${rm.rv&&rm.rv[pi]?rivIco():""}${ebRoomTag(rm,pi,t)}</div>${t.sp.map((p,k)=>`<div class="sv"><span>${esc(p.name)}</span><span>${rm.s[pi][k].toFixed(1)}</span></div>`).join("")}<div class="tt"><span>${elim?(a?(fin?"Champions":"Advances"):"Eliminated"):`${3-r} pt${r===2?"":"s"}`}</span><span>${rm.tot[pi].toFixed(1)}</span></div></div>`;};
   return `<div class="room ${me?"me":""}"><h4>${esc(title)}</h4><div class="rg">${[0,1,2,3].map(cell).join("")}</div>${judgeFooter(rm.judges)}</div>`;
 }
 /* Rounds bar: chips are rebuilt every renderSim, which resets the bar's
@@ -3800,7 +3801,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v102 · 22 Dec";
+const BUILD="v103 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4637,20 +4638,29 @@ document.addEventListener("click",e=>{
  let b=e.target.closest("[data-eb-skill]");
  if(b){e.preventDefault();ebShowLeaderSkill(+b.dataset.ebSkill);return;}
  b=e.target.closest("[data-eb-swaplead]");
- if(b){e.preventDefault();ebSwapLeader(+b.dataset.ebSwaplead);}
+ if(b){e.preventDefault();ebSwapLeader(+b.dataset.ebSwaplead);return;}
+ b=e.target.closest("[data-eb-roomskill]");
+ if(b){e.preventDefault();ebShowRoomSkill(b.dataset.ebRoomskill,b.dataset.fired==="1",b.dataset.line,b.dataset.leader);}
 });
-/* room card: crown that lights up when the skill fired, plus a bonus line for human teams */
+/* room card: icon only beside team name; lit/pop when triggered, greyed otherwise; click for popup */
+function ebShowRoomSkill(id,fired,line,leader){
+ const d=EB_BUILD_BY_ID[id];if(!d)return;
+ const bonus=fired?(line?line+" speaks":"+0.00 speaks"):"+0.00 speaks";
+ $("spbody").innerHTML=`<p class="lsk-kicker">Leader skill${leader?` · led by <b>${esc(leader)}</b>`:""}</p>
+ <div class="lsk-card${fired?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>
+ ${ebSkillRowsHTML(d.id)}<div class="lsk-st ${fired?"y":"n"}">${fired?"✓ Triggered this round":"✗ Not triggered this round"} (${esc(bonus)})</div>
+ <div class="lsk-tip">${esc(d.tip)}.</div></div>`;
+ const dl=$("spd");if(dl&&!dl.open)dl.showModal();
+}
+
 function ebRoomTag(rm,pi,t){
  const m=rm&&rm.inn&&rm.inn[pi];if(!m||!m.build||!EB_BUILD_BY_ID[m.build])return "";
  const human=t.mine||t.pl!=null;if(!human&&!m.fired)return "";
  const d=EB_BUILD_BY_ID[m.build];
- return `<span class="lsk-ico${m.fired?" on":""}" data-tip="👑 ${esc(d.n)} (${m.fired?esc(ebRoundLine(m,t))+" speaks":"+0.00 speaks"}): ${m.fired?"condition met":"not active this round"}" title="Leader skill" role="button" tabindex="0">👑</span>`;
+ const leader=t.sp[m.li!=null?m.li:(t.ebLeader||0)];
+ return `<span class="lsk-ico${m.fired?" on":""}" data-eb-roomskill="${esc(m.build)}" data-fired="${m.fired?1:0}" data-line="${esc(m.fired?ebRoundLine(m,t):"")}" data-leader="${esc(leader?leader.name:"")}" title="Leader skill: ${esc(d.n)}${m.fired?" (triggered)":""}" aria-label="Leader skill ${esc(d.n)}${m.fired?", triggered":", not triggered"}: what it does" role="button" tabindex="0">👑</span>`;
 }
-function ebRoomLine(rm,pi,t){
- const m=rm&&rm.inn&&rm.inn[pi];if(!m||!m.build||!EB_BUILD_BY_ID[m.build]||!(t.mine||t.pl!=null))return "";
- const d=EB_BUILD_BY_ID[m.build];
- return `<div class="lsk-room${m.fired?" on":""}"><span class="lsk-room-txt">${esc(d.n)} (${m.fired?esc(ebRoundLine(m,t))+" speaks":"+0.00 speaks"})${m.fired?"":" · idle"}</span></div>`;
-}
+function ebRoomLine(rm,pi,t){return ""; /* rooms: icon only, no skill text under team name */}
 /* quests */
 function ebQuestCardHTML(def,tier,reward,btn){
  return `<div class="bcard qcard q-${tier}"><div class="qtier">${EB_TIER[tier].n}</div><div class="bname">${esc(def.n)}</div>`+
