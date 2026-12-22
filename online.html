@@ -481,7 +481,7 @@ dialog#shopd .sdh{display:none}
 #spotov h2{margin:0 0 4px;font-size:clamp(22px,5vw,34px)}
 #spotov .spotsub{color:#d9c8ff;margin:0 0 16px;min-height:1.4em;font-weight:700}
 #spotov .spotgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#spotov .spotcard{background:#241733;border:2px solid #4a2f73;border-radius:12px;padding:16px 12px;min-height:128px;opacity:.45;transition:opacity .12s,border-color .12s,box-shadow .12s,transform .12s}
+#spotov .spotcard{background:#241733;border:2px solid #4a2f73;border-radius:12px;padding:16px 12px;min-height:128px;opacity:.45;transition:opacity .25s,border-color .25s,box-shadow .25s,transform .25s}
 #spotov .spotcard.lit{opacity:1;border-color:#ffd75e;box-shadow:0 0 0 3px #ffd75e66,0 0 42px 10px #ffd75e55;transform:scale(1.03)}
 #spotov .spotcard.rev{opacity:1;border-color:#9b6ddb}
 #spotov .spotcard.champ{border-color:#ffd75e;background:#3a2a12;box-shadow:0 0 42px 8px #ffd75e66}
@@ -2518,29 +2518,31 @@ function spotPlay(sim,Fm,rm){
  btn.onclick=e=>{e.stopPropagation();finish();};
  /* v102: only the button skips: a stray tap on a phone no longer ends the reveal */
  /* v102: Reduce Motion still reveals 4th→1st, just without the roulette */
- let delay=350;
- order.forEach((rank,stage)=>{
-   const pool=cards.map((c,i)=>i).filter(i=>!revealed.has(i));
-   /* NOTE pool computed at schedule time would be wrong; recompute in timer chain below */
-   __spotTimers.push(setTimeout(()=>{
+ /* v106: slower drum roll, clear pause after each reveal, champion lingers.
+    Per stage: hops decelerate (~110ms -> ~430ms), land + hold 750ms,
+    reveal, then pause 1700ms before the next cycle (champion: 3000ms
+    linger before Continue). Skip button still ends it immediately. */
+ const runStage=stage=>{
+   if(finished)return;
+   if(stage>=order.length){finish();return;}
+   const rank=order[stage];
+   const unrev=cards.map((c,i)=>i).filter(i=>!revealed.has(i));
+   sub.textContent=`\u{1F941} ${stage===3?"And the champions are\u2026":"In "+ORD[rank]+" place\u2026"}`;
+   const hops=reduced?0:12-stage*1;let h=0,cur=-1;
+   const hop=()=>{
      if(finished)return;
-     const unrev=cards.map((c,i)=>i).filter(i=>!revealed.has(i));
-     sub.textContent=`🥁 ${stage===3?"And the champions are…":"In "+ORD[rank]+" place…"}`;
-     const hops=reduced?0:9-stage;let h=0,cur=-1;
-     const hop=()=>{
-       if(finished)return;
-       els.forEach(e=>e.classList.remove("lit"));
-       if(h>=hops){const ti=cards.findIndex(c=>c.rank===rank);els[ti].classList.add("lit");
-         __spotTimers.push(setTimeout(()=>{if(!finished)reveal(rank);},420));return;}
-       let nxt;do{nxt=unrev[Math.floor(Math.random()*unrev.length)];}while(unrev.length>1&&nxt===cur);
-       cur=nxt;els[cur].classList.add("lit");h++;
-       __spotTimers.push(setTimeout(hop,65+h*h*4)); /* decelerating drum roll */
-     };
-     hop();
-   },delay));
-   delay+=1750-stage*120;
- });
- __spotTimers.push(setTimeout(()=>{if(!finished)finish();},delay+900));
+     els.forEach(e=>e.classList.remove("lit"));
+     if(h>=hops){const ti=cards.findIndex(c=>c.rank===rank);els[ti].classList.add("lit");
+       __spotTimers.push(setTimeout(()=>{if(finished)return;reveal(rank);
+         __spotTimers.push(setTimeout(()=>runStage(stage+1),rank===0?3000:1700));
+       },reduced?250:750));return;}
+     let nxt;do{nxt=unrev[Math.floor(Math.random()*unrev.length)];}while(unrev.length>1&&nxt===cur);
+     cur=nxt;els[cur].classList.add("lit");h++;
+     __spotTimers.push(setTimeout(hop,110+h*h*6)); /* slower decelerating drum roll */
+   };
+   hop();
+ };
+ __spotTimers.push(setTimeout(()=>runStage(0),600));
 }
 
 function renderSim(){
@@ -3801,7 +3803,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v103 · 22 Dec";
+const BUILD="v104 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
