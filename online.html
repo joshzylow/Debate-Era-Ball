@@ -2011,7 +2011,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   seat.forEach((id,pi)=>{tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;});
   [0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]).forEach((pi,k)=>r[pi]=k); /* final ranks on final speaks */
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
-  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=s[pi].slice();t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:r[pi]===1?(t.ebStreak||0):0;{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
+  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=s[pi].map((v,k)=>Math.round((v-((t._inn&&t._inn.sh&&t._inn.sh[k])||0))*100)/100); /* pre-bonus score: no bonus feedback into Cold Streak */t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:r[pi]===1?(t.ebStreak||0):0;{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
 function seatRoom(T,ids){
   let best=null,bc=1e9;
@@ -3803,7 +3803,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v104 · 22 Dec";
+const BUILD="v105 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4579,7 +4579,7 @@ function ebSkillStatus(id,p,q,ti){
   case "mentor":{const v=Math.min(1,Math.max(0,(L-P)*0.4));return L>P?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`partner ${s2(v)}, leader \u22120.15 speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the stronger speaker",bonus:"+0.00 speaks",short:"+0.00"};}
   case "giants":{const v=Math.min(1,Math.max(0,(P-L)*0.4));return P>L?{met:true,txt:`partner averages ${f(P-L)} more`,bonus:`leader ${s2(v)}, partner \u22120.15 speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the weaker speaker",bonus:"+0.00 speaks",short:"+0.00"};}
   case "equaliser":{const v=Math.min(0.75,gap*0.3);return gap>0.05?{met:true,txt:`gap of ${f(gap)}`,bonus:`weaker speaker ${s2(v)}, stronger \u22120.10 speaks`,short:s2(v)}:{met:false,txt:"no gap between the pair",bonus:"+0.00 speaks",short:"+0.00"};}
-  case "soloStar":return L-P>=2?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:"leader +0.60 speaks",short:"+0.60"}:{met:false,txt:`leader is only ${f(Math.max(0,L-P))} ahead; needs 2.0`,bonus:"+0.00 speaks",short:"+0.00"};
+  case "soloStar":return L-P>=2?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:"leader +0.60 speaks",short:"+0.60"}:{met:false,txt:`leader is only ${Math.max(0,L-P).toFixed(2)} ahead; needs 2.0`,bonus:"+0.00 speaks",short:"+0.00"};
   case "institutionLoyalist":return p.inst&&p.inst===q.inst?{met:true,txt:`both ${p.inst}`,bonus:"weaker +0.60, stronger +0.20 speaks",short:"+0.60"}:{met:false,txt:"different institutions",bonus:"+0.00 speaks",short:"+0.00"};
   case "eraBridge":{const a=Math.floor((+yrOf(p.y)||0)/10),b=Math.floor((+yrOf(q.y)||0)/10);return a&&b&&a!==b?{met:true,txt:"different decades",bonus:"weaker +0.50, stronger +0.10 speaks",short:"+0.50"}:{met:false,txt:"same decade",bonus:"+0.00 speaks",short:"+0.00"};}
   case "regionalPride":return [p,q].every(x=>["ABP","EUDC","SG"].includes(tr(x)))?{met:true,txt:"both from regional tabs",bonus:"both speakers +0.35 speaks",short:"+0.35"}:{met:false,txt:"not both from ABP, EUDC or SG tabs",bonus:"+0.00 speaks",short:"+0.00"};
@@ -4942,7 +4942,7 @@ function ebLoserReward(place,n,gapToWinner,serpentine){
 /* ---------- leader build room resolution ---------- */
 function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
  const Fm=(typeof FMT!=="undefined"&&FMT[fk])||{R:9,brk:48};
- const avg=t=>(ebFin(t.sp[0].avg)+ebFin(t.sp[1].avg))/2+(t.chem||0);
+ const avg=t=>(ebEraAvg(t.sp[0])+ebEraAvg(t.sp[1]))/2+(t.chem||0); /* pre-bonus base only: leader bonus never feeds its own condition */
  const order=T.map(t=>t.id).sort((a,b)=>T[b].pts-T[a].pts||T[b].spk-T[a].spk||a-b);
  const pos={};order.forEach((id,i)=>pos[id]=i+1);
  const breakPts=order.length?T[order[Math.min(Fm.brk,order.length)-1]].pts:0;
@@ -4957,9 +4957,9 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
   const lpRaw=t.ebLp||{};
   const lp={gap:Math.max(0,ebFin(lpRaw.gap)),aboveLast:Math.max(0,ebFin(lpRaw.aboveLast,15)),
    lead:!!lpRaw.lead,last:!!lpRaw.last};
-  const L=ebFin(t.sp[li].avg),P=ebFin(t.sp[1-li].avg),teamAvg=avg(t);
+  const L=ebEraAvg(t.sp[li]),P=ebEraAvg(t.sp[1-li]),teamAvg=avg(t); /* base averages, before any leader bonus */
   const rivals=[0,1,2,3].filter(pj=>pj!==pi);
-  const oppSpk=rivals.flatMap(pj=>T[seat[pj]].sp.map(p=>ebFin(p.avg)));
+  const oppSpk=rivals.flatMap(pj=>T[seat[pj]].sp.map(p=>ebEraAvg(p))); /* opponents pre-bonus too */
   const oppAvg=oppSpk.reduce((a,x)=>a+x,0)/Math.max(1,oppSpk.length);
   const roomTeamAvg=seat.reduce((a,id2)=>a+avg(T[id2]),0)/4;
   const behindLine=Math.max(0,breakPts-(t.pts||0));
