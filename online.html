@@ -102,7 +102,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
 .names button{background:var(--card);color:var(--pri);border-color:var(--line);text-align:left;padding:8px 12px;line-height:1.25}
 .names button:hover:not(:disabled){background:var(--pri);color:#fff;border-color:var(--pri)}
-.namerow{display:flex;gap:6px}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}.lmark{width:15px;height:15px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:13px;text-align:center}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
+.namerow{display:flex;gap:6px}.leadskill{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;cursor:pointer}.leadskill b{color:var(--pri);white-space:nowrap}.leadskill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.leadskill .q{margin-left:auto;flex:none;color:var(--pri);font-weight:900}.nowrap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:18px}.nowrap .no{width:18px;text-align:center}.lmark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--pri);border-radius:50%;color:var(--pri);font-size:9px;font-weight:900;line-height:1;text-align:center;flex:none}.namerow>button:first-child{flex:1;min-width:0}.names .inf{flex:none;width:46px;text-align:center;padding:8px 0}
 
 /* roster */
 .roster{padding:16px}
@@ -955,7 +955,7 @@ function renderTeams(){
       }
       const cut=c&&C.phase==="draft"&&p&&p.ret&&sw==null&&!(typeof serpOn==="function"&&serpOn()&&(serpStage()!=="cuts"||ON.cutsDone))?`<button class="cut ${C.arm===ix?"arm":""}" data-cut="${ix}">${C.arm===ix?"Confirm cut":"Cut"}</button>`:"";
       const inf=p?`<button class="inf" data-sp="${esc(p.name)}" aria-label="${esc(p.name)} career record" title="Career record">ⓘ</button>`:"";
-      return `<div class="sw8"><button class="${cls}" data-s="${ix}"><span class="nowrap"><span class="no">${k+1}</span>${p&&typeof ebState==="function"&&ebBuildsOn()&&ebState().leaders[ti]===k?'<span class="lmark" title="Leader slot">L</span>':""}</span><span class="who">${who}</span>${tag?`<span class="tag">${tag}</span>`:""}</button>${inf}${cut}</div>`;
+      return `<div class="sw8"><button class="${cls}" data-s="${ix}"><span class="nowrap"><span class="no">${k+1}</span>${p&&typeof ebState==="function"&&ebBuildsOn()&&k===0?'<span class="lmark" title="Leader slot">L</span>':""}</span><span class="who">${who}</span>${tag?`<span class="tag">${tag}</span>`:""}</button>${inf}${cut}</div>`;
     }).join("")+"</div>";
   }).join("");
   let h;
@@ -1113,7 +1113,7 @@ function ebBuildLineHTML(n){
  const s=A(),ix=s.slots.findIndex(p=>p&&p.name===n);
  const st=typeof ebState==="function"?ebState():null,b=ebBuildNorm(st?st.builds[n]:null,n);
  if(ix<0)return `<p class="slock" style="margin:0 0 10px">Leader skill (tied to this speaker; only works if they are the leader, marked L) · <b>${esc(ebBuildName(b))}</b> — ${esc(ebBuildDesc(b))}</p>`;
- const lead=st&&(st.leaders[Math.floor(ix/2)]===ix%2||(st.leaderNames||[]).includes(n));
+ const lead=ix%2===0;
  return `<p class="slock" style="margin:0 0 10px">${lead?"Leader (L)":"💤 Dormant (not leader)"} · <b>${esc(ebBuildName(b))}</b> — ${esc(ebBuildDesc(b))}</p>`;
 }
 function showSp(n){
@@ -3781,7 +3781,7 @@ return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="cust
 ${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}</div>
 <div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has, and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
 ${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("innateStart","Leader skills from the get-go","Open the Leader build selector at the start of Classic and Career season 1: choose each team\'s leader speaker (marked with a circled L) and reroll latent builds (2 free per team). Builds are tied to speakers — only the designated leader\'s build fires. Bot leaders get builds from season 1 too.")}${cb("quests","📜 Season quests","Career only. Hold up to 3 specific-feat quests; offers fill empty slots (pick 1 of 3 per slot); exactly one reward is LP, others are respins, Reveal speaks or a named signing (Silver+). Each quest keepable max 3 seasons, then replace it.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks / free Evolve next draft).")}${cb("leaderBuilds","Leader skills","Builds are tied to individual speakers and only work for the leader of each team (circled L under their slot number) — tap the skill at the top of a team card to see what it does. Bonuses up to +1.0 speaks; Evolve and build rerolls live in the Leader builds panel with each speaker.")}
+${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("innateStart","Leader skills from the get-go","Open the Leader build selector at the start of Classic and Career season 1: reroll latent builds (2 free per team). Builds are tied to speakers — the leader is whoever is in slot 1 of each team (circled L under the 1), and only their build fires. Bot leaders get builds from season 1 too.")}${cb("quests","📜 Season quests","Career only. Hold up to 3 specific-feat quests; offers fill empty slots (pick 1 of 3 per slot); exactly one reward is LP, others are respins, Reveal speaks or a named signing (Silver+). Each quest keepable max 3 seasons, then replace it.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks / free Evolve next draft).")}${cb("leaderBuilds","Leader skills","Builds are tied to individual speakers and only work for the leader of each team — whoever is in slot 1 (circled L under the 1) — tap the skill at the top of a team card to see what it does. Bonuses up to +1.0 speaks; Evolve and build rerolls live in the Leader builds panel with each speaker.")}
 ${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
 ${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}</span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
 ${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
@@ -4327,8 +4327,8 @@ function sbHistHTML(){
 (async()=>{try{ON.room=firebaseRoom()||(await window.claude?.use?.("room"))||null;}catch(e){ON.room=null;}renderLobby();sbLoad();})();
 
 
-/* ===== v100 DRAFT SYSTEMS: quests / comeback gamble / loser rewards / leader builds =====
-   Shared module injected into index.html (v100) and online.html (BUILD v98).
+/* ===== v101 DRAFT SYSTEMS: quests / comeback gamble / loser rewards / leader builds =====
+   Shared module injected into index.html (v101) and online.html (BUILD v99).
    EB_ONLINE distinguishes adapters. All randomness deterministic (hash-seeded)
    so online clients agree; no Math.random in offers/builds/settlement. */
 const EB_ONLINE=(typeof ON!=="undefined");
@@ -4392,8 +4392,8 @@ function ebNormStateDeep(x){
  const g=e.gamble&&typeof e.gamble==="object"&&!Array.isArray(e.gamble)?e.gamble:null;
  const snap=e.lpSnap&&typeof e.lpSnap==="object"&&!Array.isArray(e.lpSnap)?e.lpSnap:null;
  return {
-  leaders:[0,1,2].map(j=>e.leaders&&e.leaders[j]===1?1:0),
-  leaderNames:[0,1,2].map(j=>e.leaderNames&&typeof e.leaderNames[j]==="string"?e.leaderNames[j].slice(0,80):null),
+  leaders:[0,0,0], /* leader = slot 1 speaker, always; old designation ignored */
+  leaderNames:[null,null,null],
   builds,
   quest:{helds,held:helds[0],offers:offers&&offers.length===3?offers:null,
    offerSi:ebInt(q.offerSi,-1,9),offersFor:ebInt(q.offersFor,-1,9),
@@ -4502,21 +4502,12 @@ function ebShowLeaderSkill(ti){
  let h=`<h2 style="margin:0 0 4px">${esc(def.n)}</h2>
  <p class="slock" style="margin:0 0 10px">Team ${"ABC"[ti]} leader skill · ${esc(p.name)} (circled L) · ${ebKindPlain(def.kind)}</p>
  <p style="margin:0 0 10px;line-height:1.45">${esc(def.desc)}</p>
- <p class="slock" style="margin:0 0 10px">Only the leader's skill works. The partner's skill does nothing unless you make them leader instead.</p>`;
+ <p class="slock" style="margin:0 0 10px">Only the leader's skill works — the leader is whoever is in slot 1. The partner's skill is dormant; swap them into slot 1 to use it instead.</p>`;
  if(q){q.build=ebBuildNorm(q.build,q.name);
-  h+=`<p class="slock" style="margin:0 0 10px">Partner ${esc(q.name)} — ${esc(ebBuildName(q.build))}: ${esc(ebBuildDesc(q.build))}</p>
-  <button type="button" data-eb-switch-leader="${ti}" style="padding:8px 12px;border-radius:9px;border:0;background:#5f2f9e;color:#fff;font-weight:800;cursor:pointer">Make ${esc(q.name)} leader instead</button>`;}
+  h+=`<p class="slock" style="margin:0 0 10px">Partner ${esc(q.name)} — ${esc(ebBuildName(q.build))}: ${esc(ebBuildDesc(q.build))}</p>`;}
  $("spbody").innerHTML=h;$("spd").showModal();
 }
 document.addEventListener("click",e=>{
- const sw=e.target.closest("[data-eb-switch-leader]");
- if(sw){const ti=+sw.dataset.ebSwitchLeader,st=ebState(),s=A();
-  st.leaders[ti]=1-st.leaders[ti];
-  const p=s.slots[ti*2+st.leaders[ti]];if(p)st.leaderNames[ti]=p.name;
-  if(EB_ONLINE&&typeof ebCommit==="function")ebCommit(st,0);
-  const d=$("spd");if(d&&d.open)d.close();
-  renderTeams();if(typeof renderShop==="function"&&$("shopd")&&$("shopd").open)renderShop();
-  return;}
  const b=e.target.closest("[data-eb-skill]");
  if(b){e.preventDefault();ebShowLeaderSkill(+b.dataset.ebSkill);}
 });
@@ -5112,10 +5103,8 @@ function ebAnnotateField(T){
    if(ti==null)ti=0;
    t.teamIx=ti;
    t.ebBuilds=t.sp.map(p=>ebBuildNorm(st.builds[p.name],p.name));
-   const slotLeader=sl[ti*2+st.leaders[ti]]?sl[ti*2+st.leaders[ti]][0]:null;
-   const leaderName=(st.leaderNames&&st.leaderNames[ti]
-     &&t.sp.some(p=>p.name===st.leaderNames[ti]))?st.leaderNames[ti]
-     :(slotLeader&&t.sp.some(p=>p.name===slotLeader))?slotLeader:t.sp[0].name;
+   /* leader = slot 1 speaker in published roster */
+   const leaderName=sl[ti*2]?sl[ti*2][0]:t.sp[0].name;
    t.ebLeader=t.sp[0].name===leaderName?0:1;
    t.ebActive=ebActiveMine()&&ebCompOkPair(t.sp[0],t.sp[1]);
    if(!lpByPid[pid])lpByPid[pid]=ebLpCtx(pid);
@@ -5131,7 +5120,7 @@ function ebAnnotateField(T){
    t.ebDynasty=archs[0]&&archs.every(x=>x===archs[0]);
    if(!t.chemN&&entry&&Array.isArray(entry.ch))t.chemN=Math.max(0,Math.min(10,Number(entry.ch[ti])||0));
   }else{
-   t.ebLeader=ebHash(t.sp.map(p=>p.name).join("|"))%2;
+   t.ebLeader=0; /* bot leader = slot 1 */
    t.ebBuilds=t.sp.map(p=>ebBuildNorm(null,p.name));
    t.ebActive=ebBotActive()&&ebCompOkPair(t.sp[0],t.sp[1]); /* bots: composition gate too */
    t.ebLp={gap:0,aboveLast:15,lead:false,last:false};
@@ -5258,14 +5247,13 @@ function ebBuildsPanelHTML(st,startMode){
  const s=ebEnsureBuilds(),bank=ebBank(),g=ON.g;
  let h=`<div class="bgroup"><h3 class="bh">Leader skills</h3>`;
  if(!s.slots.every(Boolean)){
-  return h+`<p style="color:#e3d6f3">Draft all six speakers: each has a latent build. Choose one leader per team (circled L) — only the leader's build fires. Team needs a 1st-type + 2nd-type (Flex counts as either).</p></div>`;
+  return h+`<p style="color:#e3d6f3">Draft all six speakers: each has a latent build. The leader is whoever is in slot 1 of each team (circled L under the 1) — only the leader's build fires; the partner's is dormant. Team needs a 1st-type + 2nd-type (Flex counts as either).</p></div>`;
  }
  h+=`<div class="bgrid">`+[0,1,2].map(ti=>{
   const a=s.slots[ti*2],b=s.slots[ti*2+1],comp=ebCompOkPair(a,b);
   const rows=[a,b].map((p,k)=>{
    const lead=st.leaders[ti]===k;
    return `<div class="bdesc">${lead?'<span class="lmark">L</span> ':""}<b>${esc(p.name)}</b> (${ebPosType(p)}) — <b>${esc(ebBuildName(p.build))}</b> <span style="opacity:.8">${esc(EB_BUILD_BY_ID[p.build.id].arch)} · ${EB_BUILD_BY_ID[p.build.id].kind==="eq"?"helps when behind":EB_BUILD_BY_ID[p.build.id].kind==="fr"?"helps when ahead":"targets opponents"}</span><br>${esc(ebBuildDesc(p.build))}${lead?"":"<br><i>Dormant — not leader.</i>"}</div>
-   <button type="button" data-eb-leader="${ti*2+k}" ${lead?"disabled":""}>${lead?"Leader":"Make leader"}</button>
    ${startMode?`<button type="button" data-eb-sel-reroll="${ti*2+k}" ${st.selRR[ti]<=0?"disabled":""}>Reroll build · free (${st.selRR[ti]} left)</button>`
     :`<button type="button" data-eb-build-reroll="${ti*2+k}" ${bank<1||g.phase!=="draft"?"disabled":""}>Reroll build · 1 pt</button>`}`;
   }).join("");
@@ -5292,7 +5280,7 @@ function renderShop(){
   main=ebQuestPanelHTML(st);
  }else if(startMode){
   main=`<h3 class="bh">Leader build selector — your three teams</h3>`+ebBuildsPanelHTML(st,true)+
-   `<p style="color:#e3d6f3">Designate a leader per team, 2 free build rerolls per team. Only the leader's build fires.</p>`;
+   `<p style="color:#e3d6f3">2 free build rerolls per team. The leader is whoever is in slot 1 — only their build fires, so placement order matters.</p>`;
  }else{
   main=ebGamblePanelHTML(st)+
    (ebBuildsOn()?ebBuildsPanelHTML(st,false):`<p style="color:#e3d6f3">Leader builds are off (host setting).</p>`)+
@@ -5309,7 +5297,7 @@ function renderShop(){
  }
  body.innerHTML=bShopShell({
   title:questMode?"QUESTS":startMode?"BUILDS":"SHOP",free:startMode||questMode,
-  sub:questMode?"Pick up to 3 quests, then spin":startMode?"Designate leaders":"Gamble · builds · shop",
+  sub:questMode?"Pick up to 3 quests, then spin":startMode?"Leader builds":"Gamble · builds · shop",
   bank,season:g.settings.career?season+" / 5":"Classic",spent,active:"",
   msg:innMsg,main,nextLabel:questMode?"Done picking — spin":"✓ Done",demo:!startMode&&!questMode&&!!ON.demo,
   note:startMode?"Free picks, 2 rerolls per team.":"Draft only. Spending comes off your final legacy."});
@@ -5319,10 +5307,6 @@ function innClick(e){
  const done=m=>{innMsg=m||"";renderTeams();renderShop();updButtons();};
  const q=e.target;let b;
  const draft=g&&g.phase==="draft"&&g.players.includes(ON.me);
- if(b=q.closest("[data-eb-leader]")){const ix=+b.dataset.ebLeader;
-  if(!draft||ix<0||ix>5||!s.slots[ix])return true;
-  st.leaders[Math.floor(ix/2)]=ix%2;st.leaderNames[Math.floor(ix/2)]=s.slots[ix].name;
-  ebCommit(st,0);done("Leader designated.");return true;}
  if(b=q.closest("[data-eb-sel-reroll]")){const ix=+b.dataset.ebSelReroll,ti=Math.floor(ix/2);
   if(!draft||ix<0||ix>5||!s.slots[ix]||st.selRR[ti]<=0)return true;st.selRR[ti]--;
   st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|rr|"+st.selRR[ti]+"|"+g.gid+"|"+st.selRR.join(","));
@@ -5407,8 +5391,7 @@ function ebFactsFor(g,sim,k,row){
   const p={name:String(x[0]||"Speaker"),y:String(x[1]||YEARS[0]),inst:String(x[2]||"")};
   p.avg=ebEraAvg({name:p.name,y:p.y,avg:(Number(x[3])||7500)/100});
   return {name:p.name,avg:p.avg,y:p.y,inst:p.inst,tour:tourOf(p.y),pos:ebPosType(p),
-   leader:(st.leaderNames&&st.leaderNames[Math.floor(i/2)])
-     ?st.leaderNames[Math.floor(i/2)]===p.name:st.leaders[Math.floor(i/2)]===i%2,
+   leader:i%2===0,
    clutchTier:clutchTier(p.name)[0]};});
  const mainTi=Array.isArray(row.mainTi)&&row.mainTi.length?row.mainTi:(row.ti||[]).slice(0,3);
  const teams=[0,1,2].map(ti=>({ti:mainTi[ti]!=null?mainTi[ti]:6,
