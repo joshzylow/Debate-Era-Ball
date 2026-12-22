@@ -1201,7 +1201,7 @@ const spN=n=>{const C=CAREER()&&TS().career;return C&&(C.hist&&C.hist[n])?`<span
 function ebBuildLineHTML(n){
  if(typeof ebBuildsOn!=="function"||!ebBuildsOn())return "";
  const s=A(),ix=s.slots.findIndex(p=>p&&p.name===n),st=typeof ebState==="function"?ebState():null;
- const b=ebBuildNorm((ix>=0&&s.slots[ix].build)||(st&&st.builds?st.builds[n]:null),n),d=EB_BUILD_BY_ID[b.id];
+ const b=ebBuildNorm((ix>=0&&s.slots[ix].build)||(st&&st.builds?st.builds[n]:null),n,ix>=0?s.slots[ix].y:(s.cur&&s.cur.y)),d=EB_BUILD_BY_ID[b.id];
  const partner=ix>=0?s.slots[ix%2===0?ix+1:ix-1]:null,compOk=ix<0||!partner||ebCompOkPair(s.slots[ix],partner);
  const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2!==0?"Leader skill · inactive until they move to slot 1":compOk?"Leader skill · active (slot 1)":"Leader skill · inactive: 1st+1st / 2nd+2nd clash";
  return `<div class="lsk-card${ix>=0&&ix%2===0&&compOk?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
@@ -3858,7 +3858,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v114 · 22 Dec";
+const BUILD="v115 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4591,14 +4591,24 @@ const EB_BUILD_REMAP={underdogEngine:"giants",roomLeveller:"counterPuncher",mara
  judgeWhisperer:"chaosAgent",duoDynasty:"institutionLoyalist",closer:"clutchGene",favouriteAura:"underdogTax",
  gapHunter:"soloStar",levellerTax:"anchor",comebackBreaker:"comebackKid",equaliserJammer:"equaliser",bubbleBurster:"frontRunner"};
 const EB_TRANSFER={equaliser:1,mentor:1,giants:1,glassCannon:1};
-function ebBuildRoll(seedKey){
- const rng=ebRng("build|"+seedKey);return ebPick(rng,EB_BUILDS).id;
+const EB_REGIONAL=["ABP","EUDC","SG"];
+let EB_REGIONAL_NAMES=null;
+function ebRegionalName(n){if(!EB_REGIONAL_NAMES){EB_REGIONAL_NAMES=new Set();
+  for(const y in DATA)if(EB_REGIONAL.includes(tourOf(y)))for(const [inst,,sp] of DATA[y])for(const [name] of sp)EB_REGIONAL_NAMES.add(norm(name));}
+ return EB_REGIONAL_NAMES.has(norm(String(n||"").split("|")[0]));}
+function ebRegionalEligible(seedKey,tour){ /* Regional Pride only for regional speakers */
+ if(tour)return EB_REGIONAL.includes(tourOf(tour));
+ return ebRegionalName(seedKey);}
+function ebBuildRoll(seedKey,tour){
+ const pool=ebRegionalEligible(seedKey,tour)?EB_BUILDS:EB_BUILDS.filter(b=>b.id!=="regionalPride");
+ const rng=ebRng("build|"+seedKey);return ebPick(rng,pool).id;
 }
-function ebBuildNorm(x,seedKey){
+function ebBuildNorm(x,seedKey,tour){
  let id=x&&typeof x==="object"?x.id:typeof x==="string"?x:null;
  if(id&&EB_BUILD_REMAP[id])id=EB_BUILD_REMAP[id];
+ if(id==="regionalPride"&&!ebRegionalEligible(seedKey,tour))id=ebBuildRoll(seedKey||"x",tour);
  if(id&&EB_BUILD_BY_ID[id])return {id,capB:ebClamp(ebFin(x.capB),0,1),curve:ebInt(x.curve,0,3),soft:ebInt(x.soft,0,3),evo:ebInt(x.evo,0,3),evoSeason:ebInt(x.evoSeason,0,99),src:(x&&typeof x.src==="string")?x.src:"latent"}; /* preserve Evolve: stripping these made paid evolution do nothing */
- return {id:ebBuildRoll(seedKey||"x"),capB:0,curve:0,soft:0,evo:0,evoSeason:0,src:"latent"};
+ return {id:ebBuildRoll(seedKey||"x",tour),capB:0,curve:0,soft:0,evo:0,evoSeason:0,src:"latent"};
 }
 function ebBuildCap(b){return EB_BUILD_BY_ID[b.id].cap;}
 function ebBuildName(b){return b?EB_BUILD_BY_ID[b.id].n:"";}
@@ -4620,8 +4630,8 @@ function ebRoundLine(m,t){
 /* ---------- leader skill + quest presentation (v102) ---------- */
 function ebLeaderOf(ti){const s=A(),e=ebState(),li=0; /* leader = slot 1, hardcoded (audit merge) */
  const p=s.slots[ti*2+li],q=s.slots[ti*2+(1-li)];
- if(p)p.build=ebBuildNorm(p.build||(e.builds&&e.builds[p.name]),p.name);
- if(q)q.build=ebBuildNorm(q.build||(e.builds&&e.builds[q.name]),q.name);
+ if(p)p.build=ebBuildNorm(p.build||(e.builds&&e.builds[p.name]),p.name,p.y);
+ if(q)q.build=ebBuildNorm(q.build||(e.builds&&e.builds[q.name]),q.name,q.y);
  return {p,q,li,ok:!p||!q||ebCompOkPair(p,q)};}
 /* Condition + quantified bonus for the current team: {met,txt,bonus,short}.
    met true/false = checkable now; met null = depends on the round (bonus
@@ -4631,7 +4641,7 @@ function ebSkillStatus(id,p,q,ti){
  const L=ebEraAvg(p),P=ebEraAvg(q),f=v=>v.toFixed(1),tr=x=>x.tour||tourOf(x.y);
  const s2=v=>(v>0?"+":v<0?"\u2212":"+")+Math.abs(v).toFixed(2);
  const lp=(typeof CAREER==="function"&&CAREER()&&typeof ebLpCtx==="function")?ebLpCtx():{gap:0,aboveLast:15,lead:false,last:false};
- const eb=ebBuildNorm(p.build,p.name),capB=eb.id===id?(eb.capB||0):0,curveF=eb.id===id?1+0.25*(eb.curve||0):1,softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
+ const eb=ebBuildNorm(p.build,p.name,p.y),capB=eb.id===id?(eb.capB||0):0,curveF=eb.id===id?1+0.25*(eb.curve||0):1,softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
  const gap=Math.abs(L-P);
  switch(id){
   case "mentor":{const v=Math.min(capOf(1),Math.max(0,(L-P)*0.4))*curveF;return L>P?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`partner ${s2(v)}, leader \u2212${(0.15*softF).toFixed(2)} speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the stronger speaker",bonus:"+0.00 speaks",short:"+0.00"};}
@@ -5273,7 +5283,7 @@ function ebBuildsOn(){return G.leaderBuilds!==false;}
 function ebCanEditRoster(){const g=ON.g,s=A();return !busy&&!!g&&g.phase==="draft"&&g.players.includes(ON.me)&&!s.lock&&!s.cur;}
 function ebEnsureBuilds(){
  const s=A(),st=ebState();
- s.slots.forEach(p=>{if(p)p.build=ebBuildNorm(st.builds[p.name]||p.build,p.name);});
+ s.slots.forEach(p=>{if(p)p.build=ebBuildNorm(st.builds[p.name]||p.build,p.name,p.y);});
  return s;
 }
 function ebBank(pid){
@@ -5322,7 +5332,7 @@ function ebAnnotateField(T){
      &&t.sp.some(p=>p.name===sl[j*2][0])&&t.sp.some(p=>p.name===sl[j*2+1][0]));
    if(ti==null)ti=0;
    t.teamIx=ti;
-   t.ebBuilds=t.sp.map(p=>ebBuildNorm(st.builds[p.name],p.name));
+   t.ebBuilds=t.sp.map(p=>ebBuildNorm(st.builds[p.name],p.name,p.y));
    /* leader = slot 1 speaker in published roster */
    const leaderName=sl[ti*2]?sl[ti*2][0]:t.sp[0].name;
    t.ebLeader=t.sp[0].name===leaderName?0:1;
@@ -5341,7 +5351,7 @@ function ebAnnotateField(T){
    if(!t.chemN&&entry&&Array.isArray(entry.ch))t.chemN=Math.max(0,Math.min(10,Number(entry.ch[ti])||0));
   }else{
    t.ebLeader=0; /* bot leader = slot 1 */
-   t.ebBuilds=t.sp.map(p=>ebBuildNorm(null,p.name));
+   t.ebBuilds=t.sp.map(p=>ebBuildNorm(null,p.name,p.y));
    t.ebActive=ebBotActive()&&ebCompOkPair(t.sp[0],t.sp[1]); /* bots: composition gate too */
    t.ebLp={gap:0,aboveLast:15,lead:false,last:false};
    t.ebRosterAvg=(t.sp[0].avg+t.sp[1].avg)/2;t.ebWeakest=false;t.ebDynasty=false;
@@ -5505,17 +5515,17 @@ function innClick(e){
  const draft=g&&g.phase==="draft"&&g.players.includes(ON.me);
  if(b=q.closest("[data-eb-sel-reroll]")){const ix=+b.dataset.ebSelReroll,ti=Math.floor(ix/2);
   if(!draft||ix<0||ix>5||!s.slots[ix]||st.selRR[ti]<=0)return true;st.selRR[ti]--;
-  st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|rr|"+st.selRR[ti]+"|"+g.gid+"|"+st.selRR.join(","));
+  st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|rr|"+st.selRR[ti]+"|"+g.gid+"|"+st.selRR.join(","),s.slots[ix].y);
   ebCommit(st,0);done("Build rerolled.");return true;}
  if(b=q.closest("[data-eb-build-reroll]")){const ix=+b.dataset.ebBuildReroll;
   if(!draft||ix<0||ix>5||!s.slots[ix]||ebBank()<1)return true;
-  st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|shop|"+shopSpent(ON.me));
+  st.builds[s.slots[ix].name]=ebBuildNorm(null,s.slots[ix].name+"|shop|"+shopSpent(ON.me),s.slots[ix].y);
   ebCommit(st,1,"buildReroll");done("Build rerolled.");return true;}
  if(b=q.closest("[data-eb-evolve]")){innUI={mode:"shop",team:+b.dataset.ebEvolve,kind:"evolve"};renderShop();return true;}
  if(b=q.closest("[data-eb-evolve-pick]")){
   const ti=innUI.team,p=s.slots[ti*2];
   if(!draft||!p)return true;
-  const cur=ebBuildNorm(st.builds[p.name]||p.build,p.name);
+  const cur=ebBuildNorm(st.builds[p.name]||p.build,p.name,p.y);
   if((cur.evo||0)>=3||cur.evoSeason===g.season)return true;
   if(!ebEvolveOffers(cur,"click").some(o=>o.k===b.dataset.ebEvolvePick))return true;
   const cost=EB_EVOLVE_COST[Math.min(2,cur.evo||0)];
@@ -5577,14 +5587,14 @@ function innClick(e){
   if(sg&&draft){st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);pubDraft();done(`${sg.name} cut — reservation released.`);}return true;}
  if(b=q.closest("[data-eb-sign-keep]")){const sg=st.pending.signing,ix=A().slots.findIndex(p=>!p);
   if(sg&&draft&&ix>=0){if(A().slots.some(p=>p&&samePerson(tokset(p.name),tokset(sg.name)))){st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);done(`${sg.name} is already on your roster.`);return true;}
-   A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),build:ebBuildNorm(st.builds[sg.name],sg.name)};
+   A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),build:ebBuildNorm(st.builds[sg.name],sg.name,sg.y)};
    st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);pubDraft();done(`${sg.name} signed.`);}return true;}
  if(b=q.closest("[data-eb-sign-replace]")){const ix=+b.dataset.ebSignReplace,sg=st.pending.signing;
   if(sg&&draft&&ix>=0&&ix<=5){
    if(A().slots.some((p,j)=>p&&j!==ix&&samePerson(tokset(p.name),tokset(sg.name)))){
     st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);done(`${sg.name} is already on your roster.`);return true;}
    A().slots[ix]={name:sg.name,avg:sg.avg,y:sg.y,inst:sg.inst,yrs:1,ret:false,iid:newIid(),
-    build:ebBuildNorm(st.builds[sg.name],sg.name)};
+    build:ebBuildNorm(st.builds[sg.name],sg.name,sg.y)};
    st.pending.signing=null;ebPromoteSigning(st);ebCommit(st,0);pubDraft();done(`${sg.name} signed.`);}return true;}
  if(e.target.closest("[data-inn-next]")){innUI.kind=null;
   if(innUI.mode==="quest"){
@@ -5671,7 +5681,7 @@ function ebFactsFor(g,sim,k,row){
  }
  const hunter=[0,1,2].map(ti=>{
   const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2];
-  const build=ebBuildNorm(st.builds[p.name],p.name);
+  const build=ebBuildNorm(st.builds[p.name],p.name,p.y);
   if(build.id!=="legacyHunter")return null;
   if(!ebCompOkPair(roster[ti*2],roster[ti*2+1]))return null; /* composition gate: only 1st+1st / 2nd+2nd clash */
   const tiRes=teams[ti].ti;
