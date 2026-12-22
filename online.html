@@ -3851,7 +3851,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v109 · 22 Dec";
+const BUILD="v110 · 22 Dec";
 let SBShow=false; /* scoreboard + past games collapsed behind a button by default */
 const buildOf=pp=>{const v=(PMAP()[pp]||{}).build;return typeof v==="string"?v:null;};
 const buildMismatch=()=>{const g=ON.g;if(!g)return[];const pr=present();return g.players.filter(pp=>pr.has(pp)&&buildOf(pp)!==BUILD);};
@@ -4471,7 +4471,7 @@ function ebNormReward(r){
  if(!r||typeof r!=="object"||Array.isArray(r))return {respin:1};
  const lp=ebInt(r.lp,0,25);if(lp>0)return {lp};
  const out={};const named=ebNormNamed(r.named);if(named)out.named=named;
- const respin=ebInt(r.respin,0,4),reveal=ebInt(r.reveal,0,4);
+ const respin=ebInt(r.respin,0,8),reveal=ebInt(r.reveal,0,12);
  if(respin)out.respin=respin;if(reveal)out.reveal=reveal;
  return (out.named||out.respin||out.reveal)?out:{respin:1};
 }
@@ -4479,6 +4479,8 @@ function ebNormHeld(h){
  if(!h||typeof h!=="object"||!EB_QUEST_BY_ID[h.qid])return null;
  const def=EB_QUEST_BY_ID[h.qid];
  let reward=ebNormReward(h.reward);if(reward.lp)reward={lp:EB_TIER[def.tier].v}; /* rescale stored LP to current tier value */
+ else if(!reward.named&&def.sig&&!def.sig.named&&(reward.respin||0)<=(def.sig.respin||0)&&(reward.reveal||0)<=(def.sig.reveal||0)&&((reward.respin||0)+(reward.reveal||0))<((def.sig.respin||0)+(def.sig.reveal||0)))reward=Object.assign({},def.sig); /* migrate held token reward to scaled payout */
+ else if(reward.named&&def.sig&&def.sig.named){if(def.sig.respin&&(reward.respin||0)<def.sig.respin)reward.respin=def.sig.respin;if(def.sig.reveal&&(reward.reveal||0)<def.sig.reveal)reward.reveal=def.sig.reveal;}
  return {qid:h.qid,tier:def.tier,reward,
   pickedSi:ebInt(h.pickedSi,0,9),keeps:ebInt(h.keeps,0,2),decidedFor:ebInt(h.decidedFor,-1,9)};
 }
@@ -4745,38 +4747,38 @@ function ebQuestChipsHTML(helds,pending){
 
 
 /* ---------- season quests ---------- */
-const EB_TIER={B:{n:"Bronze",v:2},S:{n:"Silver",v:4},G:{n:"Gold",v:7},P:{n:"Platinum",v:12}};
+const EB_TIER={B:{n:"Bronze",v:3},S:{n:"Silver",v:6},G:{n:"Gold",v:11},P:{n:"Platinum",v:18}};
 const EB_QUESTS=[
-{id:"B1",tier:"B",n:"Asian Persuasion (I)",cond:"Break at a tournament with a team whose two speakers both come from ABP tabs.",sig:{respin:1}},
-{id:"B2",tier:"B",n:"Old Guard",cond:"Break at a tournament with a team that includes a speaker from 2012 or earlier.",sig:{reveal:2}},
-{id:"B3",tier:"B",n:"New Blood",cond:"Break at a tournament with a team whose two speakers are both from 2024 or later.",sig:{respin:1}},
-{id:"B4",tier:"B",n:"Same Uni",cond:"Break at a tournament with a team whose two speakers are from the same institution.",sig:{respin:1}},
-{id:"B6",tier:"B",n:"Closing Firsts",cond:"Take first place in 3 in-rounds from closing (CG or CO).",sig:{reveal:2}},
-{id:"B9",tier:"B",n:"Carried",cond:"Break at a tournament with a team whose two speakers average 3.0+ apart.",sig:{respin:1}},
-{id:"B10",tier:"B",n:"Lucky Break",cond:"Break at a tournament with a team averaging under 80.0.",sig:{reveal:2}},
-{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0.",sig:{respin:1,reveal:1}},
+{id:"B1",tier:"B",n:"Asian Persuasion (I)",cond:"Break at a tournament with a team whose two speakers both come from ABP tabs.",sig:{respin:1,reveal:1}},
+{id:"B2",tier:"B",n:"Old Guard",cond:"Break at a tournament with a team that includes a speaker from 2012 or earlier.",sig:{reveal:3}},
+{id:"B3",tier:"B",n:"New Blood",cond:"Break at a tournament with a team whose two speakers are both from 2024 or later.",sig:{respin:1,reveal:1}},
+{id:"B4",tier:"B",n:"Same Uni",cond:"Break at a tournament with a team whose two speakers are from the same institution.",sig:{respin:1,reveal:1}},
+{id:"B6",tier:"B",n:"Closing Firsts",cond:"Take first place in 3 in-rounds from closing (CG or CO).",sig:{reveal:3}},
+{id:"B9",tier:"B",n:"Carried",cond:"Break at a tournament with a team whose two speakers average 3.0+ apart.",sig:{respin:1,reveal:1}},
+{id:"B10",tier:"B",n:"Lucky Break",cond:"Break at a tournament with a team averaging under 80.0.",sig:{reveal:3}},
+{id:"S2",tier:"S",n:"Under-80 Hero",cond:"Reach a quarter-final with a team that includes a speaker averaging under 80.0.",sig:{respin:2,reveal:2}},
 {id:"S3",tier:"S",n:"Asian Persuasion (II)",cond:"Reach a Worlds quarter-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
 {id:"S5",tier:"S",n:"Comeback Kings",cond:"Break at a tournament with a team that had 5 points or fewer after round 4.",sig:{named:1}},
 {id:"S6",tier:"S",n:"Giant Killer",cond:"Finish above a team averaging 1.5+ more than yours, 2 times.",sig:{named:1}},
 {id:"S7",tier:"S",n:"Singapore Squad",cond:"Reach a semi-final with at least 4 of your 6 speakers drafted from SG tabs.",sig:{named:1},theme:"SG"},
 {id:"S9",tier:"S",n:"Era Clash",cond:"Reach a quarter-final with a team pairing a pre-2012 speaker and a 2022-or-later speaker.",sig:{named:1}},
-{id:"S10",tier:"S",n:"No Stars Needed",cond:"Break all 3 teams at a tournament with no speaker averaging 82 or more.",sig:{respin:1,reveal:1}},
+{id:"S10",tier:"S",n:"No Stars Needed",cond:"Break all 3 teams at a tournament with no speaker averaging 82 or more.",sig:{respin:2,reveal:2}},
 {id:"S11",tier:"S",n:"Carried Deep Run",cond:"Reach a semi-final with a team whose two speakers average 3.0+ apart.",sig:{named:1}},
 {id:"S12",tier:"S",n:"Same Uni Quarters",cond:"Reach a quarter-final with a team whose two speakers are from the same institution.",sig:{named:1}},
 {id:"G1",tier:"G",n:"Asian Persuasion (III)",cond:"Reach a Worlds semi-final with a team whose two speakers both come from ABP tabs.",sig:{named:1},theme:"ABP"},
 {id:"G3",tier:"G",n:"Lucky Streak",cond:"Reach a semi-final with a team whose two speakers both average under 81.0.",sig:{named:1}},
-{id:"G4",tier:"G",n:"Sub-79.5 Finalist",cond:"Reach a final with a team that includes a speaker averaging under 79.5.",sig:{respin:2,reveal:2}},
+{id:"G4",tier:"G",n:"Sub-79.5 Finalist",cond:"Reach a final with a team that includes a speaker averaging under 79.5.",sig:{respin:4,reveal:3}},
 {id:"G6",tier:"G",n:"Low-Seed Semi",cond:"Reach a semi-final with a team seeded in the bottom half of the break.",sig:{named:1}},
 {id:"G9",tier:"G",n:"12th Seed Final",cond:"Reach a final with a team seeded 12th or below at the break.",sig:{named:1}},
 {id:"G12",tier:"G",n:"Uni Bloc",cond:"Draft 4 of your 6 speakers from one institution, and reach a semi-final.",sig:{named:1}},
-{id:"G13",tier:"G",n:"Carried Final",cond:"Reach a final with a team whose two speakers average 3.0+ apart.",sig:{respin:2,reveal:2}},
-{id:"P1",tier:"P",n:"Asian Persuasion (IV)",cond:"Reach the Worlds final with a team whose two speakers both come from ABP tabs.",sig:{named:1,respin:1},theme:"ABP"},
-{id:"P2",tier:"P",n:"Underdog Deep Run",cond:"Reach a semi-final with a team averaging under 80.0.",sig:{named:1,respin:1}},
-{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Reach a final with no speaker in your 6 averaging 81 or more.",sig:{named:1,reveal:1}},
-{id:"P4",tier:"P",n:"One Circuit",cond:"Win a tournament with all 6 speakers drafted from the same circuit's tabs (e.g. all ABP).",sig:{named:1,respin:1}},
-{id:"P5",tier:"P",n:"HWS Underdog",cond:"Reach the HWS final with a team that includes a speaker averaging under 80.0. (Extended season.)",sig:{named:1,respin:1},ext:1},
-{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Knock last season's champions out in an outround this season.",sig:{named:1,reveal:1}},
-{id:"P9",tier:"P",n:"Same Uni Final",cond:"Reach a final with a team whose two speakers are from the same institution.",sig:{named:1,respin:1}}];
+{id:"G13",tier:"G",n:"Carried Final",cond:"Reach a final with a team whose two speakers average 3.0+ apart.",sig:{respin:4,reveal:3}},
+{id:"P1",tier:"P",n:"Asian Persuasion (IV)",cond:"Reach the Worlds final with a team whose two speakers both come from ABP tabs.",sig:{named:1,respin:2},theme:"ABP"},
+{id:"P2",tier:"P",n:"Underdog Deep Run",cond:"Reach a semi-final with a team averaging under 80.0.",sig:{named:1,respin:2}},
+{id:"P3",tier:"P",n:"No Stars, All Glory",cond:"Reach a final with no speaker in your 6 averaging 81 or more.",sig:{named:1,reveal:2}},
+{id:"P4",tier:"P",n:"One Circuit",cond:"Win a tournament with all 6 speakers drafted from the same circuit's tabs (e.g. all ABP).",sig:{named:1,respin:2}},
+{id:"P5",tier:"P",n:"HWS Underdog",cond:"Reach the HWS final with a team that includes a speaker averaging under 80.0. (Extended season.)",sig:{named:1,respin:2},ext:1},
+{id:"P8",tier:"P",n:"Dynasty Denied",cond:"Knock last season's champions out in an outround this season.",sig:{named:1,reveal:2}},
+{id:"P9",tier:"P",n:"Same Uni Final",cond:"Reach a final with a team whose two speakers are from the same institution.",sig:{named:1,respin:2}}];
 const EB_QUEST_BY_ID={};EB_QUESTS.forEach(q=>EB_QUEST_BY_ID[q.id]=q);
 /* offer gates: adv = needs Advanced/Extended room sim, strat = needs strategies,
    wudc = needs a WUDC stage, champ = needs a reigning champion to beat,
@@ -4810,7 +4812,7 @@ function ebRewardLabel(r){
  if(r.reveal)parts.push(`${r.reveal} Reveal speaks`);
  return parts.join(" + ")||"—";
 }
-function ebNamedThreshold(tier){return tier==="S"?80.5:tier==="G"?82:tier==="P"?84:null;}
+function ebNamedThreshold(tier){return tier==="S"?81:tier==="G"?82.5:tier==="P"?84.5:null;}
 function ebNamedPool(tier,theme,excludeNames){
  const th=ebNamedThreshold(tier);if(th==null)return [];
  const ex=(excludeNames||[]).filter(n=>typeof n==="string"&&n);
@@ -4838,10 +4840,10 @@ function ebPrimaryType(r){
 }
 /* tier-value token bundle when a named signing is unavailable / would duplicate */
 function ebTokenBundle(tier,avoidPrimary){
- const opts={S:[{respin:2},{respin:1,reveal:1},{reveal:3}],
-  G:[{respin:3},{respin:2,reveal:2},{reveal:4,respin:1}],
-  P:[{respin:3,reveal:4},{respin:4,reveal:2},{reveal:4,respin:3}],
-  B:[{respin:1},{reveal:2}]}[tier]||[{respin:1}];
+ const opts={S:[{respin:3},{respin:2,reveal:2},{reveal:4,respin:1}],
+  G:[{respin:4,reveal:3},{respin:3,reveal:4},{respin:5,reveal:1}],
+  P:[{respin:6,reveal:6},{respin:3,reveal:12},{respin:8,reveal:2}],
+  B:[{respin:1,reveal:1},{reveal:3}]}[tier]||[{respin:1,reveal:1}];
  return Object.assign({},opts.find(o=>ebPrimaryType(o)!==avoidPrimary)||opts[0]);
 }
 function ebQuestOffers(seedKey,ctx){
