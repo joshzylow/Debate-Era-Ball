@@ -182,7 +182,9 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .cellp .top{display:flex;justify-content:space-between;gap:6px;align-items:center}
 .cellp .pos{font-weight:700;color:var(--soft);font-size:12px}
 .rk{display:inline-flex;align-items:center;gap:2px;font-weight:700;font-size:14px}
-.cellp .tn{font-weight:700;line-height:1.2;margin:4px 0;color:var(--pri)}
+.cellp .tn{font-weight:700;line-height:1.2;margin:4px 0;color:var(--pri);display:flex;align-items:center;gap:2px;min-width:0}
+.cellp .tn .tpl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cellp .tn>:not(.tpl){flex:none}
 .cellp.me .tn{color:var(--ink)}
 .cellp .sv{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;gap:6px}
 .cellp .tt{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:4px;padding-top:3px;font-weight:700}
@@ -258,7 +260,7 @@ header.nav p{margin:4px 0 0;color:var(--soft);max-width:70ch;font-size:15px}
 .ico.off{opacity:.4}.sgx{color:var(--pri)}.drw{border-style:dashed!important;color:var(--pri)!important}.drw small{font-size:11px;font-weight:400}.drawnote{color:var(--soft);font-size:14px;margin:4px 0 10px}
 .ico{display:inline-block;font-size:12px;line-height:1;cursor:pointer;margin-left:3px;vertical-align:1px}.sgu{color:#c0392b}.sgd{color:#2e86c1}.rvi{font-size:13px}
 .tip{position:absolute;z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:8px 10px;font-size:13px;line-height:1.35}
-.credit{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:20;background:var(--pri);color:#fff;font-size:13px;font-weight:700;padding:5px 10px;border-radius:4px;pointer-events:none}
+.credit{display:block;width:max-content;margin:22px auto 14px;color:var(--soft);font-size:12px;font-weight:700;pointer-events:none}
 
 .slock{font-size:13px;color:var(--soft);margin:4px 0 0}.inf{flex:none;background:var(--card);border:1px solid var(--line);color:var(--pri);padding:0 10px;font-weight:700}
 .ct6{color:var(--ok);font-weight:900}.ct5{color:var(--ok)}.ct4{color:var(--ok);opacity:.75}.ct3{opacity:.85}.ct2{color:var(--soft)}.ct1{color:var(--bad);opacity:.8}.ct0{color:var(--bad);font-weight:900}
@@ -546,6 +548,8 @@ dialog#shopd .sdh{display:none}
 .qchip.pend{border-style:dashed;border-color:var(--pri);color:var(--pri);cursor:default}
 /* quest cards in the dark picker */
 .qcard{border-width:3px}
+.qcard>button{margin-top:auto}
+.bgrid{align-items:stretch}
 .qcard.q-B{border-color:#c08a52}.qcard.q-S{border-color:#9aa4b1}.qcard.q-G{border-color:#d4a72c}.qcard.q-P{border-color:#4fb3c9}
 .qcard .qtier{align-self:flex-start;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;color:#fff;background:#8a5cc9}
 .qcard.q-B .qtier{background:#a8703a}.qcard.q-S .qtier{background:#7d8794}.qcard.q-G .qtier{background:#b88a12}.qcard.q-P .qtier{background:#2f93aa}
@@ -565,6 +569,8 @@ dialog#shopd .sdh{display:none}
 .qreroll{margin-top:10px;border:0;border-radius:9px;padding:7px 12px;font-weight:900;background:#8a5cc9;color:#fff;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.4)}.qreroll:disabled{opacity:.45;cursor:not-allowed}
 .qlink{background:none;border:0;color:#ffd23f;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
 @media(max-width:820px){.qrow{grid-template-columns:10px 1fr;}.qrow .qrw{grid-column:2;text-align:left;max-width:none}.qrow button{grid-column:2}}
+.sshort{display:none}@media(max-width:560px){.sfull{display:none}.sshort{display:inline}}
+.lpc{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.lpc i{font-style:normal;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 9px;color:var(--ink)}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5f2f9e">
@@ -948,7 +954,7 @@ function defaultMsg(){
   const s=A();
   if(CAREER()){
     const C=TS().career;
-    if(C.phase==="draft")return s.cur?`${dy(s.cur.y)} · ${s.cur.inst}: pick a speaker.`:full()?`Roster set. Play ${sy()}.`:`Fill your open slots for ${sy()}. You get one year respin and one institution respin each season.`;
+    if(C.phase==="draft")return s.cur?`${dy(s.cur.y)} · ${s.cur.inst}: pick a speaker.`:full()?(G.quests!==false&&typeof ebQuestGate==="function"&&ebQuestGate()?"Roster set. Pick this season's quest (or skip), then simulate.":`Roster set. Play ${sy()}.`):`Fill your open slots for ${sy()}. You get one year respin and one institution respin each season.`;
     if(C.phase==="season")return `Season ${C.si+1} played. Results below.`;
     if(C.phase==="sim")return `Season ${C.si+1} is being simulated below.`;
     return "Career complete. Results below.";
@@ -993,7 +999,7 @@ function updButtons(){
   }
   {const qb=$("questb");if(qb){const show=onGame()&&ON.g.settings.career&&G.quests!==false&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me);qb.hidden=!show;
    if(show){const n=s.slots.filter(Boolean).length,picked=ebState().quest.doneSi===ON.g.season;
-    qb.textContent=picked?"📜 Quests ✓":n>=6?"📜 Lock in a quest":`📜 Quests · view (${n}/6)`;qb.disabled=busy;}}}
+    qb.textContent=picked?"📜 Quest ✓":n>=6?"📜 Pick a quest":`📜 Quests (${n}/6)`;qb.disabled=busy;}}}
   /* innate from the get-go: selector button in place of Simulate /
      Lock in until every team has picked; never auto-opens */
   const innLeft=innStartOpen()&&full()&&ebBuildsOn()&&!ebState().selDone?3:(innStartOpen()&&!ebBuildsOn()?innState().teams.filter(x=>!x).length:0);
@@ -3958,7 +3964,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v131 · 23 Dec";
+const BUILD="v132 · 24 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -6523,6 +6529,8 @@ body.msheetlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  .room .sctl{margin:10px;border-radius:10px}
  .sctl select{min-height:48px}
 }
+.sshort{display:none}@media(max-width:560px){.sfull{display:none}.sshort{display:inline}}
+.lpc{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.lpc i{font-style:normal;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 9px;color:var(--ink)}
 </style>
 <div id="mempty" class="card"><h2></h2><p></p></div>
 <div id="mbar" style="display:none"><div id="mtop"><span id="mlabel"></span><span id="mtimer"></span></div><div id="mteams"></div></div>
@@ -7037,6 +7045,8 @@ if ("serviceWorker" in navigator) {
 #modemenu .mm-cur+.mm-offline{margin-left:6px}
 #modemenu .mm-offline{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffb4ab;border:1px solid #8a4a44;border-radius:999px;padding:2px 7px}
 button.eye{border:0;padding:0;aspect-ratio:1/1;flex:none;min-width:0;min-height:0}
+.sshort{display:none}@media(max-width:560px){.sfull{display:none}.sshort{display:inline}}
+.lpc{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.lpc i{font-style:normal;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 9px;color:var(--ink)}
 </style>
 <div id="modemenu" role="menu" hidden><div class="mm-t">Select mode</div>
 <a role="menuitem" href="./index.html" data-mode="eraball"><span class="mm-dot"></span><span>Era Ball<small>Draft teams &amp; simulate tournaments</small></span><span class="mm-cur" hidden>✓</span></a>
