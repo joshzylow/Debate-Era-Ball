@@ -1,7 +1,7 @@
 /* Debate Era Ball service worker — offline single-player (Era Ball + MyPlayer).
    Network-first, cache fallback. Online modes are deliberately NOT cached.
    Bump CACHE_VERSION when shipping a build you want to force-refresh. */
-const CACHE_VERSION = "era-ball-v46";
+const CACHE_VERSION = "era-ball-v47";
 const CORE = [
   "./",
   "./index.html",

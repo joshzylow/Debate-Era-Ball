@@ -571,6 +571,17 @@ dialog#shopd .sdh{display:none}
 @media(max-width:820px){.qrow{grid-template-columns:10px 1fr;}.qrow .qrw{grid-column:2;text-align:left;max-width:none}.qrow button{grid-column:2}}
 .sshort{display:none}@media(max-width:560px){.sfull{display:none}.sshort{display:inline}}
 .lpc{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.lpc i{font-style:normal;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 9px;color:var(--ink)}
+.lsk-rar{flex:none;display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap;margin-left:4px}.lsk-rar.r-R{color:#2f6fb3;border-color:color-mix(in srgb,#2f6fb3 45%,transparent)}.lsk-rar.r-L{color:#9a6b00;border-color:#c9a227;background:color-mix(in srgb,#c9a227 16%,transparent)}
+.qstake{margin-top:6px!important;background:transparent!important;color:var(--ink)!important;border:1px dashed var(--line)!important;font-weight:700;font-size:12px}.qstake:not(:disabled):hover{border-style:solid!important}
+.qbk{color:#9a6b00;font-weight:800;margin-left:4px}
+.qlive{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 0}.qlive .qlab{font-size:13px}
+.qlv{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px 2px 6px;border-radius:999px;border:1px solid var(--line);background:var(--card,transparent);white-space:nowrap}
+.qlv i{font-style:normal;font-weight:900;width:14px;text-align:center;color:var(--soft)}.qlv b{font-weight:800}
+.qlv.ok{border-color:#2e9e5b;background:color-mix(in srgb,#2e9e5b 14%,transparent)}.qlv.ok i{color:#2e9e5b}
+.qlv.no{opacity:.55}.qlv.no i{color:#c0392b}
+.qlv.pop{animation:qpop 1.1s ease-out}@keyframes qpop{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(46,158,91,.7)}30%{transform:scale(1.12)}100%{transform:scale(1);box-shadow:0 0 0 12px rgba(46,158,91,0)}}
+@media (prefers-reduced-motion:reduce){.qlv.pop{animation:none}}
+.sopt select{margin:6px 6px 0 0;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background-color:var(--card,transparent);color:inherit;font:inherit;font-size:14px}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5f2f9e">
@@ -935,7 +946,7 @@ function renderAll(reels){
   $("tour").value=G.t;$("tname").textContent=TNAME[G.t];document.title=`${TNAME[G.t]} Era Ball`;
   $("rt").hidden=!(G.t==="ALL"&&TL().length>1);$("reels").classList.toggle("three",G.t==="ALL"&&TL().length>1);$("tour").disabled=busy||!!A().simOn;
   $("m-classic").setAttribute("aria-pressed",!c);$("m-career").setAttribute("aria-pressed",c);
-  $("intro").textContent=c?"Run a contingent for five seasons. Draft from any year and institution. After each season, every speaker moves on to the year after their own: those in the pool in the very next year come back, everyone else retires, and you can cut anyone who returns. Count your breaks, finals and speaker awards.":`Spin ${G.t==="ALL"?"a tournament, a year":"a year"} and an institution that had a breaking team that year, then draft one of its speakers blind. The pool is everyone who was on a breaking team at some point. Fill Teams A, B and C and find out how your contingent would have done.`;
+  $("intro").textContent=c?"Five seasons, one contingent. Each year your speakers age a year: those still on a tab return, the rest retire. Chase titles, quests and legacy.":`Spin ${G.t==="ALL"?"a tournament, a year":"a year"} and an institution, draft one of its breaking speakers blind, and fill Teams A, B and C. Then see how they do.`;
   $("mtitle").textContent=c?`Season ${C.si+1} of 5`:"Draft";
   $("track").hidden=!c;
   if(c)$("track").innerHTML=[0,1,2,3,4].map(i=>`<span class="${i===C.si&&C.phase!=="done"?"now":i<C.log.length?"past":""}">Season ${i+1}<small>${i<C.log.length?esc(short(C.log[i].teams.reduce((b,t)=>t.ti<b.ti?t:b))):i===C.si&&C.phase!=="done"?"Now":"—"}</small></span>`).join("");
@@ -1240,7 +1251,7 @@ function ebBuildLineHTML(n){
  const b=ebBuildNorm((ix>=0&&s.slots[ix].build)||(st&&st.builds?st.builds[n]:null),n,ix>=0?s.slots[ix].y:(s.cur&&s.cur.y)),d=EB_BUILD_BY_ID[b.id];
  const partner=ix>=0?s.slots[ix%2===0?ix+1:ix-1]:null,compOk=ix<0||!partner||ebCompOkPair(s.slots[ix],partner);
  const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2!==0?"Leader skill · inactive until they move to slot 1":compOk?"Leader skill · active (slot 1)":"Leader skill · inactive: 1st+1st / 2nd+2nd clash";
- return `<div class="lsk-card${ix>=0&&ix%2===0&&compOk?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
+ return `<div class="lsk-card${ix>=0&&ix%2===0&&compOk?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebRarChipHTML(n,ix>=0?s.slots[ix].y:(s.cur&&s.cur.y))}${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
 }
 function showSp(n){
   const C=TS().career,h0=(C.hist||{})[n];let h=h0;
@@ -2071,7 +2082,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   seat.forEach((id,pi)=>{tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;});
   [0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]).forEach((pi,k)=>r[pi]=k); /* final ranks on final speaks */
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
-  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=(t._ebBase||s[pi]).map(v=>Math.round(v*100)/100); /* base draw net of leader bonus/strategy/caps */ /* pre-bonus score: no bonus feedback into Cold Streak */t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:0; /* Hot Streak: consecutive 1sts only */{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
+  seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.ebAbove=seat.filter((id2,pj)=>r[pj]<r[pi]);t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=(t._ebBase||s[pi]).map(v=>Math.round(v*100)/100); /* base draw net of leader bonus/strategy/caps */ /* pre-bonus score: no bonus feedback into Cold Streak */t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:0; /* Hot Streak: consecutive 1sts only */{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
 function seatRoom(T,ids){
   let best=null,bc=1e9;
@@ -2636,6 +2647,13 @@ function spotPlay(sim,Fm,rm){
  __spotTimers.push(setTimeout(()=>runStage(0),400));
 }
 
+function ebLiveOnline(sim){
+ try{const g=ON.g;if(!g||G.quests===false||!sim||sim.extDef||!g.players.includes(ON.me))return "";
+  const k=g.players.indexOf(ON.me),hs=ebHeldList(ebState()).filter(h=>ebQuestActive(h,g.season));if(!hs.length)return "";
+  const roster=A().slots.map((p,i)=>p?{name:p.name,avg:ebEraAvg(p),y:p.y,inst:p.inst,tour:tourOf(p.y),pos:ebPosType(p),leader:i%2===0,clutchTier:clutchTier(p.name)[0]}:null);
+  if(roster.some(x=>!x))return "";
+  return ebLiveQuestHTML({sim,helds:hs,roster,mineIds:[0,1,2].map(ti=>3*k+ti),shown:sim.shown,key:g.gid+"|"+g.season});}catch(err){console.error(err);return "";}
+}
 function renderSim(){
   const s=A(),sim=s.sim,sec=$("sim");
   if(!sim||!s.simOn){sec.hidden=true;window.__mSimState=null;return;}
@@ -2644,7 +2662,7 @@ function renderSim(){
   const T=sim.T,st=sim.st,isIn=st<R;
   $("stitle").textContent=`${Fm.title} simulation · ${st<R?"Round "+(st+1):st===R?"The break":Fm.outs[st-R-1].n}`;
   const desc=`${Fm.N} teams, ${R} rounds, ${Fm.brk}-team break`;
-  $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(ON.ext&&sim.extDef?extCalHTML(ON.ext.list,ON.ext.idx,ON.ext.results):"");
+  $("ssub").innerHTML=(CAREER()?`Season ${TS().career.si+1} · ${desc}`:desc)+(ON.ext&&sim.extDef?extCalHTML(ON.ext.list,ON.ext.idx,ON.ext.results):""+ebLiveOnline(sim));
   const mMob=!!(window.matchMedia&&window.matchMedia("(max-width:700px)").matches);
   window.__mSimState={st,shown:sim.shown,n:sim.n,R,tab:sim.tab,atBreak:st===R,isDraw:!!(sim.pend&&st===sim.played&&sim.pend.st===st),hasMine:T.some(t=>t.mine),sg:{rows:SGROWS,detail:SGDETAIL,labels:SGL,icons:SGI}};
   $("snext").hidden=sim.shown>=sim.n;$("sskip").hidden=sim.shown>=sim.n;
@@ -3964,7 +3982,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v132 · 24 Dec";
+const BUILD="v133 · 24 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4057,22 +4075,22 @@ function renderLobby(){
 <div class="opts"><label><input type="radio" name="mode" value="classic" ${g.settings.career?"":"checked"} ${host?"":"disabled"}> Classic</label><label><input type="radio" name="mode" value="career" ${g.settings.career?"checked":""} ${host?"":"disabled"}> Career (5 seasons)</label></div>
 ${(()=>{const S=Object.assign(SDEF(),g.settings),d=host?"":"disabled",cb=(k,t,x,hide)=>hide?"":`<label class="sopt"><input type="checkbox" data-set="${k}" ${S[k]?"checked":""} ${d}><span><b>${t}</b><small>${x}</small></span></label>`,yo=v=>ALLYRS.map(y=>`<option ${y===v?"selected":""}>${y}</option>`).join("");
 const pn=presetOfS(S),pv=pn==="casual"?0:pn==="advanced"?2:1;
-return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry, team diff and speaker metrics on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescales pre-2020 speaks (gap years included) to each tournament's 2020–26 spread.")}
-<div class="sopt"><span><b>Year range</b><small>Only editions in this range come up on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
-${cb("show","Show scores","Everyone sees each speaker's base score in the pick list.")}
+return `<div class="sgrp"><h3>Preset</h3><div class="sopt"><span><b>${pn==="custom"?"Custom":pn[0].toUpperCase()+pn.slice(1)}</b><small>Casual: scores shown, extras off. Default: era-adjusted. Advanced: chemistry, strategy, rivalry, team diff and speaker metrics on.</small><span class="modes presetmodes" style="display:flex;margin-top:6px;justify-content:center;width:100%">${["casual","default","advanced"].map(n=>`<button type="button" data-preset="${n}" aria-pressed="${pn===n}" ${d}>${n[0].toUpperCase()+n.slice(1)}</button>`).join("")}</span></span></div></div><div class="sgrp"><h3>Speaks and years</h3>${cb("era","Era-adjusted speaks","Rescale older speaks to the 2020–26 spread.")}
+<div class="sopt"><span><b>Year range</b><small>Editions on the reels and in the bot field.</small><select data-set="yf" ${d} aria-label="From year">${yo(+S.yf)}</select>to<select data-set="yt" ${d} aria-label="To year">${yo(+S.yt)}</select></span></div>
+${cb("show","Show scores","Show each speaker\'s base score before you pick.")}
 <div class="sopt"><span><b>👁 View speaks buff</b><small>${host?"Give specific players the buff: they see all speaks (pick list, serpentine spectate, their contingent) as if Show scores were on for them alone. Everyone else stays hidden. The buff is badged on the player list, so it is never secret. You can also toggle it with the 👁 button beside a player's name at any time.":"The host can give specific players the View speaks buff: they see all speaks, everyone else stays hidden. Buffed players are badged 👁 in the player list."}</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><label><input type="checkbox" data-vs="${esc(pp)}" ${viewSpeaksOf(pp)?"checked":""} ${d}> View speaks</label></span>`).join("")}</span></div></div>
-<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Players take turns picking in snake order (1-2-3, then 3-2-1…), nobody can take a speaker someone else has (except a 🧊 Cryo Chamber return, who anyone may still draft), and each pick has a 30-second clock before a random autopick. In Career: season 1 is a full snake draft; later seasons start with a cuts phase (cut freely, retained speakers are locked to you except a Cryo Chamber return, cut speakers return to the pool for others but you cannot re-draft them), then snake rounds skipping full rosters, worst team last season picking first.")}
-${cb("abpTop16","ABP top 16 only","Host-controlled alternative ABP pool: only speakers from the top 16 teams in each ABP edition can be drafted, fill bot teams, judge or be quest signings. Other tournaments are unaffected.")}
-${cb("fast","Faster spins","Host-controlled for the whole room: everyone's reels spin faster, including spectators watching a serpentine pick. Independent of the preset — Advanced turns it on, Casual/Default off, and the host can toggle it either way.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Host-controlled: one season runs prep IVs, then WUDC, then EUDC/ABP, then the HWS Round Robin, with everyone's three teams in each. Draft once per season. Legacy: WUDC champs 10, HWS 8, majors 7, prep IVs 4.")}
-${S.ext?cb("extOxf","Oxford IV","Prep, SG format: 52 teams, 5 rounds, 16 break. Bot field from the majors pool.")+cb("extPri","Princeton IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep, SG format: 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extAbp","ABP","Regional major. EUDC or ABP — ticking one unticks the other.")+cb("extWudc","WUDC","Worlds, full legacy.")+cb("extHws","HWS Round Robin","Top 16 at Worlds + finalists of prep/majors + invited best to a multiple of 4 (max 32). 5 round-robin rounds, dual panels (max 6 pts/round), top 4 final."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Career only. Spend banked legacy in the draft; spending comes off your final total.")}${cb("quests","📜 Season quests","Career only. Each season you\'re offered 3 quests and pick 1 (or skip). Hold up to 3: a new pick when full replaces one. Quests stay until done; rewards are legacy, respins, Reveal speaks or a named signing.")}${cb("gamble","🎲 Comeback gamble","Career only, comeback-only: stake banked legacy when 10+ LP behind the leader. Leaders cannot gamble.")}${cb("loserRewards","🩹 Loser rewards","Buffs scale with season placing (respins / Reveal speaks next draft).")}${cb("leaderBuilds","Leader skills","Every speaker has a leader skill, but only the team leader\'s works — the speaker in slot 1 (marked L). Tap the 👑 skill on a team card to see it and swap leaders. A lit 👑 in a room means it fired that round.")}
-${cb("judges","⚖ Judges","Real speakers judge each room. Strong panels steady scoring; weak panels swing it.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still draft and play individually with 3 teams each, but legacy points are added up per group and groups are ranked against each other. The host allocates groups below; ungrouped players compete solo. Allocation locks when the draft starts.")}
-${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine. For odd numbers, one player's score can count twice toward their group total (✖️2) so a solo player can match a pair — contribution = 2 × net score (earned − spent), so their spending also counts double against the group; group total only, their personal LP bank/shop spending stays single and they cannot spend double. If you don't designate anyone and there's exactly one solo player against grouped players, they count double automatically. It only applies while group sizes are uneven — with even groups nobody doubles.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span><b>✖️2 group score</b> <small>(counts twice to group total only)</small></span><select data-grpdbl="1" ${d} aria-label="Player whose score counts twice toward the group total"><option value="" ${g.grpDouble?"":"selected"}>Auto (odd one out)</option>${g.players.map(pp=>`<option value="${esc(pp)}" ${g.grpDouble===pp?"selected":""}>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</option>`).join("")}</select></span></span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>Bot strength and strategy quality. Normal is the standard field.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
-${cb("strat","Team strategy","Before each round, see the draw and pick a strategy per team: 1st or 4th, Safe 2nd, Run score up, and seat plays (Knife, Closing for closing teams; Top half for opening teams; Long cross OG/CO; Short cross OO/CG). Picks lock in when you press Ready. Bots pick too.")}
-${cb("stratIn","Strategies in inrounds","Host-controlled. On: strategies can be picked in preliminary rounds as well as elimination rounds. Off: no strategies (players’ or bots’) in inrounds — they only come into play from the break onwards.",!S.strat)}
-${cb("riv","Rivalry","When two teams meet again after the same team won their last two meetings, both get +0.3 variance that round.")}
-${cb("chem","Chemistry bonus","Real partners get +0.2 each per year they debated together, capped at +0.6; in Career, every season kept together adds a year.")}
-${cb("diff","Team diff","In mismatched teams the stronger speaker tends to underspeak and the weaker one to overspeak (more lift than drop).")}</div><div class="sgrp"><h3>Speaker metrics</h3>${cb("mVar","Real variance","Host-controlled. Each speaker swings by their real consistency from scoresheet data; speakers without data get a modelled value for their speaks band.")}${cb("mPos","Position effects","Host-controlled. Each speaker has one position type from real scoresheets: 1st (PM/MG), 2nd (DPM/GW), Inside (DPM/MG), Outside (PM/GW) or Flex. Playing them in their type of speech helps a little; against it costs a little. Flex is neutral.")}${cb("mClutch","Clutch","Host-controlled. Outrounds only: some speakers rise, some shrink. Based on their stats, with a few designated exceptions.")}${cb("mPartner","Partner effects","Host-controlled. Pairs that fit get a small lift, halved when Chemistry bonus is already paying the pair.")}</div>
-${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Speakers missing from next year's tab stay on if they spoke anywhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons in a run.")}${cb("mem","Simulation memory","The bot field carries through the run; bot speakers age, retire and are replaced. No effect in online rooms — the bot field is drawn from the shared seed so everyone sees the same results.")}</div>`:""}`;})()}
+<div class="sgrp"><h3>Draft</h3>${cb("serp","Serpentine draft","Snake-order picks, no duplicates, 30-second clock.")}
+${cb("abpTop16","ABP top 16 only","ABP pool limited to each edition\'s top 16 teams.")}
+${cb("fast","Faster spins","Reels spin about 3× faster.")}</div><div class="sgrp"><h3>Extended season</h3>${cb("ext","Extended season mode","Each season becomes a calendar: prep IVs → WUDC → EUDC/ABP → HWS. One draft per season.")}
+${S.ext?cb("extOxf","Oxford IV","Prep IV · 52 teams, 5 rounds, 16 break.")+cb("extPri","Princeton IV","Prep IV · 52 teams, 5 rounds, 16 break.")+cb("extCam","Cambridge IV","Prep IV · 52 teams, 5 rounds, 16 break.")+cb("extEudc","EUDC","Regional major (replaces ABP).")+cb("extAbp","ABP","Regional major (replaces EUDC).")+cb("extWudc","WUDC","Worlds, full format.")+cb("extHws","HWS Round Robin","Invitational round robin for the season\'s best teams. Qualify on merit."):""}</div><div class="sgrp"><h3>Shop &amp; judges</h3>${cb("shop","🛒 Shop","Spend banked legacy during the draft. Spending comes off your total.")}${cb("quests","📜 Season quests","Pick 1 of 3 quests each season, hold up to 3. Back one with points for double.")}${cb("gamble","🎲 Comeback gamble","Trailing by 10+? Stake legacy on a comeback.")}${cb("loserRewards","🩹 Loser rewards","Lower finishers get respins / Reveal speaks next draft.")}${cb("leaderBuilds","Leader skills","Each team\'s slot-1 speaker (L) brings a 👑 skill. Lit 👑 = it fired.")}
+${cb("judges","⚖ Judges","Real speakers judge. Strong panels steady scores; weak ones swing them.")}</div><div class="sgrp"><h3>Groups</h3>${cb("groups","Player groups","Players still play solo, but points also add up per group. Locks at the draft.")}
+${S.groups?`<div class="sopt"><span><b>Allocate groups</b><small>${host?"Assign each player to a group (or leave solo).":"The host allocates groups."} Odd numbers and groups of one are fine. For odd numbers, one player's score can count twice toward their group total (✖️2) so a solo player can match a pair — contribution = 2 × net score (earned − spent), so their spending also counts double against the group; group total only, their personal LP bank/shop spending stays single and they cannot spend double. If you don't designate anyone and there's exactly one solo player against grouped players, they count double automatically. It only applies while group sizes are uneven — with even groups nobody doubles.</small>${g.players.map(pp=>`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></span>`).join("")}<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span><b>✖️2 group score</b> <small>(counts twice to group total only)</small></span><select data-grpdbl="1" ${d} aria-label="Player whose score counts twice toward the group total"><option value="" ${g.grpDouble?"":"selected"}>Auto (odd one out)</option>${g.players.map(pp=>`<option value="${esc(pp)}" ${g.grpDouble===pp?"selected":""}>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</option>`).join("")}</select></span></span></div>`:""}</div><div class="sgrp"><h3>Simulation</h3><div class="sopt"><span><b>Bot difficulty</b><small>How strong the bot field is.</small><select data-set="botDiff" ${d} aria-label="Bot difficulty">${[["easy","Easy"],["normal","Normal"],["hard","Hard"],["elite","Elite"]].map(([v,l])=>`<option value="${v}" ${S.botDiff===v?"selected":""}>${l}</option>`).join("")}</select></span></div><div class="sopt"><span><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base each round. Big swings get steadily rarer.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></div>
+${cb("strat","Team strategy","Pick a strategy per team each round (1st-or-4th, Safe 2nd, seat plays…).")}
+${cb("stratIn","Strategies in inrounds","Off: strategies only from the break onwards.",!S.strat)}
+${cb("riv","Rivalry","Rematches after two straight wins swing harder (+0.3 variance).")}
+${cb("chem","Chemistry bonus","Real partners +0.2 each per year together (max +0.6).")}
+${cb("diff","Team diff","Mismatched pairs: the stronger speaker dips, the weaker one lifts.")}</div><div class="sgrp"><h3>Speaker metrics</h3>${cb("mVar","Real variance","Speakers swing by their real consistency.")}${cb("mPos","Position effects","Speakers do a little better in their real speech type.")}${cb("mClutch","Clutch","Outrounds: some speakers rise, some shrink.")}${cb("mPartner","Partner effects","Well-fitting pairs get a small lift.")}</div>
+${S.career?`<div class="sgrp"><h3>Career mode</h3>${cb("bridge","Bridge gap years","Keep speakers missing from next year\'s tab if they spoke elsewhere that year.")}${cb("cap","Four-season cap","Speakers retire after four seasons.")}${cb("mem","Simulation memory","The bot field carries over and ages with you. Needs Advanced simulation.")}</div>`:""}`;})()}
 <div class="sgrp"><h3>Just for you</h3><div class="opts"><label>Theme <select id="mytheme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></label></div></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
@@ -4668,13 +4686,45 @@ function ebNormHeld(h){
  else if(!reward.exact&&!reward.named&&def.sig&&!def.sig.named){const sr=ebQuestSigReward(def);if(!sr.named&&(reward.respin||0)<=(sr.respin||0)&&(reward.reveal||0)<=(sr.reveal||0)&&((reward.respin||0)+(reward.reveal||0))<((sr.respin||0)+(sr.reveal||0)))reward=Object.assign({},sr);} /* migrate held token reward to distortion-scaled payout (low stays 1 Reveal, high upgrades) */
  else if(!reward.exact&&reward.named&&def.sig&&def.sig.named){const sr=ebQuestSigReward(def);if(sr.respin&&(reward.respin||0)<sr.respin)reward.respin=sr.respin;if(sr.reveal&&(reward.reveal||0)<sr.reveal)reward.reveal=sr.reveal;}
  return {qid:h.qid,tier:def.tier,reward,
-  pickedSi:ebInt(h.pickedSi,0,9),keeps:ebInt(h.keeps,0,2),decidedFor:ebInt(h.decidedFor,-1,9)};
+  pickedSi:ebInt(h.pickedSi,0,9),keeps:ebInt(h.keeps,0,2),decidedFor:ebInt(h.decidedFor,-1,9),...ebQuestExtra(h)};
 }
+/* v125: nemesis arg + risk-contract stake ride along with offers and held quests */
+function ebQuestExtra(x){const o={};
+ if(x&&typeof x.arg==="string"&&x.arg)o.arg=x.arg.slice(0,60);
+ if(x&&typeof x.why==="string"&&x.why)o.why=x.why.slice(0,40);
+ if(x&&Number.isInteger(x.stake)&&x.stake>0&&x.stake<=12){o.stake=x.stake;o.stakeSi=ebInt(x.stakeSi,0,9);}
+ return o;}
+const EB_STAKE={B:2,S:4,G:6,P:8};
+function ebQuestDef(x){const d=x&&EB_QUEST_BY_ID[x.qid];if(!d||!d.nem)return d;
+ const a=x.arg||"your nemesis";
+ return {...d,n:`Grudge Match: ${a}`,cond:`Finish above a team with a ${a} speaker in ${EB_NEM_N} rooms (any of your teams, any round).${x.why?` ${a} ${x.why} last season.`:""}`};}
+const EB_NEM_N=3;
+/* who knocked your deepest team out (or who won it, if nobody broke) */
+function ebNemesisOf(sim,isMine){
+ if(!sim||!sim.T||!(sim.out||[]).length)return null;
+ const T=sim.T,instOf=t=>[...new Set(((t&&t.sp)||[]).map(p=>p.inst).filter(Boolean))];
+ const freq={};T.forEach(t=>instOf(t).forEach(i=>freq[i]=(freq[i]||0)+1));
+ const mineInst=new Set();T.forEach(t=>{if(isMine(t.id))instOf(t).forEach(i=>mineInst.add(i));});
+ const pick=t=>{const xs=instOf(t).sort((a,b)=>(mineInst.has(a)-mineInst.has(b))||(freq[b]||0)-(freq[a]||0)||(a<b?-1:1));return xs[0]||null;};
+ let who=null,why="";const n=sim.out.length;
+ sim.out.forEach((rd,e)=>rd.forEach(rm=>{
+  const mi=rm.t.map((id,pi)=>isMine(id)?pi:-1).filter(pi=>pi>=0);if(!mi.length)return;
+  const elimAt=e===n-1?1:2,best=rm.t.map((id,pi)=>pi).filter(pi=>!isMine(rm.t[pi])).sort((a,b)=>rm.r[a]-rm.r[b])[0];
+  if(best==null)return;
+  if(mi.some(pi=>rm.r[pi]>=elimAt)&&!mi.some(pi=>rm.r[pi]<elimAt)){who=T[rm.t[best]];why=e===n-1?"beat you in the final":"knocked you out";}
+  else if(e===n-1&&mi.some(pi=>rm.r[pi]===0)){who=T[rm.t[best]];why="ran you closest in the final";}
+ }));
+ if(!who){const fin=sim.out[n-1],rm=fin&&fin[0];if(rm){const w=rm.t[rm.r.indexOf(0)];if(w!=null&&!isMine(w)){who=T[w];why="won the title";}}}
+ const inst=who&&pick(who);return inst&&(freq[inst]||0)>=6?{inst,why}:null;} /* rare institutions would make the grudge unwinnable */
+function ebNemWins(rounds,isMine,T,inst){let n=0;if(!inst)return 0;
+ (rounds||[]).forEach(rd=>rd.forEach(rm=>rm.t.forEach((id,pi)=>{if(!isMine(id))return;
+  rm.t.forEach((id2,pj)=>{if(pj!==pi&&!isMine(id2)&&rm.r[pi]<rm.r[pj]&&(T[id2].sp||[]).some(p=>p.inst===inst))n++;});})));
+ return n;}
 function ebNormOffer(o){
  if(!o||typeof o!=="object"||!EB_QUEST_BY_ID[o.qid])return null;
  const tier=EB_QUEST_BY_ID[o.qid].tier;let reward=ebNormReward(o.reward);
  if(reward.lp)reward={lp:ebQuestLpValue(o.qid,tier)}; /* rescale stored LP to current tier value */
- return {qid:o.qid,tier,reward};
+ return {qid:o.qid,tier,reward,...ebQuestExtra(o)};
 }
 /* Deep-normalise eb state (saves / Firebase / tampered values): every numeric
    field finite and clamped, quest/reward/build shapes validated. */
@@ -4766,8 +4816,18 @@ const EB_BUILDS=[
 {id:"frontRunner",n:"Front-Runner",tag:"Front-runner",kind:"fr",cap:.4,when:"In-rounds from round 2, while safely above the break line",eff:"Leader +0.4",catch:"Leader −0.25 while below the line",tip:"Keeps a good start going"},
 {id:"streaker",n:"Hot Streak",tag:"Front-runner",kind:"fr",cap:.45,when:"After consecutive 1sts",eff:"Leader +0.15 per 1st in a row (max +0.45)",catch:"Leader −0.25 the round after a 3rd or 4th",tip:"Snowballs a winning run"},
 {id:"crownBearer",n:"Crown Bearer",tag:"Front-runner",kind:"fr",cap:.5,when:"You lead the career legacy table",eff:"Leader +0.5, partner +0.2",tip:"Defends a lead"},
-{id:"specialistBench",n:"Government Specialist",tag:"Bench",kind:"eq",cap:.35,when:"On government (OG or CG)",eff:"Both speakers +0.35",catch:"Both speakers −0.15 on opposition",tip:"A coin-flip edge every round"}];
+{id:"specialistBench",n:"Government Specialist",tag:"Bench",kind:"eq",cap:.35,when:"On government (OG or CG)",eff:"Both speakers +0.35",catch:"Both speakers −0.15 on opposition",tip:"A coin-flip edge every round"},
+{id:"hunter",n:"Hunter",tag:"Comeback",kind:"eq",cap:.6,when:"You meet a team that finished above you last round",eff:"Both speakers +0.6",tip:"Revenge in the very next room"},
+{id:"pullUp",n:"Pull-up Specialist",tag:"Underdog",kind:"eq",cap:.35,when:"In-rounds, pulled up into a room with more team points than you",eff:"Both speakers +0.35",tip:"Punches above your bracket"},
+{id:"swingVoter",n:"Swing Voter",tag:"Chaos",kind:"eq",cap:.7,when:"Every round (a coin flip)",eff:"Leader +0.7 on heads",catch:"Leader −0.3 on tails",tip:"High variance, positive on average"},
+{id:"silentAssassin",n:"Silent Assassin",tag:"Clutch",kind:"eq",cap:.35,when:"The last 3 in-rounds (the silent rounds)",eff:"Both speakers +0.35",tip:"Times the run for the bubble"},
+{id:"closersNerve",n:"Closer's Nerve",tag:"Clutch",kind:"eq",cap:.8,when:"The semi-finals and the final",eff:"Leader +0.8",tip:"Only the last two rooms count"}];
 const EB_BUILD_BY_ID={};EB_BUILDS.forEach(b=>EB_BUILD_BY_ID[b.id]=b);
+/* v125: every speaker-year rolls its skill's strength. Same name+year = same roll everywhere (online-safe). */
+const EB_RAR={C:{n:"Common",m:0.85},R:{n:"Rare",m:1},L:{n:"Legendary",m:1.3}};
+function ebRarity(name,y){const r=ebRng("rar|"+norm(String(name||"").split("|")[0])+"|"+String(y||""))();return r<0.12?"L":r<0.45?"R":"C";}
+function ebRarMult(name,y){return EB_RAR[ebRarity(name,y)].m;}
+function ebRarChipHTML(name,y){const k=ebRarity(name,y),r=EB_RAR[k];return `<span class="lsk-rar r-${k}" title="Skill strength: bonuses ×${r.m}">${k==="L"?"★ ":""}${r.n} ×${r.m}</span>`;}
 /* v101 skills that were cut map to their closest replacement so saves keep a skill */
 const EB_BUILD_REMAP={underdogEngine:"giants",roomLeveller:"counterPuncher",marathoner:"bubbleFighter",
  judgeWhisperer:"chaosAgent",duoDynasty:"institutionLoyalist",closer:"clutchGene",favouriteAura:"underdogTax",
@@ -4823,7 +4883,7 @@ function ebSkillStatus(id,p,q,ti){
  const L=ebEraAvg(p),P=ebEraAvg(q),f=v=>v.toFixed(1),tr=x=>x.tour||tourOf(x.y);
  const s2=v=>(v>0?"+":v<0?"\u2212":"+")+Math.abs(v).toFixed(2);
  const lp=(typeof CAREER==="function"&&CAREER()&&typeof ebLpCtx==="function")?ebLpCtx():{gap:0,aboveLast:15,lead:false,last:false};
- const eb=ebBuildNorm(p.build,p.name,p.y),capB=eb.id===id?(eb.capB||0):0,curveF=eb.id===id?1+0.25*(eb.curve||0):1,softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
+ const eb=ebBuildNorm(p.build,p.name,p.y),capB=eb.id===id?(eb.capB||0):0,curveF=(eb.id===id?1+0.25*(eb.curve||0):1)*ebRarMult(p.name,p.y),softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
  const gap=Math.abs(L-P);
  switch(id){
   case "mentor":{const v=Math.min(capOf(1),Math.max(0,(L-P)*0.4))*curveF;return L>P?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`partner ${s2(v)}, leader \u2212${(0.15*softF).toFixed(2)} speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the stronger speaker",bonus:"+0.00 speaks",short:"+0.00"};}
@@ -4855,6 +4915,11 @@ function ebSkillStatus(id,p,q,ti){
   case "frontRunner":return {met:null,txt:"in-rounds from round 2, above the break line",bonus:`leader ${s2(capOf(0.4)*curveF)} speaks; \u2212${(0.25*softF).toFixed(2)} below the line`,short:s2(capOf(0.4)*curveF)};
   case "streaker":return {met:null,txt:"after consecutive 1sts",bonus:`leader +0.15 speaks per 1st in a row, up to ${s2(capOf(0.45)*curveF)}; \u2212${(0.25*softF).toFixed(2)} after a 3rd/4th`,short:`up to ${s2(capOf(0.45)*curveF)}`};
   case "specialistBench":return {met:null,txt:"depends on bench each round",bonus:`both ${s2(capOf(0.35)*curveF)} speaks on government, \u2212${(0.15*softF).toFixed(2)} on opposition`,short:`${s2(capOf(0.35)*curveF)}/\u2212${(0.15*softF).toFixed(2)}`};
+  case "hunter":return {met:null,txt:"meeting a team that beat you last round",bonus:`both speakers ${s2(0.6*curveF)} speaks`,short:s2(0.6*curveF)};
+  case "pullUp":return {met:null,txt:"pulled up into a higher-points room",bonus:`both speakers ${s2(0.35*curveF)} speaks`,short:s2(0.35*curveF)};
+  case "swingVoter":return {met:null,txt:"a coin flip every round",bonus:`leader ${s2(0.7*curveF)} on heads, \u22120.30 on tails`,short:`${s2(0.7*curveF)}/\u22120.30`};
+  case "silentAssassin":return {met:null,txt:"the last 3 in-rounds",bonus:`both speakers ${s2(0.35*curveF)} speaks`,short:s2(0.35*curveF)};
+  case "closersNerve":return {met:null,txt:"semi-finals and final",bonus:`leader ${s2(0.8*curveF)} speaks`,short:s2(0.8*curveF)};
   default:return null;
  }
 }
@@ -4862,20 +4927,20 @@ function ebLeaderSkillHTML(ti){
  const {p,q,ok}=ebLeaderOf(ti);if(!p)return "";
  const d=EB_BUILD_BY_ID[p.build.id],st=ok?ebSkillStatus(d.id,p,q,ti):null;
  return `<button type="button" class="leadskill${ok?"":" off"}" data-eb-skill="${ti}" aria-label="Leader skill ${esc(d.n)}: what it does">`+
-  `<span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}`+
+  `<span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebRarChipHTML(p.name,p.y)}`+
   `<span class="lsk-who${st&&st.met===false?" no":""}">${!ok?"⚠ inactive (+0.00)":st&&st.met===false?"✗ not met ("+esc(st.short)+")":esc(p.name)+(st?" ("+esc(st.short)+")":"")}</span><span class="q">ⓘ</span></button>`;
 }
 function ebShowLeaderSkill(ti){
  const {p,q,ok}=ebLeaderOf(ti);if(!p)return;
  const d=EB_BUILD_BY_ID[p.build.id],can=typeof ebCanEditRoster==="function"?ebCanEditRoster():false;
  let h=`<p class="lsk-kicker">Team ${"ABC"[ti]} · leader skill</p>
- <div class="lsk-card${ok?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>
+ <div class="lsk-card${ok?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}${ebRarChipHTML(p.name,p.y)}</div>
  <div class="lsk-sub">${ok?"Active":"Inactive"} · led by <b>${esc(p.name)}</b> (slot 1)</div>${ebSkillRowsHTML(d.id)}${(()=>{const st=ok?ebSkillStatus(d.id,p,q,ti):null;return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Condition met":st.met===false?"✗ Condition not met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}
  <div class="lsk-tip">${esc(d.tip)}.</div></div>`;
  if(!ok)h+=`<p class="lsk-warn">⚠ Not active: a team cannot have two 1st speakers or two 2nd speakers (Inside, Outside and Flex fit either slot). Both of these are ${esc(ebPosType(p))} speakers.</p>`;
  if(q){const d2=EB_BUILD_BY_ID[q.build.id];
   h+=`<div class="lsk-alt"><div class="lsk-sub">Partner's skill — only works if ${esc(q.name)} leads</div>
-  <div class="lsk-card off"><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d2.n)}</b>${ebSkillTagHTML(d2.id)}</div>${ebSkillRowsHTML(d2.id)}${(()=>{const st=ebSkillStatus(d2.id,q,p,ti);return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Would be met":st.met===false?"✗ Wouldn't be met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}</div>
+  <div class="lsk-card off"><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d2.n)}</b>${ebSkillTagHTML(d2.id)}${ebRarChipHTML(q.name,q.y)}</div>${ebSkillRowsHTML(d2.id)}${(()=>{const st=ebSkillStatus(d2.id,q,p,ti);return st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">${st.met===true?"✓ Would be met":st.met===false?"✗ Wouldn't be met":"◐ Round-dependent"} (${esc(st.bonus)}): ${esc(st.txt)}</div>`:"";})()}</div>
   ${can?`<button type="button" class="lsk-swap" data-eb-swaplead="${ti}">Make ${esc(q.name)} the leader</button>`:""}</div>`;}
  $("spbody").innerHTML=h;const dl=$("spd");if(dl&&!dl.open)dl.showModal();
 }
@@ -4914,6 +4979,43 @@ function ebRoomTag(rm,pi,t){
 }
 function ebRoomLine(rm,pi,t){return ""; /* rooms: icon only, no skill text under team name */}
 /* quests */
+/* v125 live quest tracker during the sim: ✓ locked in, ✗ out of reach, counters n/target */
+const EB_QCOUNT={B6:["closingWins",3],S6:["giantKills",2],N1:["nem",EB_NEM_N],B7:["benchBetWins",2],S4:["seppukuUses",2]};
+let ebLiveSeen=new Set();
+function ebLiveQuestHTML(o){
+ /* o:{sim,helds,roster,mineIds,shown,key} — mineIds[ti]=team id in sim.T, roster: 6 summary rows */
+ const sim=o.sim,hs=(o.helds||[]).filter(Boolean);if(!sim||!sim.T||!hs.length)return "";
+ const Fm=FMT[sim.fk],R=Fm.R,T=sim.T,shown=Math.min(o.shown,sim.played),isMine=id=>o.mineIds.includes(id);
+ const inR=(sim.rounds||[]).slice(0,Math.min(shown,R)),nOut=Math.max(0,shown-R-1),outR=(sim.out||[]).slice(0,nOut);
+ const rooms={closingWins:0,giantKills:0,benchBetWins:0,seppukuUses:0,nem:0,ptsAfterR4:[null,null,null],outBenchWins:[false,false,false,false],strategyUsed:[false,false,false]};
+ const avg=id=>(T[id].sp[0].avg+T[id].sp[1].avg)/2;
+ [[inR,false],[outR,true]].forEach(([rds,out])=>rds.forEach(rd=>rd.forEach(rm=>rm.t.forEach((id,pi)=>{const ti=o.mineIds.indexOf(id);if(ti<0)return;
+  const sg=rm.sg?rm.sg[pi]:null,sg2=rm.sg2?rm.sg2[pi]:null;
+  if(!out&&pi>=2&&rm.r[pi]===0)rooms.closingWins++;
+  if(((sg==="govbench"||sg==="oppbench")&&rm.trig&&rm.trig[pi])||((sg2==="govbench"||sg2==="oppbench")&&rm.trig2&&rm.trig2[pi]))rooms.benchBetWins++;
+  if(sg==="seppuku"||sg2==="seppuku")rooms.seppukuUses++;
+  rm.t.forEach((id2,pj)=>{if(pj!==pi&&avg(id2)>=avg(id)+1.5&&rm.r[pi]<rm.r[pj])rooms.giantKills++;});}))));
+ const nemH=hs.find(h=>h.qid==="N1");if(nemH)rooms.nem=ebNemWins(inR.concat(outR),isMine,T,nemH.arg);
+ o.mineIds.forEach((id,ti)=>{if(inR.length>=4){let p=0;inR.slice(0,4).forEach(rd=>rd.forEach(rm=>{const pi=rm.t.indexOf(id);if(pi>=0)p+=rm.pts?rm.pts[pi]:3-rm.r[pi];}));rooms.ptsAfterR4[ti]=p;}});
+ const brkShown=shown>R,defs=elimDefs(sim.fk);
+ const stageTi=e=>defs[e]?defs[e][1]:5;
+ const teams=o.mineIds.map((id,ti)=>{let lo=6,alive=!brkShown;
+  if(brkShown){const broke=T[id].rank&&T[id].rank<=Fm.brk;if(broke){lo=5;alive=true;}
+   outR.forEach((rd,e)=>rd.forEach(rm=>{const pi=rm.t.indexOf(id);if(pi<0)return;lo=Math.min(lo,stageTi(e));
+    const fin=e===defs.length-1,elim=fin?1:2;alive=rm.r[pi]<elim&&!fin;if(fin&&rm.r[pi]===0)lo=0;}));
+   if(outR.length&&!outR[outR.length-1].some(rm=>rm.t.includes(id)))alive=false;}
+  return {lo,alive,seed:T[id].rank||null};});
+ const base={roster:o.roster,rooms,mainWudc:sim.fk==="WUDC",brk:Fm.brk,ext:null,fullSetBenches:[],beatChamp:false};
+ const mk=opt=>({...base,teams:teams.map((t,ti)=>({ti:opt&&t.alive?0:t.lo,avg:0,spIdx:[ti*2,ti*2+1],seed:t.seed}))});
+ const Spes=mk(false),Sopt=mk(true),over=shown>=sim.n;
+ const chips=hs.map(h=>{const def=ebQuestDef(h),cnt=EB_QCOUNT[h.qid];
+  const done=ebQuestDone(h.qid,Spes);let st=done?"ok":"",lab="";
+  if(cnt){const v=Math.min(rooms[cnt[0]]||0,cnt[1]);lab=`${v}/${cnt[1]}`;if(!done&&over)st="no";}
+  else if(!done){const may=ebQuestDone(h.qid,Sopt);if(!may||over)st="no";lab=may&&!over?"in play":"";}
+  const key=o.key+"|"+h.qid,pop=done&&!ebLiveSeen.has(key);if(done)ebLiveSeen.add(key);
+  return `<span class="qlv q-${h.tier} ${st}${pop?" pop":""}" data-tip="${esc(def.cond)}" tabindex="0"><i>${done?"✓":st==="no"?"✗":"…"}</i>${esc(def.n)}${lab?` <b>${esc(lab)}</b>`:""}</span>`;}).join("");
+ return `<div class="qlive"><span class="qlab">📜</span>${chips}</div>`;
+}
 function ebQuestCardHTML(def,tier,reward,btn){
  return `<div class="bcard qcard q-${tier}"><div class="qtier">${EB_TIER[tier].n}</div><div class="bname">${esc(def.n)}</div>`+
   `<div class="bdesc">${esc(def.cond)}</div><div class="qrew"><span>Reward</span>${esc(ebRewardLabel(reward))}</div>${btn||""}</div>`;
@@ -4950,21 +5052,21 @@ function ebQuestPickerHTML(o){
   h+=`<div class="bgroup"><h3 class="bh">Replace a quest</h3><p class="qnote">Your 3 slots are full. Pick the quest that <b>${esc(EB_QUEST_BY_ID[x.qid].n)}</b> replaces, or <button type="button" class="qlink" data-inn-cancel="1">go back</button>.</p></div>`;
  }else if(o.offers){
   h+=`<div class="bgroup"><h3 class="bh">This season's offers · pick 1</h3><div class="bgrid">`+
-   o.offers.map((x,i)=>ebQuestCardHTML(EB_QUEST_BY_ID[x.qid],x.tier,x.reward,(o.fit&&o.fit[x.qid]?`<div class="qfit">✓ Fits your roster so far</div>`:"")+`<button type="button" data-eb-quest-pick="${i}" ${o.canLock?"":"disabled"}>${o.canLock?(full?"Lock in · replace one":"Lock in quest"):`Lock in at 6/6 picks (${o.picks||0}/6)`}</button>`)).join("")+`</div>${o.reroll||""}`+
+   o.offers.map((x,i)=>ebQuestCardHTML(ebQuestDef(x),x.tier,x.reward,(o.fit&&o.fit[x.qid]?`<div class="qfit">✓ Fits your roster so far</div>`:"")+`<button type="button" data-eb-quest-pick="${i}" ${o.canLock?"":"disabled"}>${o.canLock?(full?"Lock in · replace one":"Lock in quest"):`Lock in at 6/6 picks (${o.picks||0}/6)`}</button>`+(o.canLock&&!full?((o.bank||0)>=EB_STAKE[x.tier]?`<button type="button" class="qstake" data-eb-quest-pick="${i}" data-stake="1" title="Pay ${EB_STAKE[x.tier]} pts now. Complete it this season: +${2*EB_STAKE[x.tier]}. Miss: the stake is gone, the quest stays.">🤝 Back it: ${EB_STAKE[x.tier]} → ${2*EB_STAKE[x.tier]}</button>`:`<button type="button" class="qstake" disabled title="Not enough bank">🤝 Back it: ${EB_STAKE[x.tier]} pts</button>`):""))).join("")+`</div>${o.reroll||""}`+
    `<p class="qnote">${o.canLock?"All picks made — lock in one quest, or skip this season.":"View anytime: offers update as you draft and lean toward your roster. You lock in once all 6 picks are made."}</p></div>`;
  }
  h+=`<div class="bgroup"><h3 class="bh">Your quests · ${n}/3</h3><div class="qlist">`+o.helds.map((held,slot)=>{
   if(!held)return `<div class="qrow empty">Empty slot</div>`;
-  const def=EB_QUEST_BY_ID[held.qid];
-  return `<div class="qrow q-${held.tier}"><span class="qdot"></span><span class="qtxt"><b>${esc(def.n)}</b> <small>${EB_TIER[held.tier].n}</small><span>${esc(def.cond)}</span></span><span class="qrw">${esc(o.finalSeason?`+${ebQuestLpValue(held.qid,held.tier)} LP (converted)`:ebRewardLabel(held.reward))}</span>`+
+  const def=ebQuestDef(held),bk=held.stake&&held.stakeSi===o.si;
+  return `<div class="qrow q-${held.tier}"><span class="qdot"></span><span class="qtxt"><b>${esc(def.n)}</b> <small>${EB_TIER[held.tier].n}</small>${bk?`<small class="qbk">🤝 Backed ${held.stake} → ${2*held.stake}</small>`:""}<span>${esc(def.cond)}</span></span><span class="qrw">${esc(o.finalSeason?`+${ebQuestLpValue(held.qid,held.tier)} LP (converted)`:ebRewardLabel(held.reward))}</span>`+
    (o.replacing!=null&&!o.picked?`<button type="button" data-eb-quest-replace="${slot}">Replace</button>`:"")+`</div>`;
- }).join("")+`</div><p class="qnote">Quests stay until you complete them or replace them. A completed quest pays out after the season.</p>${o.others||""}</div>`;
+ }).join("")+`</div><p class="qnote">Quests stay until done or replaced, and pay out after the season. <b>Back it</b>: stake bank points on finishing a quest <i>this</i> season for double back.</p>${o.others||""}</div>`;
  return h;
 }
 function ebQuestChipsHTML(helds,pending,finalSeason){
  const hs=helds.filter(Boolean);
  if(!hs.length&&!pending)return "";
- return `<div class="qchips"><span class="qlab">📜 Quests</span>`+hs.map(held=>{const def=EB_QUEST_BY_ID[held.qid];
+ return `<div class="qchips"><span class="qlab">📜 Quests</span>`+hs.map(held=>{const def=ebQuestDef(held);
   return `<span class="qchip q-${held.tier}" data-tip="${esc(EB_TIER[held.tier].n)} · ${esc(def.cond)} Reward: ${esc(finalSeason?`+${ebQuestLpValue(held.qid,held.tier)} LP (converted)`:ebRewardLabel(held.reward))}" tabindex="0">${esc(def.n)}</span>`;}).join("")+
   (pending?`<button type="button" class="qchip pend" data-eb-quest-open="1">📜 Pick this season's quest</button>`:"")+`</div>`;
 }
@@ -4973,6 +5075,7 @@ function ebQuestChipsHTML(helds,pending,finalSeason){
 /* ---------- season quests ---------- */
 const EB_TIER={B:{n:"Bronze",v:3},S:{n:"Silver",v:6},G:{n:"Gold",v:11},P:{n:"Platinum",v:18}};
 const EB_QUESTS=[
+{id:"N1",tier:"S",n:"Grudge Match",cond:"Finish above a team from your nemesis institution in 3 rooms.",nem:1,sig:{respin:1,reveal:2}},
 {id:"B1",tier:"B",n:"Asian Persuasion (I)",cond:"Break at a tournament with a team whose two speakers both come from ABP tabs.",sig:{respin:1,reveal:1}},
 {id:"B2",tier:"B",n:"Old Guard",cond:"Break at a tournament with a team that includes a speaker from 2012 or earlier.",sig:{reveal:3}},
 {id:"B3",tier:"B",n:"New Blood",cond:"Break at a tournament with a team whose two speakers are both from 2024 or later.",sig:{respin:1,reveal:1}},
@@ -5081,6 +5184,7 @@ function ebQuestRosterOk(qid,roster){
 }
 function ebQuestGateOk(q,ctx){
  ctx=ctx||{};
+ if(q.nem)return !!(ctx.nemesis&&ctx.nemesis.inst);
  if(q.metrics&&!ctx.metricsOn)return false;
  if(q.ext&&!ctx.extOn)return false;
  if(q.adv&&!ctx.advOn)return false;
@@ -5244,7 +5348,8 @@ function ebQuestOffers(seedKey,ctx){
   used.add(q.id);return q;
  };
  const offers=tiers.map((tier,ix)=>{
-  const q=pickQuest(tier),t=q.tier;
+  const nemOn=ix===0&&ctx.nemesis&&ctx.nemesis.inst&&!(ctx.heldQuestIds||[]).includes("N1");
+  const q=nemOn?EB_QUEST_BY_ID.N1:pickQuest(tier),t=q.tier;if(nemOn)used.add("N1");
   let reward;
   if(ctx.finalSeason)reward={lp:ebQuestLpValue(q.id,t)}; /* season 5: every reward converts to LP, advertise that */
   else if(ix===lpIx)reward={lp:ebQuestLpValue(q.id,t)};
@@ -5256,7 +5361,7 @@ function ebQuestOffers(seedKey,ctx){
     else reward=ebTokenBundle(t,null);
    }
   }
-  return {qid:q.id,tier:t,reward};
+  return q.nem?{qid:q.id,tier:t,reward,arg:ctx.nemesis.inst,why:ctx.nemesis.why||""}:{qid:q.id,tier:t,reward};
  });
  /* different primary types on the two non-LP offers where the tier allows */
  const nonLp=ctx.finalSeason?[]:offers.filter((o,i)=>i!==lpIx);
@@ -5291,6 +5396,7 @@ function ebQuestDone(qid,S){
   case "B4":return T.some(t=>broke(t)&&sp(t)[0]&&sp(t)[1]&&sp(t)[0].inst===sp(t)[1].inst);
   case "B5":return new Set(R.map(p=>p.inst)).size>=6&&T.some(broke);
   case "B6":return (rm.closingWins||0)>=3;
+  case "N1":return (rm.nem||0)>=EB_NEM_N;
   case "B7":return (rm.benchBetWins||0)>=2;
   case "B8":return T.some(t=>broke(t)&&sp(t).every(p=>p.pos==="Flex"));
   case "B9":return T.some(t=>broke(t)&&gap3(t));
@@ -5430,12 +5536,18 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
      else if(t.ebStreakReset||t.prevRank>=3)addL(-0.25);break;}
     case "crownBearer":if(lp.lead){addL(cap);addP(0.2);}break;
     case "specialistBench":addBoth(pi%2===0?cap:-0.15);break;
+    case "hunter":if((t.ebAbove||[]).some(x=>seat.includes(x)))addBoth(cap);break;
+    case "pullUp":if(inr&&(t.innRounds||0)>=1&&seat.some(id2=>(T[id2].pts||0)>(t.pts||0)))addBoth(cap);break;
+    case "swingVoter":addL(ebRng("swing|"+norm(t.sp[li].name)+"|"+(t.innRounds||0)+"|"+(t.pts||0)+"|"+(t.spk||0))()<0.5?cap:-0.3);break;
+    case "silentAssassin":if(inr&&(t.innRounds||0)>=Math.max(0,(Fm.R||9)-3))addBoth(cap);break;
+    case "closersNerve":if(lateOut)addL(cap);break;
     default:break;
    }
   }
   if(b&&(b.curve||b.soft)){const curveSpecial=["anchor","institutionLoyalist","eraBridge","legacyHunter"].includes(b.id);
    const curveF=curveSpecial?1:1+0.25*(b.curve||0),softF=Math.pow(0.5,b.soft||0);
    for(let k=0;k<2;k++)sh[k]=sh[k]>0?sh[k]*curveF:sh[k]*softF; /* Evolve: curve steepens bonus, soft halves catch */ gapBonus*=curveF;}
+  if(b){const rm=ebRarMult(t.sp[li].name,t.sp[li].y);if(rm!==1){for(let k=0;k<2;k++)if(sh[k]>0)sh[k]*=rm;gapBonus*=rm;}} /* v125 skill strength roll */
   return {t,pi,li,b,sh,xv,floor,floorVal,floorCap,gapBonus,lp,seed,safe,behindLine,L,P,teamAvg,oppAvg};
  });
  /* Phase 2 counterplay: each counterplay build targets ONE opposing team;
@@ -5746,7 +5858,8 @@ function ebQuestCtx(){
  const extDef=set.ext?extListS(Object.assign(SDEF(),set)):[];
  const prevBoard=ON.board.find(b=>b.season===g.season-1);
  const champRow=prevBoard?prevBoard.rows.find(r=>r.title):null;
- return {season:g.season,metricsOn:!!G.mClutch,
+ const myPrev=prevBoard?prevBoard.rows.find(r=>r.p===ON.me):null,nm=myPrev&&myPrev.ebFacts&&myPrev.ebFacts.summary&&myPrev.ebFacts.summary.nemesis;
+ return {season:g.season,heldQuestIds:ebHeldList(st).map(h=>h.qid),nemesis:nm&&typeof nm.inst==="string"?nm:null,metricsOn:!!G.mClutch,
   extOn:extDef.some(d=>d.k==="hws"),advOn:true, /* online sim always advanced */
   stratOn:!!set.strat,
   wudcOn:set.ext?extDef.some(d=>d.k==="wudc"):(set.tours||[]).includes("WUDC"), /* ext without WUDC stage: no Worlds quests */
@@ -5784,7 +5897,7 @@ function ebQuestPanelHTML(st){
  const others=(g.players||[]).filter(pp=>pp!==ON.me).map(pp=>{const hs=ebHeldList(ebStateOf(pp));
    return hs.length?`<b>${esc(nickOf(pp))}</b>: ${hs.map(x=>esc(EB_QUEST_BY_ID[x.qid].n)).join(", ")}`:null;}).filter(Boolean);
  const reroll=!picked&&st.quest.rerolledSi!==g.season&&shopOn()?`<button type="button" class="qreroll" data-eb-quest-reroll="1" ${ebBank()<1?"disabled":""}>New offers · 1 pt</button>`:"";
- return ebQuestPickerHTML({helds:ebHelds(st),offers,replacing:innUI.kind==="replace"?innUI.pick:null,picked,reroll,signing,fit:ebQuestFit(A().slots),finalSeason:g.season>=5,canLock:A().slots.every(Boolean),picks:A().slots.filter(Boolean).length,
+ return ebQuestPickerHTML({helds:ebHelds(st),offers,replacing:innUI.kind==="replace"?innUI.pick:null,picked,reroll,signing,fit:ebQuestFit(A().slots),finalSeason:g.season>=5,canLock:A().slots.every(Boolean),picks:A().slots.filter(Boolean).length,bank:ebBank(),si:g.season,
   others:others.length?`<p class="qnote">${others.join(" · ")}</p>`:""});
 }
 function ebGamblePanelHTML(st){
@@ -5894,8 +6007,9 @@ function innClick(e){
   if((st.pending.evolve||0)>0){st.pending.evolve--;ebCommit(st,0);}
   else{if(ebBank()<cost)return true;ebCommit(st,cost,"evolve");}
   innUI.kind=null;done(`${ebBuildName(nb)} evolved.`);return true;}
- const takeQuest=(i,slot)=>{
+ const takeQuest=(i,slot,stake)=>{
   const o=(ebQuestOffersMine(st)||[])[i];if(!o||slot<0||slot>2)return;
+  const sk=stake?EB_STAKE[o.tier]:0;if(sk&&ebBank()<sk){done("Not enough bank to back this quest.");return;}
   let reward=ebNormReward(o.reward),note="";if(reward.lp)reward={lp:ebQuestLpValue(o.qid,o.tier)};
   if(reward.named){
    const ctx=ebQuestCtx();
@@ -5906,17 +6020,17 @@ function innClick(e){
     else{reward=ebTokenBundle(o.tier,null);reward.exact=1;note=" Signing unavailable, so tokens instead.";}}
   }
   const old=ebHelds(st)[slot];
-  ebHelds(st)[slot]={qid:o.qid,tier:o.tier,reward,pickedSi:g.season,keeps:0,decidedFor:g.season};
+  ebHelds(st)[slot]={qid:o.qid,tier:o.tier,reward,pickedSi:g.season,keeps:0,decidedFor:g.season,...ebQuestExtra(o),...(sk?{stake:sk,stakeSi:g.season}:{})};
   ebSyncHeld(st);st.quest.offers=null;st.quest.offerSi=-1;st.quest.doneSi=g.season;innUI.kind=null;
-  ebCommit(st,0);innMsg="";$("shopd").close();renderTeams();updButtons();
-  if(typeof msg==="function")msg(`📜 Quest taken: ${EB_QUEST_BY_ID[o.qid].n}${old?` (replaced ${EB_QUEST_BY_ID[old.qid].n})`:""}.`+note);
+  ebCommit(st,sk,sk?"stake":undefined);innMsg="";$("shopd").close();renderTeams();updButtons();
+  if(typeof msg==="function")msg(`📜 Quest taken: ${ebQuestDef(o).n}${old?` (replaced ${ebQuestDef(old).n})`:""}.`+(sk?` 🤝 Backed for ${sk} pts.`:"")+note);
  };
  if(b=q.closest("[data-eb-quest-open]")){openQuestPicker();return true;}
  if(b=q.closest("[data-eb-quest-pick]")){
   if(!draft||G.quests===false||st.quest.doneSi===g.season||!A().slots.every(Boolean))return true; /* lock in only at 6/6 */
   const i=+b.dataset.ebQuestPick;
   if(ebFreeSlot(st)<0){innUI={mode:"quest",team:0,kind:"replace",pick:i};renderShop();return true;}
-  takeQuest(i,ebFreeSlot(st));return true;}
+  takeQuest(i,ebFreeSlot(st),!!b.dataset.stake);return true;}
  if(b=q.closest("[data-eb-quest-replace]")){
   if(!draft||innUI.kind!=="replace"||st.quest.doneSi===g.season)return true;
   takeQuest(innUI.pick,+b.dataset.ebQuestReplace);return true;}
@@ -6007,6 +6121,7 @@ function ebFactsFor(g,sim,k,row){
       if(oAvg>=myAvg+1.5&&rm.r[pi]<rm.r[pj])rooms.giantKills++;}});
    });}));};
   scan(sim.rounds,false);scan(sim.out,true);
+  {const nh=ebHeldList(st).find(h=>h.qid==="N1"&&ebQuestActive(h,g.season));if(nh)rooms.nem=ebNemWins((sim.rounds||[]).concat(sim.out||[]),id=>mineIds.includes(id),sim.T,nh.arg);}
   mineIds.forEach((id,ti)=>{let pts=0;
    (sim.rounds||[]).slice(0,4).forEach(rd=>rd.forEach(rm=>{const pi=rm.t.indexOf(id);
      if(pi>=0)pts+=rm.pts?rm.pts[pi]:3-rm.r[pi];}));
@@ -6054,7 +6169,8 @@ function ebFactsFor(g,sim,k,row){
   if(pay&&gap<=0)pay=build.soft>0?Math.floor(pay/2):0;
   return pay;});
  return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,mainWudc:!ext&&fkey()==="WUDC" /* ext: wudcBroke authoritative, prep break is not Worlds */,
-   brk:(typeof FMT!=="undefined"&&FMT[fkey()])?FMT[fkey()].brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp},
+   brk:(typeof FMT!=="undefined"&&FMT[fkey()])?FMT[fkey()].brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp,
+   nemesis:sim&&sim.T?ebNemesisOf(sim,id=>id>=3*k&&id<3*k+3):null},
   quests:ebHeldList(st).filter(h=>h.pickedSi<=g.season).map(h=>JSON.parse(JSON.stringify(h))),
   quest:ebHeldList(st).find(h=>h.pickedSi<=g.season)?JSON.parse(JSON.stringify(ebHeldList(st).find(h=>h.pickedSi<=g.season))):null,
   gamble:st.gamble&&st.gamble.si===g.season?JSON.parse(JSON.stringify(st.gamble)):null,
@@ -6123,6 +6239,7 @@ function ebAdjForBoard(b,prevGross){
     qs.forEach(quest=>{
      if(ebQuestActive(quest,b.season)&&ebQuestDone(quest.qid,f.summary)){
       if(quest.reward.lp){adj+=quest.reward.lp;part.quest+=quest.reward.lp;}
+      if(quest.stake&&quest.stakeSi===b.season){const sk=ebInt(quest.stake,0,12)*2;adj+=sk;part.quest+=sk;}
       if(b.season>=5){const conv=ebQuestLpValue(quest.qid,quest.tier)-(quest.reward.lp||0);adj+=conv;part.quest+=conv;}
      }});
    }
@@ -6379,7 +6496,7 @@ body.msheetlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  body.mlayer[data-mtab="menu"] #mmenucta{display:block;width:100%;min-height:52px;margin:14px 0 0;border:0;border-radius:14px;background:var(--ok);color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,.18)}
  body.mlayer[data-mtab="menu"] #mmenucta[hidden]{display:none!important}
  body.mlayer .credit{display:none}
- body.mlayer[data-mtab="menu"] .credit{display:block;position:static;text-align:center;margin:12px 0 6px;font-size:12px;background:none;color:var(--soft);padding:0}
+ body.mlayer[data-mtab="menu"] .credit{display:block;position:static;text-align:center;margin:12px auto 6px;font-size:12px;background:none;color:var(--soft);padding:0}
  /* true tab views: only the active tab's content is shown */
  body.mlayer[data-mtab="menu"] #gamewrap,body.mlayer[data-mtab="menu"] #sim,body.mlayer[data-mtab="menu"] #results{display:none!important}
  body.mlayer[data-mtab="draft"] #lob,body.mlayer[data-mtab="draft"] #verline,body.mlayer[data-mtab="draft"] #sim,body.mlayer[data-mtab="draft"] #results{display:none!important}
