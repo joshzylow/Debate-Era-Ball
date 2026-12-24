@@ -583,6 +583,7 @@ dialog#shopd .sdh{display:none}
 @media (prefers-reduced-motion:reduce){.qlv.pop{animation:none}}
 .sopt select{margin:6px 6px 0 0;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background-color:var(--card,transparent);color:inherit;font:inherit;font-size:14px}
 .lsk-tag.t-strategy{color:#1f6f8b;background:color-mix(in srgb,#1f6f8b 10%,transparent);border-color:color-mix(in srgb,#1f6f8b 35%,transparent)}
+.lsk-tag.t-judges{color:#6b3fa0;background:color-mix(in srgb,#6b3fa0 10%,transparent);border-color:color-mix(in srgb,#6b3fa0 35%,transparent)}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5f2f9e">
@@ -2046,6 +2047,9 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   const has=(pi,k)=>pairs[pi].includes(k);
   const sepXv=pairs.some(p=>p.includes("seppuku"))?4:0; /* Seppuku: room variance +2 speaks sd in both directions (sp1 term is z*0.5*xv) */
   const innMods=innRoomMods(T,seat,final,inr,fk,judges,stage);
+  const BETFAM={govbench:"benchBoss",oppbench:"benchBoss",longx:"crossExaminer",shortx:"crossExaminer",tophalf:"halfCourt",closing:"halfCourt"};
+  const betPay=(pi,k,t)=>{if(t){const fm=BETFAM[k];if(fm&&skB(pi,fm)){skFire(pi,EB_BUILD_BY_ID[fm].n+": bet pays +0.8");return 0.8;}return 0.4;}
+   if(skB(pi,"hedgeFund")){skFire(pi,"Hedge Fund: missed bet costs nothing");return 0;}return -0.2;};
   const skB=(pi,id)=>!!(innMods[pi]&&innMods[pi].build===id),skFire=(pi,txt)=>{const m=innMods[pi];if(!m)return;m.fired=true;m.note=(m.note&&!/not active/.test(m.note)?m.note+". ":"")+txt;};
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
     let shift=carry,xv=sepXv+(out?0.4:0)+(judges?2*judges.d:0)+(has(pi,"chaos")&&pairs.some((p,pj)=>pj!==pi&&p.includes("seppuku"))?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.2 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */ /* Judges: xv += 2Δ */
@@ -2071,7 +2075,7 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   const shut=pairs.map(p=>p.includes("shutout")); /* Shut out: gamble referencing a Shut out team pays -0.4 on success, nothing on failure */
   const betRefs=(k,pj)=>k==="knife"?(pj>=2?[pj===2?0:1,pj===2?1:0]:[]):k==="closing"?(pj>=2?[pj===2?3:2,0,1]:[]):k==="tophalf"?(pj<2?[1-pj,2,3]:[]):k==="longx"?(pj===0?[1]:pj===3?[2]:[]):k==="shortx"?(pj===1?[0]:pj===2?[3]:[]):k==="govbench"?(pj%2===0?[pj===0?2:0,1,3]:[]):k==="oppbench"?(pj%2===1?[pj===1?3:1,0,2]:[]):[];
   const shutHit=[trig,trig2].map((tr,si)=>pairs.map((p,pi)=>tr[pi]!=null&&betRefs(p[si],pi).some(pj=>shut[pj])));
-  [trig,trig2].forEach((tr,si)=>tr.forEach((t,pi)=>{if(t!=null){const bb=t&&!shutHit[si][pi]&&["govbench","oppbench"].includes(pairs[pi][si])&&skB(pi,"benchBoss");if(bb)skFire(pi,"Bench Boss: bench bet pays +0.8");const d=shutHit[si][pi]?(t?-0.4:0):(t?(bb?0.8:0.4):-0.2);if(d)s[pi]=s[pi].map(v=>Math.min(90,Math.round((v+d)*10)/10)); /* gamble bonus cannot break the 90 cap */}}));
+  [trig,trig2].forEach((tr,si)=>tr.forEach((t,pi)=>{if(t!=null){const d=shutHit[si][pi]?(t?-0.4:0):betPay(pi,pairs[pi][si],t);if(d)s[pi]=s[pi].map(v=>Math.min(90,Math.round((v+d)*10)/10)); /* gamble bonus cannot break the 90 cap */}}));
   pairs.forEach((p,pi)=>p.forEach((k,si)=>{const tr=si?trig2:trig;
     if(k==="chaos")tr[pi]=pairs.some((p2,pj)=>pj!==pi&&p2.includes("seppuku"));
     if(k==="shutout")tr[pi]=pairs.some((p2,pj)=>pj!==pi&&p2.some((k2,sj)=>shutHit[sj][pj]&&betRefs(k2,pj).includes(pi)));}));
@@ -2084,6 +2088,9 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   innBounds();sepCap(); /* run-up bonus cannot break the Leveller cap or a floor either */
   seat.forEach((id,pi)=>{tot[pi]=Math.round((s[pi][0]+s[pi][1])*10)/10;});
   [0,1,2,3].sort((a,b)=>tot[b]-tot[a]||coin[b]-coin[a]).forEach((pi,k)=>r[pi]=k); /* final ranks on final speaks */
+  {const tav=id=>(ebEraAvg(T[id].sp[0])+ebEraAvg(T[id].sp[1]))/2;
+   seat.forEach((id,pi)=>{if(!skB(pi,"giantSlayer"))return;const me=tav(id);
+    if(seat.some((id2,pj)=>pj!==pi&&r[pi]<r[pj]&&tav(id2)>=me+1.5)){T[id].innCarry=(T[id].innCarry||0)+0.4;skFire(pi,"Giant Slayer: scalp taken, +0.4 each next round");}});}
   if(RIV)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=T[seat[i]].key,b=T[seat[j]].key,k=[a,b].sort().join("||");(RIV[k]=RIV[k]||[]).push(r[i]<r[j]?a:b);if(RIV[k].length>6)RIV[k].shift();}
   seat.forEach((id,pi)=>{const t=T[id];if(t.innKing){const k=t.innKing;t.innKing=null;if(r[k.weak]<r[k.strong]){t.innCarry=(t.innCarry||0)+k.mag;if(t._inn)t._inn.note=(t._inn.note?t._inn.note+". ":"")+`Kingmaker: your pick beat the strongest rival — +${k.mag} each next round`;}}t.prevRank2=t.prevRank||null;t.prevRank=r[pi]+1;t.ebAbove=seat.filter((id2,pj)=>r[pj]<r[pi]);t.prevSide=pi%2;if(out)t.innOutSeen=1;t.innRounds=(t.innRounds||0)+1;t.ebLast=(t._ebBase||s[pi]).map(v=>Math.round(v*100)/100); /* base draw net of leader bonus/strategy/caps */ /* pre-bonus score: no bonus feedback into Cold Streak */t.ebStreakReset=r[pi]>=2?1:0;t.ebStreak=r[pi]===0?(t.ebStreak||0)+1:0; /* Hot Streak: consecutive 1sts only */{const li=t.ebLeader||0;if(r[pi]===0&&t.sp[1-li].avg<t.sp[li].avg)t.ebEngine=Math.min(0.9,(t.ebEngine||0)+0.12*Math.max(0.2,Math.min(1,t.sp[li].avg-t.sp[1-li].avg)));}});return {t:seat,s,tot,r,rv,sg,sg2,trig,trig2,inn:seat.map(id=>T[id]._inn||null),judges:judges||null,aura:pairs.map(p=>p.filter(k=>k==="aurafarm").length)};
 }
@@ -3985,7 +3992,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v135 · 24 Dec";
+const BUILD="v136 · 24 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4835,10 +4842,26 @@ const EB_BUILDS=[
 {id:"butcher",n:"Butcher",tag:"Strategy",kind:"eq",cap:0,sg:1,when:"You pick Knife (closing half)",eff:"The opening team you knife also loses 0.3 speaks each, so the knife lands more often",tip:"Knife and twist"},
 {id:"benchBoss",n:"Bench Boss",tag:"Strategy",kind:"eq",cap:0,sg:1,when:"You pick Gov or Opp bench",eff:"A winning bench bet pays +0.8 each instead of +0.4",tip:"Back your bench-mate hard"},
 {id:"allinAddict",n:"Bubble Gambler",tag:"Strategy",kind:"eq",cap:0,sg:1,when:"You pick All-in in the last 3 in-rounds",eff:"All-in pays +0.6 each instead of +0.3 (the −0.5 hangover still applies)",tip:"One big push for the break"},
+{id:"crossExaminer",n:"Cross Examiner",tag:"Strategy",kind:"eq",cap:0,sg:1,when:"Your Long or Short cross bet lands",eff:"The bet pays +0.8 each instead of +0.4",tip:"Read the cross, cash it big"},
+{id:"halfCourt",n:"Half-Court Press",tag:"Strategy",kind:"eq",cap:0,sg:1,when:"Your Top half or Closing bet lands",eff:"The bet pays +0.8 each instead of +0.4",tip:"Back your half of the room"},
+{id:"hedgeFund",n:"Hedge Fund",tag:"Strategy",kind:"eq",cap:0,sg:1,when:"Any bet you make misses (bench, cross, half, Knife)",eff:"A missed bet costs nothing instead of −0.2 each",tip:"Bet every round, risk-free"},
+{id:"weakLink",n:"Weak Link Hunter",tag:"Underdog",kind:"eq",cap:.6,when:"An opposing team has a 2.0+ gap between its speakers",eff:"Leader +0.6",tip:"Feast on lopsided pairs"},
+{id:"bountyHunter",n:"Bounty Hunter",tag:"Underdog",kind:"eq",cap:.5,when:"An opposing team averages 1.5+ above yours",eff:"Both speakers +0.5",tip:"Raises your game against the big names"},
+{id:"giantSlayer",n:"Giant Slayer",tag:"Underdog",kind:"eq",cap:.4,when:"You finish above a team averaging 1.5+ above yours",eff:"Both speakers +0.4 next round",tip:"Momentum from a scalp"},
+{id:"abpDarling",n:"ABP Darling",tag:"Judges",kind:"eq",cap:1,jg:1,when:"Panellists who spoke at ABP",eff:"Both speakers +0.6 per ABP panellist (max +1.0)",tip:"The Asian circuit knows your name"},
+{id:"eudcDarling",n:"EUDC Darling",tag:"Judges",kind:"eq",cap:.9,jg:1,when:"Panellists who spoke at EUDC",eff:"Both speakers +0.4 per EUDC panellist (max +0.9)",tip:"Big in Europe"},
+{id:"localHero",n:"Local Hero",tag:"Judges",kind:"eq",cap:1,jg:1,when:"Panellists from the Singapore circuit",eff:"Both speakers +0.9 per SG panellist (max +1.0)",tip:"Huge at SG tournaments, rare at majors"},
+{id:"panelReader",n:"Panel Reader",tag:"Judges",kind:"eq",cap:.4,jg:1,when:"The chair is an elite judge (skill 9+)",eff:"Both speakers +0.4",tip:"Speaks to the best judges in the room"},
+{id:"layHero",n:"Lay Panel Hero",tag:"Judges",kind:"eq",cap:.5,jg:1,when:"A weaker panel (quality 6 or below)",eff:"Both speakers +0.5",tip:"Thrives in the lower bracket"},
 {id:"closersNerve",n:"Closer's Nerve",tag:"Clutch",kind:"eq",cap:.8,when:"The semi-finals and the final",eff:"Leader +0.8",tip:"Only the last two rooms count"}];
 const EB_BUILD_BY_ID={};EB_BUILDS.forEach(b=>EB_BUILD_BY_ID[b.id]=b);
 /* v125: every speaker-year rolls its skill's strength. Same name+year = same roll everywhere (online-safe). */
 const EB_RAR={C:{n:"Common",m:0.9},R:{n:"Rare",m:1},L:{n:"Legendary",m:1.3}};
+/* judge circuits: which regional tabs a judge ever spoke on */
+let EB_CIRC=null;
+function ebCircuitOf(name){if(!EB_CIRC){EB_CIRC=new Map();for(const p of ALLSP){if(p.tour!=="ABP"&&p.tour!=="EUDC"&&p.tour!=="SG")continue;const n=norm(p.name);if(!EB_CIRC.has(n))EB_CIRC.set(n,new Set());EB_CIRC.get(n).add(p.tour);}}
+ return EB_CIRC.get(norm(name))||new Set();}
+function ebPanelOf(jp){return jp?(Array.isArray(jp.m)?jp.m:Array.isArray(jp.panel)?jp.panel:[]):[];}
 function ebRarity(name,y){const r=ebRng("rar|"+norm(String(name||"").split("|")[0])+"|"+String(y||""))();return r<0.12?"L":r<0.45?"R":"C";}
 function ebRarMult(name,y){return EB_RAR[ebRarity(name,y)].m;}
 function ebRarChipHTML(name,y){const k=ebRarity(name,y),r=EB_RAR[k];return `<span class="lsk-rar r-${k}" title="Skill strength: bonuses ×${r.m}">${k==="L"?"★ ":""}${r.n} ×${r.m}</span>`;}
@@ -4856,8 +4879,8 @@ function ebRegionalEligible(seedKey,tour){ /* Regional Pride only for regional s
  if(tour)return EB_REGIONAL.includes(tourOf(tour));
  return ebRegionalName(seedKey);}
 function ebBuildRoll(seedKey,tour){
- const sgOff=typeof G!=="undefined"&&G.strat===false;
- const pool=EB_BUILDS.filter(b=>(b.id!=="regionalPride"||ebRegionalEligible(seedKey,tour))&&!(sgOff&&b.sg));
+ const sgOff=typeof G!=="undefined"&&G.strat===false,jgOff=typeof G!=="undefined"&&G.judges===false;
+ const pool=EB_BUILDS.filter(b=>(b.id!=="regionalPride"||ebRegionalEligible(seedKey,tour))&&!(sgOff&&b.sg)&&!(jgOff&&b.jg));
  const rng=ebRng("build|"+seedKey);return ebPick(rng,pool).id;
 }
 function ebBuildNorm(x,seedKey,tour){
@@ -4935,6 +4958,15 @@ function ebSkillStatus(id,p,q,ti){
   case "swingVoter":return {met:null,txt:"a coin flip every round",bonus:`leader ${s2(0.8*curveF)} on heads, \u22120.30 on tails`,short:`${s2(0.8*curveF)}/\u22120.30`};
   case "silentAssassin":return {met:null,txt:"the last 3 in-rounds",bonus:`both speakers ${s2(0.45*curveF)} speaks`,short:s2(0.45*curveF)};
   case "closersNerve":return {met:null,txt:"semi-finals and final",bonus:`leader ${s2(0.8*curveF)} speaks`,short:s2(0.8*curveF)};
+  case "crossExaminer":return {met:G.strat===false?false:null,txt:G.strat===false?"Strategies are off":"when a cross bet lands",bonus:"cross bets pay +0.80 each",short:"+0.80 bet"};
+  case "halfCourt":return {met:G.strat===false?false:null,txt:G.strat===false?"Strategies are off":"when a Top half or Closing bet lands",bonus:"those bets pay +0.80 each",short:"+0.80 bet"};
+  case "hedgeFund":return {met:G.strat===false?false:null,txt:G.strat===false?"Strategies are off":"when a bet misses",bonus:"missed bets cost nothing",short:"no miss"};
+  case "weakLink":return {met:null,txt:"an opposing pair 2.0+ apart",bonus:`leader ${s2(0.6*curveF)} speaks`,short:s2(0.6*curveF)};
+  case "bountyHunter":return {met:null,txt:"an opponent averaging 1.5+ above you",bonus:`both speakers ${s2(0.5*curveF)} speaks`,short:s2(0.5*curveF)};
+  case "giantSlayer":return {met:null,txt:"beating a team 1.5+ stronger",bonus:"both speakers +0.40 next round",short:"+0.40 next"};
+  case "abpDarling":case "eudcDarling":case "localHero":{const tr={abpDarling:["ABP",0.6,1],eudcDarling:["EUDC",0.4,0.9],localHero:["Singapore",0.9,1]}[id];return {met:G.judges===false?false:null,txt:G.judges===false?"Judges are off":`${tr[0]} judges on your panel`,bonus:`both speakers +${tr[1].toFixed(2)} per judge, up to ${s2(tr[2]*curveF)}`,short:`up to ${s2(tr[2]*curveF)}`};}
+  case "panelReader":return {met:G.judges===false?false:null,txt:G.judges===false?"Judges are off":"an elite chair (skill 9+)",bonus:`both speakers ${s2(0.4*curveF)} speaks`,short:s2(0.4*curveF)};
+  case "layHero":return {met:G.judges===false?false:null,txt:G.judges===false?"Judges are off":"a weaker panel (quality ≤6)",bonus:`both speakers ${s2(0.5*curveF)} speaks`,short:s2(0.5*curveF)};
   case "grinder":return {met:null,txt:"in-rounds / outrounds",bonus:`both speakers ${s2(0.35*curveF)} in-rounds, \u2212${(0.5*softF).toFixed(2)} in outrounds`,short:`${s2(0.35*curveF)}/\u2212${(0.5*softF).toFixed(2)}`};
   case "tabMerchant":return {met:null,txt:"in-rounds / outrounds",bonus:`leader ${s2(0.65*curveF)} in-rounds, \u2212${(0.6*softF).toFixed(2)} in outrounds`,short:`${s2(0.65*curveF)}/\u2212${(0.6*softF).toFixed(2)}`};
   case "bigStage":return {met:null,txt:"the grand final only",bonus:`both speakers ${s2(1*curveF)} speaks`,short:s2(1*curveF)};
@@ -5568,6 +5600,13 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
     case "swingVoter":addL(ebRng("swing|"+norm(t.sp[li].name)+"|"+(t.innRounds||0)+"|"+(t.pts||0)+"|"+(t.spk||0))()<0.5?cap:-0.3);break;
     case "silentAssassin":if(inr&&(t.innRounds||0)>=Math.max(0,(Fm.R||9)-3))addBoth(cap);break;
     case "closersNerve":if(lateOut)addL(cap);break;
+    case "abpDarling":case "eudcDarling":case "localHero":{const tr={abpDarling:["ABP",0.6],eudcDarling:["EUDC",0.4],localHero:["SG",0.9]}[b.id];
+     const n=ebPanelOf(jpanel).filter(j=>ebCircuitOf(j.name).has(tr[0])).length;if(n)addBoth(Math.min(cap,n*tr[1]));break;}
+    case "panelReader":{const m=ebPanelOf(jpanel);if(m.length&&ebFin(m[0].skill)>=9)addBoth(cap);break;}
+    case "layHero":if(judgeSkill!=null&&judgeSkill<=6)addBoth(cap);break;
+    case "weakLink":if(rivals.some(pj=>Math.abs(ebEraAvg(T[seat[pj]].sp[0])-ebEraAvg(T[seat[pj]].sp[1]))>=2))addL(cap);break;
+    case "bountyHunter":if(rivals.some(pj=>avg(T[seat[pj]])>=teamAvg+1.5))addBoth(cap);break;
+    case "giantSlayer":break; /* pays next round via innCarry (set in playRoom) */
     case "grinder":addBoth(inr?cap:-0.5);break;
     case "tabMerchant":addL(inr?cap:-0.6);break;
     case "bigStage":if(gFinal)addBoth(cap);break;
