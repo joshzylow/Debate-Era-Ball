@@ -617,6 +617,16 @@ dialog#shopd .sdh{display:none}
 .sopt select{margin:6px 6px 0 0;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background-color:var(--card,transparent);color:inherit;font:inherit;font-size:14px}
 .lsk-tag.t-strategy{color:#1f6f8b;background:color-mix(in srgb,#1f6f8b 10%,transparent);border-color:color-mix(in srgb,#1f6f8b 35%,transparent)}
 .lsk-tag.t-judges{color:#6b3fa0;background:color-mix(in srgb,#6b3fa0 10%,transparent);border-color:color-mix(in srgb,#6b3fa0 35%,transparent)}
+/* pick flight + tutorial */
+.fxfly{position:fixed;z-index:70;pointer-events:none;margin:0;padding:8px 14px;border-radius:8px;background:var(--pri);color:#fff;font-weight:700;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#tutring{position:fixed;left:0;top:0;z-index:9000;pointer-events:none;border-radius:12px;box-shadow:0 0 0 3px #ffd75e,0 0 0 9999px rgba(14,6,32,.5)}
+#tutring::after{content:"";position:absolute;inset:-3px;border:3px solid #ffd75e;border-radius:14px}
+#tutbox{position:fixed;left:0;top:0;z-index:9001;box-sizing:border-box;width:min(330px,calc(100vw - 24px));background:#241733;color:#fff;border:1px solid #8a5cc9;border-radius:14px;padding:12px 14px 8px;box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:15px;line-height:1.4}
+#tutring[hidden],#tutbox[hidden]{display:none}
+#tutbox p{margin:0;color:#fff}
+#tutbox div{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+#tutbox button{min-height:44px;border:0;background:none;color:#d9c8ff;font:inherit;font-size:14px;padding:0 4px;cursor:pointer}
+#tutbox .tutok{background:#ffd75e;color:#241733;font-weight:800;border-radius:10px;padding:0 18px;min-height:40px}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5f2f9e">
@@ -1242,13 +1252,13 @@ async function respinInst(){
 function draft(i){
   if(typeof serpOn==="function"&&serpOn()&&!serpMyTurn()){msg("Not your turn yet.");return;}
   const s=A();
-  const p=pickList(s.cur.y,s.cur.inst)[i];
-  s.sw=null;fixSel();
+  const p=pickList(s.cur.y,s.cur.inst)[i],from=document.querySelector(`#names button[data-i="${i}"]`)?.getBoundingClientRect();
+  s.sw=null;fixSel();const slot=s.sel;
   s.slots[s.sel]={name:p[0],avg:p[1]/10,y:s.cur.y,inst:s.cur.inst,yrs:1,ret:false,iid:newIid()};
   const slotUsed=s.sel,curUsed=s.cur;s.cur=null;s.scoutKey=null;fixSel();
   if(typeof serpOn==="function"&&serpOn())serpPublish(p,slotUsed,curUsed);
   msg(s.sel>=0?`${p[0]} drafted. Spin for your next pick.`:CAREER()?`Roster set. Play ${sy()}.`:"Roster full. Generate your results.");
-  renderTeams();renderPick();
+  renderTeams();renderPick();fxPick(from,p[0],slot);
 }
 function slotClick(ix){
   const s=A();if(locked()||busy)return;
@@ -2968,6 +2978,146 @@ function ebLiveOnline(sim){
   if(roster.some(x=>!x))return "";
   return ebLiveQuestHTML({sim,helds:hs,roster,mineIds:[0,1,2].map(ti=>3*k+ti),shown:vShown(sim),key:g.gid+"|"+g.season});}catch(err){console.error(err);return "";}
 }
+/* ===== round reveal, team chips and pick flight =====
+   Same code in index.html and online.html: change both together. Element
+   .animate() is used on purpose, so these still play when the phone asks for
+   reduced motion (Josh's call). Everything is timed from FX.t0, so a
+   re-render halfway through carries on instead of starting again. */
+const FX={sim:null,shown:0,tails:null,from:null,on:false,cells:false,st:-1,t0:0,wait:0,an:[],h:0};
+const FXSTART=[930,620,360,100]; /* by rank: 4th turns over first, 1st last */
+const fxAge=()=>performance.now()-FX.t0;
+const fxBusy=()=>FX.on&&fxAge()<FX.wait+900;
+function fxAnim(el,kf,duration,delay,fill="backwards"){const a=el.animate(kf,{duration,delay,easing:"ease-out",fill});a.currentTime=fxAge();FX.an.push(a);}
+function fxTails(){const s=window.__mSimState||{},m=new Map();
+  for(const t of s.players?s.players.flatMap(p=>p.teams):s.teams||[])m.set(String(t.id),{tail:t.tail,pts:t.pts,rank:t.rank});return m;}
+/* end of every renderSim: did exactly one more round of this sim just come in? */
+function fxRound(sim,st,Fm){
+  const now=fxTails();
+  if(FX.sim===sim&&sim.shown===FX.shown+1){
+    FX.on=st===sim.shown-1&&st!==Fm.R&&st!==sim.n-1&&!isQuiet(sim,st); /* the break and the final have their own reveals */
+    FX.cells=FX.on&&sim.tab==="mine"&&!!document.querySelector("#sbody .cellp .rk");
+    FX.wait=FX.cells?1250:0;FX.st=st;FX.from=FX.tails;FX.t0=performance.now();
+  }else if(FX.sim!==sim||sim.shown!==FX.shown)FX.on=false;
+  FX.sim=sim;FX.shown=sim.shown;FX.tails=now;FX.an=[];
+  if(!fxBusy())return;
+  if(FX.cells&&st===FX.st&&sim.tab==="mine")document.querySelectorAll("#sbody .rooms .cellp").forEach(c=>{
+    const rk=c.querySelector(".rk"),r=rk?ORD.indexOf(rk.textContent.trim()):-1;if(r<0)return;
+    const at=FXSTART[r],mine=c.classList.contains("me");
+    fxAnim(c,[{transform:"perspective(600px) rotateX(0)"},{transform:"perspective(600px) rotateX(88deg)",offset:.45},{transform:"perspective(600px) rotateX(0)"}],320,at);
+    c.querySelectorAll(".rk,.sv span:last-child,.tt,.tn>:not(.tpl)").forEach(x=>fxAnim(x,[{opacity:0},{opacity:1}],60,at+130));
+    if(c.classList.contains("adv"))fxAnim(c,[{boxShadow:"none"},{boxShadow:"none"}],at+140,0);
+    if(mine)fxAnim(c,[{boxShadow:`inset 0 0 0 4px ${r<2?"#28a745":"#dc3545"}`},{boxShadow:"inset 0 0 0 0 #0000"}],700,at+160,"none"); /* no early colour: it would give the result away */
+  });
+  document.querySelectorAll("#schips .chip[data-chip]").forEach(c=>fxChip(c,c.dataset.chip,[[c.querySelector("b"),t=>t.tail]]));
+}
+function fxTween(el,a,b){
+  const re=/\d+(st|nd|rd|th)?/g,num=s=>(s.match(re)||[]).map(x=>parseInt(x,10)),A0=num(a),B0=num(b),same=a.replace(re,"#")===b.replace(re,"#");
+  const at=k=>{if(k<=0)return a;if(k>=1||!same)return b;let i=0;return b.replace(re,(m,suf)=>{const v=Math.round(A0[i]+(B0[i]-A0[i])*k);i++;return suf?ordn(v):String(v);});};
+  const step=()=>{const k=(fxAge()-FX.wait)/500,t=at(k);if(el.textContent!==t)el.textContent=t;if(k<1&&el.isConnected)requestAnimationFrame(step);};
+  step();
+}
+function fxChip(box,id,parts){
+  const a=FX.from&&FX.from.get(String(id)),b=FX.tails.get(String(id));if(!fxBusy()||!a||!b||a.tail===b.tail)return;
+  for(const [el,f] of parts)if(el&&f(a)!==f(b))fxTween(el,f(a),f(b));
+  const dir=/^(Out|Missed)/.test(b.tail)?-1:/^(Alive|Champ)/.test(b.tail)?1:a.rank-b.rank;if(!dir)return;
+  const c=dir>0?"40,167,69":"220,53,69";
+  fxAnim(box,[{boxShadow:`inset 0 0 0 3px rgb(${c})`,backgroundColor:`rgba(${c},.35)`},{boxShadow:`inset 0 0 0 0 rgba(${c},0)`}],900,FX.wait,"none");
+}
+/* called by the mobile layer each time it rebuilds the sticky bar */
+window.__fxBar=()=>{const w=$("mteams");if(!w)return;
+  w.style.minHeight="";const h=w.offsetHeight,busy=fxBusy();
+  if(busy){w.style.minHeight=Math.max(h,FX.h)+"px";setTimeout(()=>{if(!fxBusy())w.style.minHeight="";},Math.max(0,FX.wait+950-fxAge()));} /* counting must not move the page */
+  FX.h=h;if(!busy)return;
+  w.querySelectorAll("[data-fx]").forEach(c=>{const tt=c.querySelector(".tt");
+    fxChip(c,c.dataset.fx,tt?[[tt,t=>t.tail.replace(/ · \d+ pts$/,"")],[c.querySelector(".pp"),t=>t.pts+" pts"]]:[[c.querySelector(".ttail"),t=>t.tail]]);});};
+/* a tap anywhere finishes the reveal; a tap on Next also moves on */
+document.addEventListener("click",()=>{if(!fxBusy())return;FX.t0-=9999;FX.an.forEach(a=>{try{a.finish();}catch(e){}});},true);
+
+function fxPick(src,name,slot){
+  const el=document.querySelector(`#teams [data-s="${slot}"]`);if(!el||!src||!src.width||!el.getClientRects().length)return;
+  const r=el.getBoundingClientRect(),vh=window.innerHeight,bot=vh-(document.body.classList.contains("mlayer")?140:16);
+  let dy=r.bottom>bot?r.bottom-bot:r.top<70?r.top-70:0;
+  dy=Math.max(-window.scrollY,Math.min(dy,document.documentElement.scrollHeight-vh-window.scrollY));
+  if(dy)window.scrollBy({top:dy,behavior:"smooth"}); /* keep the slot clear of the pinned button */
+  const f=document.createElement("div");f.className="fxfly";f.textContent=name;f.style.left=src.left+"px";f.style.top=src.top+"px";document.body.appendChild(f);
+  const who=el.querySelector(".who");if(who)who.animate([{opacity:0},{opacity:0}],{duration:430});
+  const a=f.animate([{transform:"none"},{transform:`translate(${r.left+28-src.left}px,${r.top-dy-src.top}px)`}],{duration:450,easing:"cubic-bezier(.3,.1,.2,1)"});
+  a.onfinish=a.oncancel=()=>f.remove();
+  el.animate([{boxShadow:"0 0 0 4px #ffd75e",backgroundColor:"#ffd75e88"},{boxShadow:"0 0 0 0 #ffd75e00"}],{duration:900,delay:430,easing:"ease-out"});
+}
+
+/* ===== tutorial =====
+   A ring round the next thing to press and one line about it. It never
+   blocks the game: playing on moves it along. On for new players, off once
+   finished or skipped, and the switch in settings starts it again. */
+const TUTNET=true; /* true in online.html: the only line that differs */
+const TUTKEY=TUTNET?"erb-tut":"eb-tut";
+let TUT={on:false,done:[]},tutCur=null,tutT=0;
+const tutSave=()=>{try{localStorage.setItem(TUTKEY,JSON.stringify(TUT));}catch(e){}};
+function tutInit(isNew){let v=null;try{v=JSON.parse(localStorage.getItem(TUTKEY)||"null");}catch(e){}
+  TUT=v&&Array.isArray(v.done)?{on:!!v.on,done:v.done}:{on:isNew,done:[]};tutSave();tutRun();}
+function tutSet(on){TUT={on,done:[]};tutSave();tutRun();}
+function tutRun(){clearInterval(tutT);tutT=0;if(TUT.on){tutT=setInterval(tutTick,250);tutTick();}else tutHide();}
+function tutHide(){tutCur=null;for(const id of ["tutring","tutbox"]){const e=$(id);if(e)e.hidden=true;}}
+function tutDone(id){if(!TUT.done.includes(id))TUT.done.push(id);if(id===TUTSTEPS[TUTSTEPS.length-1].id)TUT.on=false;tutSave();tutHide();if(!TUT.on)tutRun();}
+const tutVis=el=>el&&!el.disabled&&el.getClientRects().length?el:null;
+/* a main button, or the pinned copy that stands in for it on a phone */
+const tutBtn=id=>{const el=$(id);if(!el||el.disabled||el.hidden)return null;const m=$("maction"),b=m&&m.querySelector("button");
+  return tutVis(el)||(b&&m.classList.contains("on")&&b.textContent.trim()===el.textContent.trim()?tutVis(b):null);};
+const tutN=()=>spkSlots().filter(Boolean).length;
+const tutSim=()=>{const s=A();return s.simOn&&s.sim?s.sim:null;};
+const tutDraw=()=>{const s=tutSim();return s&&s.pend&&s.st===s.played&&s.pend.st===s.st?s:null;};
+const TUTSTEPS=[
+  ...(TUTNET?[
+    {id:"room",hit:"#host,#join",at:()=>{const h=tutVis($("host"));return h&&h.parentElement;},t:()=>"Type your name above, then host a game. Joining a friend? Enter their code and tap Join."},
+    {id:"start",at:()=>tutBtn("start"),t:()=>"Share the room code. When everyone is in, start the draft. The options are on this page."}
+  ]:[{id:"menu",at:()=>tutVis($("mmenucta")),t:()=>/Sim/.test($("mmenucta").textContent)?"Your run is this way.":"Start here. You'll draft three teams of two, then take them to a tournament."}]),
+  {id:"spin",at:()=>A().slots.some(Boolean)?null:tutBtn("spin"),t:()=>"Spin for a year and an institution."},
+  {id:"pick",hit:"button[data-i]",at:()=>A().cur&&document.querySelector("#names button[data-i]:not(:disabled)")?tutVis($("names")):null,t:()=>`Pick one speaker.${G.show?"":" Speaks are hidden, so go on what you know."} The ⓘ shows more about them.`},
+  {id:"slot",ok:1,at:()=>{const n=A().cur||locked()?null:document.querySelector("#teams .slot:not(.empty)");return n&&tutVis(n.closest(".team"));},t:()=>`${G.leaderBuilds?"The first speaker in each team leads it and brings a 👑 skill. ":""}Tap a speaker to move them. Keep spinning until every slot is full.`},
+  {id:"respin",ok:1,at:()=>A().cur&&tutN()&&!$("ry-b").disabled?tutVis($("ry-b").parentElement):null,t:()=>"Don't like the draw? You can respin the year once, respin the institution once, and reveal speaks once."},
+  {id:"quest",at:()=>/Pick a quest/.test($("questb").textContent)&&!$("questb").hidden?tutVis($("questb")):null,t:()=>"Pick a quest for the season. Finishing it earns bonus points."},
+  {id:"go",at:()=>full()&&!A().cur&&!A().lock&&!/selector/.test($("go").textContent)?tutBtn("go"):null,t:()=>TUTNET?"Your roster is full. Lock it in, and the tournament starts when everyone has.":"Your roster is full. Start the tournament."},
+  {id:"chips",ok:1,at:()=>{const s=tutSim();return s&&s.st<FMT[s.fk].R&&!tutDraw()?tutVis($("mteams"))||tutVis($("schips")):null;},t:()=>`Your teams' places and points after each round. The top ${FMT[tutSim().fk].brk} teams break to the knockouts.`},
+  {id:"motion",ok:1,at:()=>tutSim()?tutVis(document.querySelector("#sbody .mot")):null,t:()=>"Each round has a real motion, and it helps some seats more than others."},
+  {id:"draw",at:()=>G.strat&&!tutDraw()&&tutSim()?tutVis(document.querySelector("#sstages .drw")):null,t:()=>"See who you face next. This is where you pick strategies."},
+  {id:"strat",ok:1,at:()=>tutDraw()?tutVis(document.querySelector("#sbody .sctl")):null,t:()=>"Pick a strategy for each of your teams, or leave it. The line underneath says what it does."},
+  {id:"next",at:()=>tutSim()?tutBtn("snext"):null,t:()=>TUTNET?"Tap when you're ready. The next round runs once everyone is. That's the whole game, so good luck!":"Play the next round and keep going to the final. That's the whole game, so good luck!"}
+];
+function tutTick(){
+  if(!TUT.on)return;
+  if(document.hidden||busy||fxBusy()||document.querySelector("dialog[open],#spotov,.fxfly,#modemenu:not([hidden])")||document.body.classList.contains("msheetlock"))return tutHide();
+  let step=null,el=null;
+  for(const s of TUTSTEPS){if(TUT.done.includes(s.id))continue;try{el=s.at();}catch(e){el=null;}if(el){step=s;break;}}
+  if(!step)return tutHide();
+  let ring=$("tutring"),box=$("tutbox");
+  if(!box){ring=document.createElement("div");ring.id="tutring";box=document.createElement("div");box.id="tutbox";box.setAttribute("role","status");
+    box.innerHTML='<p></p><div><button type="button" class="tutskip">Skip tutorial</button><button type="button" class="tutok">Got it</button></div>';
+    document.body.append(ring,box);
+    box.querySelector(".tutskip").onclick=()=>{TUT.on=false;tutSave();tutRun();};
+    box.querySelector(".tutok").onclick=()=>{if(tutCur){tutDone(tutCur.step.id);tutTick();}};
+    ring.animate([{opacity:1},{opacity:.72},{opacity:1}],{duration:1400,iterations:Infinity,pseudoElement:"::after"});}
+  const fresh=!tutCur||tutCur.step!==step,n=fresh?0:tutCur.n+1;
+  if((n===0||n===3)&&!el.closest("#maction,#mbar")){ /* the second try covers a page that was still settling */
+    const r=el.getBoundingClientRect(),low=innerHeight-(document.body.classList.contains("mlayer")?130:0);
+    if(r.top<60||r.bottom>low)el.scrollIntoView({behavior:"smooth",block:r.height>low-200?"start":"center"});}
+  if(fresh){
+    box.querySelector("p").textContent=step.t();box.querySelector(".tutok").hidden=!step.ok;
+    ring.hidden=box.hidden=false;box.animate([{opacity:0},{opacity:1}],220);}
+  tutCur={step,el,n};tutPlace();
+}
+function tutPlace(){
+  if(!tutCur)return;const ring=$("tutring"),box=$("tutbox"),r=tutCur.el.getBoundingClientRect(),p=6,W=innerWidth,H=innerHeight;
+  const x=Math.max(4,r.left-p),y=Math.max(4,r.top-p),w=Math.min(W-4,r.right+p)-x,h=Math.max(0,Math.min(H-4,r.bottom+p)-y);
+  ring.style.transform=`translate(${x}px,${y}px)`;ring.style.width=w+"px";ring.style.height=h+"px";
+  const bh=box.offsetHeight,bw=box.offsetWidth,below=H-(y+h)>=bh+14||H-(y+h)>=y;
+  const by=Math.max(8,Math.min(H-bh-8,below?y+h+12:y-bh-12)),bx=Math.max(12,Math.min(W-bw-12,x+w/2-bw/2));
+  box.style.transform=`translate(${bx}px,${by}px)`;
+}
+for(const ev of ["scroll","resize"])addEventListener(ev,()=>{if(tutCur)tutPlace();},{passive:true,capture:true});
+document.addEventListener("click",e=>{if(!TUT.on||!tutCur||!e.isTrusted)return;const {step,el}=tutCur;
+  if(el.contains(e.target)&&(!step.hit||e.target.closest(step.hit)))tutDone(step.id);},true);
+
 function renderSim(){
   const s=A(),sim=s.sim,sec=$("sim");
   if(!sim||!s.simOn){sec.hidden=true;window.__mSimState=null;return;}
@@ -3064,6 +3214,7 @@ function renderSim(){
     $("sbody").innerHTML=`<p class="drawnote">The draw for ${st<R?"Round "+(st+1):Fm.outs[st-R-1].n}. ${hush?`${quietLabel(sim)}: results come at the break.`:"Results come when everyone still in is ready."}${stratNote}</p>${motBar(sim,st,false)}`+(sim.tab==="all"?`<div class="rooms">${rooms.map(allCard).join("")}</div>`:`<div class="rooms${mMob?" mswipe":""}">${yourRooms.map(yourCard).join("")||`<p>None of ${hasMine?"your":"the player"} teams is in this round.</p>`}</div>`);
     if((window.__mSimState.stratIds&&window.__mSimState.stratIds.length)||outDraw)drawJumpArm(sim,st);
     updSimOnline();
+    fxRound(sim,st,Fm);
     return;
   }
   let h="";
@@ -3099,7 +3250,7 @@ function renderSim(){
   }
   if(sim.tab==="mine"||sim.tab==="all")h=motBar(sim,st,true)+h;else if(hush)h=`<p class="drawnote">Standings after R${upto+1}. ${quietLabel(sim)}.</p>`+h;
   $("sbody").innerHTML=h;
-  spotMaybe(sim,Fm,st,false);brkMaybe(sim,Fm,st,false);
+  fxRound(sim,st,Fm);spotMaybe(sim,Fm,st,false);brkMaybe(sim,Fm,st,false);
   $("adv").disabled=true;
   updSimOnline();
 }
@@ -3181,7 +3332,7 @@ function onlineResults(){
   const C=TS().career;
   if(CAREER()&&C.phase==="season"){const more=ON.g.season<5,rdy=myReady()>=99;$("nextw").hidden=!more;$("next").disabled=false;$("next").classList.toggle("isready",rdy);$("next").setAttribute("aria-pressed",rdy?"true":"false");$("next").textContent=rdy?"✓ Ready · tap to unready":`Ready for season ${ON.g.season+1}`;}
 }
-function showShare(draw){$("sharew").hidden=false;$("againw").hidden=false;$("smsg").textContent="";draw();}
+function showShare(draw){$("sharew").hidden=false;$("againw").hidden=false;$("smsg").textContent="";requestAnimationFrame(()=>setTimeout(draw,60));}
 
 function playSeason(){
   const C=TS().career;if(C.phase!=="draft"||!full()||busy)return;
@@ -3232,7 +3383,9 @@ function canvas(H=1350){const cv=document.createElement("canvas");cv.width=1080;
 function fitter(x){return (t,max,font)=>{x.font=font;let s=String(t);if(x.measureText(s).width<=max)return s;while(x.measureText(s+"…").width>max&&s.length>3)s=s.slice(0,-1);return s.trim()+"…";};}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
 function footer(x,t){const fy=(x.H||1350)-36;x.fillStyle="#e3d6f3";x.font=`500 26px ${WS}`;x.textAlign="left";x.fillText(t,60,fy);x.textAlign="right";x.fillStyle="#ffffff";x.font=`700 26px ${WS}`;x.fillText("Made by Joshua",1020,fy);x.textAlign="left";}
-async function finish(cv){$("card").src=cv.toDataURL("image/png");blob=await new Promise(r=>cv.toBlob(r,"image/png"));}
+let finishN=0;
+async function finish(cv){const n=++finishN,b=await new Promise(r=>cv.toBlob(r,"image/png"));if(n!==finishN||!b)return; /* toBlob encodes off the main thread, so opening results doesn't freeze */
+  blob=b;const fr=new FileReader();fr.onload=()=>{if(n===finishN)$("card").src=fr.result;};fr.readAsDataURL(b);}
 
 async function drawClassic(teams,c,best,lp,ach){
   await fontsReady();
@@ -3380,6 +3533,7 @@ $("copy").onclick=async()=>{try{await navigator.clipboard.write([new ClipboardIt
 const MAXP=6,RES=99;
 const ON={log:[],joinT:0,nicks:{},room:undefined,R:null,code:null,me:null,nick:"",err:"",g:null,peers:[],gid:null,simKey:null,resKey:null,board:[],ver:-1,pendingHost:false,dseason:0};
 try{ON.nick=localStorage.getItem("erb-nick")||"";}catch(e){}
+setTimeout(()=>tutInit(!ON.nick),0);
 try{G.fast=localStorage.getItem("erb-fast")==="1";}catch(e){}
 const onGame=()=>!!(ON.R&&ON.g&&ON.g.phase!=="lobby"&&ON.g.players.includes(ON.me));
 const PMAP=()=>{const m={};for(const p of ON.peers)if(p.kind==="viewer")m[p.peer]=p.presence||{};return m;};
@@ -4304,7 +4458,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v141 · 25 Dec";
+const BUILD="v142 · 25 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4435,7 +4589,7 @@ ${S.career?cb("bridge","Bridge gap years","Keep speakers who skipped a year if t
 <div class="sgrp"><h3>Groups</h3>
 ${cb("groups","Player groups","Everyone plays solo, and points also add up by group. Locks at the draft.")}
 ${S.groups?`${g.players.map(pp=>`<div class="sopt optrow sub"><span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</span><select data-grp="${esc(pp)}" ${d} aria-label="Group for ${esc(nickOf(pp))}"><option value="" ${grpOf(pp)?"":"selected"}>Solo</option>${GRP.map(([v])=>`<option value="${v}" ${grpOf(pp)===v?"selected":""}>Group ${v}</option>`).join("")}</select></div>`).join("")}<div class="sopt optrow sub"><span><b>Counts twice</b><small>For uneven groups: this player\'s points and spending count double for their group.</small></span><select data-grpdbl="1" ${d} aria-label="Player whose score counts twice toward the group total"><option value="" ${g.grpDouble?"":"selected"}>Auto</option>${g.players.map(pp=>`<option value="${esc(pp)}" ${g.grpDouble===pp?"selected":""}>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}</option>`).join("")}</select></div>`:""}</div></div>`;})()}
-<div class="sgrp"><h3>Just for you</h3><div class="sopt optrow"><span><b>Theme</b><small>System follows your device.</small></span><select id="mytheme" aria-label="Theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
+<div class="sgrp"><h3>Just for you</h3><div class="sopt optrow"><span><b>Theme</b><small>System follows your device.</small></span><select id="mytheme" aria-label="Theme">${[["system","System"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<option value="${v}" ${(G.theme||"system")===v?"selected":""}>${l}</option>`).join("")}</select></div><label class="sopt"><input type="checkbox" id="mytut" ${TUT.on?"checked":""}><span><b>Tutorial</b><small>Highlights what to press as you play. Turn it on to start from the top.</small></span></label></div>
 <p>${(F=>`${tl.length===1?F.title:`${tourLabel(tl)}: Worlds`} format: ${F.R} rounds, ${F.brk}-team break, ${F.N} teams; bots fill the places players don't.`)(FMT[tl.length===1?tl[0]:"WUDC"])}${tl.includes("SG")?" SG covers NUS, NTU, SMU, SIM, Malaysia, Cambridge and Oxford speakers at Singapore BP tournaments.":""}</p>
 `);
     setH($("lobctl"),`${buildMismatch().length?`<p class="lerr">⚠ Version mismatch: ${buildMismatch().map(pp=>esc(nickOf(pp))+" is on "+esc(buildOf(pp))).join(", ")}; you are on ${BUILD}. Everyone must refresh to the same version or you will see different results. The host cannot start until versions match. <button class="btn-s" id="verrefresh">Refresh now</button></p>`:""}<div class="lrow">${host?`<button class="btn-p" id="start" ${buildMismatch().length?"disabled":""}>${buildMismatch().length?"Start blocked — version mismatch":"Start the draft"}</button>`:`<span>Waiting for the host to start.</span>`}<button class="btn-s" id="leave">Leave</button></div>${err}`);
@@ -4470,6 +4624,7 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="sbrec-retry")sbRecord(true);
 });
 $("lob").addEventListener("change",e=>{
+  if(e.target.id==="mytut"){tutSet(e.target.checked);return;}
   if(e.target.id==="mytheme"){G.theme=e.target.value;try{localStorage.setItem("erb-theme",G.theme);}catch(x){}applyTheme();return;}
   if(!ON.g||!actingHost()||ON.g.phase!=="lobby")return;
   if(e.target.dataset&&e.target.dataset.vs){toggleViewSpeaks(e.target.dataset.vs);return;}
@@ -7296,7 +7451,7 @@ function syncMbar(){
     var chips=document.createElement("div");chips.className="mpchips";
     pl.teams.forEach(function(x){
       var chip=document.createElement("div");
-      chip.className="mpchip"+(x.key&&x.key!=="na"?" has":"");
+      chip.dataset.fx=x.c.id;chip.className="mpchip"+(x.key&&x.key!=="na"?" has":"");
       var lt=document.createElement("span");lt.className="lt";lt.textContent=x.c.letter;
       chip.appendChild(lt);
       if(x.sel){
@@ -7327,6 +7482,7 @@ function syncMbar(){
     wrap.appendChild(g);
   });
   wrap.scrollLeft=keepX;
+  if(window.__fxBar)window.__fxBar();
 }
 $("mbar").addEventListener("pointerdown",function(e){
   /* no focus-scroll from bar buttons; the moved .sbtns keep normal clicks */
@@ -7424,7 +7580,7 @@ function syncAction(){
 function ensureMachineVisible(){
   var m=document.querySelector(".machine");if(!m)return;
   var r=m.getBoundingClientRect();
-  if(r.top<0||r.bottom>window.innerHeight-122)m.scrollIntoView({behavior:"auto",block:"start"});
+  if(r.top<0||r.bottom>window.innerHeight-122)m.scrollIntoView({behavior:"smooth",block:"start"});
 }
 actionBtn.addEventListener("click",function(){
   if(!current)return;
