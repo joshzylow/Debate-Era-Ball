@@ -749,7 +749,7 @@ const fkey=()=>G.t==="ALL"?(TL().length===1?TL()[0]:"WUDC"):G.t;
 const MULTI=()=>TL().length>1;
 const ALLYRS=[...new Set(YEARS.map(k=>+yrOf(k)))].sort((a,b)=>a-b),YMIN=ALLYRS[0],YMAX=ALLYRS[ALLYRS.length-1];
 const inRange=k=>{const y=+yrOf(k);return y>=(G.yf||YMIN)&&y<=(G.yt||YMAX);};
-const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,motions:true,breakNight:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,shopInnate:true,innateStart:false,judges:false,quests:true,gamble:true,loserRewards:true,leaderBuilds:true,abpTop16:false,mVar:false,mPos:false,mClutch:false,mPartner:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
+const SDEF=()=>({tours:["WUDC"],career:false,bridge:true,cap:true,mem:true,era:true,yf:2009,yt:YMAX,chem:false,var:1,diff:false,riv:false,strat:false,stratIn:true,motions:true,breakNight:true,show:false,serp:false,groups:false,fast:false,ext:false,shop:false,shopInnate:true,innateStart:false,judges:false,quests:true,gamble:true,loserRewards:true,leaderBuilds:true,coach:false,abpTop16:false,mVar:false,mPos:false,mClutch:false,mPartner:false,botDiff:"normal",extOxf:true,extPri:true,extCam:true,extEudc:true,extAbp:false,extWudc:true,extHws:true});
 const EKS_NOW=()=>YEARS.filter(k=>TL().includes(tourOf(k))&&inRange(k));
 const TNAME={WUDC:"WUDC",ABP:"ABP",EUDC:"EUDC",SG:"SG",HWS:"HWS",ALL:"All Majors"};
 const TDESC={WUDC:"WUDC tabs 2003–2026",ABP:"ABP tabs 2017–2026",EUDC:"EUDC tabs 2001–2026",SG:"Singapore BP tabs 2018–2026",HWS:"HWS Round Robin tabs 2007–2026",ALL:"WUDC, ABP and EUDC tabs"};
@@ -970,9 +970,21 @@ const taken=()=>{const s=A();const serp=(typeof ON!=="undefined"&&ON.g&&ON.g.sd&
   const ebres=(typeof ebStateOf==="function"&&typeof ON!=="undefined"&&ON.g)?(ON.g.players||[]).flatMap(pp=>{const st=ebStateOf(pp);return [st.pending.signing&&st.pending.signing.name,...(st.pending.signQueue||[]).map(x=>x.name),...ebHeldList(st).map(h=>h.reward&&h.reward.named&&h.reward.named.name)].filter(Boolean);}):[];
   return new Set([...s.slots.filter(Boolean).map(p=>p.name),...(CAREER()?s.banned:[]),...g,...ebres]);};
 const takenP=()=>{const L=[...taken()].map(tokset);return {has:n=>{const t=tokset(n);return L.some(u=>samePerson(u,t));}};};
-const firstEmpty=()=>A().slots.findIndex(v=>!v);
-function fixSel(){const s=A();if(s.sel==null||s.sel<0||s.slots[s.sel])s.sel=firstEmpty();}
-const full=()=>A().slots.every(Boolean);
+/* ===== coach (option) =====
+   The 7th slot (index 6) is the coach: drafted, swapped, cut and aged like
+   any speaker, but never speaks. Slots 0-5 stay the three teams, so read
+   speakers through spkSlots() wherever a roster is averaged or judged. */
+const COACH_IX=6,COACH_BUFF=0.15;
+const spkSlots=s=>(s||A().slots).slice(0,COACH_IX);
+const coachOn=()=>A().slots.length>COACH_IX;
+function coachSync(){ /* match the slot to the setting, only while the roster is open */
+  const s=A(),sl=s.slots;if(locked())return;
+  if(G.coach&&sl.length<=COACH_IX)sl.push(null);
+  else if(!G.coach&&sl.length>COACH_IX){const c=sl.pop(),ix=sl.findIndex(v=>!v);if(c&&ix>=0)sl[ix]=c;if(s.sw===COACH_IX)s.sw=null;if(s.sel===COACH_IX)s.sel=0;if(s.arm===COACH_IX)s.arm=null;}
+}
+const firstEmpty=()=>{coachSync();return A().slots.findIndex(v=>!v);};
+function fixSel(){coachSync();const s=A();if(s.sel==null||s.sel<0||s.slots[s.sel])s.sel=firstEmpty();}
+const full=()=>{coachSync();return A().slots.every(Boolean);};
 const locked=()=>!!A().lock||(CAREER()?TS().career.phase!=="draft":(TS().classic.done||!!TS().classic.simOn));
 
 /* ---------- rendering ---------- */
@@ -1045,7 +1057,7 @@ function updButtons(){
   }
   {const qb=$("questb");if(qb){const show=onGame()&&ON.g.settings.career&&G.quests!==false&&ON.g.phase==="draft"&&ON.g.players.includes(ON.me);qb.hidden=!show;
    if(show){const n=s.slots.filter(Boolean).length,picked=ebState().quest.doneSi===ON.g.season;
-    qb.textContent=picked?"📜 Quest ✓":n>=6?"📜 Pick a quest":`📜 Quests (${n}/6)`;qb.disabled=busy;}}}
+    qb.textContent=picked?"📜 Quest ✓":n>=s.slots.length?"📜 Pick a quest":`📜 Quests (${n}/${s.slots.length})`;qb.disabled=busy;}}}
   /* innate from the get-go: selector button in place of Simulate /
      Lock in until every team has picked; never auto-opens */
   const innLeft=innStartOpen()&&full()&&ebBuildsOn()&&!ebState().selDone?3:(innStartOpen()&&!ebBuildsOn()?innState().teams.filter(x=>!x).length:0);
@@ -1109,9 +1121,9 @@ function renderTeams(){
   fixSel();
   const s=A(),sw=s.sw,lk=locked(),c=CAREER(),C=TS().career;
   $("rtop").textContent=c?`Your contingent · Season ${C.si+1}`:"Your contingent";
-  $("teams").innerHTML=(typeof ebStripHTML==="function"?ebStripHTML():"")+["A","B","C"].map((t,ti)=>{
-    const filled=s.slots.slice(ti*2,ti*2+2).filter(Boolean).length;
-    return `<div class="team"><h3>Team ${t} <span>${filled}/2</span></h3>`+(typeof ebBadgeHTML==="function"&&ebBuildsOn()?ebBadgeHTML(ti):"")+[0,1].map(k=>{
+  $("teams").innerHTML=(typeof ebStripHTML==="function"?ebStripHTML():"")+["A","B","C",...(coachOn()?["Coach"]:[])].map((t,ti)=>{
+    const co=ti===3,filled=s.slots.slice(ti*2,ti*2+2).filter(Boolean).length;
+    return `<div class="team"><h3>${co?`Coach <span>+${COACH_BUFF} to all six speakers</span>`:`Team ${t} <span>${filled}/2</span>`}</h3>`+(typeof ebBadgeHTML==="function"&&ebBuildsOn()?(co?ebCoachSkillHTML():ebBadgeHTML(ti)):"")+(co?[0]:[0,1]).map(k=>{
       const ix=ti*2+k,p=s.slots[ix];
       let cls="slot",tag="";
       if(!p)cls+=" empty";
@@ -1128,13 +1140,13 @@ function renderTeams(){
       }
       const cut=c&&C.phase==="draft"&&p&&p.ret&&sw==null&&!(typeof serpOn==="function"&&serpOn()&&(serpStage()!=="cuts"||ON.cutsDone))?`<button class="cut ${C.arm===ix?"arm":""}" data-cut="${ix}">${C.arm===ix?"Confirm cut":"Cut"}</button>`:"";
       const inf=p?`<button class="inf" data-sp="${esc(p.name)}" aria-label="${esc(p.name)} career record" title="Career record">ⓘ</button>`:"";
-      return `<div class="sw8"><button class="${cls}" data-s="${ix}"><span class="nowrap"><span class="no">${k+1}</span>${p&&typeof ebState==="function"&&ebBuildsOn()&&k===0?'<span class="lmark" title="Leader slot">L</span>':""}</span><span class="who">${who}</span>${tag?`<span class="tag">${tag}</span>`:""}</button>${inf}${cut}</div>`;
+      return `<div class="sw8"><button class="${cls}" data-s="${ix}"><span class="nowrap"><span class="no">${co?"C":k+1}</span>${p&&!co&&typeof ebState==="function"&&ebBuildsOn()&&k===0?'<span class="lmark" title="Leader slot">L</span>':""}</span><span class="who">${who}</span>${tag?`<span class="tag">${tag}</span>`:""}</button>${inf}${cut}</div>`;
     }).join("")+"</div>";
   }).join("");
   let h;
   if(lk)h="Roster locked for results.";
   else if(sw!=null)h=`Tap another slot to swap ${s.slots[sw].name} into it, or tap them again to cancel.`;
-  else h="Tap an open slot to choose where your next pick goes. Tap a drafted speaker to move or swap them."+(c?" Returning speakers can be cut before the season.":"");
+  else h="Tap an open slot to choose where your next pick goes. Tap a drafted speaker to move or swap them."+(coachOn()?" Swap anyone with the coach slot to change who speaks and who coaches.":"")+(c?" Returning speakers can be cut before the season.":"");
   $("rhint").textContent=h;
   pubDraft();if(typeof pubCuts==="function")pubCuts();
   $("notes").hidden=!(c&&C.notes&&C.phase==="draft");
@@ -1274,6 +1286,7 @@ function teamsOf(slots){
     return {t,sp,avg,ti,res:TIERS[ti][1],chem,chemN,sh,teamIx:i};
   });
 }
+const coachAvg=(teams,slots)=>slots[COACH_IX]?teams.map(t=>{const avg=t.avg+COACH_BUFF,ti=tierI(avg);return Object.assign(t,{avg,ti,res:TIERS[ti][1]});}):teams;
 function recordHist(teams,sim){
   const C=TS().career;C.hist=C.hist||{};const S=C.si+1,add=(n,e)=>(C.hist[n]=C.hist[n]||[]).push(e);
   teams.forEach(t=>t.sp.forEach(p=>add(p.name,{iid:p.iid||0,s:S,y:p.y,inst:p.inst,team:`Team ${t.t}`,mine:1,res:t.res,ti:t.ti,sr:p.rank||999,avg:p.simAvg??p.avg,sim:!!sim})));
@@ -1284,8 +1297,8 @@ function ebBuildLineHTML(n){
  if(typeof ebBuildsOn!=="function"||!ebBuildsOn())return "";
  const s=A(),ix=s.slots.findIndex(p=>p&&p.name===n),st=typeof ebState==="function"?ebState():null;
  const b=ebBuildNorm((ix>=0&&s.slots[ix].build)||(st&&st.builds?st.builds[n]:null),n,ix>=0?s.slots[ix].y:(s.cur&&s.cur.y)),d=EB_BUILD_BY_ID[b.id];
- const partner=ix>=0?s.slots[ix%2===0?ix+1:ix-1]:null,compOk=ix<0||!partner||ebCompOkPair(s.slots[ix],partner);
- const lab=ix<0?"Leader skill · works if they lead a team (slot 1)":ix%2!==0?"Leader skill · inactive until they move to slot 1":compOk?"Leader skill · active (slot 1)":"Leader skill · inactive: 1st+1st / 2nd+2nd clash";
+ const co=ix===COACH_IX,partner=ix>=0&&!co?s.slots[ix%2===0?ix+1:ix-1]:null,compOk=ix<0||!partner||ebCompOkPair(s.slots[ix],partner);
+ const lab=co?"Leader skill · active on all three teams (coach)":ix<0?`Leader skill · works if they lead a team (slot 1)${coachOn()?" or coach":""}`:ix%2!==0?"Leader skill · inactive until they move to slot 1":compOk?"Leader skill · active (slot 1)":"Leader skill · inactive: 1st+1st / 2nd+2nd clash";
  return `<div class="lsk-card${ix>=0&&ix%2===0&&compOk?"":" off"}" style="margin:0 0 10px"><div class="lsk-sub" style="margin-top:0">${lab}</div><div class="lsk-head"><span class="lsk-crown" aria-hidden="true">👑</span><b>${esc(d.n)}</b>${ebRarChipHTML(n,ix>=0?s.slots[ix].y:(s.cur&&s.cur.y))}${ebSkillTagHTML(d.id)}</div>${ebSkillRowsHTML(d.id)}</div>`;
 }
 function showSp(n){
@@ -1460,7 +1473,7 @@ function buildFieldLegacy(mine,opt){
   if(opt.teams){const T=opt.teams.map((t,i)=>({id:i,name:t.name,mine:t.mine||0,pl:t.pl,teamIx:t.teamIx,chemN:t.chemN||0,innate:t.inn||t.innate||null,qual:t.qual,chem:t.chem||0,sh:t.sh||[0,0],diffApplied:t.diffApplied||0,sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour}))}));
     applyBotDiff(T);innBotField(T);T.forEach(t=>{t.pts=0;t.spk=0;t.pc=[0,0,0,0];t.ss=[0,0];t.coin=Math.random();t.fin=6;});return T;}
   const POOL=ALLSP.filter(q=>inRange(q.y)&&poolOk(q.name,q.y)).map(p=>Object.assign({},p,{raw:p.avg,avg:eff(p)}));
-  const used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
+  const coaches=ebCoachNames().map(tokset),used=mine.flatMap(t=>t.sp.map(p=>tokset(p.name))).concat(coaches); /* coaches don't also turn up as bots */
   if(typeof ebReservedNames==="function")ebReservedNames().forEach(n=>used.push(tokset(n))); /* quest-reserved signings stay out of the bot field (deterministic from g.eb) */
   const T=mine.map((t,i)=>({id:i,name:t.name||`Team ${t.t}`,mine:t.pl==null?1:0,pl:t.pl,teamIx:t.teamIx!=null?t.teamIx:i%3,chemN:t.chemN||0,innate:t.inn||innMine()[i]||null,chem:t.chem||0,sh:t.sh||[0,0],sp:t.sp.map(p=>({name:p.name,avg:p.avg,raw:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y)}))}));
   const toursB=restrTours(opt.tours),NN=FMT[fkB].N,pool=shuffle(POOL.filter(q=>toursB.includes(q.tour)));let pi=0;
@@ -1480,7 +1493,7 @@ function buildFieldLegacy(mine,opt){
   }
   while(T.length<NN){const a=draw(),b=draw();if(!a||!b)break;T.push(Object.assign(botTeam([a,b]),{id:T.length,tog:0}));}
   if(T.length<NN){
-    const mineSets=mine.flatMap(t=>t.sp.map(p=>tokset(p.name)));
+    const mineSets=mine.flatMap(t=>t.sp.map(p=>tokset(p.name))).concat(coaches);
     const pool2=POOL.filter(q=>toursB.includes(q.tour)&&!mineSets.some(u=>samePerson(u,tokset(q.name))));
     let guard=0;
     while(T.length<NN&&pool2.length>1&&guard++<5000){
@@ -2083,9 +2096,9 @@ function playRoom(T,seat,sgs,final,inr,out,fk,judges,stage){
   const BETFAM={govbench:"benchBoss",oppbench:"benchBoss",longx:"crossExaminer",shortx:"crossExaminer",tophalf:"crossExaminer",closing:"crossExaminer"};
   const betPay=(pi,k,t)=>{if(t){const fm=BETFAM[k];if(fm&&skB(pi,fm)){const v=fm==="crossExaminer"?0.7:0.8;skFire(pi,EB_BUILD_BY_ID[fm].n+": bet pays +"+v);return v;}return 0.4;}
    if(skB(pi,"hedgeFund")){skFire(pi,"Hedge Fund: missed bet costs nothing");return 0;}return betMiss(k);};
-  const skB=(pi,id)=>!!(innMods[pi]&&innMods[pi].build===id),skFire=(pi,txt)=>{const m=innMods[pi];if(!m)return;m.fired=true;m.note=(m.note&&!/not active/.test(m.note)?m.note+". ":"")+txt;};
+  const skCo=[],skB=(pi,id)=>{const m=innMods[pi];if(!m)return false;const co=m.build!==id&&!!m.co&&m.co.build===id;if(m.build!==id&&!co)return false;skCo[pi]=co;return true;},skFire=(pi,txt)=>{const m=innMods[pi];if(!m)return;if(skCo[pi]){m.co.fired=true;return;} /* skCo: the skill just matched is the coach's */m.fired=true;m.note=(m.note&&!/not active/.test(m.note)?m.note+". ":"")+txt;};
   const s=seat.map((id,pi)=>{const t=T[id];const carry=t.carry||0;t.carry=0;
-    let shift=carry,xv=sepXv+(out?0.4:0)+(judges?2*judges.d:0)+(has(pi,"chaos")&&pairs.some((p,pj)=>pj!==pi&&p.includes("seppuku"))?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.2 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */ /* Judges: xv += 2Δ */
+    let shift=carry+(t.coachBuff||0),xv=sepXv+(out?0.4:0)+(judges?2*judges.d:0)+(has(pi,"chaos")&&pairs.some((p,pj)=>pj!==pi&&p.includes("seppuku"))?4:0); /* Chaos: another team Seppuku -> own variance +2 speaks sd, no Seppuku cap */ /* outrounds: +0.2 speaks sd variance vs inrounds (sp1 term is z*0.5*xv) */ /* Judges: xv += 2Δ */
     if(has(pi,"teamplay"))shift+=-0.5;
     {const kn=[2,3].filter(pj=>(pj===2?0:1)===pi&&has(pj,"knife")&&skB(pj,"butcher"));if(kn.length){shift+=-0.3;kn.forEach(pj=>skFire(pj,"Butcher: knifed opening team −0.3 each"));}}
     if(has(pi,"aurafarm")){shift+=-1;const ax=skB(pi,"auraMerchant")?2:1;t.aura=(t.aura||0)+ax;if(ax>1)skFire(pi,"Aura Merchant: Aura farm pays +2 legacy");}
@@ -2571,7 +2584,7 @@ function judgePool(sim){
   let pool=judgePoolBySim.get(sim);
   if(pool)return pool;
   const field=new Set(),fl=new Set();
-  for(const t of sim.T)for(const p of t.sp){const n=norm(p.name);field.add(n);const w=n.split(" ");if(w.length>1)fl.add(w[0]+"|"+w[w.length-1]);}
+  for(const p of [...sim.T.flatMap(t=>t.sp),...ebCoachNames().map(name=>({name}))]){const n=norm(p.name);field.add(n);const w=n.split(" ");if(w.length>1)fl.add(w[0]+"|"+w[w.length-1]);}
   const excl=base=>base.filter(p=>{if(field.has(p.n))return false;const w=p.n.split(" ");return !(w.length>1&&fl.has(w[0]+"|"+w[w.length-1]));});
   pool=excl(judgeBasePool(restrTours(sim.tours)));
   /* small pools stay restricted: panels shrink, no out-of-pool top-up */
@@ -2941,7 +2954,7 @@ function spotPlay(sim,Fm,rm){
 function ebLiveOnline(sim){
  try{const g=ON.g;if(!g||G.quests===false||!sim||sim.extDef||!g.players.includes(ON.me))return "";
   const k=g.players.indexOf(ON.me),hs=ebHeldList(ebState()).filter(h=>ebQuestActive(h,g.season));if(!hs.length)return "";
-  const roster=A().slots.map((p,i)=>p?{name:p.name,avg:ebEraAvg(p),y:p.y,inst:p.inst,tour:tourOf(p.y),pos:ebPosType(p),leader:i%2===0,clutchTier:clutchTier(p.name)[0]}:null);
+  const roster=spkSlots().map((p,i)=>p?{name:p.name,avg:ebEraAvg(p),y:p.y,inst:p.inst,tour:tourOf(p.y),pos:ebPosType(p),leader:i%2===0,clutchTier:clutchTier(p.name)[0]}:null);
   if(roster.some(x=>!x))return "";
   return ebLiveQuestHTML({sim,helds:hs,roster,mineIds:[0,1,2].map(ti=>3*k+ti),shown:vShown(sim),key:g.gid+"|"+g.season});}catch(err){console.error(err);return "";}
 }
@@ -3100,7 +3113,7 @@ function simDone(){
   const s=A(),sim=s.sim;s.simOn=false;
   if(!sim.seen){
     sim.seen=true;
-    if(CAREER()){const C=TS().career;const teams=teamsSim(C.slots,sim);C.log.push({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1});C.phase="season";}
+    if(CAREER()){const C=TS().career;const teams=teamsSim(C.slots,sim);C.log.push({y:`Season ${C.si+1}`,teams,c:spkSlots(C.slots).reduce((a,p)=>a+eff(p),0)/6,sim:1});C.phase="season";}
     else s.done=true;
   }
   renderAll(false);$("results").scrollIntoView({behavior:"smooth"});
@@ -3119,7 +3132,7 @@ function renderResults(){
     const sim=TS().classic.sim&&TS().classic.sim.seen?TS().classic.sim:null;
     const row0=ON.board.length?ON.board[ON.board.length-1].rows.find(r=>r.p===ON.me):null;
     const ach=ON.ext&&ON.ext.results.length?extAch(ON.ext.results,ON.g?ON.g.teams.findIndex(e=>e.p===ON.me):-1):(row0&&row0.ext?extAch(row0.ext.map(l=>({label:l.label,kind:l.kind,per:{me:l}})),"me"):null);
-    let teams=sim?teamsSim(TS().classic.slots,sim):teamsOf(TS().classic.slots);const cav=TS().classic.slots.reduce((s,p)=>s+eff(p),0)/6;
+    let teams=sim?teamsSim(TS().classic.slots,sim):coachAvg(teamsOf(TS().classic.slots),TS().classic.slots);const cav=spkSlots(TS().classic.slots).reduce((s,p)=>s+eff(p),0)/6;
     if(ach&&ach.lines.some(l=>l.det.length))teams=extTeams(teams,ach);
     const best=teams.reduce((b,t)=>(t.ti<b.ti||(t.ti===b.ti&&t.avg>b.avg))?t:b);
     $("rtitle").textContent=ach?ach.headline:`Best finish: Team ${best.t}, ${best.res}`;
@@ -3164,8 +3177,8 @@ function playSeason(){
   const C=TS().career;if(C.phase!=="draft"||!full()||busy)return;
   if(G.adv){C.phase="sim";C.cur=null;C.sw=null;C.arm=null;return openSim();}
   const slots=C.slots.map(p=>Object.assign({},p,{rank:(RANK[p.y]&&RANK[p.y].get(norm(p.name)))||999}));
-  const teams=teamsOf(slots);
-  C.log.push({y:`Season ${C.si+1}`,teams,c:slots.reduce((s,p)=>s+eff(p),0)/6});
+  const teams=coachAvg(teamsOf(slots),slots);
+  C.log.push({y:`Season ${C.si+1}`,teams,c:spkSlots(slots).reduce((s,p)=>s+eff(p),0)/6});
   C.phase="season";C.cur=null;C.sw=null;C.arm=null;
   renderAll(false);
   $("results").scrollIntoView({behavior:"smooth"});
@@ -3521,7 +3534,7 @@ function hostTick(){
   if(g.phase==="draft"){
     if(serpHold())return;
     if(serpHostTick(g,P))return;
-    const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===6&&d.sl.every(Boolean);});
+    const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===slotN(g)&&d.sl.every(Boolean);});
     if(ok){
       const teams=act.map(pp=>({p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}));
       setG({...g,phase:"sim",seed:(()=>{let h=0;const str=String(g.gid)+":"+g.season;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h>>>0;})(),stage:0,dl:0,teams,sg:{},sg2:{}});
@@ -3588,7 +3601,7 @@ function applyG(){
   patchNames(g);
   const changed=g.ver!==ON.ver;ON.ver=g.ver;
   G.t="ALL";G.tours=g.settings.tours.slice();G.mode=g.settings.career?"career":"classic";G.adv=true;
-  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","motions","breakNight","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","quests","gamble","loserRewards","leaderBuilds","abpTop16","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.shopInnate=true; /* legacy flag, no shop toggle */ G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
+  {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","motions","breakNight","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","quests","gamble","loserRewards","leaderBuilds","coach","abpTop16","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.shopInnate=true; /* legacy flag, no shop toggle */ G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
   if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=boardLoad(g.gid);ON.dseason=1;blob=null;reels=true;} /* restore board: refresh must not wipe bank/streaks */
@@ -3651,7 +3664,7 @@ function finishSim(quiet){
       const teams=mainSim.T.some(t=>t.mine)?teamsSim(C.slots,mainSim):teamsOf(C.slots);
       const k=g=>g.teams.findIndex(e=>e.p===ON.me);
       const me=ON.ext?ON.ext.results.map(r=>r.per[ON.g?k(ON.g):0]||{team:0,spk:0,pts:0,title:false,obs:false}):null;
-      C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:C.slots.reduce((a,p)=>a+eff(p),0)/6,sim:1},
+      C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:spkSlots(C.slots).reduce((a,p)=>a+eff(p),0)/6,sim:1},
         me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),extAura:me.reduce((a,e)=>a+(e.aura||0),0),
             extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),extAcc:me.reduce((a,e)=>a+(e.acc||0),0),
             ...(()=>{const extTiers=[0,0,0,0,0,0];let extTop10=0,extTop1=0;ON.ext.sims.forEach(sm=>{const F=FMT[sm.fk];sm.T.filter(t=>t.mine).forEach(t=>{const f=finOf(t,F);if(f.ti<=5)extTiers[f.ti]++;t.sp.forEach(p=>{if((p.sr||999)<=10)extTop10++;if(p.sr===1)extTop1++;});});});return{extTiers,extTop10,extTop1};})(),
@@ -4244,8 +4257,8 @@ function statusOf(pp){
   const g=ON.g,P=PMAP()[pp]||{};
   if(!g||g.phase==="lobby")return pp===(g?.owner||g?.host)?"✓ Hosting":"✓ Joined";
   if(!present().has(pp))return "Left";
-  if(g.phase==="draft"&&g.settings.serp&&g.sd){if(g.sd.stage==="cuts"){const ct=(PMAP()[pp]||{}).ct;return ct&&ct.done?"✓ Cuts done":"✂ Cutting…";}const cur=serpTurn();const n=(g.sd.picks||[]).filter(p=>p.p===pp).length+(g.sd.retained||[]).filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=6)return "✓ Drafted";return `${n}/6 drafted`;}
-  if(g.phase==="draft"){const d=P.d;if(d&&d.gid===g.gid&&d.s===g.season){if(d.done)return "✓ Locked in";return `${(Array.isArray(d.sl)?d.sl:[]).filter(Boolean).length}/6 drafted`;}return "Drafting";}
+  if(g.phase==="draft"&&g.settings.serp&&g.sd){if(g.sd.stage==="cuts"){const ct=(PMAP()[pp]||{}).ct;return ct&&ct.done?"✓ Cuts done":"✂ Cutting…";}const cur=serpTurn();const n=(g.sd.picks||[]).filter(p=>p.p===pp).length+(g.sd.retained||[]).filter(p=>p.p===pp).length;if(cur===pp)return "⏳ Picking now";if(n>=slotN(g))return "✓ Drafted";return `${n}/${slotN(g)} drafted`;}
+  if(g.phase==="draft"){const d=P.d;if(d&&d.gid===g.gid&&d.s===g.season){if(d.done)return "✓ Locked in";return `${(Array.isArray(d.sl)?d.sl:[]).filter(Boolean).length}/${slotN(g)} drafted`;}return "Drafting";}
   const r=P.r,st=r&&r.gid===g.gid&&r.s===g.season?Number(r.st):-1;
   if(g.phase==="sim"){if(playerOut(pp))return st>=g.stage?"✓ Ready (out)":"✓ Out · no press needed";return st>=g.stage?"✓ Ready":"Viewing";}
   if(g.phase==="results")return st>=RES?"✓ Ready":"Viewing results";
@@ -4281,7 +4294,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v139 · 25 Dec";
+const BUILD="v140 · 25 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4394,6 +4407,7 @@ ${cb("riv","Rivalry","Beat a team twice in a row and the next meeting swings mor
 <label class="sopt"><span class="full"><b>Scoring variance: ${S.var}</b><small>How far speakers stray from their base. 1 is normal, 3 is chaos.</small><input type="range" min="1" max="3" step="0.5" value="${S.var}" data-set="var" ${d}></span></label></div>
 <div class="sgrp"><h3>Speakers</h3>
 ${cb("leaderBuilds","Leader skills","Each team\'s first speaker brings a skill. A lit 👑 means it fired.")}
+${cb("coach","Coach","Draft a seventh speaker to coach. All six speakers get +0.15, and the coach\'s leader skill works on all three teams.")}
 ${cb("chem","Chemistry","Real partners get +0.2 each per year together, up to +0.6.")}
 ${cb("diff","Team diff","In mismatched pairs the stronger speaker dips and the weaker one lifts.")}
 ${cb("mVar","Real variance","Speakers are as steady or streaky as in real life.")}
@@ -4494,10 +4508,12 @@ $("lob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jcode
   if(e.target.id==="renamein"&&ON.renaming){if(e.key==="Enter")renamePlayer(ON.renaming,e.target.value);else if(e.key==="Escape"){ON.renaming=null;ON.renameVal="";renderLobby();}}});
 
 /* ---------- serpentine draft (host-authoritative via g.sd) ---------- */
-const SERP_MS=30000,SERP_PICKS=6;
+const SERP_MS=30000;
+const slotN=g=>{g=g||ON.g;return g&&g.settings&&g.settings.coach?7:6;}; /* speakers, plus the coach when it's on */
+const freeSlot=(g,occ)=>Array.from({length:slotN(g)},(_,i)=>i).find(i=>!occ.has(i));
 function serpOn(){return !!(ON.g&&ON.g.phase==="draft"&&ON.g.settings&&ON.g.settings.serp&&ON.g.sd);}
 function serpStage(){return serpOn()?(ON.g.sd.stage||"draft"):null;}
-function serpSeq(order,needs){const seq=[];for(let r=0;r<SERP_PICKS;r++){const row=r%2?[...order].reverse():order;for(const pp of row)if(!needs||r<(needs[pp]??SERP_PICKS))seq.push(pp);}return seq;}
+function serpSeq(order,needs){const seq=[];for(let r=0;r<slotN();r++){const row=r%2?[...order].reverse():order;for(const pp of row)if(!needs||r<(needs[pp]??slotN()))seq.push(pp);}return seq;}
 function serpTurn(){if(!serpOn())return null;const sd=ON.g.sd;if(sd.stage==="cuts")return null;const seq=serpSeq(sd.order,sd.needs);return sd.pick<seq.length?seq[sd.pick]:null;}
 function serpMyTurn(){return serpOn()&&serpTurn()===ON.me;}
 function serpOwner(name,forPid){if(!serpOn())return null;const t=tokset(name),who=forPid||ON.me;
@@ -4581,7 +4597,7 @@ function renderSerpSpec(){
   msg(chosen?(st.auto?`${chosen} autopicked for ${nickOf(st.who)}.`:`${nickOf(st.who)} chose ${chosen}.`):`${dy(st.y)} · ${st.inst}: ${nickOf(st.who)} is picking.`);
   updButtons();
 }
-function serpInit(g){const needs={};for(const pp of g.players)needs[pp]=SERP_PICKS;return {stage:"draft",season:g.season||1,order:g.players.slice(),needs,retained:[],pick:0,dl:Date.now()+SERP_MS,picks:[],done:false};}
+function serpInit(g){const needs={};for(const pp of g.players)needs[pp]=slotN(g);return {stage:"draft",season:g.season||1,order:g.players.slice(),needs,retained:[],pick:0,dl:Date.now()+SERP_MS,picks:[],done:false};}
 function serpCutsInit(g){
   let order=g.players.slice();
   try{boardTotals();}catch(e){}
@@ -4638,24 +4654,24 @@ function serpHostTick(g,P){
     const retained=[],needs={},seen=[],banned={};
     for(const pp of sd.order){
       const ct=(P[pp]||{}).ct,d=(P[pp]||{}).d;
-      if(ct&&ct.gid===g.gid&&ct.s===g.season&&Array.isArray(ct.ban))banned[pp]=ct.ban.filter(x=>typeof x==="string").slice(0,6).map(x=>x.slice(0,60));
+      if(ct&&ct.gid===g.gid&&ct.s===g.season&&Array.isArray(ct.ban))banned[pp]=ct.ban.filter(x=>typeof x==="string").slice(0,slotN(g)).map(x=>x.slice(0,60));
       let ret=(ct&&ct.gid===g.gid&&ct.s===g.season&&Array.isArray(ct.ret))?ct.ret
         :(d&&d.gid===g.gid&&d.s===g.season&&Array.isArray(d.sl))?d.sl.map((x,slot)=>x&&x[4]?{name:x[0],slot,y:x[1],inst:x[2],avg:x[3],yrs:x[5]||1}:null).filter(Boolean)
         :serpDeriveRetained((sd.prev||{})[pp]);
       const usedSlots=new Set();let kept=0;const ownSeen=[];
       const myCryo=shopOn()?((((g.shop||{})[pp]||{}).buy||{})[g.season]?.cryo||(((g.shop||{})[pp]||{}).buy||{})[sd.season]?.cryo):null;
       for(const r of ret){
-        if(kept>=6||!r||typeof r.name!=="string")continue;
+        if(kept>=slotN(g)||!r||typeof r.name!=="string")continue;
         if(ownSeen.some(x=>samePerson(tokset(x),tokset(r.name))))continue; /* never two copies on one roster, Cryo included */
         const isCryo=!!(myCryo&&myCryo.name&&samePerson(tokset(myCryo.name),tokset(r.name)));
         if(!isCryo&&seen.some(x=>samePerson(tokset(x),tokset(r.name))))continue; /* Cryo copy coexists with a friend's copy */
-        let slot=Number.isInteger(r.slot)&&r.slot>=0&&r.slot<6&&!usedSlots.has(r.slot)?r.slot:[0,1,2,3,4,5].find(i=>!usedSlots.has(i));
+        let slot=Number.isInteger(r.slot)&&r.slot>=0&&r.slot<slotN(g)&&!usedSlots.has(r.slot)?r.slot:freeSlot(g,usedSlots);
         usedSlots.add(slot);ownSeen.push(r.name);if(!isCryo)seen.push(r.name);
         const e={p:pp,slot,name:String(r.name).slice(0,60)};
         if(typeof r.y==="string"&&typeof r.inst==="string"){e.y=r.y.slice(0,20);e.inst=r.inst.slice(0,40);e.avg=Math.min(9000,Math.max(6000,Number(r.avg)||7500));e.yrs=Math.min(9,Math.max(1,Number(r.yrs)||1));if(typeof r.prevY==="string")e.prevY=r.prevY.slice(0,20);if(typeof r.prevInst==="string")e.prevInst=r.prevInst.slice(0,40);if(Number(r.prevAvg))e.prevAvg=Number(r.prevAvg);e.bridge=Number(r.bridge)||0;}
         retained.push(e);kept++;
       }
-      needs[pp]=SERP_PICKS-kept;
+      needs[pp]=slotN(g)-kept;
     }
     setG({...g,sd:{...sd,stage:"draft",retained,needs,banned,prev:null,pick:0,dl:Date.now()+SERP_MS,picks:[],done:false,last:null,hold:0}});
     return true;
@@ -4671,7 +4687,7 @@ function serpHostTick(g,P){
   if(sp&&sp.gid===g.gid&&sp.s===g.season&&sp.pick===sd.pick&&typeof sp.name==="string"
      &&![...takenNames,...((sd.banned||{})[cur]||[])].some(x=>samePerson(tokset(x),tokset(sp.name)))){
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
-    let slot=Number.isInteger(sp.slot)&&sp.slot>=0&&sp.slot<6&&!occ.has(sp.slot)?sp.slot:[0,1,2,3,4,5].find(i=>!occ.has(i));
+    let slot=Number.isInteger(sp.slot)&&sp.slot>=0&&sp.slot<slotN(g)&&!occ.has(sp.slot)?sp.slot:freeSlot(g,occ);
     const pick={p:cur,slot,name:String(sp.name).slice(0,60),y:String(sp.y),inst:String(sp.inst).slice(0,40),avg:Math.min(9000,Math.max(6000,Number(sp.avg)||7500)),auto:false};
     setG({...g,sd:{...sd,pick:sd.pick+1,dl:Date.now()+SERP_MS+1800,hold:Date.now()+1800,last:{...pick,pick:sd.pick},picks:[...sd.picks,pick]}});
     return true;
@@ -4680,7 +4696,7 @@ function serpHostTick(g,P){
     const ap=serpAutopick(g,cur);if(!ap)return false;
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
     const d=(P[cur]||{}).d;
-    let slot=d&&Number.isInteger(d.sel)&&d.sel>=0&&d.sel<6&&!occ.has(d.sel)?d.sel:[0,1,2,3,4,5].find(i=>!occ.has(i));
+    let slot=d&&Number.isInteger(d.sel)&&d.sel>=0&&d.sel<slotN(g)&&!occ.has(d.sel)?d.sel:freeSlot(g,occ);
     const pick={p:cur,slot,...ap,auto:true};
     setG({...g,sd:{...sd,pick:sd.pick+1,dl:Date.now()+SERP_MS+1800,hold:Date.now()+1800,last:{...pick,pick:sd.pick},picks:[...sd.picks,pick]}});
     return true;
@@ -4737,7 +4753,7 @@ function renderSerp(){
   const counts={};for(const p of [...(sd.retained||[]),...sd.picks])counts[p.p]=(counts[p.p]||0)+1;
   el.innerHTML=cur
     ?`<b>Serpentine draft</b> · pick ${sd.pick+1} of ${seq.length} · <span class="stimer ${sec<=5?"low":""}">${cur===ON.me?"Your pick":esc(nickOf(cur))+" picking"} · ${sec}s</span>`
-      +`<div class="sq">${upcoming.map((pp,i)=>`<span class="${i===0?"now":""}">${esc(nickOf(pp))}${pp===ON.me?" (you)":""} · ${counts[pp]||0}/6</span>`).join("")}</div>`
+      +`<div class="sq">${upcoming.map((pp,i)=>`<span class="${i===0?"now":""}">${esc(nickOf(pp))}${pp===ON.me?" (you)":""} · ${counts[pp]||0}/${slotN()}</span>`).join("")}</div>`
       +(last?`<span class="slast">${last.auto?"⏱ Autopicked":"✓ Chosen"}: ${esc(last.name)} → ${esc(nickOf(last.p))} <small>(${esc(last.inst)}, ${esc(dy(last.y))})</small></span>`:"")
       +(sd.picks.length?`<small>Last picks: ${sd.picks.slice(-4).map(p=>`${esc(p.name)} → ${esc(nickOf(p.p))}${p.auto?" (auto)":""}`).join(" · ")}</small>`:"")
     :`<b>Serpentine draft complete.</b> Swap speakers between your teams if you like (no more cuts), then lock in.`;
@@ -5211,7 +5227,7 @@ function ebSkillTagHTML(id){const d=EB_BUILD_BY_ID[id];return d?`<span class="ls
 function ebRoundLine(m,t){
  if(!m||!m.build||!EB_BUILD_BY_ID[m.build])return "";
  const li=m.li!=null?m.li:(t&&t.ebLeader)||0,f=v=>(v>0?"+":v<0?"−":"±")+Math.abs(v).toFixed(2);
- const parts=[];const L=m.sh[li]||0,P=m.sh[1-li]||0;
+ const parts=[],sh=m.lsh||m.sh;const L=sh[li]||0,P=sh[1-li]||0; /* lsh: the leader's share when a coach also adds to sh */
  if(Math.abs(L)>=0.01)parts.push(`leader ${f(L)}`);if(Math.abs(P)>=0.01)parts.push(`partner ${f(P)}`);
  if(m.floor)parts.push("floor on");if(m.xv>0)parts.push("bigger swings");
  return parts.join(" · ");
@@ -5225,12 +5241,12 @@ function ebLeaderOf(ti){const s=A(),e=ebState(),li=0; /* leader = slot 1, hardco
 /* Condition + quantified bonus for the current team: {met,txt,bonus,short}.
    met true/false = checkable now; met null = depends on the round (bonus
    shows the exact formula/cap). Bonus mirrors ebRoomMods mechanics. */
-function ebSkillStatus(id,p,q,ti){
- if(!p||!q)return null;
+function ebSkillStatus(id,p,q,ti,src){
+ if(!p||!q)return null;src=src||p; /* src: who brings the skill (the coach, or the leader) */
  const L=ebEraAvg(p),P=ebEraAvg(q),f=v=>v.toFixed(1),tr=x=>x.tour||tourOf(x.y);
  const s2=v=>(v>0?"+":v<0?"\u2212":"+")+Math.abs(v).toFixed(2);
  const lp=(typeof CAREER==="function"&&CAREER()&&typeof ebLpCtx==="function")?ebLpCtx():{gap:0,aboveLast:15,lead:false,last:false};
- const eb=ebBuildNorm(p.build,p.name,p.y),capB=eb.id===id?(eb.capB||0):0,curveF=(eb.id===id?1+0.25*(eb.curve||0):1)*ebRarMult(p.name,p.y),softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
+ const eb=ebBuildNorm(src.build,src.name,src.y),capB=eb.id===id?(eb.capB||0):0,curveF=(eb.id===id?1+0.25*(eb.curve||0):1)*ebRarMult(src.name,src.y),softF=eb.id===id?Math.pow(0.5,eb.soft||0):1,capOf=c=>c+capB;
  const gap=Math.abs(L-P);
  switch(id){
   case "mentor":{const v=Math.min(capOf(1.2),Math.max(0,(L-P)*0.4))*curveF;return L>P?{met:true,txt:`leader averages ${f(L-P)} more`,bonus:`partner ${s2(v)}, leader \u2212${(0.15*softF).toFixed(2)} speaks`,short:s2(v)}:{met:false,txt:"the leader isn't the stronger speaker",bonus:"+0.00 speaks",short:"+0.00"};}
@@ -5285,7 +5301,7 @@ function ebSkillStatus(id,p,q,ti){
   case "benchBoss":return {met:G.strat===false?false:null,txt:G.strat===false?"Strategies are off":"when you bet a bench",bonus:"bench bet pays +0.80 each",short:"+0.80 bet"};
   case "allinAddict":return {met:G.strat===false?false:null,txt:G.strat===false?"Strategies are off":"All-in in the last 3 in-rounds",bonus:"All-in +0.60 each instead of +0.30",short:"+0.60"};
   case "scrapper":{const v=Math.min(1,Math.max(0,(81-L)*0.5))*curveF;return L<81?{met:true,txt:`leader averages ${f(L)}`,bonus:`leader ${s2(v)} speaks`,short:s2(v)}:{met:false,txt:`leader averages ${f(L)}; needs under 81.0`,bonus:"+0.00 speaks",short:"+0.00"};}
-  case "devProject":{const n=Math.max(1,p.yrs||1),v=Math.min(1.2,0.3*n)*curveF;return {met:true,txt:n>1?`season ${n} with you`:"first season with you",bonus:`leader ${s2(v)} speaks${0.3*n<1.2?`, ${s2(Math.min(1.2,0.3*(n+1))*curveF)} next season`:""}`,short:s2(v)};}
+  case "devProject":{const n=Math.max(1,src.yrs||1),v=Math.min(1.2,0.3*n)*curveF;return {met:true,txt:n>1?`season ${n} with you`:"first season with you",bonus:`leader ${s2(v)} speaks${0.3*n<1.2?`, ${s2(Math.min(1.2,0.3*(n+1))*curveF)} next season`:""}`,short:s2(v)};}
   default:return null;
  }
 }
@@ -5310,6 +5326,23 @@ function ebShowLeaderSkill(ti){
   ${can?`<button type="button" class="lsk-swap" data-eb-swaplead="${ti}">Make ${esc(q.name)} the leader</button>`:""}</div>`;}
  $("spbody").innerHTML=h;const dl=$("spd");if(dl&&!dl.open)dl.showModal();
 }
+/* coach: same skill card as a leader, checked against each team's real leader */
+function ebCoach(){const s=A(),p=s.slots[COACH_IX]||null;if(p)p.build=ebBuildNorm(p.build||(ebState().builds||{})[p.name],p.name,p.y);return p;}
+function ebCoachSkillHTML(){
+ const p=ebCoach();if(!p)return "";const d=EB_BUILD_BY_ID[p.build.id];
+ return `<button type="button" class="leadskill" data-eb-coachskill="1" aria-label="Coach skill ${esc(d.n)}: what it does">`+
+  `<span class="lsk-crown" aria-hidden="true">📋</span><b>${esc(d.n)}</b>${ebRarChipHTML(p.name,p.y)}<span class="lsk-who">all three teams</span><span class="q">ⓘ</span></button>`;
+}
+function ebShowCoachSkill(){
+ const c=ebCoach();if(!c)return;const d=EB_BUILD_BY_ID[c.build.id];
+ const rows=[0,1,2].map(ti=>{const {p,q}=ebLeaderOf(ti),st=ebSkillStatus(d.id,p,q,ti,c);
+  return !p||!q?`<div class="lsk-st">Team ${"ABC"[ti]}: needs two speakers</div>`:st?`<div class="lsk-st ${st.met===true?"y":st.met===false?"n":""}">Team ${"ABC"[ti]} ${st.met===true?"✓":st.met===false?"✗":"◐"} ${esc(st.txt)} (${esc(st.bonus)})</div>`:"";}).join("");
+ $("spbody").innerHTML=`<p class="lsk-kicker">Coach · leader skill</p>
+ <div class="lsk-card"><div class="lsk-head"><span class="lsk-crown">📋</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}${ebRarChipHTML(c.name,c.y)}</div>
+ <div class="lsk-sub">Coached by <b>${esc(c.name)}</b> · works on each team as if they led it</div>${ebSkillRowsHTML(d.id)}${rows}</div>
+ <p class="slock">It adds to the team leader's own skill, up to ±1.00 per speaker a round.</p>`;
+ const dl=$("spd");if(dl&&!dl.open)dl.showModal();
+}
 function ebSwapLeader(ti){
  const s=A();if(!(typeof ebCanEditRoster==="function"&&ebCanEditRoster()))return;
  const a=s.slots[ti*2],b=s.slots[ti*2+1];if(!a||!b)return;
@@ -5318,25 +5351,32 @@ function ebSwapLeader(ti){
  ebShowLeaderSkill(ti);
 }
 document.addEventListener("click",e=>{
- let b=e.target.closest("[data-eb-skill]");
+ let b=e.target.closest("[data-eb-coachskill]");
+ if(b){e.preventDefault();ebShowCoachSkill();return;}
+ b=e.target.closest("[data-eb-skill]");
  if(b){e.preventDefault();ebShowLeaderSkill(+b.dataset.ebSkill);return;}
  b=e.target.closest("[data-eb-swaplead]");
  if(b){e.preventDefault();ebSwapLeader(+b.dataset.ebSwaplead);return;}
  b=e.target.closest("[data-eb-roomskill]");
- if(b){e.preventDefault();ebShowRoomSkill(b.dataset.ebRoomskill,b.dataset.fired==="1",b.dataset.line,b.dataset.leader);}
+ if(b){e.preventDefault();ebShowRoomSkill(b.dataset.ebRoomskill,b.dataset.fired==="1",b.dataset.line,b.dataset.leader,b.dataset.coach==="1");}
 });
 /* room card: icon only beside team name; lit/pop when triggered, greyed otherwise; click for popup */
-function ebShowRoomSkill(id,fired,line,leader){
+function ebShowRoomSkill(id,fired,line,leader,co){
  const d=EB_BUILD_BY_ID[id];if(!d)return;
  const bonus=fired?(line?line+" speaks":"+0.00 speaks"):"+0.00 speaks";
- $("spbody").innerHTML=`<p class="lsk-kicker">Leader skill${leader?` · led by <b>${esc(leader)}</b>`:""}</p>
- <div class="lsk-card${fired?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">👑</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>
+ $("spbody").innerHTML=`<p class="lsk-kicker">${co?"Coach skill":"Leader skill"}${leader?` · ${co?"coached":"led"} by <b>${esc(leader)}</b>`:""}</p>
+ <div class="lsk-card${fired?"":" dim"}"><div class="lsk-head"><span class="lsk-crown">${co?"📋":"👑"}</span><b>${esc(d.n)}</b>${ebSkillTagHTML(d.id)}</div>
  ${ebSkillRowsHTML(d.id)}<div class="lsk-st ${fired?"y":"n"}">${fired?"✓ Triggered this round":"✗ Not triggered this round"} (${esc(bonus)})</div>
  <div class="lsk-tip">${esc(d.tip)}.</div></div>`;
  const dl=$("spd");if(dl&&!dl.open)dl.showModal();
 }
 
-function ebRoomTag(rm,pi,t){
+function ebRoomTag(rm,pi,t){return ebRoomLeaderTag(rm,pi,t)+ebRoomCoachTag(rm,pi,t);}
+function ebRoomCoachTag(rm,pi,t){
+ const m=rm&&rm.inn&&rm.inn[pi],c=m&&m.co,d=c&&EB_BUILD_BY_ID[c.build];if(!d||!(t.mine||t.pl!=null))return "";
+ return `<span class="lsk-ico${c.fired?" on":""}" data-eb-roomskill="${esc(c.build)}" data-coach="1" data-fired="${c.fired?1:0}" data-line="${esc(c.fired?ebRoundLine(c,t):"")}" data-leader="${esc(c.name)}" title="Coach skill: ${esc(d.n)}${c.fired?" (triggered)":""}" aria-label="Coach skill ${esc(d.n)}${c.fired?", triggered":", not triggered"}: what it does" role="button" tabindex="0">📋</span>`;
+}
+function ebRoomLeaderTag(rm,pi,t){
  const m=rm&&rm.inn&&rm.inn[pi];if(!m||!m.build||!EB_BUILD_BY_ID[m.build])return "";
  const human=t.mine||t.pl!=null;if(!human&&!m.fired)return "";
  const d=EB_BUILD_BY_ID[m.build];
@@ -5418,7 +5458,7 @@ function ebQuestPickerHTML(o){
   h+=`<div class="bgroup"><h3 class="bh">Replace a quest</h3><p class="qnote">Your 3 slots are full. Pick the quest that <b>${esc(EB_QUEST_BY_ID[x.qid].n)}</b> replaces, or <button type="button" class="qlink" data-inn-cancel="1">go back</button>.</p></div>`;
  }else if(o.offers){
   h+=`<div class="bgroup"><h3 class="bh">This season's offers · pick 1</h3><div class="bgrid">`+
-   o.offers.map((x,i)=>ebQuestCardHTML(ebQuestDef(x),x.tier,x.reward,(o.fit&&o.fit[x.qid]?`<div class="qfit">✓ Fits your roster so far</div>`:"")+`<button type="button" data-eb-quest-pick="${i}" ${o.canLock?"":"disabled"}>${o.canLock?(full?"Lock in · replace one":"Lock in quest"):`Lock in at 6/6 picks (${o.picks||0}/6)`}</button>`+(o.canLock&&!full?((o.bank||0)>=EB_STAKE[x.tier]?`<button type="button" class="qstake" data-eb-quest-pick="${i}" data-stake="1" title="Pay ${EB_STAKE[x.tier]} pts now. Complete it this season: +${2*EB_STAKE[x.tier]}. Miss: the stake is gone, the quest stays.">🤝 Back it: ${EB_STAKE[x.tier]} → ${2*EB_STAKE[x.tier]}</button>`:`<button type="button" class="qstake" disabled title="Not enough bank">🤝 Back it: ${EB_STAKE[x.tier]} pts</button>`):""))).join("")+`</div>${o.reroll||""}`+
+   o.offers.map((x,i)=>ebQuestCardHTML(ebQuestDef(x),x.tier,x.reward,(o.fit&&o.fit[x.qid]?`<div class="qfit">✓ Fits your roster so far</div>`:"")+`<button type="button" data-eb-quest-pick="${i}" ${o.canLock?"":"disabled"}>${o.canLock?(full?"Lock in · replace one":"Lock in quest"):`Lock in at ${A().slots.length}/${A().slots.length} picks (${o.picks||0}/${A().slots.length})`}</button>`+(o.canLock&&!full?((o.bank||0)>=EB_STAKE[x.tier]?`<button type="button" class="qstake" data-eb-quest-pick="${i}" data-stake="1" title="Pay ${EB_STAKE[x.tier]} pts now. Complete it this season: +${2*EB_STAKE[x.tier]}. Miss: the stake is gone, the quest stays.">🤝 Back it: ${EB_STAKE[x.tier]} → ${2*EB_STAKE[x.tier]}</button>`:`<button type="button" class="qstake" disabled title="Not enough bank">🤝 Back it: ${EB_STAKE[x.tier]} pts</button>`):""))).join("")+`</div>${o.reroll||""}`+
    `<p class="qnote">${o.canLock?"All picks made — lock in one quest, or skip this season.":"View anytime: offers update as you draft and lean toward your roster. You lock in once all 6 picks are made."}</p></div>`;
  }
  h+=`<div class="bgroup"><h3 class="bh">Your quests · ${n}/3</h3><div class="qlist">`+o.helds.map((held,slot)=>{
@@ -5848,10 +5888,10 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
    :(Array.isArray(jpanel.panel)&&jpanel.panel.length?jpanel.panel.reduce((a,p)=>a+ebFin(p.skill),0)/jpanel.panel.length
    :Array.isArray(jpanel.m)&&jpanel.m.length?jpanel.m.reduce((a,p)=>a+ebFin(p.skill),0)/jpanel.m.length:null)):null;
  const mods=seat.map(()=>({sh:[0,0],xv:0,floor:false,floorVal:0.25,floorCap:null,tfloor:false,cap:false,carry:0,fired:false,suppressed:false,note:"",build:null}));
- const infos=seat.map((id,pi)=>{
+ const mkInfo=(id,pi,co)=>{ /* co: the team's coach, whose skill runs as if they were the leader */
   const t=T[id];
-  const li=(t.ebLeader===1)?1:0;
-  const b=t.ebActive&&t.ebBuilds?ebBuildNorm(t.ebBuilds[li],t.sp[li].name):null;
+  const li=(t.ebLeader===1)?1:0,src=co||t.sp[li];
+  const b=co?ebBuildNorm(co.build,co.name,co.y):t.ebActive&&t.ebBuilds?ebBuildNorm(t.ebBuilds[li],t.sp[li].name):null;
   const lpRaw=t.ebLp||{};
   const lp={gap:Math.max(0,ebFin(lpRaw.gap)),aboveLast:Math.max(0,ebFin(lpRaw.aboveLast,15)),
    lead:!!lpRaw.lead,last:!!lpRaw.last};
@@ -5905,7 +5945,7 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
     case "specialistBench":addBoth(pi%2===0?cap:-0.1);break;
     case "hunter":if((t.ebAbove||[]).some(x=>seat.includes(x)))addBoth(cap);break;
     case "pullUp":if(inr&&(t.innRounds||0)>=1&&seat.some(id2=>(T[id2].pts||0)>(t.pts||0)))addBoth(cap);break;
-    case "swingVoter":addL(ebRng("swing|"+norm(t.sp[li].name)+"|"+(t.innRounds||0)+"|"+(t.pts||0)+"|"+(t.spk||0))()<0.5?cap:-0.3);break;
+    case "swingVoter":addL(ebRng("swing|"+norm(src.name)+"|"+(t.innRounds||0)+"|"+(t.pts||0)+"|"+(t.spk||0))()<0.5?cap:-0.3);break;
     case "silentAssassin":if(inr&&(t.innRounds||0)>=Math.max(0,(Fm.R||9)-3))addBoth(cap);break;
     case "closersNerve":if(lateOut)addL(cap);break;
     case "abpDarling":case "eudcDarling":case "localHero":{const tr={abpDarling:["ABP",0.6],eudcDarling:["EUDC",0.4],localHero:["SG",0.9]}[b.id];
@@ -5920,16 +5960,17 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
     case "bigStage":if(gFinal)addBoth(cap);break;
     case "finalForm":if(gFinal){addL(cap);addP(0.4);}else if(!inr)addL(-0.3);break;
     case "scrapper":if(L<81)addL(Math.min(cap,(81-L)*0.5));break;
-    case "devProject":addL(Math.min(cap,0.3*Math.max(1,ebInt(t.sp[li].yrs,1,9))));break;
+    case "devProject":addL(Math.min(cap,0.3*Math.max(1,ebInt(src.yrs,1,9))));break;
     default:break;
    }
   }
   if(b&&(b.curve||b.soft)){const curveSpecial=["anchor","institutionLoyalist","eraBridge","legacyHunter"].includes(b.id);
    const curveF=curveSpecial?1:1+0.25*(b.curve||0),softF=Math.pow(0.5,b.soft||0);
    for(let k=0;k<2;k++)sh[k]=sh[k]>0?sh[k]*curveF:sh[k]*softF; /* Evolve: curve steepens bonus, soft halves catch */ gapBonus*=curveF;}
-  if(b){const rm=ebRarMult(t.sp[li].name,t.sp[li].y);if(rm!==1){for(let k=0;k<2;k++)if(sh[k]>0)sh[k]*=rm;gapBonus*=rm;}} /* v125 skill strength roll */
+  if(b){const rm=ebRarMult(src.name,src.y);if(rm!==1){for(let k=0;k<2;k++)if(sh[k]>0)sh[k]*=rm;gapBonus*=rm;}} /* v125 skill strength roll */
   return {t,pi,li,b,sh,xv,floor,floorVal,floorCap,gapBonus,lp,seed,safe,behindLine,L,P,teamAvg,oppAvg};
- });
+ };
+ const infos=seat.map((id,pi)=>mkInfo(id,pi,null)),coInfos=seat.map((id,pi)=>T[id].ebCoach?mkInfo(id,pi,T[id].ebCoach):null);
  /* Phase 2 counterplay: each counterplay build targets ONE opposing team;
     per target only the STRONGEST single suppression applies, capped 0.50.
     Leveller/Jammer are candidates in the same contest — they never stack
@@ -5983,11 +6024,19 @@ function ebRoomMods(T,seat,final,inr,fk,jpanel,stage){
    const frac=Math.min(1,suppress[info.pi]/info.gapBonus);
    sh=sh.map(v=>v>0?v*(1-frac):v);out.suppressed=true;
   }
-  sh=sh.map(v=>ebClamp(Math.round(ebFin(v)*100)/100,-1,1)); /* hard ceiling +1.00/speaker */
+  const cl=v=>ebClamp(Math.round(ebFin(v)*100)/100,-1,1); /* hard ceiling +1.00/speaker */
+  sh=sh.map(cl);
   out.sh=sh;out.xv=info.xv;out.floor=info.floor;out.floorVal=info.floorVal;out.floorCap=info.floorCap;
   out.build=info.b?info.b.id:null;out.li=info.li;
   out.fired=!!info.b&&(sh.some(v=>Math.abs(v)>=0.01)||info.floor||info.xv>0);
   if(info.b)out.note=out.fired?`${ebBuildName(info.b)}: ${ebRoundLine(out,info.t)}`:`${ebBuildName(info.b)}: not active this round`;
+  const ci=coInfos[info.pi];
+  if(ci){ /* coach skill stacks on the leader's under the same ceiling */
+   const csh=ci.sh.map(cl);
+   out.co={build:ci.b.id,name:info.t.ebCoach.name,li:ci.li,sh:csh,xv:ci.xv,floor:ci.floor,fired:csh.some(v=>Math.abs(v)>=0.01)||ci.floor||ci.xv>0};
+   out.lsh=sh;out.sh=sh.map((v,k)=>cl(v+csh[k]));out.xv+=ci.xv;
+   if(ci.floor){out.floorVal=out.floor?Math.min(out.floorVal,ci.floorVal):ci.floorVal;out.floorCap=ci.floorCap;out.floor=true;}
+  }
   if(info.t.innCarry){out.sh=out.sh.map(v=>ebClamp(v+info.t.innCarry,-1,1));info.t.innCarry=0;}
  });
  return mods;
@@ -6168,6 +6217,8 @@ function ebGroupGap(){
 }
 function ebActiveMine(){return ebBuildsOn();}
 function ebBotActive(){return ebBuildsOn();}
+const ebCoachOf=e=>{const x=ON.g&&ON.g.settings&&ON.g.settings.coach&&e&&Array.isArray(e.sl)?e.sl[COACH_IX]:null;return Array.isArray(x)&&x[0]?x:null;}; /* published roster row */
+function ebCoachNames(){return ((ON.g&&ON.g.teams)||[]).map(ebCoachOf).filter(Boolean).map(x=>String(x[0]));}
 function ebAnnotateField(T){
  const g=ON.g;
  const lpByPid={};
@@ -6184,6 +6235,8 @@ function ebAnnotateField(T){
    if(ti==null)ti=0;
    t.teamIx=ti;
    t.ebBuilds=t.sp.map(p=>ebBuildNorm(st.builds[p.name],p.name,p.y));
+   const cx=ebCoachOf(entry);t.coachBuff=cx?COACH_BUFF:0;
+   t.ebCoach=cx&&ebActiveMine()?{name:String(cx[0]),y:String(cx[1]),yrs:Number(cx[5])||1,build:ebBuildNorm(st.builds[cx[0]],String(cx[0]),String(cx[1]))}:null;
    /* leader = slot 1 speaker in published roster */
    const leaderName=sl[ti*2]?sl[ti*2][0]:t.sp[0].name;
    t.ebLeader=t.sp[0].name===leaderName?0:1;
@@ -6244,7 +6297,7 @@ function ebQuestCtx(){
   stratOn:!!set.strat,
   wudcOn:set.ext?extDef.some(d=>d.k==="wudc"):(set.tours||[]).includes("WUDC"), /* ext without WUDC stage: no Worlds quests */
   champOn:g.season>=2&&!!champRow&&champRow.p!==ON.me,
-  tours:set.tours||[],yf:set.yf,yt:set.yt,trailing:ebLpCtx().gap>=15,roster:A().slots,finalSeason:g.season>=5,
+  tours:set.tours||[],yf:set.yf,yt:set.yt,trailing:ebLpCtx().gap>=15,roster:spkSlots(),finalSeason:g.season>=5,
   brk:set.ext?Math.max(...extDef.map(d=>FMT[d.fk]?FMT[d.fk].brk:48)):((set.tours||[]).length===1&&FMT[set.tours[0]]?FMT[set.tours[0]].brk:48),
   excludeNames:ebExcludeNames(),
   excludeQuestIds:[...st.hist.map(h=>h.qid),...ebHeldList(st).map(h=>h.qid),...(st.quest.swapExclude||[])]};
@@ -6277,7 +6330,7 @@ function ebQuestPanelHTML(st){
  const others=(g.players||[]).filter(pp=>pp!==ON.me).map(pp=>{const hs=ebHeldList(ebStateOf(pp));
    return hs.length?`<b>${esc(nickOf(pp))}</b>: ${hs.map(x=>esc(EB_QUEST_BY_ID[x.qid].n)).join(", ")}`:null;}).filter(Boolean);
  const reroll=!picked&&st.quest.rerolledSi!==g.season&&shopOn()?`<button type="button" class="qreroll" data-eb-quest-reroll="1" ${ebBank()<1?"disabled":""}>New offers · 1 pt</button>`:"";
- return ebQuestPickerHTML({helds:ebHelds(st),offers,replacing:innUI.kind==="replace"?innUI.pick:null,picked,reroll,signing,fit:ebQuestFit(A().slots),finalSeason:g.season>=5,canLock:A().slots.every(Boolean),picks:A().slots.filter(Boolean).length,bank:ebBank(),si:g.season,
+ return ebQuestPickerHTML({helds:ebHelds(st),offers,replacing:innUI.kind==="replace"?innUI.pick:null,picked,reroll,signing,fit:ebQuestFit(spkSlots()),finalSeason:g.season>=5,canLock:A().slots.every(Boolean),picks:A().slots.filter(Boolean).length,bank:ebBank(),si:g.season,
   others:others.length?`<p class="qnote">${others.join(" · ")}</p>`:""});
 }
 function ebGamblePanelHTML(st){
@@ -6359,7 +6412,7 @@ function renderShop(){
   title:questMode?"QUESTS":"SHOP",free:questMode,
   sub:questMode?"Pick 1 a season":"Spend banked legacy",
   bank,season:g.settings.career?season+" / 5":"Classic",spent,active:"",
-  msg:innMsg,main,nextLabel:questMode?(st.quest.doneSi===season?"✓ Done":A().slots.every(Boolean)?"Skip this season":"Close — decide at 6/6"):"✓ Done",demo:!questMode&&!!ON.demo,
+  msg:innMsg,main,nextLabel:questMode?(st.quest.doneSi===season?"✓ Done":A().slots.every(Boolean)?"Skip this season":`Close — decide at ${A().slots.length}/${A().slots.length}`):"✓ Done",demo:!questMode&&!!ON.demo,
   note:questMode?"Quests are free. Skipping keeps your current quests.":"Draft only. Spending comes off your final legacy."});
 }
 function innClick(e){
@@ -6465,7 +6518,7 @@ function innClick(e){
 function ebFactsFor(g,sim,k,row){
  const e=g.teams[k],pid=e.p,st=ebStateOf(pid);
  const sl=Array.isArray(e.sl)?e.sl:[];
- const roster=sl.map((x,i)=>{x=Array.isArray(x)?x:[];
+ const roster=sl.slice(0,COACH_IX).map((x,i)=>{x=Array.isArray(x)?x:[];
   const p={name:String(x[0]||"Speaker"),y:String(x[1]||YEARS[0]),inst:String(x[2]||"")};
   p.avg=ebEraAvg({name:p.name,y:p.y,avg:(Number(x[3])||7500)/100});
   return {name:p.name,avg:p.avg,y:p.y,inst:p.inst,tour:tourOf(p.y),pos:ebPosType(p),
@@ -6539,15 +6592,16 @@ function ebFactsFor(g,sim,k,row){
  const hunter=[0,1,2].map(ti=>{
   if(G.leaderBuilds===false)return null;
   const p=roster.find((x,i)=>Math.floor(i/2)===ti&&x.leader)||roster[ti*2];
-  const build=ebBuildNorm(st.builds[p.name],p.name,p.y);
-  if(build.id!=="legacyHunter")return null;
-  if(!ebCompOkPair(roster[ti*2],roster[ti*2+1]))return null; /* composition gate: only 1st+1st / 2nd+2nd clash */
+  const cx=ebCoachOf(e),lead=ebBuildNorm(st.builds[p.name],p.name,p.y),cb=cx?ebBuildNorm(st.builds[cx[0]],String(cx[0]),String(cx[1])):null;
+  const pays=[lead.id==="legacyHunter"&&ebCompOkPair(roster[ti*2],roster[ti*2+1])?lead:null, /* composition gate: only 1st+1st / 2nd+2nd clash */
+   cb&&cb.id==="legacyHunter"?cb:null].filter(Boolean).map(build=>{
   const tiRes=teams[ti].ti;
   let pay=tiRes===0?10+Math.round((build.capB||0)*8):tiRes<=2?5+Math.round((build.capB||0)*8)
    :tiRes===3?2*(build.curve||0):0;
   const gap=ebLpCtx(pid).gap;
   if(pay&&gap<=0)pay=build.soft>0?Math.floor(pay/2):0;
   return pay;});
+  return pays.length?pays.reduce((a,v)=>a+v,0):null;});
  return {summary:{roster,teams,rooms,rosterAvg,fieldMedianRosterAvg:fieldMedian,mainWudc:!ext&&fkey()==="WUDC" /* ext: wudcBroke authoritative, prep break is not Worlds */,
    brk:(typeof FMT!=="undefined"&&FMT[fkey()])?FMT[fkey()].brk:48,ext,fullSetBenches:fullSet,beatChamp:!!rooms.beatChamp,
    nemesis:sim&&sim.T?ebNemesisOf(sim,id=>id>=3*k&&id<3*k+3):null},
