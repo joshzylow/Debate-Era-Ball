@@ -3664,6 +3664,9 @@ function normalizeG(g){
   if(!Array.isArray(g.players))g.players=[];
   if(!g.owner&&typeof g.host==="string")g.owner=g.host; /* pre-v123 room: stabilise on current host */
   if(g.settings&&!Array.isArray(g.settings.tours))g.settings.tours=["WUDC"];
+  /* Firebase also hands back an object with keys 1,2,3… as an array. Strategies are
+     keyed by stage, so they arrive that way: turn them back, never blank them. */
+  for(const k of ["sg","sg2"])if(Array.isArray(g[k]))g[k]=Object.fromEntries(Object.entries(g[k]).filter(x=>x[1]));
   for(const k of ["sg","sg2","shop","innate","grp","names","grpLock","eb","viewSpeaks","bd"])if(!g[k]||typeof g[k]!=="object"||Array.isArray(g[k]))g[k]={};
   if(g.sd&&typeof g.sd==="object"){
     if(!Array.isArray(g.sd.picks))g.sd.picks=[];
@@ -3685,6 +3688,61 @@ function sync(){
   applyG();
   updSimOnline();onlineResults();
 }
+/* ---------- refreshing and leaving mid-game ----------
+   A player who drops out must not hold up the draft: after GONE_MS the host
+   fields a contingent for them (last season's returning speakers, gaps
+   auto-picked). They get their seat back if they return in the same tab. */
+const GONE_MS=60000;
+function goneTick(g,pr){
+  if(!ON.gone||ON.gone.gid!==g.gid)ON.gone={gid:g.gid,t:{}};
+  for(const pp of g.players){if(pr.has(pp))delete ON.gone.t[pp];else if(!ON.gone.t[pp])ON.gone.t[pp]=Date.now();}
+}
+function goneLong(pp){const t=ON.gone&&ON.g&&ON.gone.gid===ON.g.gid&&ON.gone.t[pp];return !!t&&Date.now()-t>=GONE_MS;}
+const lastTeams=g=>Object.fromEntries((g.teams||[]).filter(e=>e&&e.p).map(e=>[e.p,{n:e.n,sl:e.sl}]));
+const lastOf=(g,pp)=>{const e=g.last&&g.last[pp];return e&&Array.isArray(e.sl)?e:null;};
+/* published roster row <-> local slot */
+const rowOf=p=>[p.name,p.y,p.inst,Math.round((p.avg||0)*100),p.ret?1:0,p.yrs||1];
+const slotOf=x=>Array.isArray(x)&&x[0]?{name:String(x[0]),y:String(x[1]),inst:String(x[2]||""),avg:(Number(x[3])||7500)/100,ret:!!x[4],yrs:Number(x[5])||1,prevY:String(x[1]),prevInst:String(x[2]||""),prevAvg:(Number(x[3])||7500)/100,iid:newIid()}:null;
+function keptSlots(list,n){const out=Array(n).fill(null);
+  for(const r of list||[])if(r&&r.name&&r.y&&r.slot>=0&&r.slot<n)out[r.slot]={name:r.name,avg:(r.avg||7500)/100,y:r.y,inst:r.inst,yrs:r.yrs||1,ret:true,prevY:r.prevY||r.y,prevInst:r.prevInst||r.inst,prevAvg:r.prevAvg||(r.avg||7500)/100,bridge:r.bridge||0,iid:newIid()};
+  return out;}
+function autoTeams(g,pp){
+  const n=slotN(g),serp=!!(g.settings.serp&&g.sd),old=lastOf(g,pp);
+  const sl=keptSlots(serp?(g.sd.retained||[]).filter(r=>r.p===pp):old?serpDeriveRetained(old.sl):[],n);
+  if(serp)for(const p of g.sd.picks)if(p.p===pp){const ix=sl[p.slot]?sl.findIndex(x=>!x):p.slot;if(ix>=0)sl[ix]=slotOf([p.name,p.y,p.inst,p.avg,0,1]);}
+  for(let i=0;i<n;i++)if(!sl[i]){
+    const names=sl.filter(Boolean).map(p=>({name:p.name})),sd=serp?{...g.sd,picks:[...g.sd.picks,...names]}:{picks:names,retained:[],banned:{}};
+    let best=null;for(let k=0;k<5;k++){const a=serpAutopick({...g,sd},pp);if(a){const p=slotOf([a.name,a.y,a.inst,a.avg,0,1]);if(!best||eff(p)>eff(best))best=p;}}
+    sl[i]=best;}
+  const nick=(g.names&&g.names[pp])||(old&&old.n)||ON.nicks[pp]||"Player";
+  return {p:pp,n:String(nick).slice(0,24),sl:sl.map(p=>p?rowOf(p):0),ch:sl.every(Boolean)?teamsOf(sl).map(t=>t.chemN||0):[0,0,0]};
+}
+/* Local draft state (roster, spins used, season log) lives in this tab only, so
+   keep a copy: a refresh used to come back to an empty roster and crash. */
+const localKey=gid=>"erb-local-"+gid;
+function localSave(){const g=ON.g;if(!g||!g.gid||ON.gid!==g.gid||!g.players.includes(ON.me))return;
+  try{const js=JSON.stringify(A(),(k,v)=>k==="sim"||k==="simOn"||k==="field"||k==="h2h"?undefined:v);
+    if(ON._local!==js){ON._local=js;sessionStorage.setItem(localKey(g.gid),js);}}catch(e){}}
+function localLoad(g){
+  try{for(const k of Object.keys(sessionStorage))if(k.startsWith("erb-local-")&&k!==localKey(g.gid))sessionStorage.removeItem(k);
+    const v=JSON.parse(sessionStorage.getItem(localKey(g.gid))||"null");
+    if(v&&Array.isArray(v.slots)&&v.slots.length>=6)Object.assign(A(),v);}catch(e){}}
+/* Bring the local roster and season in line with the room. Does nothing for
+   a player who has been here all along. */
+function localCatchUp(g){
+  const s=A(),car=CAREER(),k=(g.teams||[]).findIndex(e=>e&&e.p===ON.me);
+  if(["sim","results","end"].includes(g.phase)&&k>=0){
+    const row=g.teams[k].sl,same=(!car||s.si+1===g.season)&&row.every((x,i)=>x&&s.slots[i]&&s.slots[i].name===x[0]);
+    if(same)return;
+    s.slots=row.map(slotOf);s.cur=null;s.sw=null;
+    if(car){s.si=g.season-1;s.phase="sim";s.arm=null;}
+  }else if(g.phase==="draft"&&car&&s.si+1<g.season){
+    const old=lastOf(g,ON.me);
+    Object.assign(s,{si:g.season-1,phase:"draft",slots:keptSlots(old?serpDeriveRetained(old.sl):[],slotN(g)),lock:false,cur:null,sw:null,arm:null,sim:null,simOn:false,usedY:false,usedI:false,scout:1,scoutKey:null,reelSpent:0,scoutUsed:0,banned:[],notes:""});
+    s.sel=s.slots.findIndex(x=>!x);
+    return true;
+  }
+}
 function hostTick(){
   const g=ON.g,P=PMAP(),pr=present();
   if(g.phase==="lobby"){
@@ -3695,12 +3753,13 @@ function hostTick(){
     return;
   }
   const act=g.players.filter(x=>pr.has(x));if(!act.length)return;
+  goneTick(g,pr);
   if(g.phase==="draft"){
     if(serpHold())return;
     if(serpHostTick(g,P))return;
-    const ok=act.length===g.players.length&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===slotN(g)&&d.sl.every(Boolean);});
+    const ok=g.players.every(pp=>pr.has(pp)||goneLong(pp))&&(!g.settings.serp||g.sd.done)&&act.every(pp=>{const d=P[pp].d;return d&&d.gid===g.gid&&d.s===g.season&&d.done&&Array.isArray(d.sl)&&d.sl.length===slotN(g)&&d.sl.every(Boolean);});
     if(ok){
-      const teams=act.map(pp=>({p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}));
+      const teams=g.players.map(pp=>pr.has(pp)?{p:pp,n:nickOf(pp),sl:P[pp].d.sl,ch:P[pp].d.ch||[0,0,0]}:autoTeams(g,pp));
       setG({...g,phase:"sim",seed:(()=>{let h=0;const str=String(g.gid)+":"+g.season;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h>>>0;})(),stage:0,dl:0,teams,sg:{},sg2:{}});
     }
     return;
@@ -3738,7 +3797,7 @@ function hostTick(){
       act.forEach(pp=>{const ki=g.players.indexOf(pp),q=P[pp].sg; /* ki = team-block index in g.teams, not position among present players */if(q&&q.gid===g.gid&&q.s===g.season&&q.st===ns&&q.v&&typeof q.v==="object"){for(const k in q.v)if(Object.keys(SGL).includes(q.v[k])&&(extHwsStage||[3*ki,3*ki+1,3*ki+2].includes(+k)))m[k]=q.v[k];
         if(q.v2&&typeof q.v2==="object"&&shopOn()&&shopCount("dual",pp,g.season)>0)for(const k in q.v2)if(Object.keys(SGL).includes(q.v2[k])&&(extHwsStage||[3*ki,3*ki+1,3*ki+2].includes(+k))&&!stratPairBad(m[k]||"na",q.v2[k]))m2[k]=q.v2[k];}});
       setG({...g,stage:ns,dl:0,sg:{...(g.sg||{}),[ns]:m},sg2:{...(g.sg2||{}),[ns]:m2}});}else setG({...g,phase:"results",dl:0});}
-    else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,retired:retiredFrom(g),sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
+    else setG({...g,phase:"draft",season:g.season+1,stage:0,dl:0,teams:null,last:lastTeams(g),retired:retiredFrom(g),sd:(g.settings.serp&&g.settings.career)?serpCutsInit(g):null});
   };
   if(req.length&&rd.length===req.length){ON.dlSeen=null;return go();}
   if(!req.length&&anyRd.length){ON.dlSeen=null;return go();} /* everyone out: an optional press still progresses at once */
@@ -3768,7 +3827,7 @@ function applyG(){
   {const S=Object.assign(SDEF(),g.settings);for(const k of ["bridge","era","chem","cap","mem","diff","riv","strat","stratIn","motions","breakNight","show","fast","ext","extOxf","extPri","extCam","extEudc","extAbp","extWudc","extHws","shop","shopInnate","innateStart","judges","quests","gamble","loserRewards","leaderBuilds","coach","abpTop16","mVar","mPos","mClutch","mPartner"])G[k]=!!S[k];G.shopInnate=true; /* legacy flag, no shop toggle */ G.botDiff=["easy","normal","hard","elite"].includes(S.botDiff)?S.botDiff:"normal";G.var=Math.min(3,Math.max(1,+S.var||1));G.yf=+S.yf||YMIN;G.yt=+S.yt||YMAX;}
   TNAME.ALL=tourLabel(G.tours)==="All-time"?"All-time":tourLabel(G.tours)==="Majors"?"Majors":G.tours.join(" + ");TDESC.ALL=G.tours.join(", ")+" tabs";
   let reels=false;
-  if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=boardLoad(g.gid);ON.dseason=1;blob=null;reels=true;} /* restore board: refresh must not wipe bank/streaks */
+  if(g.gid&&g.gid!==ON.gid){ON.gid=g.gid;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=boardLoad(g.gid);ON.dseason=1;blob=null;reels=true;if(g.players.includes(ON.me))localLoad(g);} /* restore board: refresh must not wipe bank/streaks */
   if(!g.gid&&ON.gid){ON.gid=null;G.st.ALL=freshT();ON.simKey=null;ON.resKey=null;ON.board=[];reels=true;}
   bdAdopt(g);
   const player=g.players.includes(ON.me);
@@ -3777,6 +3836,7 @@ function applyG(){
     const C=TS().career;
     if(C.si+1<g.season){if(C.simOn||C.phase==="sim")finishSim(true);if(C.phase==="season"){advance();C.lock=false;reels=true;}}
   }
+  if(player&&localCatchUp(g))reels=true;
   const simKey=key+":"+g.seed+":"+(g.teams||[]).map(e=>e.p).join(",")+":"+(()=>{let h=0;const str=JSON.stringify([(g.teams||[]).map(e=>({p:e.p,sl:e.sl,ch:e.ch})),g.settings,g.innate||null,g.eb||null]);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return h;})(); /* names excluded: host rename patches in place, never rebuilds the sim */
   if((g.phase==="sim"||g.phase==="results"||g.phase==="end")&&g.teams&&ON.simKey!==simKey){
     if(g.settings.ext){ON.ext={list:extListS(Object.assign(SDEF(),g.settings)),idx:0,sims:[],results:[],off:0};
@@ -3817,7 +3877,7 @@ function applyG(){
   {const d=$("shopd");if(d&&d.open)renderShop();}
   if(changed||reels){const od=s.sim&&s.sim.pend&&s.sim.st===s.sim.played&&s.sim.pend.st===s.sim.st&&s.sim.st>FMT[s.sim.fk].R&&!(djSim===s.sim&&djSt===s.sim.st);
     if(keepSimScroll&&changed&&!od)drawJumpSuppress(s.sim,s.sim?s.sim.st:-1);renderAll(reels);djSuppress=false;if(keepSimScroll&&changed&&!od)simKeepRestore();else simKeepPos=null;}else simKeepPos=null;
-  renderSerpSpec();
+  renderSerpSpec();localSave();
 }
 function finishSim(quiet){
   const s=A(),sim=s.sim;if(!sim)return;
@@ -3828,6 +3888,8 @@ function finishSim(quiet){
       const teams=mainSim.T.some(t=>t.mine)?teamsSim(C.slots,mainSim):teamsOf(C.slots);
       const k=g=>g.teams.findIndex(e=>e.p===ON.me);
       const me=ON.ext?ON.ext.results.map(r=>r.per[ON.g?k(ON.g):0]||{team:0,spk:0,pts:0,title:false,obs:false}):null;
+      const again=C.log.some(e=>e.y===`Season ${C.si+1}`); /* refreshed in results: already logged, don't count it twice */
+      if(again)C.log=C.log.filter(e=>e.y!==`Season ${C.si+1}`);
       C.log.push(Object.assign({y:`Season ${C.si+1}`,teams,c:spkSlots(C.slots).reduce((a,p)=>a+eff(p),0)/6,sim:1},
         me?{extPts:me.reduce((a,e)=>a+e.pts,0),extTeam:me.reduce((a,e)=>a+e.team,0),extSpk:me.reduce((a,e)=>a+e.spk,0),extAura:me.reduce((a,e)=>a+(e.aura||0),0),
             extTitle:me.some(e=>e.title),extObs:me.some(e=>e.obs),extAcc:me.reduce((a,e)=>a+(e.acc||0),0),
@@ -3835,8 +3897,8 @@ function finishSim(quiet){
             extHead:extAch(ON.ext.results,k(ON.g)).headline,
             ext:extAch(ON.ext.results,k(ON.g)).lines.map(l=>({label:l.label,kind:l.kind,pts:l.pts,acc:l.acc,team:l.team,spk:l.spk,aura:l.aura,bestRes:l.bestRes,bestShort:l.bestShort,bestTi:l.bestTi,titles:l.titles}))}:{}));
       C.phase="season";
-      if(!mainSim.hrec){mainSim.hrec=1;recordHist(teams,mainSim);}
-      noteTogether(C.slots);
+      if(!mainSim.hrec&&!again){mainSim.hrec=1;recordHist(teams,mainSim);}
+      if(!again)noteTogether(C.slots);
       if(G.mem)C.field=mainSim.T.filter(t=>!t.mine&&t.pl==null).map(t=>({tog:(t.tog||0)+1,sp:t.sp.map(p=>({name:p.name,avg:p.raw??p.avg,inst:p.inst,y:p.y,tour:p.tour||tourOf(p.y),yrs:p.yrs||1,iid:p.iid||0}))}));}
     else s.done=true;}
   if(!quiet)setTimeout(()=>$("results").scrollIntoView({behavior:"smooth"}),60);
@@ -4451,14 +4513,14 @@ function roomHTML(){
   const canRename=!!(g&&actingHost());
   const chips=players.map(pp=>{const here=pr.has(pp),st=statusOf(pp);
     if(canRename&&ON.renaming===pp)return `<div class="pl ${pp===ON.me?"me":""}"><span class="renrow"><input type="text" id="renamein" maxlength="24" value="${esc(ON.renameInit||"")}" aria-label="New name for ${esc(nickOf(pp))}"><button type="button" class="btn-s" data-rensave="${esc(pp)}">Save</button><button type="button" class="btn-s" data-rencancel="1">Cancel</button></span><small>Host rename — blank resets to their own name (${esc(rawNick(pp))}).</small></div>`;
-    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===(g.owner||g.host)&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${grpDoubleBadge(pp)}${vsBadge(pp)}${shopBadges(pp)}${canRename?` <button type="button" class="renbtn" data-vsbtn="${esc(pp)}" title="${viewSpeaksOf(pp)?"Remove":"Give"} View speaks buff (host)" aria-label="${viewSpeaksOf(pp)?"Remove View speaks buff from":"Give View speaks buff to"} ${esc(nickOf(pp))}" aria-pressed="${viewSpeaksOf(pp)}">👁</button>`:""}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):"Not connected"}</small></div>`;}).join("");
+    return `<div class="pl ${pp===ON.me?"me":""}"><b><span class="dot ${here?"on":""}"></span>${esc(nickOf(pp))}${pp===ON.me?" (you)":""}${g&&pp===(g.owner||g.host)&&g.phase==="lobby"?" · host":""}${grpBadge(pp)}${grpDoubleBadge(pp)}${vsBadge(pp)}${shopBadges(pp)}${canRename?` <button type="button" class="renbtn" data-vsbtn="${esc(pp)}" title="${viewSpeaksOf(pp)?"Remove":"Give"} View speaks buff (host)" aria-label="${viewSpeaksOf(pp)?"Remove View speaks buff from":"Give View speaks buff to"} ${esc(nickOf(pp))}" aria-pressed="${viewSpeaksOf(pp)}">👁</button>`:""}${canRename?` <button type="button" class="renbtn" data-rename="${esc(pp)}" title="Rename player (host)" aria-label="Rename ${esc(nickOf(pp))}">✎</button>`:""}</b><small class="${st.startsWith("✓")?"okk":""}">${here?esc(st):g&&g.phase==="draft"?"Not connected · teams filled in after a minute":"Not connected"}</small></div>`;}).join("");
   const others=ON.peers.filter(p=>p.kind==="viewer"&&!players.includes(p.peer));
   const oth=others.map(p=>{const n=p.presence&&typeof p.presence.nick==="string"&&p.presence.nick.trim()?p.presence.nick.trim().slice(0,24):"Someone (joining…)";return `<div class="pl"><b><span class="dot on"></span>${esc(n)}${p.isMe?" (you)":""}</b><small>${g&&g.phase!=="lobby"?"Watching":players.length>=MAXP?"Room full · watching":"Joining"}</small></div>`;}).join("");
   const n=ON.peers.filter(p=>p.kind==="viewer").length;
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v142 · 25 Dec";
+const BUILD="v143 · 27 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -4617,8 +4679,8 @@ $("lob").addEventListener("click",e=>{
   else if(b.id==="join")goJoin($("jcode").value);
   else if(b.id==="verrefresh")location.replace(location.pathname+"?v="+Date.now());
   else if(b.id==="leave")leaveRoom();
-  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,sd:null,shop:{},innate:{},eb:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
-  else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,sd:null,shop:null,eb:null,retired:null,sg:null,sg2:null,grpLock:null});
+  else if(b.id==="start"&&actingHost()&&ON.g.phase==="lobby"&&!buildMismatch().length){const ng={...ON.g,phase:"draft",gid:randCode()+Date.now().toString(36),season:1,stage:0,dl:0,teams:null,last:null,sd:null,shop:{},innate:{},eb:{},retired:null,sg:{},sg2:{},grpLock:{...(ON.g.grp||{})}};if(ng.settings.serp)ng.sd=serpInit(ng);setG(ng);}
+  else if(b.id==="again2"&&actingHost())setG({...ON.g,phase:"lobby",gid:null,season:0,stage:0,dl:0,teams:null,last:null,sd:null,shop:null,eb:null,retired:null,sg:null,sg2:null,grpLock:null});
   else if(b.id==="sbtoggle"){SBShow=!SBShow;renderLobby();}
   else if(b.id==="histclear")histClear();
   else if(b.id==="sbrec-retry")sbRecord(true);
@@ -4814,7 +4876,7 @@ function serpHostTick(g,P){
   if(!g.sd){setG({...g,sd:(g.settings.career&&g.season>1)?serpCutsInit(g):serpInit(g)});return true;}
   const sd=g.sd;
   if(sd.stage==="cuts"){
-    const allDone=g.players.every(pp=>{const ct=(P[pp]||{}).ct;return ct&&ct.gid===g.gid&&ct.s===g.season&&ct.done;});
+    const allDone=g.players.every(pp=>{if(goneLong(pp))return true;const ct=(P[pp]||{}).ct;return ct&&ct.gid===g.gid&&ct.s===g.season&&ct.done;});
     if(!allDone&&!(sd.dl&&Date.now()>=sd.dl))return false;
     const retained=[],needs={},seen=[],banned={};
     for(const pp of sd.order){
@@ -4857,7 +4919,7 @@ function serpHostTick(g,P){
     setG({...g,sd:{...sd,pick:sd.pick+1,dl:Date.now()+SERP_MS+1800,hold:Date.now()+1800,last:{...pick,pick:sd.pick},picks:[...sd.picks,pick]}});
     return true;
   }
-  if(sd.dl&&Date.now()>=sd.dl){
+  if((sd.dl&&Date.now()>=sd.dl)||goneLong(cur)){
     const ap=serpAutopick(g,cur);if(!ap)return false;
     const mine=sd.picks.filter(p=>p.p===cur),occ=new Set([...mine.map(p=>p.slot),...((sd.retained||[]).filter(p=>p.p===cur).map(p=>p.slot))]);
     const d=(P[cur]||{}).d;
@@ -4928,6 +4990,7 @@ function pubDraft(){
   const s=A();
   const d={gid:ON.g.gid,s:ON.g.season,done:!!s.lock,sel:s.sel,sl:s.slots.map(p=>p?[p.name,p.y,p.inst,Math.round((p.avg||0)*100),p.ret?1:0,p.yrs||1]:0)}; /* 0 not null: Firebase drops nulls, and a gappy array comes back as an object */
   if(s.slots.every(Boolean))d.ch=teamsOf(s.slots).map(t=>t.chemN||0);
+  localSave();
   const js=JSON.stringify(d);
   if(ON._pubD!==js){ON._pubD=js;pres({d});} /* cache locally: the Firebase copy (nulls/empties dropped, key order) never string-equals d, so comparing against it republished on every render */
 }
