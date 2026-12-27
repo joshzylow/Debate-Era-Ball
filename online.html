@@ -3982,7 +3982,7 @@ function shopBadges(pid){
   if(shopCount("dual",pid,s))out.push("🧠 Dual");
   if(shopCount("wager",pid,s))out.push("🏆 Wager");
   if(shopCount("sweep",pid,s))out.push("🎯 Sweep");
-  if(shopCount("doubler",pid,s)||shopCount("doubler",pid,s-1))out.push("✖️2 Doubler");
+  if(s>1&&shopCount("doubler",pid,s-1))out.push("✖️2 Doubler");
   if(shopCount("insure",pid,s))out.push("🛡️ Insurance");
   if(shopCount("trials",pid,s))out.push("🧪 Trials");
   return out.length?` <span class="shopbadge">${out.join(" · ")}</span>`:"";
@@ -4243,6 +4243,7 @@ function renderShopLegacy(){
     const n=shopCount(it.k),el=shopEligible(it.k);
     const owned=it.k==="cryo"&&shopBuyRec(ON.me,season).cryo?`Owned: ${esc(shopBuyRec(ON.me,season).cryo.name)} returns`
      :it.k==="steroids"&&steroidUsed().length?`Used on ${esc(steroidUsed().join(", "))}`
+     :it.k==="doubler"&&n?`Bought: doubles season ${season+1}`
      :n?`Owned this season${n>1?" ×"+n:""}`:"";
     const voucher=gr[0]==="up",packK=gr[0]==="bet";
     const btn=it.k==="steroids"&&el.ok
@@ -4520,7 +4521,7 @@ function roomHTML(){
   const log=ON.log.slice(0,4).map(e=>`<li>${esc(e.who())} ${e.what} <span style="color:var(--soft)">${new Date(e.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></li>`).join("");
   return `<p style="margin-top:12px"><b style="color:var(--ink)">In the room now: ${n} ${n===1?"person":"people"}</b>${n===1?" · nobody else has joined yet":""}</p><div class="plist">${chips}${oth}</div>${log?`<ul class="rlog">${log}</ul>`:""}`;
 }
-const BUILD="v143 · 27 Dec";
+const BUILD="v144 · 27 Dec";
 /* Stale-copy self-check: GitHub Pages sends Cache-Control max-age=600 and the
    service worker deliberately never caches online.html, so a browser can serve
    a just-superseded build from its HTTP cache for up to 10 minutes after a push
@@ -6649,6 +6650,7 @@ function renderShop(){
      const n=shopCount(it.k),el=shopEligible(it.k);
      const owned=it.k==="cryo"&&shopBuyRec(ON.me,season).cryo?`Owned: ${esc(shopBuyRec(ON.me,season).cryo.name)} returns`
       :it.k==="steroids"&&steroidUsed().length?`Used on ${esc(steroidUsed().join(", "))}`
+      :it.k==="doubler"&&n?`Bought: doubles season ${season+1}`
       :n?`Owned this season${n>1?" ×"+n:""}`:"";
      const btn=it.k==="steroids"&&el.ok
       ?`<span class="bster">${steroidSlots().map(x=>`<button type="button" data-buy="steroids" data-steroid="${x.ix}">💉 ${esc(x.p.name)} ${esc(dy(x.p.y))} → ${esc(dy(x.nx.y))} · ${it.price}</button>`).join("")}</span>`
